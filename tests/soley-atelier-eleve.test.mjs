@@ -86,6 +86,61 @@ test("un niveau encodé se décode à l'identique (format v1, base64url sans rem
   assert.equal(P(`PartageNiveau.lireFragment("#autre")`), null);
 });
 
+test("fruits marqués d'une fraction : aller-retour par le lien, cueillis par leur seule valeur (23/12/2026)", () => {
+  const o = objetValide();
+  const fruit = o.f && o.f[0] ? [o.f[0][0], o.f[0][1]] : [1, 0];
+  const r = plat(decoderObjet({ ...o, f: [[...fruit, 1, 4]] }));
+  assert.equal(r.ok, true, r.raison);
+  assert.deepEqual(r.niveau.fruits, [[...fruit, [1, 4]]]);
+  const relu = plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, {titre:"",auteur:"",difficulte:0,estimation:0}).f`));
+  assert.deepEqual(relu, [[...fruit, 1, 4]]);
+  for (const mauvais of [[1], [0, 1], [1, 0], [1, 25], [7, 2], ["1", 2], [1, 2, 3]])
+    assert.equal(decoderObjet({ ...o, f: [[...fruit, ...mauvais]] }).ok, false, JSON.stringify(mauvais));
+  /* le vrai moteur, avec un soleil de 1/2 : le fruit 1/2 est cueilli, pas le fruit 1/4 */
+  const pris = plat(P(`Array.from(simuler({cols:5,rows:4,suns:[{x:0,y:0,dir:1,val:[1,2]}],targets:[],rocks:[],
+    fruits:[[1,0,[1,2]],[2,0,[1,4]],[3,0]],gates:[],fixed:[],tools:[]}, []).fruits)`));
+  assert.deepEqual(pris, ["1,0", "3,0"]);
+});
+
+test("palissade d'une maison : aller-retour par le lien, côté borné, le rayon n'entre que par l'ouverture", () => {
+  const o = objetValide(), m = o.m[0].slice(0, 4);
+  for (const porte of [0, 1, 2, 3]) {
+    const r = plat(decoderObjet({ ...o, m: [[...m, porte], ...o.m.slice(1)] }));
+    assert.equal(r.ok, true, r.raison);
+    assert.equal(r.niveau.targets[0].porte, porte);
+    assert.deepEqual(plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, {titre:"",auteur:"",difficulte:0,estimation:0}).m[0]`)), [...m, porte]);
+  }
+  for (const mauvais of [4, -1, 1.5, "1", null])
+    assert.equal(decoderObjet({ ...o, m: [[...m, mauvais]] }).ok, false, String(mauvais));
+  const gagne = (porte) => P(`simuler({cols:5,rows:4,suns:[{x:0,y:0,dir:1}],targets:[{x:3,y:0,need:[1,1],porte:${porte}}],
+    rocks:[],fruits:[],gates:[],fixed:[],tools:[]}, []).win`);
+  assert.deepEqual([0, 1, 2, 3].map(gagne), [false, false, false, true]);
+});
+
+test("sens d'une passe : aller-retour par le lien, valeur absurde refusée, anciens liens redressés (23/12/2026)", () => {
+  // le miroir de NIVEAU : le demi-rayon qui monte vers (3,0) croise une passe en (3,1)
+  const passe = (sens) => ({ ...NIVEAU, gates: [{ x: 3, y: 1, max: [1, 2], ...(sens ? { sens } : {}) }, { x: 2, y: 2, max: [1, 1] }] });
+  const lire = (n) => {
+    ctx.__code = encoder(n);
+    const r = P("PartageNiveau.decoder(__code)"); assert.equal(r.ok, true);
+    ctx.__r = r.niveau; return r.niveau;
+  };
+  assert.deepEqual(plat(lire(passe("v")).gates), [{ x: 3, y: 1, max: [1, 2], sens: "v" }, { x: 2, y: 2, max: [1, 1] }]);
+  assert.equal(P("simuler(__r, __r.sol).win"), true);
+  // ancien lien : pas de sens, la solution traversait les roches
+  assert.deepEqual(plat(lire(passe()).gates[0]), { x: 3, y: 1, max: [1, 2] });
+  assert.equal(P("simuler(__r, __r.sol).win"), false);
+  P("PartageNiveau.redresserPasses(__r, simuler)");
+  assert.deepEqual(plat(ctx.__r.gates).map((g) => g.sens || "h"), ["v", "h"], "seule la passe croisée tourne");
+  assert.equal(P("simuler(__r, __r.sol).win"), true);
+  // un niveau qui gagne déjà, ou qui ne peut pas gagner, ne bouge pas
+  const petit = passe(); petit.gates[0].max = [1, 4];
+  lire(petit); P("PartageNiveau.redresserPasses(__r, simuler)");
+  assert.deepEqual(plat(ctx.__r.gates).map((g) => g.sens || "h"), ["h", "h"]);
+  for (const g of [[3, 1, 1, 2, 0], [3, 1, 1, 2, 2], [3, 1, 1, 2, "v"], [3, 1, 1, 2, 1, 1]])
+    assert.equal(decoderObjet({ ...objetValide(), g: [g] }).ok, false, JSON.stringify(g));
+});
+
 test("toutes les formes de pièces font l'aller-retour, les pièces absurdes sont refusées", () => {
   for (const d of [{ t: "b", in: 0, out: 3 }, { t: "s2", in: 2, outs: [1, 2] }, { t: "s3", in: 1, outs: [0, 1, 2] },
     { t: "m", ins: [0, 2], out: 1 }, { t: "x2", in: 1, out: 1 }, { t: "x3", in: 0, out: 1 }]) {
@@ -94,7 +149,7 @@ test("toutes les formes de pièces font l'aller-retour, les pièces absurdes son
   }
   for (const faux of ["b11", "b13", "s2133", "s2111", "s3012", "m001", "m022", "x213", "q10", "b1", "b100", "b14", 12, null])
     assert.equal(P(`PartageNiveau.pieceDeCode(${JSON.stringify(faux)})`), null, String(faux));
-  // Toutes les pièces des 73 niveaux du jeu passent le contrôle (aucune règle trop sévère).
+  // Toutes les pièces des 91 niveaux du jeu passent le contrôle (aucune règle trop sévère).
   assert.equal(P("LV.every(function(l){ return l.tools.every(function(d){ return PartageNiveau.pieceDeCode(PartageNiveau.codePiece(d)); }); })"), true);
 });
 
@@ -129,10 +184,10 @@ test("champs inattendus, manquants, mauvaise version : refusés", () => {
 test("trop ou pas assez d'objets : le refus dit lesquels (revue Codex 18/12)", () => {
   const ok = objetValide();
   const raison = (modif) => decoderObjet({ ...ok, ...modif }).raison || "";
-  assert.match(raison({ s: [[0, 0, 1], [0, 1, 1], [0, 2, 1]] }), /soleils.*de 1 à 2/);
+  assert.match(raison({ s: [[0, 0, 1], [0, 1, 1], [0, 2, 1], [0, 3, 1]] }), /soleils.*de 1 à 3/);
   assert.match(raison({ m: [] }), /maisons.*de 1 à 6/);
   assert.match(raison({ f: Array.from({ length: 7 }, (_, i) => [i % 5, 3]) }), /fruits.*au plus 6/);
-  assert.match(raison({ b: [] }), /pièces dans la boîte/);
+  assert.match(raison({ b: [] }), /pièces/);
 });
 
 test("titre choisi dans deux listes, prénom ou anonyme, dessin 0-11 (décision du 18/12)", () => {
@@ -177,14 +232,14 @@ test("types et bornes : textes, difficultés, plateau, coordonnées, fractions",
   refuse({ a: 12 }, "pseudo nombre");
   refuse({ d: 4 }); refuse({ e: -1 }); refuse({ d: 1.5 }); refuse({ d: "2" });
   refuse({ w: "atlantide" });
-  refuse({ c: 4 }); refuse({ c: 10 }); refuse({ r: 9 }); refuse({ c: 7.5 });
+  refuse({ c: 4 }); refuse({ c: 11 }); refuse({ r: 10 }); refuse({ c: 7.5 });
   refuse({ s: [[7, 2, 1]] }, "soleil hors du plateau");
   refuse({ s: [[0, 2, 4]] }, "direction 4");
   refuse({ s: [[0, 2, 1, 0, 1]] }, "soleil de valeur 0");
-  refuse({ s: [[0, 2, 1], [0, 3, 1], [0, 4, 1]] }, "trois soleils");
+  refuse({ s: [[0, 2, 1], [0, 3, 1], [0, 4, 1], [0, 0, 1]] }, "quatre soleils");
   refuse({ s: [] }, "aucun soleil");
   refuse({ m: [[3, 0, 1, 0]] }, "dénominateur nul");
-  refuse({ m: [[3, 0, 1, 13]] }, "dénominateur 13");
+  refuse({ m: [[3, 0, 1, 25]] }, "dénominateur 25");
   refuse({ m: [[3, 0, 7, 2]] }, "plus de 3");
   refuse({ m: [[3, 0, "1", 2]] }, "numérateur texte");
   refuse({ m: [[3, 0, 1, 2, 9]] }, "maison à cinq nombres");
@@ -192,12 +247,37 @@ test("types et bornes : textes, difficultés, plateau, coordonnées, fractions",
   refuse({ k: [[4, 2], [4, 2]] }, "deux roches sur la même case");
   refuse({ f: Array.from({ length: 7 }, (_, i) => [i, 1]) }, "sept fruits");
   refuse({ g: [[2, 2, 1, 2, 0]] });
-  refuse({ b: Array.from({ length: 9 }, () => "b10") }, "neuf pièces");
+  refuse({ b: Array.from({ length: 15 }, () => "b10") }, "quinze pièces");
+  refuse({ x: [["b11", 5, 0]] }, "pièce scellée absurde");
+  refuse({ x: [["b10", 4, 2]] }, "pièce scellée sur une roche");
+  refuse({ x: [["b10", 5]] }, "pièce scellée sans place");
+  refuse({ u: [[3, 0, 3]] }, "écriture inconnue");
+  refuse({ u: [[5, 0, 1]] }, "écriture sans maison");
+  refuse({ u: [[3, 0, 1], [3, 0, 2]] }, "deux écritures");
+  refuse({ u: [[3, 0, "<b>"]] }, "écriture texte");
+  refuse({ m: [[3, 0, 1, 3], ...ok.m.slice(1)], u: [[3, 0, 1]] }, "1/3 n'a pas d'écriture décimale exacte");
   refuse({ b: ["b10<script>"] });
   refuse({ p: [[0, 3, 2], [0, 5, 2]] }, "la même pièce posée deux fois");
   refuse({ p: [[5, 3, 2]] }, "pièce hors de la boîte");
   refuse({ p: [[0, 4, 2]] }, "pièce posée sur une roche");
   refuse({ p: [] }, "sans solution");
+});
+
+test("format élargi : écritures calculées, pièce scellée, anciens niveaux reconnus (23/12/2026)", () => {
+  const ok = objetValide();
+  const o = { ...ok, c: 10, r: 9, m: [[3, 0, 1, 2], [3, 4, 5, 8], [9, 8, 2, 4]], g: [[6, 6, 1, 5]], x: [["s2102", 8, 1]],
+    u: [[3, 0, 2], [3, 4, 1], [6, 6, 1]] };
+  const r = plat(decoderObjet(o));
+  assert.equal(r.ok, true, r.raison);
+  assert.deepEqual(r.niveau.targets.map((t) => t.disp), ["50 %", "0,625", undefined]);
+  assert.equal(r.niveau.gates[0].disp, "0,2");
+  assert.deepEqual(r.niveau.fixed, [[{ t: "s2", in: 1, outs: [0, 2] }, 8, 1]]);
+  const relu = plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, ${JSON.stringify(META)})`));
+  for (const cle of ["m", "g", "x", "u"]) assert.deepEqual(relu[cle], o[cle], cle);
+  const ancien = (n) => P(`PartageNiveau.ancienFormat(${JSON.stringify(n)})`);
+  assert.equal(ancien(ok), true);
+  for (const n of [{ ...ok, c: 10 }, { ...ok, r: 9 }, { ...ok, x: o.x }, { ...ok, u: o.u }, { ...ok, b: Array(9).fill("b10") }, { ...ok, m: [[3, 0, 1, 16]] },
+    { ...ok, s: [[0, 0, 1], [0, 1, 1], [0, 2, 1]] }]) assert.equal(ancien(n), false, JSON.stringify(n));
 });
 
 test("un très gros niveau ne tient pas dans un lien, et c'est dit", () => {
@@ -279,7 +359,7 @@ test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture pe
   const premier = page.indexOf('<script src="soley/js/levels.js">');
   assert.ok(rideau > 0 && premier > rideau);
   const ordre = [...page.matchAll(/<script src="soley\/js\/([\w-]+)\.js"><\/script>/g)].map((m) => m[1]);
-  assert.deepEqual(ordre, ["levels", "engine", "render", "ui", "partage-niveau", "solveur", "qr", "garde-focus", "atelier-eleve"]);
+  assert.deepEqual(ordre, ["levels", "engine", "render", "ui", "partage-niveau", "niveaux-eleves", "solveur", "qr", "garde-focus", "atelier-eleve"]);
   // Le rideau joué pour de vrai sur un faux Storage
   const bloc = page.slice(page.indexOf("<script>") + 8, page.indexOf("</script>"));
   const memoire = new Map([["soley-save-v5", "{\"done\":{}}"]]);
@@ -305,4 +385,15 @@ test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture pe
     assert.equal(memoire.get(cle), "avant", cle);
     assert.equal(s.getItem(cle), "avant", `${cle} : la lecture passe`);
   }
+  // Le dernier geste avance, jamais ne rajeunit après dix minutes, ni ne recule, ni ne part dans le futur.
+  const geste = "mathsgo-suivi-dernier-geste", t = Date.now();
+  memoire.set(geste, String(t - 60000));
+  s.setItem(geste, String(t));
+  assert.equal(memoire.get(geste), String(t));
+  for (const [avant, apres] of [[t - 600000, t], [t, t - 5], [t - 5, t + 600000], ["", t]]) {
+    memoire.set(geste, String(avant));
+    assert.throws(() => s.setItem(geste, String(apres)));
+  }
+  memoire.delete(geste);
+  assert.throws(() => s.setItem(geste, String(t)), "jamais créé ici");
 });

@@ -24,6 +24,8 @@ require_once __DIR__ . '/../lib/records.php';
 require_once __DIR__ . '/../lib/direct.php';
 require_once __DIR__ . '/../lib/evaluation.php';
 require_once __DIR__ . '/../lib/evaluation_calcul.php';
+require_once __DIR__ . '/../lib/series_calcul.php';
+require_once __DIR__ . '/../lib/soley_niveaux.php';
 
 const MAX_ELEVES_PAR_LOT = 60;
 // L'ordre de cette liste est celui des activités dans la liste d'une classe
@@ -85,6 +87,8 @@ const DROIT_PAR_ACTION = [
     'eleves.recommencer' => 'ecriture',
     // Propriétaire : ce qui efface, et ce qui change la classe elle-même.
     'classes.modifier' => 'proprietaire',
+    // Le prochain contrôle (24/12/2026) : ce que voit toute la classe.
+    'classes.controle' => 'proprietaire',
     'classes.supprimer' => 'proprietaire',
     // Lot serveur A (06/09/2026) : la suppression des classes de l'année
     // écoulée, demandée par le professeur depuis le bandeau de « Ma classe ».
@@ -145,6 +149,12 @@ const DROIT_PAR_ACTION = [
     'evalcalcul.repasser' => 'ecriture',
     'evalcalcul.contenu' => 'ecriture',
     'evalcalcul.effacer' => 'proprietaire',
+    // Les SÉRIES GARDÉES de Défi calcul (23/12/2026) n'ont pas de classe : elles
+    // appartiennent au compte, comme les modèles (seriecalcul.liste,
+    // seriecalcul.garder, seriecalcul.enlever). Les NIVEAUX DE SOLÈY (étape 6)
+    // non plus : la boîte réunit toutes les classes du compte, et
+    // lib/soley_niveaux.php vérifie à chaque geste que l'élève est à lui
+    // (soley.niveaux, soley.accepter, soley.refuser).
 ];
 
 // Les actions réservées au compte administrateur (gestion des comptes prof).
@@ -426,7 +436,9 @@ const MESSAGE_PAGE_B2 = "Cette page date d'avant une mise à jour de Ma classe :
 // pour un élève, depuis le « ⋯ » de sa ligne. Les applis qui savent repartir
 // de zéro côté serveur : Défi calcul seulement (son moteur fusionne deux
 // copies en gardant EN BLOC celle dont l'époque est la plus haute).
-const APPLIS_RECOMMENCABLES = ['defi-calcul'];
+// Solèy (demande de Gwenaël, 23/12/2026) : un élève qui veut refaire le jeu,
+// ou une partie qui n'était pas la sienne. Même geste, même retour possible.
+const APPLIS_RECOMMENCABLES = ['defi-calcul', 'soley'];
 // La version du parcours neuf : celle que le catalogue exige des pages
 // d'aujourd'hui (lib/applis.php, « version_min » : 15 au lot K2), ou celle
 // en base si elle est plus haute (une page plus récente l'a écrite). Jamais
@@ -1179,7 +1191,9 @@ try {
                     // à chaque écriture de la colonne.
                     $pdo->prepare('UPDATE classes SET libelle = ?, applis = ?, reglages = ? WHERE id = ?')
                         ->execute([$libelleEcrit, $applisEcrites,
-                            reglages_pour_la_base($nouveaux ?? reglages_de_classe($ligne), $nouveauJour), $classeId]);
+                            reglages_pour_la_base($nouveaux ?? reglages_de_classe($ligne), $nouveauJour,
+                                // (Le prochain contrôle vit dans la même colonne.)
+                                controle_lu(isset($ligne['reglages']) ? (string)$ligne['reglages'] : null)), $classeId]);
                 }
                 transaction_valider($pdo);
                 return ['ecrit' => true, 'reglages' => $nouveaux, 'jour' => $nouveauJour,
@@ -1207,6 +1221,57 @@ try {
             // aussi — la carte tient l'état vrai même si sa relecture échoue.
             repondre(['ok' => true] + ($resultat['reglages'] === null ? [] : ['reglages' => reglages_json($resultat['reglages'])])
                 + ['jour' => $resultat['jour']] + $resultat['portes']);
+
+        case 'classes.controle':
+            // « Mon prochain contrôle » (24/12/2026, lib/applis.php) :
+            // {controle: {jour, chapitres} | null, avant: le même, tel que la
+            // page le connaît}. Changé ailleurs entre-temps : 409 avec l'état
+            // vrai, rien d'écrit. Le reste de la colonne est repris tel quel de
+            // la ligne relue sous le verrou.
+            $classe = acces_classe($pdo, $profId, $corps['classe_id'] ?? 0, droit_requis($action), $action);
+            if (!reglages_disponibles($pdo)) {
+                erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
+            }
+            if (!array_key_exists('controle', $corps) || !array_key_exists('avant', $corps)) erreur("Contrôle illisible.", 400);
+            $aujourdhui = jour_local();
+            try {
+                $controle = controle_recu($corps['controle'], $aujourdhui);
+            } catch (InvalidArgumentException $e) {
+                erreur($e->getMessage(), 400);
+            }
+            $avant = $corps['avant'];
+            $classeId = (int)$classe['id'];
+            ajouts_disponibles($pdo);
+            $resultat = avec_reprise($pdo, function () use ($pdo, $classeId, $controle, $avant, $aujourdhui): array {
+                transaction_ouvrir($pdo);
+                $requete = $pdo->prepare('SELECT * FROM classes WHERE id = ?' . pour_mise_a_jour($pdo));
+                $requete->execute([$classeId]);
+                $ligne = $requete->fetch();
+                $requete->closeCursor();
+                if ($ligne === false) {
+                    transaction_annuler($pdo);
+                    return ['disparue' => true];
+                }
+                $actuel = controle_de_classe($ligne, $aujourdhui);
+                // (Un contrôle dont le jour vient de passer ne fait pas conflit.)
+                $vu = is_array($avant) ? controle_de_classe(['reglages' => json_encode(['controle' => $avant])], $aujourdhui) : null;
+                if ($vu !== $actuel) {
+                    transaction_annuler($pdo);
+                    return ['conflit' => true, 'controle' => $actuel];
+                }
+                $ajoutsEleves = ajouts_de_la_classe($pdo, $classeId);
+                $pdo->prepare('UPDATE classes SET reglages = ? WHERE id = ?')->execute([
+                    reglages_pour_la_base(reglages_de_classe($ligne), jour_de_classe($ligne, $ajoutsEleves), $controle), $classeId]);
+                transaction_valider($pdo);
+                return ['controle' => $controle];
+            });
+            if (isset($resultat['disparue'])) erreur("Introuvable.", 404);
+            if (isset($resultat['conflit'])) {
+                repondre(['ok' => false, 'erreur' => "Le contrôle a été changé ailleurs : la carte montre l'état actuel, refais ton choix.",
+                    'controle' => $resultat['controle']], 409);
+            }
+            journaliser($pdo, $profId, 'classes.controle', 'classe', $classeId);
+            repondre(['ok' => true, 'controle' => $resultat['controle']]);
 
         case 'classes.supprimer':
             // Supprimer une classe efface des progressions : réservé au
@@ -1518,7 +1583,7 @@ try {
             if (isset($resultat['rien'])) erreur("Aucune version précédente à restaurer.", 409);
             if (isset($resultat['conflit'])) erreur("La progression a changé pendant la restauration : regarde le tableau, puis réessaie.", 409);
             journaliser($pdo, $profId, 'eleves.restaurer', 'eleve', (int)$eleve['id']);
-            repondre(['ok' => true, 'parcours' => json_decode($resultat['donnees'], false), 'revision' => $resultat['revision']]);
+            repondre(['ok' => true, 'parcours' => soley_sans_mesures($appli, json_decode($resultat['donnees'], false)), 'revision' => $resultat['revision']]);
 
         case 'eleves.recommencer':
             // Lot K2 de Défi calcul : « Recommencer Défi calcul à zéro ».
@@ -1562,6 +1627,8 @@ try {
                 // « cours-ouvertures ») — APRÈS l'élève : une ouverture en
                 // cours d'écriture ne peut plus en recréer une (lib/cours.php).
                 oublier_cours_de_l_eleve($pdo, (int)$eleve['id']);
+                // Ses niveaux de Solèy aussi (étape 6, 23/12/2026).
+                oublier_niveaux_soley_de_l_eleve($pdo, (int)$eleve['id']);
                 oublier_compteurs_du_code($pdo, (string)$eleve['code']);
                 oublier_billets_de_l_eleve($pdo, (int)$eleve['id']);
                 // Ses réponses à la séance en direct du moment, s'il y en a une.
@@ -1822,7 +1889,7 @@ try {
                     'code' => $avecCodes ? $ligne['code'] : null,
                     'prenom' => $ligne['prenom'],
                     'initiale' => $ligne['initiale'],
-                    'parcours' => $ligne['donnees'] === null ? null : json_decode($ligne['donnees'], false),
+                    'parcours' => $ligne['donnees'] === null ? null : soley_sans_mesures($appli, json_decode($ligne['donnees'], false)),
                     'maj_le' => $ligne['maj_le'],
                     // Une version précédente existe : « Revenir à… » a un sens.
                     'restaurable' => (int)$ligne['restaurable'] === 1,
@@ -1858,6 +1925,8 @@ try {
                     // Lot B3 : telle que la classe la voit, avec les portes
                     // que quelques élèves ont en plus (déjà lues plus haut).
                     'jour' => jour_de_classe($classe, $ajoutsEleves),
+                    // Le prochain contrôle (24/12/2026), ou null.
+                    'controle' => controle_de_classe($classe, jour_local()),
                     // Correctif B3 (Codex, points 1 et 4) : les portes de la
                     // liste du jour, calculées ici (la classe et quelques
                     // élèves ; la classe seule) — du même instantané.
@@ -2167,6 +2236,63 @@ try {
                 journaliser($pdo, $profId, 'evaluation.terminer', 'classe', (int)$classe['id']);
             }
             repondre(['ok' => true]);
+
+        // ------------------------------------- séries gardées de Défi calcul
+        //
+        // Lot « séries gardées » (23/12/2026) — lib/series_calcul.php. À soi
+        // seul, sans classe ni élève. Les trois rendent la liste à jour.
+
+        case 'seriecalcul.liste':
+        case 'seriecalcul.garder':
+        case 'seriecalcul.enlever':
+            if (!series_calcul_disponibles($pdo)) {
+                erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
+            }
+            $enPlus = [];
+            if ($action === 'seriecalcul.garder') {
+                $contenu = contenu_serie_calcul($corps['contenu'] ?? null);
+                // (Un objet {"0": …} n'est pas une liste, même si PHP le lit comme elle.)
+                if ($contenu === null || !champ_est_liste_json('contenu', 'etoiles')) erreur("Série invalide.", 400);
+                $nom = nom_serie_calcul($corps['nom'] ?? '');
+                if ($nom === '') erreur("Donne un nom à la série.", 400);
+                $id = $corps['id'] ?? null;
+                if ($id !== null && !is_int($id)) erreur("Série inconnue.", 404);
+                $gardee = garder_serie_calcul($pdo, $profId, $id, $nom, $contenu);
+                if ($gardee === 'inconnue') erreur("Cette série n'est plus gardée.", 404);
+                if ($gardee === 'nom') erreur("Une série porte déjà ce nom : choisis-en un autre.", 409);
+                if ($gardee === 'trop') erreur("Tu as déjà " . MAX_SERIES_CALCUL_PAR_PROF . " séries gardées : enlèves-en une.", 409);
+                $enPlus = ['id' => $gardee];
+            } elseif ($action === 'seriecalcul.enlever') {
+                $id = is_int($corps['id'] ?? null) ? $corps['id'] : 0;
+                if (!enlever_serie_calcul($pdo, $profId, $id)) erreur("Cette série n'est plus gardée.", 404);
+            }
+            repondre(['ok' => true, 'series' => series_calcul_du_prof($pdo, $profId)] + $enPlus);
+
+        // Étape 6 de Solèy (23/12/2026) — lib/soley_niveaux.php : la boîte des
+        // niveaux inventés par ses élèves ; pour l'administrateur, celle
+        // d'internet aussi. Les trois rendent la boîte à jour.
+
+        // Les niveaux, vus par tous ses élèves ensemble : aucun prénom ne part.
+        case 'soley.mesures':
+            repondre(['ok' => true] + soley_mesures_du_prof($pdo, $profId, jour_local()));
+
+        case 'soley.niveaux':
+        case 'soley.accepter':
+        case 'soley.refuser':
+            if (!soley_niveaux_disponibles($pdo)) {
+                erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
+            }
+            if ($action !== 'soley.niveaux') {
+                $id = is_int($corps['id'] ?? null) ? $corps['id'] : 0;
+                // L'état que le professeur avait sous les yeux : un autre a pu décider entre-temps.
+                $vu = is_string($corps['etat'] ?? null) ? $corps['etat'] : '';
+                $rendu = soley_decider_niveau($pdo, $profId, $prof['admin'], $id, $action === 'soley.accepter', $vu);
+                if ($rendu === 'change') erreur("Ce niveau a changé entre-temps : regarde à nouveau ta boîte.", 409);
+                if ($rendu === false) erreur("Ce niveau n'est plus dans ta boîte.", 404);
+                if ($rendu === 'plein') erreur("Il y a déjà " . SOLEY_NIVEAUX_SITE . " niveaux acceptés : retires-en un d'abord.", 409);
+                journaliser($pdo, $profId, $action, 'niveau', $id);
+            }
+            repondre(['ok' => true, 'admin' => $prof['admin'], 'maximum' => SOLEY_ATTENTE_INTERNET] + soley_niveaux_du_prof($pdo, $profId, $prof['admin']));
 
         // ------------------------------------- évaluation personnalisée de Défi calcul
         //

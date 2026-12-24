@@ -41,7 +41,9 @@ entetes_securite();
 // rendre un serveur ENTIER, pas seulement les progressions du jour.
 // Lot E1 (15/10/2026) : « modeles_evaluation », les modèles d'évaluation des
 // tables de chaque professeur — des réglages, pas une donnée d'élève.
-const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'partages', 'versions', 'journal', 'records', 'modeles_evaluation', 'cours_ouvertures',
+const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'partages', 'versions', 'journal', 'records', 'modeles_evaluation', 'series_calcul', 'cours_ouvertures',
+    // Étape 6 de Solèy (23/12/2026) : les niveaux inventés par des élèves.
+    'soley_niveaux', 'soley_niveaux_joues',
     // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : les
     // listes, les scores et les erreurs sont gardés, donc sauvegardés.
     'evaluations_calcul', 'evaluations_calcul_eleves', 'evaluations_calcul_passages', 'evaluations_calcul_reponses'];
@@ -61,6 +63,11 @@ const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'part
 const TABLES_STRUCTURE_SEULE = ['sessions_prof', 'compteurs', 'billets',
     'directs', 'directs_questions', 'directs_reponses'];
 const ITERATIONS_PBKDF2 = 200000;
+// La phrase de chiffrement : vingt caractères au moins, comme le mot de passe
+// d'installation (audit Codex, 23/12/2026 ; douze avant). Le fichier voyage
+// (OneDrive) : qui l'a peut essayer des phrases sans limite. Les sauvegardes
+// déjà faites se déchiffrent toujours avec leur phrase d'alors.
+const LONGUEUR_PHRASE = 20;
 // Le jeton d'opération de la seconde étape : cinq minutes pour saisir la
 // phrase deux fois, puis il ne vaut plus rien.
 const DUREE_JETON_SAUVEGARDE = 300;
@@ -237,8 +244,8 @@ try {
                 $repete = $champ('repete');
                 if ($phrase !== $repete) {
                     $message = "Les deux phrases saisies ne sont pas les mêmes.";
-                } elseif (strlen($phrase) < 12) {
-                    $message = "La phrase de chiffrement doit faire au moins 12 caractères : c'est elle qui protège tout le fichier.";
+                } elseif (!mb_check_encoding($phrase, 'UTF-8') || mb_strlen($phrase, 'UTF-8') < LONGUEUR_PHRASE) {
+                    $message = "La phrase de chiffrement doit faire au moins " . LONGUEUR_PHRASE . " caractères (quatre ou cinq mots au hasard) : c'est elle qui protège tout le fichier.";
                 } else {
                     $corps = chiffrer_comme_openssl(texte_de_la_sauvegarde($pdo), $phrase);
                     $nom = "suivi-" . gmdate('Y-m-d') . ".sql.enc";
@@ -340,7 +347,7 @@ header('X-Robots-Tag: noindex, nofollow');
       </ul>
       <p class="intro">Recopie ces nombres dans le journal des sauvegardes
       (<code>_serveur/EXPLOITATION.md</code>) : c'est ce qu'on recompte après une restauration.</p>
-      <label for="phrase">Phrase de chiffrement (12 caractères au moins)</label>
+      <label for="phrase">Phrase de chiffrement (<?= LONGUEUR_PHRASE ?> caractères au moins)</label>
       <input id="phrase" name="phrase" type="password" required autofocus>
       <label for="repete">La même, pour être sûr</label>
       <input id="repete" name="repete" type="password" required>

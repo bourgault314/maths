@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
+import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
@@ -40,7 +41,7 @@ test("cases, plus de ? : l'escalier de J'écris attend ce que la ligne demande, 
         if (!escalier) return;
         vus += 1;
         assert.equal(Number(valeurCherchee(escalier)), Number(etape.reponse), `${cle} ${tire.calcul.texte} ligne ${k + 1}`);
-        const svg = AIDES.dessinerImage(image);
+        const svg = AIDES.dessinerCases(image);
         assert.ok(!textes(svg).includes("?"), `${cle} ${tire.calcul.texte} ligne ${k + 1} : pas de « ? »`);
         assert.equal((svg.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, `${cle} ligne ${k + 1} : une case recopie`);
       });
@@ -54,7 +55,7 @@ test("cases, plus de ? : l'escalier montré entier (Je ne sais pas) a sa case de
     const calcul = CORE.genererSerie(cle, {graine: 7, genre: "entraine", total: 6})[0];
     const image = CORE.aideDe(calcul);
     if (!escalierDe(image)) continue;
-    const svg = AIDES.dessinerImage(image);
+    const svg = AIDES.dessinerCases(image);
     assert.ok(!textes(svg).includes("?"), `${cle} ${calcul.texte}`);
   }
 });
@@ -81,7 +82,7 @@ test("cases, plus de ? : le tableau à flèches, J'écris et l'aide", () => {
         vus += 1;
         const image = AIDES.avecCasesARemplir(brut, etape.reponse);
         const t = tableauDe(image);
-        const svg = AIDES.dessinerImage(image);
+        const svg = AIDES.dessinerCases(image);
         const dansLeTableau = svg.slice(svg.indexOf('class="dc-tableau"'));
         assert.ok(!textes(dansLeTableau).includes("?"), `${cle} ${tire.calcul.texte} ligne ${k + 1}`);
         assert.ok(!/× \?|÷ \?/.test(dansLeTableau), `${cle} : la pilule sans « ? »`);
@@ -95,7 +96,7 @@ test("cases, plus de ? : le tableau à flèches, J'écris et l'aide", () => {
     }
     assert.ok(vus > 0, cle);
     const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
-    const aide = AIDES.dessinerImage(CORE.aideDe(calcul));
+    const aide = AIDES.dessinerCases(CORE.aideDe(calcul));
     if (aide.includes("dc-tableau")) assert.ok(!textes(aide.slice(aide.indexOf('class="dc-tableau"'))).includes("?"), `${cle} aide ${calcul.texte}`);
   }
 });
@@ -120,7 +121,7 @@ test("cases, plus de ? : la droite à sauts, J'écris et l'aide", () => {
         if (!droiteDe(brut)) return;
         const image = AIDES.avecCasesARemplir(brut, etape.reponse);
         const d = droiteDe(image);
-        const svg = AIDES.dessinerImage(image);
+        const svg = AIDES.dessinerCases(image);
         assert.ok(!textes(svg).some(t => /\?/.test(t)), `${cle} ${tire.calcul.texte} ligne ${k + 1}`);
         const valeurs = [d.depart];
         d.sauts.forEach(s => valeurs.push(valeurs[valeurs.length - 1] + s.val));
@@ -131,7 +132,7 @@ test("cases, plus de ? : la droite à sauts, J'écris et l'aide", () => {
     }
     for (const calcul of CORE.genererSerie(cle, {graine: 5, genre: "entraine", total: 6})) {
       const aide = CORE.aideDe(calcul);
-      if (droiteDe(aide)) assert.ok(!textes(AIDES.dessinerImage(aide)).some(t => /\?/.test(t)), `${cle} aide ${calcul.texte}`);
+      if (droiteDe(aide)) assert.ok(!textes(AIDES.dessinerCases(aide)).some(t => /\?/.test(t)), `${cle} aide ${calcul.texte}`);
     }
   }
 });
@@ -159,7 +160,7 @@ test("cases, plus de ? : le tableau des rangs, J'écris et l'aide", () => {
         const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse);
         const t = rangDe(image);
         if (!t) return;
-        const svg = AIDES.dessinerImage(image);
+        const svg = AIDES.dessinerCases(image);
         assert.ok(!/>\?</.test(svg), `${cle} : plus de « ? »`);
         const q = cherchees(t);
         if (!q.length) return;
@@ -172,7 +173,7 @@ test("cases, plus de ? : le tableau des rangs, J'écris et l'aide", () => {
     }
     assert.ok(vus > 0, `${cle} : un tableau des rangs en J'écris`);
     const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
-    const aide = AIDES.dessinerImage(CORE.aideDe(calcul));
+    const aide = AIDES.dessinerCases(CORE.aideDe(calcul));
     if (aide.includes('class="dc-rang"')) assert.ok(!/>\?</.test(aide.slice(aide.indexOf('class="dc-rang"'))), `${cle} : l'aide sans « ? »`);
   }
 });
@@ -191,7 +192,7 @@ test("cases, plus de ? : les barres, J'écris et l'aide", () => {
       etapes.forEach((etape, k) => {
         const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse);
         if (image.outil !== "barres") return;
-        const svg = AIDES.dessinerImage(image);
+        const svg = AIDES.dessinerCases(image);
         assert.ok(!/>\?</.test(svg), `${cle} : plus de « ? »`);
         assert.match(image.remplir, k === etapes.length - 1 ? /^total$/ : /^m\d$/, `${cle} : ligne ${k}`);
         assert.ok((svg.match(/class="dc-miroir" data-case="seul"/g) || []).length >= 1, `${cle} : la case se remplit`);
@@ -200,7 +201,7 @@ test("cases, plus de ? : les barres, J'écris et l'aide", () => {
     const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
     const aide = CORE.aideDe(calcul);
     if (aide && aide.outil === "barres") {
-      const svg = AIDES.dessinerImage(aide);
+      const svg = AIDES.dessinerCases(aide);
       assert.ok(!/>\?</.test(svg), `${cle} : l'aide sans « ? »`);
       assert.ok(svg.includes("data-cherche"), `${cle} : l'aide a sa case`);
     }
@@ -220,7 +221,7 @@ test("cases, plus de ? : les deux barres, J'écris et l'aide", () => {
       etapes.forEach((etape, k) => {
         const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse);
         if (image.outil !== "deux-barres") return;
-        const svg = AIDES.dessinerImage(image);
+        const svg = AIDES.dessinerCases(image);
         assert.ok(!/>\?</.test(svg), `${cle} : plus de « ? »`);
         if (!image.fini) assert.equal((svg.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, `${cle} : ligne ${k}, la case se remplit`);
       });
@@ -228,7 +229,7 @@ test("cases, plus de ? : les deux barres, J'écris et l'aide", () => {
     const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
     const aide = CORE.aideDe(calcul);
     if (aide && aide.outil === "deux-barres") {
-      const svg = AIDES.dessinerImage(aide);
+      const svg = AIDES.dessinerCases(aide);
       assert.ok(!/>\?</.test(svg), `${cle} : l'aide sans « ? »`);
       assert.ok(svg.includes("data-cherche"), `${cle} : l'aide a sa case`);
     }
@@ -257,7 +258,7 @@ test("cases, plus de ? : la barre sur la droite graduée, J'écris et l'aide", (
         const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse, etape.texte);
         const b = barreDroiteDe(image);
         if (!b) return;
-        const svg = AIDES.dessinerImage(image);
+        const svg = AIDES.dessinerCases(image);
         assert.ok(!/>\?</.test(svg.slice(svg.indexOf('class="dc-fractions"'))), `${cle} : plus de « ? » dans la barre`);
         if (b.remplir !== "") remplies += 1;
         if (b.remplir === "bas") assert.ok(String(etape.texte).includes(`□/${b.d}`), `${cle} : la ligne demande des ${b.d}e`);
@@ -265,5 +266,96 @@ test("cases, plus de ? : la barre sur la droite graduée, J'écris et l'aide", (
       });
     }
     assert.ok(remplies > 0, `${cle} : une case se remplit`);
+  }
+});
+
+// Lot « les derniers ? » (23/12/2026, point 4 du plan, planche P8 validée
+// par Gwenaël) : la consigne verte, les piles de calculs, la numération, la
+// bande de la table, le calcul littéral, les deux barres « écart ».
+const DERNIERS = {
+  "t3-pile": ["X8-1", "P6-1", "L2-8", "E1-4", "S1-1", "G1-1", "C5-2", "P7-1"],
+  numeration: ["D1-1", "D1-2", "D1-3", "D4-1", "D4-2", "D4-3", "F1-1", "F1-4"],
+  bande: ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7"],
+  "tableau-fleches": ["M4-8"], // (lot « aides du programme »)
+  litteral: ["L2-1", "L2-2", "L2-3", "L2-4", "L2-5", "L2-6"],
+  "deux-barres": ["C3-1", "C3-2", "C3-3"],
+};
+const sousDessin = (x, outil) => {
+  if (!x || typeof x !== "object") return null;
+  if (x.outil === outil) return x;
+  for (const v of Object.values(x)) { const t = sousDessin(v, outil); if (t) return t; }
+  return null;
+};
+// Un « ? » seul (ou « ? » après un nombre ou un signe) : pas une question en mots.
+const pointSeul = svg => textes(svg.replace(/aria-label="[^"]*"/g, "")).filter(t => /\?/.test(t) && !/[a-zA-Zàéèêç]{3,}\s*\?/.test(t));
+
+// (Règle de Gwenaël, 23/12 : la consigne verte garde son « ? » ; la case
+// vide reste là où l'élève tape. Ce test vérifiait l'inverse avant.)
+test("les derniers ? : la consigne verte garde son « ? », la page l'écrit telle quelle", () => {
+  const page = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /casesDansConsigne/);
+  assert.equal(AIDES.casesDansConsigne, undefined);
+  const tire = CORE.ecrisTire("A2-3", {graine: 1});
+  assert.match(tire.ecris.consigne, /\?/, "la consigne d'A2-3 : « 64 + ? = 100 »");
+});
+
+// Règle de Gwenaël (23/12) : à l'écran, ce qui est cherché dans le dessin
+// garde son « ? » (il se remplit pendant la frappe et revient quand on
+// efface) ; pas de « ? » en trop ; plus aucun « □ » dans un dessin. Les
+// tests ci-dessus vérifient les cases d'avant la règle (`dessinerCases`).
+const ETOILES_DES_CASES = [...ESCALIERS, ...TABLEAUX, ...DROITES, "A10-1", "A10-4", "A11-1", "M1-1", "M1-3", "A1-1", "F2-1"];
+test("la règle du « ? » : chaque case cherchée montre « ? », la case miroir revient à « ? »", () => {
+  for (const cle of ETOILES_DES_CASES) {
+    for (let g = 1; g <= 6; g += 1) {
+      const tire = CORE.ecrisTire(cle, {graine: g});
+      if (!tire) continue;
+      tire.ecris.etapes.forEach((etape, k) => {
+        const dessin = tire.ecris.dessins[Math.min(k, tire.ecris.dessins.length - 1)];
+        const image = AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte);
+        const brut = AIDES.dessinerCases(image), svg = AIDES.dessinerImage(image);
+        assert.ok(!/>[^<]*□[^<]*</.test(svg), `${cle} ligne ${k} : pas de « □ »`);
+        assert.ok(!/data-case="seul" data-vide=""/.test(svg), `${cle} ligne ${k} : la case miroir revient à « ? »`);
+        if (/data-cherche/.test(brut)) assert.match(svg, />\?<\/(text|tspan)>/, `${cle} ligne ${k} : ce qui est cherché, en « ? »`);
+        const points = (svg.match(/>\?<\/(text|tspan)>/g) || []).length;
+        const avant = (brut.match(/>\?<\/(text|tspan)>/g) || []).length + (brut.match(/data-cherche/g) || []).length;
+        assert.ok(points <= Math.max(1, avant), `${cle} ligne ${k} : pas de « ? » en trop (${points})`);
+      });
+    }
+  }
+});
+
+test("les derniers ? : en J'écris, plus de « ? » et la case de la ligne écrit la frappe", () => {
+  for (const [outil, cles] of Object.entries(DERNIERS)) {
+    for (const cle of cles) {
+      let remplies = 0;
+      for (let g = 1; g <= 8; g += 1) {
+        const tire = CORE.ecrisTire(cle, {graine: g});
+        if (!tire) continue;
+        tire.ecris.etapes.forEach((etape, k) => {
+          const dessin = tire.ecris.dessins[Math.min(k, tire.ecris.dessins.length - 1)];
+          if (!sousDessin(dessin, outil)) return;
+          const image = AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte);
+          const svg = AIDES.dessinerCases(image);
+          assert.deepEqual(pointSeul(svg), [], `${cle} ligne ${k} (${outil}) : plus de « ? »`);
+          if (/class="dc-(miroir|tf-a-remplir)/.test(svg)) remplies += 1;
+          // (Rien à remplir : le dessin d'origine, pour le repli V9.)
+          if (!/class="dc-(miroir|tf-a-remplir)/.test(svg)) assert.ok(image === dessin || !sousDessin(image, outil).remplir, `${cle} ligne ${k}`);
+        });
+      }
+      assert.ok(remplies > 0, `${cle} (${outil}) : au moins une case qui écrit la frappe`);
+    }
+  }
+});
+
+test("les derniers ? : la numération écrit chaque chiffre dans sa colonne", () => {
+  for (let g = 1; g <= 8; g += 1) {
+    const tire = CORE.ecrisTire("D1-1", {graine: g});
+    tire.ecris.etapes.forEach((etape, k) => {
+      const dessin = tire.ecris.dessins[Math.min(k, tire.ecris.dessins.length - 1)];
+      const svg = AIDES.dessinerCases(AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte));
+      const cases = [...svg.matchAll(/class="dc-tf-a-remplir" data-ordre="(\d+)"/g)];
+      const chiffres = String(etape.reponse).replace(/^0\./, ".").replace(/[^\d]/g, "");
+      assert.ok(cases.length <= chiffres.length, `D1-1 ligne ${k} : ${cases.length} cases pour ${etape.reponse}`);
+    });
   }
 });

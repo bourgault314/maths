@@ -21,7 +21,7 @@
 /* ===================== Constantes ===================== */
 
 const CLE_BROUILLONS = 'soley-atelier-v1';
-const COLS_MIN = 5, COLS_MAX = 12, ROWS_MIN = 4, ROWS_MAX = 8;
+const COLS_MIN = 5, COLS_MAX = 12, ROWS_MIN = 4, ROWS_MAX = 9;
 
 /* Les 69 noms du jeu, relevés AVANT d'ajouter le brouillon à LV : ils servent
    au contrôle d'unicité (le nom est la clé de sauvegarde ET la clé de CALC). */
@@ -111,7 +111,7 @@ function lettreCase(i){
   if (total < 2) return '';
   return LETTRES_CASES[tient && i >= enMain.index ? i + 1 : i] || '';
 }
-function pluriel(n, mot){ return n + ' ' + mot + (n > 1 ? 's' : ''); }
+function pluriel(n, mot, plusieurs){ return n + ' ' + mot + ((plusieurs === undefined ? n > 1 : plusieurs) ? 's' : ''); }
 
 function echapper(t){
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -359,6 +359,7 @@ function dessinerPlateau(){
   }
   sv.innerHTML = s;
   majEtat(sim);
+  perimerMesure();
 }
 
 /* Le diagnostic du jeu, sous le plateau, pendant la construction : ce que la
@@ -443,6 +444,22 @@ function dessinerFiche(){
   if ($('atnom').value !== D.name) $('atnom').value = D.name;
   if ($('atsub').value !== D.sub) $('atsub').value = D.sub;
   if ($('athint').value !== (D.hint || '')) $('athint').value = D.hint || '';
+
+  /* Réglages pédagogiques : dans `garde` (voir normaliser), rendus par l'export. */
+  const g = D.garde || {};
+  $('atdefi').checked = !!g.defi;
+  ['intro', 'cours', 'coursFruits'].forEach(function(k){
+    const l = $('at' + k);
+    if (!l.options.length) l.innerHTML = '<option value="">aucun</option>' + Object.keys(COURS).map(function(id){
+      return '<option value="' + id + '">' + echapper(COURS[id].titre) + '</option>';
+    }).join('');
+    l.value = g[k] || '';
+  });
+  /* `dec` (découverte) l'emporte sur `cours` dans le moteur : le dire. */
+  const dec = $('atdecdit');
+  dec.hidden = !D.dec;
+  dec.textContent = D.dec ? 'Niveau-découverte : son cours « ' + (COURS[D.dec] ? COURS[D.dec].titre : D.dec) +
+    ' » s\u2019affiche à la victoire et passe avant les deux cours ci-dessus.' : '';
 
   const err = $('atnomerr');
   if (!D.name.trim()) err.textContent = '';
@@ -759,9 +776,13 @@ function ficheObjet(o){
   } else if (o.type === 'gate'){
     const g = D.gates[o.i];
     ouvrirFiche('Passe étroite',
-      '<div class="atapercu">' + ico(gateSVG({ x: 0, y: 0, max: g.max })) + '</div>' +
+      '<div class="atapercu">' + ico(gateSVG({ x: 0, y: 0, max: g.max, disp: g.disp, sens: g.sens })) + '</div>' +
       champ('Fraction maximale qui passe', 'atgmax', fracTxt(g.max),
-        'Un rayon passe si sa valeur est inférieure ou égale à celle-ci.'),
+        'Un rayon passe si sa valeur est inférieure ou égale à celle-ci.') +
+      '<p class="atok">Le rayon la traverse\u00a0:</p><div class="atdirs">' +
+      [['h', '↔ de gauche à droite'], ['v', '↕ de haut en bas']].map(function(c){
+        return '<button type="button" data-gsens="' + c[0] + '" aria-pressed="' + (c[0] === (g.sens === 'v' ? 'v' : 'h')) + '">' + c[1] + '</button>';
+      }).join('') + '</div>',
       pied);
   } else if (o.type === 'fixed'){
     const d = D.fixed[o.i][0];
@@ -1040,7 +1061,10 @@ function normaliser(n){
     return f.length > 2 ? [entierOu(f[0], 0), entierOu(f[1], 0), fracOu(f[2], [1, 1])] : [entierOu(f[0], 0), entierOu(f[1], 0)];
   });
   v.gates = liste(n.gates).filter(function(g){ return g && typeof g === 'object'; }).map(function(g){
-    return { x: entierOu(g.x, 0), y: entierOu(g.y, 0), max: fracOu(g.max, [1, 1]) };
+    const o = { x: entierOu(g.x, 0), y: entierOu(g.y, 0), max: fracOu(g.max, [1, 1]) };
+    if (g.disp) o.disp = texteOu(g.disp, '');
+    if (g.sens === 'v') o.sens = 'v';
+    return o;
   });
   v.fixed = liste(n.fixed).filter(function(f){ return Array.isArray(f) && f[0] && typeof f[0] === 'object'; })
     .map(function(f){ return [f[0], entierOu(f[1], 0), entierOu(f[2], 0)]; });
@@ -1091,6 +1115,80 @@ function obstaclesAuJeu(){
       'Mets un obstacle sur le trajet direct, ou demande une autre fraction.');
   return pb;
 }
+
+/* ===================== Mesurer la difficulté (23/12/2026) =====================
+   Le solveur de l'atelier des élèves, avec le même budget : un même niveau reçoit
+   le même verdict des deux côtés. Il tourne dans un Worker (sa propre copie du
+   moteur) ; sans Worker, dans la page, en rendant `cur` et `state.placed`. */
+const MESURE_BUDGET = 150000, MESURE_DELAI = 12000;
+let mesureCle = null, mesureTravail = null;
+function cleMesure(){
+  return JSON.stringify([D.cols, D.rows, D.suns, D.targets, D.rocks, D.fruits, D.gates, D.fixed, D.tools]);
+}
+/* Le verdict ne décrit que le niveau mesuré : au moindre changement il s'en va. */
+function perimerMesure(){
+  if (mesureCle === null || mesureCle === cleMesure()) return;
+  if (mesureTravail) mesureTravail.terminate();
+  mesureTravail = null; mesureCle = null;
+  $('atmesure').innerHTML = '';
+}
+function mesurerNiveau(){
+  reposerSiTenu();
+  if (mesureTravail) return;
+  const pb = obstaclesAuJeu();
+  if (pb.length){ messages(pb, 'aterr'); return; }
+  const cle = mesureCle = cleMesure();
+  const niveau = JSON.parse(JSON.stringify(D));
+  $('atmesure').innerHTML = '<p>Le mesureur essaie ton niveau…</p><progress max="1" value="0"></progress>';
+  const fin = function(m){
+    if (mesureCle !== cle) return;
+    mesureTravail = null;
+    $('atmesure').innerHTML = m ? verdictMesure(m) : '<p>La mesure n’a pas marché. Touche « Mesurer » pour réessayer.</p>';
+  };
+  const ici = function(){
+    if (mesureCle !== cle) return;
+    const attente = setTimeout(function(){
+      const memCur = cur, memPlaced = state.placed;
+      let m = null;
+      try { m = SOLVEUR_ELEVE.mesurer(niveau, { budget: 30000, delai: 4000 }); } catch (e) { m = null; }
+      cur = memCur; state.placed = memPlaced;
+      fin(m);
+    }, 30);
+    mesureTravail = { terminate: function(){ clearTimeout(attente); } };
+  };
+  let w = null;
+  try { w = new Worker('soley/js/solveur-worker.js'); } catch (e) { w = null; }
+  if (!w) return ici();
+  mesureTravail = w;
+  w.onmessage = function(ev){
+    if (ev.data.type === 'progres'){
+      const p = $('atmesure').querySelector('progress');
+      if (p && mesureCle === cle) p.value = Math.min(1, ev.data.n / MESURE_BUDGET);
+    } else {
+      w.terminate();
+      if (ev.data.type === 'fin') fin(ev.data.mesure); else ici();
+    }
+  };
+  w.onerror = function(){ w.terminate(); ici(); };
+  w.postMessage({ niveau: niveau, budget: MESURE_BUDGET, delai: MESURE_DELAI });
+}
+function verdictMesure(m){
+  const d = m.difficulte;
+  if (!m.G) return m.debord
+    ? '<p><b class="cran c3">Redoutable</b> ou impossible</p><p>Le mesureur s’est arrêté après ' + nombre(m.E) +
+      ' essais sans trouver de solution. Gagne-le toi-même pour être sûr qu’il est possible.</p>'
+    : '<p><b>Aucune solution trouvée</b></p><p>Le mesureur a fait le tour des ' + nombre(m.E) +
+      ' poses utiles : ce niveau semble impossible.</p>';
+  const notes = m.conseils.slice();
+  if (D.fruits.length && !m.Gtout)
+    notes.push(m.debord ? 'Aucune solution trouvée ne ramasse tous les fruits.' : 'Aucune solution ne ramasse tous les fruits : le 2e soleil est impossible.');
+  return '<p><b class="cran c' + d.cran + '">' + d.mot + '</b> comme « ' + echapper(d.comme) + ' »</p>' +
+    '<p>En posant les pièces au hasard, il faut environ ' + pluriel(nombre(Math.max(1, Math.round(m.Rth))), 'essai', m.Rth >= 1.5) + '. ' +
+    (m.debord ? 'La plus courte solution trouvée prend ' : 'Il faut au moins ') + pluriel(m.prof, 'pièce') + '.</p>' +
+    (m.debord ? '<p>Mesure arrêtée avant la fin : c’est une estimation.</p>' : '') +
+    (notes.length ? '<ul>' + notes.map(function(c){ return '<li>' + c + '</li>'; }).join('') + '</ul>' : '');
+}
+function nombre(n){ return n.toLocaleString('fr-FR'); }
 
 function ongletActif(nom){
   $('atongatelier').setAttribute('aria-pressed', String(nom === 'atelier'));
@@ -1188,7 +1286,7 @@ function blocExport(){
     return '[' + f[0] + ',' + f[1] + (f[2] ? ',' + txtFrac(f[2]) : '') + ']';
   }).join(',') + '],');
   if (D.gates.length) L.push('  gates:[' + D.gates.map(function(g){
-    return '{x:' + g.x + ',y:' + g.y + ',max:' + txtFrac(g.max) + '}';
+    return '{x:' + g.x + ',y:' + g.y + ',max:' + txtFrac(g.max) + (g.disp ? ',disp:' + txtStr(g.disp) : '') + (g.sens === 'v' ? ",sens:'v'" : '') + '}';
   }).join(',') + '],');
   L.push('  tools:[' + D.tools.map(ctorPiece).join(',') + '],');
   /* sol, puis solMin, puis solB (deuxième architecture) — même disposition que
@@ -1503,6 +1601,20 @@ $('atnom').addEventListener('input', function(){ D.name = $('atnom').value; dess
 $('atsub').addEventListener('input', function(){ D.sub = $('atsub').value; enregistrerBrouillon(); });
 $('athint').addEventListener('input', function(){ D.hint = $('athint').value; enregistrerBrouillon(); });
 
+/* Les réglages pour le jeu ne changent ni le plateau ni la boîte : les
+   solutions gardées restent bonnes. */
+function reglerGarde(cle, valeur){
+  const g = D.garde || {};
+  if (valeur) g[cle] = valeur; else delete g[cle];
+  if (Object.keys(g).length) D.garde = g; else delete D.garde;
+  enregistrerBrouillon();
+}
+$('atdefi').addEventListener('change', function(){ reglerGarde('defi', $('atdefi').checked); });
+['intro', 'cours', 'coursFruits'].forEach(function(k){
+  $('at' + k).addEventListener('change', function(){ reglerGarde(k, $('at' + k).value); });
+});
+
+$('atmesurer').addEventListener('click', mesurerNiveau);
 $('atbrouillons').addEventListener('click', listeBrouillons);
 $('atcharger').addEventListener('click', listeNiveauxDuJeu);
 /* Changer de niveau : la dernière retouche de l'ancien est écrite d'abord. */
@@ -1640,6 +1752,10 @@ $('atfiche').addEventListener('click', function(ev){
   const d = pieceCourante();
   const maj = function(){ oublierSolutions(); rouvrirFiche(); dessinerPlateau(); dessinerPalette(); enregistrerBrouillon(); };
   if (bt.dataset.sdir !== undefined){ D.suns[fichePosee.i].dir = +bt.dataset.sdir; maj(); return; }
+  if (bt.dataset.gsens !== undefined){
+    if (bt.dataset.gsens === 'v') D.gates[fichePosee.i].sens = 'v'; else delete D.gates[fichePosee.i].sens;
+    maj(); return;
+  }
   if (bt.dataset.tporte !== undefined){
     const t = D.targets[fichePosee.i];
     const v = +bt.dataset.tporte;
@@ -1688,6 +1804,8 @@ $('atfiche').addEventListener('input', function(ev){
     signalerChamp(ev.target, !f && !attente, fracTxt(D.gates[fichePosee.i].max));
     if (!f) return;
     D.gates[fichePosee.i].max = f;
+    /* une écriture (« 0,3 ») ne vaut que pour la fraction qu'elle écrivait */
+    delete D.gates[fichePosee.i].disp;
   } else return;
   oublierSolutions();
   dessinerPlateau(); enregistrerBrouillon();

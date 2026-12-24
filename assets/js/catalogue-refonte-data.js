@@ -377,8 +377,8 @@ window.MATHSGO_CATALOGUE = {
       "primaryGroup": "jeux",
       "collections": [],
       "tags": ["jeu", "strategie", "casse-tete", "fractions", "partage", "quotient", "equivalences", "addition-fractions", "multiplication-fractions", "comparaison-fractions", "decimaux", "pourcentages", "labyrinthe", "tunnels", "pieces-scellees", "cycle-3", "cycle-4", "la-reunion"],
-      "thumbnail": "assets/img/thumbnails/jeux/soley.svg?v=3",
-      "cardDescription": "Guider les rayons, partager et recomposer des fractions dans 73 casse-têtes progressifs aux couleurs de La Réunion."
+      "thumbnail": "assets/img/thumbnails/jeux/soley.svg?v=4",
+      "cardDescription": "Guider les rayons, partager et recomposer des fractions dans 91 casse-têtes progressifs aux couleurs de La Réunion."
     },
     "outils/club_maths/yavalath.html": {
       "primaryNotion": "strategie",
@@ -4726,7 +4726,7 @@ window.MATHSGO_CATALOGUE = {
     {
       "id": "outils-club-maths-soley-html",
       "title": "Solèy — partage les rayons du soleil",
-      "description": "Un jeu de réflexion en 73 niveaux pour partager, additionner, multiplier et comparer des fractions dans neuf mondes inspirés de La Réunion.",
+      "description": "Un jeu de réflexion en 91 niveaux pour partager, additionner, multiplier et comparer des fractions dans neuf mondes inspirés de La Réunion.",
       "path": "outils/club_maths/soley.html",
       "domains": [
         "jeux-recherches",

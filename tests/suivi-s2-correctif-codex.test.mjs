@@ -276,8 +276,11 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
   "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
-  "aiderDe", "feliciterDe", "joursDeLaFiche", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"].map(n => fonction(n)).join("\n");
-const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(constante).join("\n");
+  "aiderDe", "feliciterDe", "joursDeLaFiche", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
+  "planCalcul", "grilleDe", "etoilesBloquees", "bloqueCalcul", "raisonBloqueCalcul"].map(n => fonction(n)).join("\n");
+const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi",
+  "AIDES_VUES", "ETATS_GRILLE", "ETOILE_VIDE", "grillesLues", "etoilesDuPlan", "etoileDe", "FICHE_CALCUL", "foisFiche"].map(n => constante(n)).join("\n")
+  + "\nlet planGrilleCalcul = null, planGrilleEtage = 0;";
 function pageRejouee(listes, aujourdhui, applisDeLaClasse = ["defi-tables"]) {
   return new Function("PARCOURS", "CALCUL", "CALCUL_CORE", "SPLAT", "COFFRES", "ANZAN", "tableaux", "AUJ", "classe",
     `let eleves = [];\n${CONSTANTES_BILAN}\n${SOURCES}\nfunction aujourdhuiSuivi() { return AUJ; }\n`
@@ -415,8 +418,7 @@ test("point 7 (S2bis) — SPLAT! et Coffres : seule la borne des 60 jours coupe 
 
 test("point 7 — à l'écran : « ? » dans la case d'un jour pas connu, dans le tableau et dans le calendrier de la fiche ; l'infobulle le dit", () => {
   assert.match(fonction("caseSemaine"), /const inconnu = !fait && Boolean\(bilan && bilan\.coupure && jour < bilan\.coupure\);/);
-  assert.match(fonction("celluleQuatreSemaines"), /compteSemaine\(semaine\)/);
-  assert.match(fonction("celluleQuatreSemaines"), /ne sont pas tous connus/);
+  // (« 4 dernières semaines » n'est plus une colonne depuis le 23/12/2026 : la fiche les garde.)
   assert.match(fonction("contenuEnsemble"), /" inconnu"/);
   assert.match(style, /\.lc-jour\.inconnu \{/);
   assert.match(style, /\.fe-case\.inconnu \{/);
@@ -435,9 +437,12 @@ test("points 8 et 9 — au téléphone : la place de ‹ › ✕ reste réservé
   assert.match(bloc, /\.fenetre-eleve \.naviguer \{ top: 12px; right: 12px; \}/);
   assert.match(bloc, /\.fenetre-eleve #fe-titre, \.fenetre-eleve #fe-sous \{ padding-right: 146px; \}/);
   assert.ok(3 * 44 + 2 * 6 + 12 - 14 <= 146);
-  assert.match(bloc, /#lc-tableau \{ width: 100%; table-layout: fixed; \}/);
-  assert.match(bloc, /#lc-tableau th:nth-child\(2\) \{ width: 148px; \}/, "7 cases de 19 px, 6 écarts de 1 px, 2 × 4 px de marge : 147");
-  assert.match(bloc, /\.lc-jour \{ width: 19px; height: 19px; \}/);
+  assert.match(style, /#lc-tableau \{ width: 100%; table-layout: fixed; \}/);
+  // Depuis le 23/12/2026 (colonnes au choix) : le prénom et deux applis ;
+  // la semaine et « Dernière fois » (sous le prénom) laissent la place.
+  assert.match(bloc, /#lc-tableau th\.lc-th-nom \{ width: 92px; \}/);
+  assert.match(bloc, /\.lc-quand\.sous-nom \{ display: block;/);
+  assert.match(style, /@media \(max-width: 1099px\) \{ #lc-tableau \.lc-col-3, #lc-tableau \.lc-col-4 \{ display: none; \} \}/);
   assert.match(bloc, /#lc-tableau td\.nom \.lien-eleve \{ max-width: 100%; \}/);
   assert.doesNotMatch(bloc, /max-width: 40vw/);
 });

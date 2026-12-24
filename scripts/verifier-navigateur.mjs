@@ -80,8 +80,14 @@ export const RECETTES = [
 
   { fichier: "tests/defi-calcul-lot-autre-facon-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-petits-defauts-ecran-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-telephone-couche-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+
+  { fichier: "tests/defi-calcul-lot-une-question-a-la-fois-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-correction-sur-le-clavier-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-choisir-son-aide-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-revoir-ses-erreurs-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-correctif-codex-2312-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-je-tente-jusqu-au-bout-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-f1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-g1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-relecture-1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
@@ -256,6 +262,8 @@ export const RECETTES = [
   // effacer (PHP absent : rien n'est joué).
   { fichier: "tests/defi-calcul-lot-evaluation-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php", "_serveur/public/api/prof.php"] },
+  { fichier: "tests/defi-calcul-lot-petites-reparations-prof-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php"] },
   { fichier: "tests/defi-calcul-lot-outil-unique.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php", "_serveur/public/api/prof.php"] },
   // Lot « outil de classe », mode « au tableau, réponse sur le cahier » (19/12/2026) : « Projeter au tableau » dans
@@ -270,6 +278,15 @@ export const RECETTES = [
   // les ceintures sur un rang au téléphone, « Projeter une série » sans compte, la pastille du travail du professeur.
   { fichier: "tests/defi-calcul-lot-onglet-series-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/applis.php"] },
+  { fichier: "tests/defi-calcul-lot-series-gardees-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/series_calcul.php", "_serveur/public/lib/applis.php"] },
+  // Lot « balayer les ceintures » (23/12/2026) : un doigt de côté sur la carte change de ceinture ; plus de compte par ligne.
+  { fichier: "tests/defi-calcul-lot-balayer-les-ceintures-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « fiches à imprimer » (23/12/2026) : chaque étoile en fiche, feuille et demi-feuille, et sa correction.
+  { fichier: "tests/defi-calcul-lot-fiches-a-imprimer-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « Imprimer dans Ma classe » (23/12/2026) : le geste, l'onglet de la fiche, la série gardée.
+  { fichier: "tests/defi-calcul-lot-imprimer-ma-classe-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/series_calcul.php"] },
   // Lot « Ce qui résiste » de Défi calcul (15/12/2026) : la carte de la classe (une étoile difficile à gagner,
   // un vrai calcul raté, les prénoms derrière le nombre) et le tableau à télécharger, sans aucun prénom.
   { fichier: "tests/defi-calcul-lot-ce-qui-resiste-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
@@ -316,6 +333,16 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-aides-recherche-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // V9 des aides de la recherche (19/12/2026) : ce que l'élève tape s'écrit aussi dans le dessin, Avec le dessin et J'écris.
   { fichier: "tests/defi-calcul-aides-recherche-v9-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot 9 « les quatre aides » de Défi calcul (23/12/2026) : les taches de SPLAT! et les flèches (E1-3), les sachets de 25 à entourer (M10-3), une seule barre (F11-4), deux droites face à face (F1-2).
+  { fichier: "tests/defi-calcul-lot-quatre-aides-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « faisable de tête » de Défi calcul (23/12/2026) : des nombres plus simples dans neuf étoiles, et les parenthèses des négatifs dans les dessins (R5, R6).
+  { fichier: "tests/defi-calcul-lot-faisable-de-tete-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-aides-du-programme-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « quatre aides guidées » de Défi calcul (23/12/2026) : mettre en facteur (C5-1), 75 % (P2-1), les produits de relatifs (R5-1, R5-3, R6-1), le produit de deux décimaux (D14-2), une étape après l'autre.
+  { fichier: "tests/defi-calcul-lot-aides-guidees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « le calcul écrit une seule fois » de Défi calcul (23/12/2026) : l'élève tape dans l'encadré du bas, le dessin ne réécrit pas le calcul et garde son « ? » (26 étoiles).
+  { fichier: "tests/defi-calcul-lot-calcul-une-fois-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-derniers-defauts-ecran-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot E « les pourcentages en une barre » de Défi calcul (14/12/2026, planches 9, 21 et 27) : « Avec le
   // dessin » joué question par question au téléphone et à l'ordinateur (composer, cherché, augmenter, diminuer,
   // le coefficient, partager selon un ratio, l'écart) ; un seul « ? » dans le dessin, la réponse s'y range.
@@ -412,12 +439,23 @@ export const ECARTEES = [
   { fichier: "tests/automatismes-v2-reperage-planches.mjs", raison: "fabrique des planches de la V2, ne vérifie rien." },
   { fichier: "tests/automatismes-v2-reperage-statistiques.mjs", raison: "mesure statistique de la V2, sans assertion." },
   { fichier: "tests/helpers/moulin-harness.cjs", raison: "harnais importé par les tests du Moulin." },
+  { fichier: "tests/morceaux.cjs", raison: "la découpe en morceaux des tests très longs pour la CI : un module que ces tests chargent, pas une recette." },
+  { fichier: "tests/outils-carte-attendue.cjs", raison: "ce que la carte de Défi calcul doit montrer, lu dans le moteur : un module que les recettes chargent, pas une recette." },
   { fichier: "tests/coffres-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/defi-tables-faux-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/splat-faux-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/splat-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/soley-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/suivi-regler-banc.mjs", raison: "banc d'essai importé par les tests du suivi." },
+  { fichier: "tests/soley-ma-classe-ecrans.cjs",
+    raison: "Solèy, étapes 4 et 5 (19/12/2026) : les écrans de Ma classe sur une copie du VRAI serveur PHP " +
+      "(SQLite jetable), que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
+      "(node tests/soley-ma-classe-ecrans.cjs) ; le moteur est couvert par soley-ma-classe-bloque.test.mjs, " +
+      "le serveur par _serveur/tests/lancer.php (jobs « serveur »)." },
+  { fichier: "tests/soley-niveaux-eleves-ecrans.cjs",
+    raison: "Solèy, étape 6 et mesures par niveau (23/12/2026) : visiteur, élève et professeur sur une copie du " +
+      "VRAI serveur PHP, que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
+      "(node tests/soley-niveaux-eleves-ecrans.cjs) ; le serveur est couvert par _serveur/tests/lancer.php." },
   // Lot K1 de Défi calcul « la carte » (25/11/2026) : ces trois recettes jouent des écrans
   // partis avec l'ancien moteur. Ce qui reste vrai est rejoué par defi-calcul-lot-K1-ecrans.cjs.
   { fichier: "tests/defi-calcul-accueil-ecrans.cjs",

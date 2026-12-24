@@ -61,7 +61,12 @@ const SANS_CLASSE = ["connexion", "deconnexion", "moi", "profs.motdepasse",
   "records.ligue",
   // Lot E1 « les évaluations en classe » (15/10/2026) : les modèles sont au
   // compte du professeur connecté, aucune classe en particulier.
-  "evaluation.modeles", "evaluation.enregistrer_modele", "evaluation.supprimer_modele"];
+  "evaluation.modeles", "evaluation.enregistrer_modele", "evaluation.supprimer_modele",
+  // Les séries gardées de Défi calcul (23/12/2026) : à chaque compte, sans classe.
+  "seriecalcul.liste", "seriecalcul.garder", "seriecalcul.enlever",
+  // Étape 6 de Solèy (23/12/2026) : la boîte réunit toutes les classes du compte ;
+  // lib/soley_niveaux.php vérifie à chaque geste que l'élève est au professeur.
+  "soley.mesures", "soley.niveaux", "soley.accepter", "soley.refuser"];
 
 test("la matrice décrit exactement les droits décidés le 05/09/2026", () => {
   assert.deepEqual(matriceDuCode(), {
@@ -76,6 +81,8 @@ test("la matrice décrit exactement les droits décidés le 05/09/2026", () => {
     // défait par « Revenir à… » : un dépannage, écriture.
     "eleves.recommencer": "ecriture",
     "classes.modifier": "proprietaire",
+    // « Mon prochain contrôle » (24/12/2026) : ce que voit toute la classe.
+    "classes.controle": "proprietaire",
     "classes.supprimer": "proprietaire",
     // Lot serveur A (06/09/2026) : supprimer les classes de l'année écoulée,
     // à la demande du professeur. Elle efface : propriétaire.

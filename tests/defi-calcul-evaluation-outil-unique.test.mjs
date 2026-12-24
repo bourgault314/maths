@@ -98,3 +98,20 @@ test("la page du professeur : le troisième choix, pour qui, « Faire travailler
   // Aucun prénom ni code d'élève n'est écrit ailleurs que dans la carte du professeur.
   assert.doesNotMatch(prof.slice(prof.indexOf("function dessinerChoixEval"), prof.indexOf("function faireTravaillerGroupeEval")), /\.code\b/, "pas de code d'élève dans le formulaire");
 });
+
+test("le temps par calcul, à côté de la durée (lot « temps et ceinture », 23/12/2026)", () => {
+  const prof = lire("_serveur/public/prof/index.php");
+  const debut = prof.indexOf("  function motParCalculEval(");
+  const fin = prof.indexOf("\n  }\n", debut);
+  assert.ok(debut > 0 && fin > debut);
+  const mot = new Function(`const pluriel = (n, un) => n + " " + un + (n > 1 ? "s" : ""); ${prof.slice(debut, fin + 4)}; return motParCalculEval;`)();
+  assert.equal(mot(20, 30), "soit 40 secondes par calcul", "l'exemple de Gwenaël");
+  assert.equal(mot(5, 10), "soit 30 secondes par calcul");
+  assert.equal(mot(10, 10), "soit 1 minute par calcul");
+  assert.equal(mot(20, 10), "soit 2 minutes par calcul");
+  assert.equal(mot(15, 10), "soit 1 min 30 s par calcul");
+  assert.equal(mot(5, 40), "soit environ 8 secondes par calcul", "7,5 : arrondi, et on le dit");
+  assert.equal(mot(15, 40), "soit environ 23 secondes par calcul");
+  assert.equal(mot(0, 30), "", "sans limite de temps");
+  assert.equal(mot(20, 0), "", "aucun calcul");
+});

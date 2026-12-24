@@ -489,7 +489,7 @@ test("et un pirate ? les mêmes appels au serveur qu'avant le correctif, rien n'
   // Lot 5b : « Régler … » passe par appelBorne (le même api(), borné dans le temps).
   // Audit de décembre (constat 7) : « presence », envoyé sur un geste.
   const appels = [...new Set([...script.matchAll(/(?:api|apiEval|appelBorne)\("([a-z_.]+)"/g)].map(m => m[1]))].sort();
-  assert.deepEqual(appels, ["classes.creer", "classes.liste", "classes.modifier", "classes.supprimer", "classes.supprimer_echues",
+  assert.deepEqual(appels, ["classes.controle", "classes.creer", "classes.liste", "classes.modifier", "classes.supprimer", "classes.supprimer_echues",
     "eleves.acces", "eleves.ajouter", "eleves.fiche", "eleves.nommer", "eleves.recommencer", "eleves.regenerer", "eleves.reglages", "eleves.restaurer", "eleves.supprimer",
     // (Lot « évaluation personnalisée, les écrans » : lire l'état et le contenu ; les gestes passent par gesteEvalCalcul.)
     // (Lot 4 : par apiEval — le même api(), qui oublie tout si le serveur refuse.)
@@ -497,7 +497,9 @@ test("et un pirate ? les mêmes appels au serveur qu'avant le correctif, rien n'
     "evaluation.enregistrer_modele", "evaluation.etat", "evaluation.fermer", "evaluation.fichier", "evaluation.modeles", "evaluation.ouvrir",
     "evaluation.repasser", "evaluation.supprimer_modele", "evaluation.terminer", "moi", "partages.ajouter", "partages.liste",
     "partages.supprimer", "presence", "profs.ajouter", "profs.annuaire", "profs.desactiver", "profs.liste", "profs.motdepasse", "profs.reactiver",
-    "profs.reinitialiser", "profs.supprimer", "records.ligue", "records.retirer", "tableau"], "aucun appel ajouté ni retiré");
+    "profs.reinitialiser", "profs.supprimer", "records.ligue", "records.retirer",
+    // (Solèy, 23/12/2026 : lire la boîte des niveaux et leurs mesures ; accepter et refuser passent par la même fonction.)
+    "soley.mesures", "soley.niveaux", "tableau"], "aucun appel ajouté ni retiré");
   for (const nom of ["allerDansUneClasse", "echecDeLaTransition", "allerSansPerdre", "montrerSansClasse", "viderLaClasse", "quitterLaClasse",
     "garderDansLEcran", "poserMenuClasses", "voirFiche", "chargerProfs"]) {
     assert.doesNotMatch(fonction(nom), /innerHTML|insertAdjacentHTML|outerHTML/, nom);

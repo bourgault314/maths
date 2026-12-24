@@ -39,7 +39,9 @@ débit) · `billets` (liens d'entrée à usage unique) · `directs`,
 vidées quand le professeur termine la séance et au plus tard une heure et
 demie après son dernier geste — voir « La séance en direct ») ·
 `modeles_evaluation` (les modèles d'évaluation des tables de chaque professeur :
-des réglages, aucune donnée d'élève — voir « Les évaluations en classe »).
+des réglages, aucune donnée d'élève — voir « Les évaluations en classe ») ·
+`series_calcul` (les séries d'étoiles que chaque professeur garde dans Défi
+calcul, 30 au plus : des étoiles et des réglages, aucune donnée d'élève).
 
 **Combien de temps ?** Les prénoms, les codes et les progressions d'une année
 scolaire sont **supprimés à partir du 1er août** qui suit — après la fin des
@@ -65,6 +67,8 @@ _serveur/
     prof/soley-parcours.js  COPIE du moteur de Solèy (étape 3, 18/12/2026 ; voir « Le moteur »)
     api/parcours.php   API élève : lire/écrire la progression par code
     api/eleve.php      API élève : prénom, classe et applis à partir du code
+    api/niveaux.php    API Solèy : les niveaux inventés (liste, envoyer, miens, enlever), avec ou sans code
+    lib/soley_niveaux.php  leurs règles : relus, rejoués, comptés (10 par élève, 50 d'internet en attente)
     api/prof.php       API prof : connexion, classes, élèves, tableau, séance en direct
     direct.php         séance en direct, écran de l'élève
     prof/direct.php    séance en direct, écran du tableau (à projeter)
@@ -75,6 +79,8 @@ _serveur/
     lib/direct.php     séance en direct : types de réponse, purge, lectures, gestes
     lib/evaluation.php les évaluations en classe : modèles, ouverture, présences,
                        réponses, fenêtre, fermeture (lot E1, 15/10/2026)
+    lib/series_calcul.php les séries gardées de Défi calcul, à chaque professeur
+                       (lot « séries gardées », 23/12/2026)
     prof/defi_tables_core.js  COPIE du noyau de Défi tables : Ma classe refait le
                        tirage d'une évaluation et la corrige dans le navigateur
     lib/               bd, réponses/CORS, en-têtes de sécurité, codes, limitation,
@@ -93,6 +99,7 @@ _serveur/
   outils/generer-sql.php
   outils/generer-version.php   fabrique public/VERSION
   outils/dechiffrer.php        repli pour relire une sauvegarde chiffrée
+  outils/comparer-sauvegardes.php  après une restauration : ce qui est à refaire
   tests/lancer.php
   EXPLOITATION.md    conservation, sauvegarde, restauration, secours, 2FA
 ```
@@ -503,6 +510,7 @@ codes, ni aux progressions, et peut être relancée sans risque.
 | POST | `/api/direct.php` `{code}` | la séance en direct de la classe de l'élève, ou `direct: null` ; avec `{code, numero, reponse}`, range sa réponse tant que la question est ouverte (`enregistree: true/false`) |
 | POST | `/api/direct.php` `{code}` (évaluation en classe) | si une évaluation est ouverte pour sa classe, `direct: null` et `evaluation: {etat, nom, modele, commence, fini, close, suivant, graines, reponses, ecoule}` ; `{code, commencer: true}` tire sa graine et pose son début (une fois) ; `{code, numero, reponse, dixiemes}` range sa réponse à la question suivante (`enregistree`) ; `{code, finir: true}` |
 | POST | `/api/prof.php` `{action: "evaluation.…"}` | `evaluation.modeles`, `evaluation.enregistrer_modele` `{id, nom, reglage}`, `evaluation.supprimer_modele` `{id}` (les modèles du compte) ; avec `classe_id`, au droit **écriture** : `evaluation.ouvrir` `{modele_id, duree}`, `evaluation.etat` (en boucle), `evaluation.fermer`, `evaluation.fichier` (graines, débuts et réponses élève par élève), `evaluation.repasser` `{eleve_id}` (lot E2 : efface le passage d'un élève de l'évaluation ouverte, nouveau tirage à son prochain « Je commence » ; journalisé sur l'élève), `evaluation.terminer` (efface tout) |
+| POST | `/api/prof.php` `{action: "seriecalcul.…"}` | `seriecalcul.liste`, `seriecalcul.garder` `{id, nom, contenu: {etoiles, calculs, secondes, quand}}` (`id: null` : nouvelle ; nom déjà pris ou trente séries : 409), `seriecalcul.enlever` `{id}` — les séries du compte ; les trois rendent la liste à jour |
 | POST | `/api/prof.php` `{action: "direct.…", classe_id}` | `direct.etat` (interrogé en boucle par le tableau), `direct.ouvrir`, `direct.question` `{type, reglage}`, `direct.devoiler`, `direct.bonne` `{bonne}`, `direct.fichier` (questions + réponses élève par élève), `direct.terminer` (efface tout) — toutes au droit **écriture** |
 | POST | `/api/prof.php` `{action, …}` | `connexion` (répond aussi `mdp_temporaire`), `deconnexion`, `moi`, `profs.motdepasse` `{ancien, nouveau}`, `profs.annuaire`, `profs.liste/ajouter/reinitialiser/desactiver/reactiver/supprimer` (administrateur ; `ajouter` et `reinitialiser` renvoient le temporaire ; `supprimer` veut `avec_classes: true` si le compte possède des classes), `classes.liste/creer/modifier/supprimer/supprimer_echues`, `partages.liste/ajouter/supprimer`, `eleves.ajouter/nommer/regenerer/restaurer/supprimer/acces` (`restaurer` accepte `jour: "AAAA-MM-JJ"` pour revenir à la fin d'une journée gardée ; `acces` `{eleve_id, ajouts}` remplace ce que l'élève a en plus de sa classe, propriétaire seulement, et répond `{ajouts, acces}`), `tableau` (par élève : progression, journées gardées, record, `ajouts` et `acces`) |
 

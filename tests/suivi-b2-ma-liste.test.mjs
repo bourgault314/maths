@@ -75,9 +75,9 @@ const SECTION_JOUR = page.slice(debutJour, finJour);
 
 function jouerJour(elements) {
   const $ = id => { if (!elements[id]) elements[id] = new Noeud(id); return elements[id]; };
-  return new Function("document", "$", "icone", "adresseAppli", "ouvrirAppli",
+  return new Function("document", "$", "poserTeinte", "dessinDePorte", "adresseAppli", "ouvrirAppli",
     `${SECTION_JOUR}\nreturn {poserJour, etapesDuJour};`)(
-    documentFaux, $, cle => `<svg data-icone="${cle}"></svg>`, appli => `${appli.url}#b=billet`, () => {});
+    documentFaux, $, () => {}, cle => `<svg data-icone="${cle}"></svg>`, appli => `${appli.url}#b=billet`, () => {});
 }
 
 const NOMS = {"defi-tables": "Défi tables", "splat": "SPLAT!", "cours": "Mes cours", "coffres": "Coffres magiques",
@@ -201,12 +201,12 @@ test("le chemin et la ligne : écrits tous les deux, la feuille de style choisit
   assert.match(grand, /\.jour-carte\.avec-chemin \.jour-ensuite \{ display: none; \}/);
   assert.match(grand, /\.jour-carte\.avec-chemin \.jour-chemin:not\(\[hidden\]\) \{ display: flex; \}/);
   assert.match(grand, /\.jour-chemin > span \{ flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/, "un nom trop long : une ellipse, pas une deuxième ligne");
-  assert.match(grand, /\.jour-tete \{ flex: none; \}/, "« Aujourd'hui » jamais coupé");
+  assert.match(style, /\n {2}\.jour-tete \{ display: block; flex: none;/, "« Aujourd'hui » jamais coupé");
   assert.doesNotMatch(page, /matchMedia/, "rien ne saute au redimensionnement");
-  assert.deepEqual(SECTION_JOUR.match(/innerHTML[^;]*;/g), ["innerHTML = CHECK_BLANC;", "innerHTML = icone(appli.cle);"], "seulement les dessins de la page");
+  assert.deepEqual(SECTION_JOUR.match(/innerHTML[^;]*;/g), ["innerHTML = CHECK_BLANC;", "innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);"], "seulement les dessins de la page");
   assert.doesNotMatch(fonctionDe(page, "poserJour"), /\.style\.|scroll/);
-  assert.match(style, /\.jour-carte \{ min-height: 182px; \}\n\s*@media \(max-width: 359px\) \{ \.jour-carte \{ min-height: 204px; \} \}/);
-  assert.match(style, /\.jour-carte, \.jour-carte\.fini \{ min-height: 164px;/);
+  assert.match(style, /\n {2}\.jour-carte \{[^}]*min-height: 204px;/);
+  assert.match(style, /\.jour-carte, \.jour-carte\.fini \{[^}]*min-height: 164px;/);
   const piege = leBloc({applis: ["defi-tables", "splat"], jour: ["defi-tables", "splat"], nCours: 0});
   assert.ok(piege.chemin.every(x => !x.includes("<")), "du texte");
 });
@@ -271,7 +271,7 @@ function laCarte(classe, appels = []) {
   const etat = {classe, reglageEnCours: false};
   const outils = new Function("document", "$", "messager", "etat", "appelBorne",
     `let classe = etat.classe; let eleves = etat.eleves || []; let reglageEnCours = false; let droitClasse = "proprietaire"; let generation = 1; let jeton = "j"; let vue = "reglages"; let demandeAppli = 0;
-     const SANS_VERIFICATION = "…"; function surErreur() {} function poserQuiVoit() {} async function relireBornee() { return false; }
+     const SANS_VERIFICATION = "…"; function viderControle() {} function surErreur() {} function poserQuiVoit() {} async function relireBornee() { return false; }
      function poserEtatDeClasse(donnees) { if (donnees && Array.isArray(donnees.jour)) classe.jour = donnees.jour; if (donnees && Array.isArray(donnees.applis)) classe.applis = donnees.applis; poserPortesDeClasse(donnees); }
      ${APPLIS_PROF}
      function nomDeLAppli(cle) { return (APPLIS.find(appli => appli.cle === cle) || {nom: cle}).nom; }

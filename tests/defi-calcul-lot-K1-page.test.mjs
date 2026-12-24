@@ -93,7 +93,8 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
     // ensemble » ni « ton professeur le reverra avec toi » ; « Pas encore. », « Je retente ».)
     // (Lot V1, choix du 29/11 : jusqu'au bout — « 6 calculs · 5 justes pour gagner », le compte de l'étoile.)
     " calculs · ", " justes pour gagner", "On te montre, puis tu essaies chaque cas.", "Fermée.", " D’abord : ",
-    "Pas encore.", "Je retente", "← La carte", "On fait une pause", "Une autre étoile",
+    // (Lot « Je tente jusqu'au bout », 23/12/2026 : la note, puis « Pas encore validée ».)
+    "Pas encore validée", "Je retente", "← La carte", "On fait une pause", "Une autre étoile",
     "Tu l’avais gagnée.", "Regagne ton étoile.", "On reprend là où tu en étais.",
     // « Je tente », les bilans
     "justes pour l’étoile", "Étoile gagnée", "La carte", "Elle reviendra demain dans tes calculs du jour.",
@@ -152,9 +153,13 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   const verse = fin.indexOf("verserTempsActif();");
   assert.ok(verse > 0);
   // (Lot P1 : « Tente toute la ceinture », appliquerTestCeinture, n'existe plus.)
-  ["PARCOURS.terminerCalculsDuJour", "PARCOURS.appliquerTentative", "PARCOURS.appliquerSerie"]
+  // (Lot « Je tente jusqu'au bout », 23/12/2026 : appliquerTentative est dans compterTentative.)
+  ["PARCOURS.terminerCalculsDuJour", "rangerTentative(serie);", "PARCOURS.appliquerSerie"]
     .forEach(appel => assert.ok(fin.indexOf(appel) > verse, `${appel} après le temps`));
-  assert.match(fin, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\)/);
+  assert.match(corps("compterTentative"), /PARCOURS\.appliquerTentative\(/);
+  // (Correctif Codex, 23/12 : comptée une seule fois, dès la dernière réponse, le temps d'abord.)
+  assert.match(corps("rangerTentative"), /verserTempsActif\(\);\s*serie\.suivi = compterTentative\(serie\);/);
+  assert.match(SCRIPT, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\)/);
   assert.equal(SCRIPT.split("PARCOURS.noterTemps(").length - 1, 1, "un seul endroit verse le temps");
   // Le mode professeur : la carte toute ouverte, rien d'enregistré.
   assert.match(SCRIPT, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF, ouvertes: clesEvaluation\(\)\}\);/);

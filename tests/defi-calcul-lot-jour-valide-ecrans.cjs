@@ -31,6 +31,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
 const SORTIE = process.env.SORTIE ? path.resolve(process.env.SORTIE) : null;
 const AVANT = process.env.AVANT === "1";
@@ -130,13 +131,13 @@ async function pageProf(nav, s, largeur, hauteur) {
       const s = await ouvrirCarte(nav, base, largeur, hauteur);
       await photo(s.p, `${format}-carte`);
       const onglets = await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(o => o.textContent.trim()));
-      if (!AVANT) assert.equal(onglets.length, 8, onglets.join(" | ")); // (lot « ouvrir la 4e » : huit)
+      if (!AVANT) assert.equal(onglets.length, ATTENDU.OUVERTES, onglets.join(" | ")); // (lot « ouvrir la 4e » : huit)
       await s.p.evaluate(() => { const o = [...document.querySelectorAll("#carte-etages .ck-onglet")].pop(); o.click(); });
       await s.p.clock.runFor(300); await s.p.waitForTimeout(50);
       await photo(s.p, `${format}-carte-dernier-onglet`);
       if (!AVANT) {
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-        assert.match(porteur, /La 4e · 0 étoile sur 31/, porteur); // (lot « ouvrir la 4e » : la dernière, la 4e)
+        assert.ok(porteur.includes(ATTENDU.compte(CORE, ATTENDU.OUVERTES)), porteur); // (lot « ouvrir la 4e » : la dernière, la 4e)
       }
       await large(s.p, "la carte");
       assert.deepEqual(s.erreurs, []);
@@ -163,7 +164,7 @@ async function pageProf(nav, s, largeur, hauteur) {
           // (Lot 4e-A1 : seule la 4e est « en préparation ».)
           assert.doesNotMatch(reglage, /5e \(en préparation\)/);
           const coche = await page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].find(x => x.checked); return i && i.value; });
-          assert.equal(coche, "8", "le défaut : la 4e (lot « ouvrir la 4e »)");
+          assert.equal(coche, String(ATTENDU.OUVERTES), "le défaut : la dernière ceinture ouverte");
         }
         await large(page, "le réglage");
         assert.deepEqual(erreurs, []);
@@ -180,8 +181,8 @@ async function pageProf(nav, s, largeur, hauteur) {
         await photo(page, `prof-${format}-grille`);
         if (!AVANT) {
           // (Lot « ouvrir la 4e » : la 4e est la dernière ; la 5e dit toujours « 5e ».)
-          assert.ok(onglets.includes("5e · 28"), onglets.join(" | "));
-          assert.equal(onglets[onglets.length - 1], "4e · 31", onglets.join(" | "));
+          assert.ok(onglets.includes(`5e · ${ATTENDU.etoiles(CORE, 7)}`), onglets.join(" | "));
+          assert.ok(onglets.includes(`4e · ${ATTENDU.etoiles(CORE, 8)}`), onglets.join(" | "));
           assert.ok(onglets.every(t => !/^\d+ ·/.test(t)), onglets.join(" | "));
         }
         assert.deepEqual(erreurs, []);
@@ -191,9 +192,9 @@ async function pageProf(nav, s, largeur, hauteur) {
         const {ctx, page, erreurs} = await pageProf(nav, s, largeur, hauteur);
         await page.evaluate(() => { const b = [...document.querySelectorAll("button.lc-lien")].find(x => x.textContent.includes("Inès")); b.click(); });
         await page.waitForTimeout(1200);
-        // « Défi calcul » : « Ses séances » ne compte pas le jour sans séance.
-        const seances = espaces(await page.evaluate(() => { const h = [...document.querySelectorAll("#fenetre-eleve h3")].find(x => x.textContent.trim() === "Ses séances"); return h ? h.parentElement.innerText : ""; }));
-        if (!AVANT) assert.match(seances, /Aucune séance finie\./, seances);
+        // « Défi calcul » : le jour sans séance finie n'invente pas de séance.
+        const fiche = espaces(await page.evaluate(() => document.getElementById("fenetre-eleve").innerText));
+        if (!AVANT) assert.doesNotMatch(fiche, /[1-9]\d* séances? finies?/, fiche);
         await photo(page, `prof-${format}-fiche-defi-calcul`);
         // « Vue d'ensemble » : « Activité », le jour par jour.
         await page.evaluate(() => { const b = [...document.querySelectorAll("#fenetre-eleve button, #fenetre-eleve [role=tab]")].find(x => /Vue d.ensemble/.test(x.textContent)); if (b) b.click(); });

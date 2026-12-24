@@ -12,6 +12,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part, seul} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, il se partage entre 2 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -74,16 +75,16 @@ test("« La première » : quatre lignes, dix-sept étoiles ; « Dérivation » 
   Object.entries(RESERVES).forEach(([id, places]) => {
     assert.equal(P.NIVEAUX[id], places, `${id} : ${places} places`);
   });
-  assert.equal(P.VERSION, 33);
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(P.VERSION, 34);
+  assert.equal(CORE.VERSION_CARTE, 34);
   // (Fable P21 : « Dériver avec l'exponentielle » attend « Produit et quotient ».)
   assert.equal(CORE.carte().dabord["V2-2"], "V1-5");
 });
 
-test("cachée sans réglage ; réglée à 11, « La première » a dix-sept étoiles", () => {
+test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, « La première » a dix-sept étoiles", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const onze = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16", palier: 11});
   const premiere = onze.etages.find(e => e.etage === 11);
   assert.equal(premiere.lignes.slice(0, 4).reduce((s, l) => s + l.etoiles.length, 0), 17);
@@ -92,8 +93,8 @@ test("cachée sans réglage ; réglée à 11, « La première » a dix-sept éto
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; le serveur : plus de place pour les clés", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-1/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-22`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-22/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");
@@ -122,7 +123,7 @@ test("les textes : le 𝑥 rond, aucun « ^chiffre », l'exposant qui a une lett
 const PAUVRES = {"V1-2": {"us-puis": 12, "us-bas": 20, "us-racine": 9}, "V2-1": {"rg-puiss": 25}, "V2-2": {"dv-rare": 20}};
 test("2 000 « Je tente » par étoile : chaque sorte deux fois, chaque modèle, rien de pareil, jamais deux fois la même réponse", () => {
   const lignes = [];
-  ETOILES.forEach(cle => {
+  part(ETOILES).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     const cible = CORE.cibleTentative(cle).axes;
     const parModele = new Map();
@@ -270,7 +271,7 @@ test("les aides : ce qui est cherché en « ? », la correction écrit tout, jam
     assert.ok(aide, `${c.texte} : une aide`);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(textesDe(svg).some(t => /\?/.test(t)), `${c.texte} : ce qui est cherché`);
+    assert.ok(textesDe(svg).some(t => /[?□]/.test(t)), `${c.texte} : ce qui est cherché`);
     assert.ok(!/\d\s*\/\s*\d/.test(textesDe(svg).join(" ").replace(/1\/2/g, "")), `${c.texte} : une barre oblique dans le dessin (${textesDe(svg).join(" | ")})`);
     assert.match(svg, /aria-label="[^"]{10,}"/, `${c.texte} : se lit au lecteur d'écran`);
     const fin = AIDES.dessinerImage(f.image(c));
@@ -360,7 +361,7 @@ test("les clés des calculs : stables ; une clé, un calcul", () => {
   });
 });
 
-test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", () => {
+test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", seul(2, () => {
   ETOILES.forEach(cle => {
     for (let graine = 1; graine <= 100; graine += 1) {
       const serie = CORE.genererSerie(cle, {graine});
@@ -385,4 +386,4 @@ test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs rat�
       });
     }
   });
-});
+}));

@@ -160,6 +160,20 @@ test("client : l'entrée par un billet — le code, l'identité, la lecture du s
   assert.ok(m.corps.every(c => !c.url.includes(A)), "le code ne voyage jamais dans une adresse");
 });
 
+test("client : remis à zéro par le professeur (parcours vide, époque montée) — la case de l'appareil s'efface, et sa vieille partie n'est pas reproposée", async () => {
+  const serveur = serveurSoley();
+  serveur.poser(A, Object.assign(P.creer(), {epoque: 1}), 3);
+  const m = demarrer({codeOnglet: A, serveur});
+  P.sauver(m.local, P.noterVictoire(P.creer(), "lg01", {fruits: 0, pieces: 1}, "2026-12-15"), A);
+  await m.client.demarrer();
+  await tic();
+  assert.deepEqual(await m.client.pret(), {actif: true, lu: true, serveurVide: false}, "pas « le serveur n'a rien » : la question de l'import ne se pose pas");
+  assert.equal(P.estVide(m.client.parcours), true, "l'ancienne partie ne revient pas");
+  assert.equal(m.client.parcours.epoque, 1);
+  m.client.noterUneVictoire("lg02", {fruits: 0, pieces: 3});
+  assert.deepEqual(Object.keys(m.client.parcours.n), ["lg02"], "la nouvelle partie se joue par-dessus");
+});
+
 test("client : un billet refusé — personne n'est suivi, rien ne part, le repère explique", async () => {
   const m = demarrer({entree: {billet: "ffffffffffffffffffffffffffffffff"}});
   assert.equal(await m.client.demarrer(), false);

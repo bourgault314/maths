@@ -238,6 +238,11 @@ def principal():
 
         page.click("#atplateau .atcase[data-x='6'][data-y='2']")   # la passe
         page.fill("#atgmax", "1/3")
+        page.click("#atfiche [data-gsens='v']")
+        debout = page.evaluate("() => ATELIER.niveau().gates[0].sens")
+        page.click("#atfiche [data-gsens='h']")
+        section("A3a la passe se tourne dans sa fiche, dans les deux sens",
+                debout == "v" and page.evaluate("() => !('sens' in ATELIER.niveau().gates[0])"), str(debout))
         page.click("#atfiche #atfichefermer")
 
         page.click("#atplateau .atcase[data-x='0'][data-y='2']")   # le soleil
@@ -746,6 +751,45 @@ def principal():
         importe = page.evaluate("() => ATELIER.importer()")
         section("A16e « Jouer » refusé avec une seule pièce scellée ; import 15×3 refusé",
                 joue is False and importe is False, f"jouer={joue}, import={importe}")
+
+        # ----------------------------------------------------------------- A17
+        # Défi et points de cours se règlent dans la fiche du niveau (23/12/2026).
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.evaluate("() => { document.querySelector('#atjeu').open = true; ATELIER.niveau().sol = [[0, 1, 1]]; }")
+        page.check("#atdefi")
+        page.select_option("#atcours", index=1)
+        bloc17 = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        page.click("#atimporter")
+        relu = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        section("A17 défi et cours réglés dans la fiche : à l'export, et relus à l'identique",
+                "defi:true" in bloc17 and "cours:'demi'" in bloc17 and relu == bloc17, bloc17[:120])
+
+        page.evaluate("() => ATELIER.niveau().gates.push({ x: 2, y: 0, max: [1, 3], sens: 'v' }, { x: 3, y: 0, max: [1, 2] })")
+        bloc17b = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        page.click("#atimporter")
+        relu = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        section("A17b le sens d'une passe est à l'export, et relu à l'identique",
+                "max:[1,3],sens:'v'},{x:3,y:0,max:[1,2]}" in bloc17b and relu == bloc17b, bloc17b[-300:])
+
+        # ----------------------------------------------------------------- A18
+        # « Mesurer » (23/12/2026) : le verdict du solveur, périmé dès que le niveau change.
+        def mesurer():
+            page.click("#atmesurer")
+            page.wait_for_function("() => { const e = document.querySelector('#atmesure'); return e.innerHTML && !e.querySelector('progress'); }",
+                                   timeout=40000)
+            return page.inner_text("#atmesure")
+        page.evaluate("() => ATELIER.chargerDuJeu(LV.findIndex(l => l.name === 'Zigzag dans le corail'))")
+        moyen = mesurer()
+        page.evaluate("() => { const n = JSON.parse(JSON.stringify(ATELIER.niveau())); n.targets[0].need = [5, 7]; ATELIER.charger(n); }")
+        efface = page.evaluate("() => document.querySelector('#atmesure').innerHTML")
+        impossible = mesurer()
+        page.click("#atnouveau")
+        page.click("#atmesurer")
+        vide = page.inner_text("#atalerte") + "|" + page.inner_text("#atmesure")
+        section("A18 « Mesurer » : verdict et pièces, périmé par un changement, niveau impossible et niveau vide dits",
+                moyen.startswith("Moyen") and "au moins 3 pièces" in moyen and efface == ""
+                and "Aucune solution" in impossible and "au moins un soleil" in vide and vide.endswith("|"),
+                f"{moyen!r} {impossible!r} {vide!r}")
 
         navig.close()
 

@@ -32,9 +32,9 @@ test("les modules R1 à R4 : construits à leur taille réservée, rien ne chang
     assert.equal(P.NIVEAUX[id], n, `${id} : la taille de la progression ne bouge pas`);
     fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, 7, `${id}-${niveau.n} : la 5e`));
   });
-  assert.equal(CORE.VERSION_CARTE, 33, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 34, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 33;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
+  assert.match(source, /const VERSION = 34;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
   assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
 });
 
@@ -61,7 +61,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   assert.ok(cinquieme, "réglé à 7 : la 5e");
   assert.equal(cinquieme.total, 32); // (lot « les manques du collège » : trois de plus) // (lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
   assert.equal(etages(7).length, 7);
-  assert.equal(P.reglagesParDefaut().palier, 10, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 // (Lot 5e-C2a : et les équations, E1-1 — la solution négative.)

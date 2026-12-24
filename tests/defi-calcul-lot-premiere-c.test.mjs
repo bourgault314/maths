@@ -16,6 +16,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, ses étoiles se partagent entre 2 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -74,16 +75,16 @@ test("« La première » : sept lignes, vingt-quatre étoiles ; les sept derniè
   // (Les places du lot A : rien ne bouge dans la progression.)
   assert.deepEqual([P.NIVEAUX.T1, P.NIVEAUX.W1, P.NIVEAUX.P9], [3, 3, 1]);
   assert.ok(CORE.MODULES.every(m => !m.reserve || !["T1", "W1", "P9"].includes(m.id)));
-  assert.equal(P.VERSION, 33);
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(P.VERSION, 34);
+  assert.equal(CORE.VERSION_CARTE, 34);
   // (Fable P21 : « Avec l'angle » attend « Cosinus et sinus remarquables ».)
   assert.equal(CORE.carte().dabord["W1-2"], "T1-2");
 });
 
-test("cachée sans réglage ; réglée à 11, « La première » a vingt-quatre étoiles", () => {
+test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, « La première » a vingt-quatre étoiles", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const onze = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16", palier: 11});
   const premiere = onze.etages.find(e => e.etage === 11);
   assert.equal(premiere.total, 24);
@@ -92,8 +93,8 @@ test("cachée sans réglage ; réglée à 11, « La première » a vingt-quatre 
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-1/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-22`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-22/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });
@@ -150,7 +151,7 @@ const PAUVRES = {"T1-1": {"dr-petit": 12, "dr-grand": 17, "dr-un": 6}, "T1-2": {
   "W1-2": {"sa-dev": 25}, "P9-1": {"ev-depart": 25, "ev-deux": 25}};
 test("2 000 « Je tente » par étoile : chaque sorte deux fois, chaque modèle, rien de pareil", () => {
   const lignes = [];
-  ETOILES.forEach(cle => {
+  part(ETOILES).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     const cible = CORE.cibleTentative(cle).axes;
     const parModele = new Map();
@@ -319,7 +320,7 @@ test("les aides : ce qui est cherché en « ? », la correction écrit tout, une
     assert.ok(aide, `${c.texte} : une aide`);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(textesDe(svg).some(t => /\?/.test(t)), `${c.texte} : ce qui est cherché`);
+    assert.ok(textesDe(svg).some(t => /[?□]/.test(t)), `${c.texte} : ce qui est cherché`);
     if (cle !== "P9-1") assert.ok(!/\d\s*\/\s*\d/.test(textesDe(svg).join(" ").replace(/1\/2/g, "")), `${c.texte} : une barre oblique dans le dessin (${textesDe(svg).join(" | ")})`);
     assert.match(svg, /aria-label="[^"]{10,}"/, `${c.texte} : se lit au lecteur d'écran`);
     const fin = AIDES.dessinerImage(f.image(c));

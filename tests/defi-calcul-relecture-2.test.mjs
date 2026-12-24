@@ -47,12 +47,12 @@ test("A1-1 : les compléments à 10, en barres ; l'aide de l'entraînement aussi
   assert.deepEqual(a.textes.map(espaces), ["3 + □ = 10", "4 + □ = 10", "10 = 8 + □"], "trois compléments, plus de somme");
   assert.equal(a.represente.outil, "deux-barres");
   // (Lot « des cases, plus de ? », 19/12 : la case cherchée vide.)
-  assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.image)).filter(Boolean), ["10", "4"]);
+  assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.image)).filter(Boolean), ["10", "4", "?"]); // (règle du 23/12 : la case garde son « ? »)
   assert.ok(AIDES.dessinerImage(a.represente.image).includes("data-cherche"));
   assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.solution.image)), ["10", "4", "6"]);
   // J'écris : un dessin par étape ; la case se remplit dès la 1re égalité.
   assert.equal(a.ecris.dessins.length, a.ecris.etapes.length + 1);
-  assert.ok(AIDES.dessinerImage(a.ecris.dessins[0]).includes("data-cherche") && !textesSvg(AIDES.dessinerImage(a.ecris.dessins[0])).includes("?"));
+  assert.ok(AIDES.dessinerImage(a.ecris.dessins[0]).includes("data-cherche") && textesSvg(AIDES.dessinerImage(a.ecris.dessins[0])).filter(t => t === "?").length === 1); // (règle du 23/12 : un seul « ? », dans la case)
   assert.ok(textesSvg(AIDES.dessinerImage(a.ecris.dessins[1])).includes("2"));
   // L'entraînement : les compléments en barres ; les sommes aussi depuis le
   // lot C4b (le tout « ? » en haut, les deux nombres dessous).
@@ -99,7 +99,7 @@ test("M1 : « Je représente » par étapes dans les trois niveaux (le double co
     "M1-4": ["moitié de 46 = moitié de 40 + moitié de 6", ["moitié de 40", "moitié de 6", "moitié de 46"], 23],
     "M1-7": ["double de 12 = 12 + 12", ["10 + 10", "2 + 2", "double de 12"], 24],
     "M1-8": ["moitié de 26 = moitié de 20 + moitié de 6", ["moitié de 20", "moitié de 6", "moitié de 26"], 13],
-    "M1-9": ["moitié de 76 = 70 ÷ 2 + 6 ÷ 2", ["70 ÷ 2", "6 ÷ 2", "moitié de 76"], 38],
+    "M1-9": ["moitié de 76 = moitié de 70 + moitié de 6", ["moitié de 70", "moitié de 6", "moitié de 76"], 38],
     // (Lot 3a, décision 5 : la leçon sur le double, double de 75.)
     "M1-5": ["double de 75 = 2 × 75", ["2 × 70", "2 × 5", "double de 75"], 150],
     // (Lot V2 : M1-6 montre les centaines paires ; 150 est la leçon de M1-13 ; les dizaines, M1-10 ;
@@ -263,10 +263,10 @@ test("la bande « Mode professeur » : au téléphone, « Mode professeur · Qui
 });
 
 test("les adresses des fichiers changés (cache) ; la copie du moteur pour la page prof", async () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261223-1/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261223-22/);
   // (Lot 3c « J'écris sur des calculs qui changent » : le cœur et les aides, 20261113-5.)
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-1/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-22/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-22/);
   const copie = await lire("../_serveur/public/prof/defi_calcul_core.js");
   assert.equal(copie, await lire("../outils/calcul_mental/defi_calcul_core.js"), "copie octet pour octet");
 });

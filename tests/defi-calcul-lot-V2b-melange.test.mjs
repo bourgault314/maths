@@ -21,6 +21,7 @@ import {createRequire} from "node:module";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part, entier, seul} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, il se partage entre 3 lancements)
 const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const PAGE = lire("../outils/calcul_mental/defi_calcul_modules.html");
@@ -55,7 +56,7 @@ test("lot V2b : l'ordre d'un « Je tente » — pas de blocs, pas deux réponses
   const blocs = [];
   const memes = [];
   let total = 0;
-  CARTE.ordre.forEach(cle => {
+  entier(1, CARTE.ordre).forEach(cle => {
     for (let g = 1; g <= GRAINES; g += 1) {
       const serie = CORE.genererTentative(cle, {graine: graine(g), essai: g % 2, base: g * 7});
       total += 1;
@@ -93,7 +94,7 @@ test("lot V2b : par cœur, pas de suite récitable (trois faits qui montent ou d
 
 test("lot V2b : le premier et le dernier calcul changent d'un « Je tente » à l'autre (169 étoiles)", () => {
   const fixes = [];
-  CARTE.ordre.forEach(cle => {
+  part(CARTE.ordre).forEach(cle => {
     const premiers = new Map();
     const derniers = new Map();
     for (let g = 1; g <= GRAINES; g += 1) {
@@ -109,7 +110,7 @@ test("lot V2b : le premier et le dernier calcul changent d'un « Je tente » à 
   assert.deepEqual(fixes, []);
 });
 
-test("lot V2b : la même graine rend la même série ; l'ordre n'est plus du plus simple au plus dur", () => {
+test("lot V2b : la même graine rend la même série ; l'ordre n'est plus du plus simple au plus dur", seul(2, () => {
   let croissants = 0;
   let vus = 0;
   CARTE.ordre.forEach(cle => {
@@ -125,7 +126,7 @@ test("lot V2b : la même graine rend la même série ; l'ordre n'est plus du plu
   // (Avant le lot : tous rangés. Une étoile dont tous les calculs ont la
   // même difficulté compte comme « rangée » : il en reste peu.)
   assert.ok(croissants < vus / 10, `${croissants} / ${vus} rangés du plus simple au plus dur`);
-});
+}));
 
 test("lot V2b : ordonnerTentative ne fait que changer l'ordre (le choix ne bouge pas)", () => {
   ["M4-3", "A1-1", "F11-2", "D16-1", "A2-1"].forEach(cle => {
@@ -171,7 +172,7 @@ test("lot V2b : le sens des faits par cœur part d'une base tirée à chaque vis
 const REGLE_CONSTANTE = new Set(["M4-3", "A1-1", "F2-1", "F2-2", "F1-2", "D10-2", "M1-10", "D8-1", "P1-4", "F1-3", "M5-1", "A1-2", "X2-1"]);
 test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nombres changent (hors faits-règles)", () => {
   const constantes = [];
-  CARTE.ordre.forEach(cle => {
+  entier(3, CARTE.ordre).forEach(cle => {
     const {niveau} = CORE.niveauDe(cle);
     const groupes = new Map();
     for (let g = 1; g <= 12; g += 1) {
@@ -319,7 +320,9 @@ test("lot V2b (B) : les calculs ratés savent écrire l'encadrement ; ses répon
 test("lot V2b (C) : pendant une visite, retour à la ceinture où l'élève était ; à l'ouverture, la première pas complète", () => {
   assert.match(PAGE, /state\.etage = etage !== null \? etage : state\.etageVu;/);
   assert.match(PAGE, /if \(e && e\.etage\) state\.etageVu = e\.etage;/);
-  assert.match(PAGE, /state\.etage = e\.etage;\s*\n\s*state\.etageVu = e\.etage;/);
+  // (Lot « balayer les ceintures » : l'onglet et le balayage passent par la même fonction.)
+  assert.match(PAGE, /function choisirCeinture\(etage\) \{\s*\n\s*state\.etage = etage;\s*\n\s*state\.etageVu = etage;/);
+  assert.match(PAGE, /addEventListener\("click", \(\) => choisirCeinture\(e\.etage\)\)/);
   assert.match(PAGE, /etageVu: null,/);
   // « Recommencer à zéro » : la carte repart de la première ceinture.
   assert.match(PAGE, /state\.etage = null;\s*\n\s*state\.etageVu = null;/);
@@ -482,20 +485,22 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
   CARTE.ordre.forEach(cle => {
     // (Lot 5e-A : une étoile neuve — M11-3 — n'a pas de numéros d'avant.)
     if (!AVANT[cle]) return;
+    // (Lot « faisable de tête » : le « ÷ 2 » de M1-9 garde son numéro, vide.)
+    const avant = AVANT[cle].filter(x => !(cle === "M1-9" && x === "3|division"));
     const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
-    assert.deepEqual(apres.slice(0, AVANT[cle].length), AVANT[cle], cle);
+    assert.deepEqual(apres.slice(0, avant.length), avant, cle);
   });
   // Une sorte vide retombe sur un calcul de l'étoile.
-  [["F1-1", 2], ["F5-2", 4], ["P1-1", 1], ["M10-2", 4], ["A1-6", 1]].forEach(([cle, sorte]) => {
+  [["F1-1", 2], ["F5-2", 4], ["P1-1", 1], ["M10-2", 4], ["A1-6", 1], ["M1-9", 3]].forEach(([cle, sorte]) => {
     const c = CORE.genererUn(cle, 31337, {tour: 3, sorte});
     assert.ok(c && c.module === cle.split("-")[0], `${cle} : ${c && c.texte}`);
   });
   // Aucune donnée d'élève ne change : la carte reste en version 18 (19 depuis le lot 5e-A).
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(CORE.VERSION_CARTE, 34);
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-1/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261223-1/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-22/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261223-22/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-22/);
 });

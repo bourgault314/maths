@@ -268,7 +268,7 @@ async function detourner(page, url, journal) {
       espace.on("pageerror", e => m.erreurs.push("espace : " + String(e)));
       await espace.goto(s.url + "/");
       try {
-        await espace.waitForFunction(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return p && /étoile/.test(p.innerText); }, null, {timeout: 30000});
+        await espace.waitForFunction(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return p && p.querySelector(".ceinture-conv"); }, null, {timeout: 30000});
       } catch (e) {
         console.error("Mon espace :", m.erreurs, await espace.evaluate(() => document.body.innerText.slice(0, 1500)));
         throw e;
@@ -279,21 +279,21 @@ async function detourner(page, url, journal) {
       if (SORTIE) await espace.screenshot({path: path.join(SORTIE, `${format}-mon-espace.png`), fullPage: true});
       await ctx2.close();
 
-      // 2 bis. Mon espace de Camille (élève neuf) : la case dit « 0 étoile sur 63 » et montre les 6 ceintures.
+      // 2 bis. Mon espace de Camille (élève neuf) : la case n'est pas vide, elle montre la ceinture blanche du départ.
       const ctx2b = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
       await ctx2b.addInitScript(c => { sessionStorage.setItem("mathsgo-suivi-code", c); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, s.codes.Camille);
       const neuf = await ctx2b.newPage();
       neuf.on("pageerror", e => m.erreurs.push("espace neuf : " + String(e)));
       await neuf.goto(s.url + "/");
       await neuf.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
-      // (Relecture Codex de #1404 : on attend les six ceintures, pas un délai fixe.)
-      await neuf.waitForFunction(() => document.querySelectorAll('.porte[data-cle="defi-conversions"] .ceintures-conv svg').length === 6, null, {timeout: 30000}).catch(() => {});
-      m.porteNeuf = await neuf.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); const svg = [...p.querySelectorAll(".ceintures-conv svg")]; return {texte: p.innerText, ceintures: svg.length, lignes: new Set(svg.map(x => Math.round(x.getBoundingClientRect().top))).size}; });
+      // (Relecture Codex de #1404 : on attend la ceinture, pas un délai fixe.)
+      await neuf.waitForFunction(() => document.querySelectorAll('.porte[data-cle="defi-conversions"] .ceinture-conv').length === 1, null, {timeout: 30000}).catch(() => {});
+      m.porteNeuf = await neuf.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceinture-conv").length}; });
       if (SORTIE) await neuf.screenshot({path: path.join(SORTIE, `${format}-mon-espace-neuf.png`), fullPage: true});
       await ctx2b.close();
 
       // 2 ter. Même élève, mais la lecture du parcours tombe en panne (500) :
-      // pas de « 0 étoile sur 63 » ni de ceintures vides (relecture Codex de #1404).
+      // pas de ceinture, qui dirait « rien gagné » (relecture Codex de #1404).
       const ctx2c = await nav.newContext({viewport: vp, deviceScaleFactor: 2});
       await ctx2c.addInitScript(c => { sessionStorage.setItem("mathsgo-suivi-code", c); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, s.codes.Camille);
       const panne = await ctx2c.newPage();
@@ -302,7 +302,7 @@ async function detourner(page, url, journal) {
       await panne.goto(s.url + "/");
       await panne.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
       await panne.waitForTimeout(2500);
-      m.portePanne = await panne.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceintures-conv svg").length}; });
+      m.portePanne = await panne.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceinture-conv").length}; });
       await ctx2c.close();
 
       // 3. L'appli, par le billet de Mon espace.
@@ -396,13 +396,12 @@ async function detourner(page, url, journal) {
     assert.match(m.ficheErreurs, /1 kg = … g · a répondu 100 g · bonne réponse 1 000 g/, `${format} : les milliers groupés`);
     assert.ok(m.ficheErreursLarge <= 0, `${format} : chaque erreur tient dans la fiche (${m.ficheErreursLarge})`);
     assert.doesNotMatch(m.ficheBryan, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile dans la fiche`);
-    assert.match(m.porte, /Défi conversions[\s\S]*étoile/, `${format} : la porte de Mon espace`);
-    assert.match(m.porteNeuf.texte, /0 étoile sur 63/, `${format} : élève neuf, « 0 étoile sur 63 »`);
-    assert.equal(m.porteNeuf.ceintures, 6, `${format} : élève neuf, les 6 ceintures dessinées`);
-    assert.equal(m.porteNeuf.lignes, 1, `${format} : les 6 ceintures sur une seule ligne`);
-    assert.doesNotMatch(m.portePanne.texte, /étoile/, `${format} : lecture en panne, pas de « 0 étoile sur 63 »`);
-    assert.equal(m.portePanne.ceintures, 0, `${format} : lecture en panne, pas de ceintures vides`);
-    assert.match(m.porte, /7 étoiles sur 63/, `${format} : Rania, 7 étoiles sur 63`);
+    // (Menu du 23/12/2026 : la plus haute ceinture gagnée ; Rania n'en a pas encore.)
+    assert.match(m.porte, /Défi conversions[\s\S]*Ceinture\s*Blanche/, `${format} : la porte de Mon espace`);
+    assert.match(m.porteNeuf.texte, /Blanche/, `${format} : élève neuf, la ceinture du départ`);
+    assert.equal(m.porteNeuf.ceintures, 1, `${format} : élève neuf, sa ceinture dessinée`);
+    assert.doesNotMatch(m.portePanne.texte, /Blanche/, `${format} : lecture en panne, rien d'inventé`);
+    assert.equal(m.portePanne.ceintures, 0, `${format} : lecture en panne, pas de ceinture`);
     assert.match(m.repere, /Lou/, `${format} : la ligne de suivi dit le prénom`);
     assert.match(m.retour[1], /Mon espace$/, `${format} : la flèche dit « Mon espace »`);
     assert.equal(m.retour[0], "https://suivi.mathsgo.re/?retour=1", `${format} : elle mène à Mon espace (?retour=1 sous un code)`);

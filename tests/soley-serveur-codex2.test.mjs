@@ -125,7 +125,9 @@ test("B2 — Ma classe : Solèy n'est jamais proposé dans « Ma liste » ; les 
 // ------------------------------------------------------------ B3 : le bilan de Ma classe
 
 const SOURCES_BILAN = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe",
-  "applisDuBilan", "bilanEleve", "coupureDe", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"]
+  "applisDuBilan", "bilanEleve", "coupureDe", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
+  // (Étape 4, 19/12/2026 : « À aider » nomme le niveau où l'élève bloque dans Solèy.)
+  "dateLisible", "jourSoley", "nomNiveauSoley", "joursBloqueSoley"]
   .map(n => fonctionDe(scriptProf, n)).join("\n");
 const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(n => constante(scriptProf, n)).join("\n");
 function bilanRejoue(tableaux) {
@@ -204,13 +206,12 @@ class NoeudDom {
 
 test("C6 / B1 (n°3) — porteDe EXÉCUTÉE : la tuile Solèy fermée de la copie n'est pas un lien (pas de href) ; rouverte, le lien revient", () => {
   const {garderCopie, lireCopie} = laCopie();
-  const code = ["phraseFermee", "porteDe"].map(n => fonctionDe(espace, n)).join("\n")
-    + "\n" + ["TEINTES", "TEINTE_DEFAUT", "PORTES_LONGUES"].map(n => constante(espace, n)).join("\n");
+  const code = ["phraseFermee", "porteDe"].map(n => fonctionDe(espace, n)).join("\n");
   const adresses = [];
-  const porteDe = new Function("document", "icone", "adresseAppli", "ouvrirAppli", "ligneDe", "insigneDe", "pastilleMonde", "ETATS_MONDE", "dessinCeintureConv", "texteCourt",
+  const porteDe = new Function("document", "icone", "adresseAppli", "ouvrirAppli", "ligneDe", "progresDe", "dessinDePorte",
     `${code}\nreturn porteDe;`)({createElement: nom => new NoeudDom(nom)}, () => "<svg></svg>",
     (appli, billet) => { adresses.push(appli.cle); return `${appli.url}#b=${billet}`; }, () => {},
-    () => { const l = new NoeudDom("span"); l.textContent = "Prêt"; return l; }, () => null, () => null, {}, () => null, t => t);
+    () => { const l = new NoeudDom("span"); l.textContent = "Prêt"; return l; }, () => null, () => "<svg></svg>");
   garderCopie("ABC234", {prenom: "Léa", classe: "405", jour: [], applis: [APPLI("soley", {ferme: FERME})]}, {});
   const fermee = porteDe(lireCopie("ABC234").applis[0], null, {billet: "0123456789abcdef0123456789abcdef"}, "ABC234", 0).enfants[0];
   assert.equal(fermee.tagName, "DIV", "fermée (lue dans la copie, au retour ou hors ligne) : pas un lien");
@@ -248,8 +249,9 @@ test("A10 (n°3) — le bilan : une victoire Solèy d'il y a 3 mois, suivie de 6
 });
 
 test("B8 (n°3) — Ma classe : « Visible par toute la 405 · fermé en ce moment » ; les trois réglages en mots", () => {
-  const texte = new Function(`${constante(scriptProf, "SOLEY_TOUJOURS")}\n${fonctionDe(scriptProf, "texteOuvertureSoley")}\nreturn texteOuvertureSoley;`)();
-  assert.deepEqual([0, 1, 2, 3].map(texte), ["toujours ouvert", "s’ouvre après une séance de Défi calcul", "fermé en ce moment", "ouvert en ce moment"]);
+  const texte = new Function(`${scriptProf.slice(scriptProf.indexOf("const SOLEY_TOUJOURS"), scriptProf.indexOf("function ouvertureDeLaClasse"))}\n${fonctionDe(scriptProf, "texteOuvertureSoley")}\nreturn texteOuvertureSoley;`)();
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(texte), ["toujours ouvert", "s’ouvre après une séance de Défi calcul", "fermé en ce moment", "ouvert en ce moment",
+    "s’ouvre après une séance de Défi tables", "s’ouvre après une séance de Défi calcul ou de Défi tables", "s’ouvre après une séance de Défi calcul et une de Défi tables"]);
   const poser = fonctionDe(scriptProf, "poserQuiVoit");
   assert.match(poser, /cle === "soley" \? `Visible par toute la \$\{classe\.libelle\}` : `Ouvert à toute la \$\{classe\.libelle\}`/);
   assert.doesNotMatch(scriptProf, /en ce moment \(à la main\)/);

@@ -80,18 +80,18 @@ test("« La 4e » : la ligne « Fractions : × et ÷ » après « Relatifs : × 
 test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, huit ceintures ; réglé à 8, la 4e a vingt étoiles en quatre lignes (lot 4e-B1 ; douze en deux au lot 4e-A2)", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage) // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage) // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
   assert.equal(marron.total, 35); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus ; lot « compléter le cycle 4 » : deux de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
   assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 6]) /* (lot « compléter le cycle 4 ») */ /* (lot « les manques du collège » : « Comparer des rationnels ») */; // (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
-  assert.equal(P.SEUILS.seance.paliers, 10); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 11); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-22`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-22/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });
@@ -187,9 +187,9 @@ test("« L’inverse » : retourner tout ne suffit pas — deux décimaux dans c
 });
 
 test("le mauvais ordre piège toujours dans « Deux opérations » (règle 27) ; deux étapes, des dénominateurs de tête", () => {
-  // (L'exemple de la carte, « 1 − 2/3 × 3/4 » : l'étape vaut le résultat,
-  // 1/2 ; il ne sert qu'à la leçon, jamais tiré.)
-  const lecon = "1 − 2/3 × 3/4 = □/□";
+  // (L'exemple de la carte ne sert qu'à la leçon. Depuis la relecture du
+  // 23/12/2026, son étape, 1/6, n'est plus son résultat, 5/6.)
+  const lecon = "1 − 2/3 × 1/4 = □/□";
   for (let g = 1; g <= 300; g += 1) assert.ok(!tenter("F15-1", g).some(c => espaces(c.texte) === lecon), `#${g}`);
   const l = tous("F15-1", 60).filter(c => espaces(c.texte) !== lecon);
   assert.deepEqual([...new Set(l.map(c => c.forme))].sort(), ["fo-par-fois", "fo-par-quot", "fo-prod", "fo-quot"]);
@@ -307,7 +307,7 @@ test("les aides : la chaîne de fractions, ce qui est cherché en « ? », jamai
     assert.equal(aide.outil, "fractions-chaine", c.texte);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(/>\?</.test(svg), `${c.texte} : ce qui est cherché`);
+    assert.ok(/>[?□]</.test(svg), `${c.texte} : ce qui est cherché`);
     const textes = (svg.match(/>[^<>]+</g) || []).join(" ");
     assert.ok(!/\d\s*\/\s*\d/.test(textes), `${c.texte} : une barre oblique dans le dessin (${textes})`);
     const fin = AIDES.dessinerImage(f.image(c));
@@ -320,7 +320,7 @@ test("les aides : la chaîne de fractions, ce qui est cherché en « ? », jamai
   assert.deepEqual({...fiche("F12").image(montre).carre}, {a: 2, b: 3, c: 4, d: 5});
   // (L'escalier de « Deux opérations » : l'accolade sous l'étape, sa valeur en fraction.)
   const esc = CORE.niveauDe("F15-1").niveau.apprends.calculs.montre;
-  assert.deepEqual([...fiche("F15").image(esc).accolade.q], [1, 2]);
+  assert.deepEqual([...fiche("F15").image(esc).accolade.q], [1, 6]);
 });
 
 test("la fraction négative ne se devine pas dans l'aide de « Deux opérations » : le résultat en une seule fraction", () => {
@@ -362,7 +362,7 @@ test("les erreurs connues : simplifié d'un côté, retournée, additionné, mul
 // ------------------------------------------------------------- J'apprends
 
 test("J'apprends : « On te montre » à une case (règle 34), J'écris pas à pas, un bilan court ; les exemples ne reviennent pas", () => {
-  const montres = {"F7-1": "15/35 = □/7", "F12-1": "2/3 × 4/5 = □/15", "F12-2": "2/3 × 9/10 = □/5", "F13-1": "l’inverse de 1/5 = □", "F13-2": "3 ÷ 1/4 = □", "F13-3": "4 ÷ 2/3 = □", "F15-1": "1 − 2/3 × 3/4 = □/2"};
+  const montres = {"F7-1": "15/35 = □/7", "F12-1": "2/3 × 4/5 = □/15", "F12-2": "2/3 × 9/10 = □/5", "F13-1": "l’inverse de 1/5 = □", "F13-2": "3 ÷ 1/4 = □", "F13-3": "4 ÷ 2/3 = □", "F15-1": "1 − 2/3 × 1/4 = □/6"};
   const ecris = {
     "F7-1": [["24 = □ × 6", 4], ["54 = □ × 6", 9], ["24/54 = □/□", 4 / 9]],
     // (Lot « la fraction simplifiée dès la 4e », choix de Gwenaël du 19/12 :

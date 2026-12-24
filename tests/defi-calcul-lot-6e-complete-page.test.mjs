@@ -67,7 +67,7 @@ test("1. la réponse à choisir : trois cases « radio », la case touchée dite
   const moment = corps("choixDuMoment");
   assert.match(moment, /serie\.apprends\.ecris\.etapes\[serie\.etape\]/);
   assert.match(moment, /serie\.apprends\.represente/);
-  assert.match(moment, /question && !question\.exemple \? avec\(question\.calcul\) : null/);
+  assert.match(moment, /if \(!question \|\| question\.exemple\) return null;[\s\S]*return avec\(\(etapes && etapes\[question\.etape\]\) \|\| question\.calcul\)/);
 });
 
 test("2. le moteur : une réponse à choisir n'est juste que si elle est l'une des trois ; les trois valeurs de « Où va la virgule ? »", () => {
@@ -124,10 +124,10 @@ test("5. J'écris de « Où va la virgule ? » : les arrondis s'écrivent un à 
 });
 
 test("6. les adresses de cache neuves (moteur, progression, aides, feuille)", () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261223-1/);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-1/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261223-1/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-1/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261223-22/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-22/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261223-22/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-22/);
 });
 
 test("7. les causes d'erreur : « Une fraction d'un nombre » a les siennes, les deux autres étoiles de la ligne gardent les leurs", () => {

@@ -32,6 +32,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import {createRequire} from "node:module";
+
+const require = createRequire(import.meta.url);
+const {seul} = require("./morceaux.cjs").morceaux(4); // (un fichier long : en CI, il se partage entre 4 lancements)
 
 const html = readFileSync(new URL("../outils/conversions/conversions_exerciseur.html", import.meta.url), "utf8");
 const script = html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
@@ -69,7 +73,7 @@ test("le calcul exact : décaler la virgule et écrire à la française", () => 
   assert.equal(P.typo("Combien en <strong>12 cm</strong> ?"), "Combien en <strong>12 cm</strong> ?");
 });
 
-test("conversions : 0 réponse fausse, 0 point, 0 « e- », et tous les chiffres dans le tableau (9 000 tirages par type)", () => {
+test("conversions : 0 réponse fausse, 0 point, 0 « e- », et tous les chiffres dans le tableau (9 000 tirages par type)", seul(2, () => {
   for (const t of TYPES) for (const lvl of [1, 2, 3]) {
     P.setSeed(`T${t}${lvl}`);
     for (let i = 0; i < 3000; i++) {
@@ -89,7 +93,7 @@ test("conversions : 0 réponse fausse, 0 point, 0 « e- », et tous les chiffres
       assert.equal(q.schema.units[Math.floor(q.sourcePos / q.schema.slots)] === q.sourceUnit || Object.values(q.schema.labels || {}).includes(q.sourceUnit), true);
     }
   }
-});
+}));
 
 test("« L ↔ m³ » pose toujours un litre d'un côté et un m³, dm³ ou cm³ de l'autre", () => {
   P.setSeed("LITRES");
@@ -191,7 +195,7 @@ test("problèmes : des valeurs vraisemblables pour chaque objet", () => {
   }
 });
 
-test("ordres de grandeur : pas de choix en double, des vrai/faux justes, « volume » et « capacité » jamais ensemble", () => {
+test("ordres de grandeur : pas de choix en double, des vrai/faux justes, « volume » et « capacité » jamais ensemble", seul(3, () => {
   for (const t of EST) for (const lvl of [1, 2, 3]) {
     P.setSeed(`E${t}${lvl}`);
     for (let i = 0; i < 1500; i++) {
@@ -223,7 +227,7 @@ test("ordres de grandeur : pas de choix en double, des vrai/faux justes, « volu
       if (t === "est_trou") assert.match(txt, /Complète la phrase : \S/, txt);
     }
   }
-});
+}));
 
 test("français : tutoiement, minuscules aux unités, pas d'alert(), un nombre et son unité insécables", () => {
   for (const a of P.ACTIONS_DB) assert.doesNotMatch(a.q + a.c, /\b(vous|votre|vos|Tracez|Montrez|Levez|Trouvez|Dessinez|Mimez|Estimez|Faites|Prenez|Citez|Regardez|Écartez)\b/, a.q);
@@ -265,7 +269,7 @@ test("tirage d'une série : chaque case cochée sort, jamais deux fois le même 
   assert.equal(new Set(a.map((q) => q.textId)).size, 10);
 });
 
-test("au téléphone : au plus 12 cases, et aucun chiffre perdu (colonnes utiles, choix B du 21/11)", () => {
+test("au téléphone : au plus 12 cases, et aucun chiffre perdu (colonnes utiles, choix B du 21/11)", seul(4, () => {
   for (const t of TYPES) for (const lvl of [1, 2, 3]) {
     P.setSeed(`V${t}${lvl}`);
     for (let i = 0; i < 2000; i++) {
@@ -280,7 +284,7 @@ test("au téléphone : au plus 12 cases, et aucun chiffre perdu (colonnes utiles
       assert.ok(unites.includes(q.sourceUnit) && unites.includes(q.targetUnit));
     }
   }
-});
+}));
 
 test("et un pirate ? le code série recopié dans la fiche n'emporte aucun caractère de balise", () => {
   assert.match(script, /seedInputElem\.value\.trim\(\)\.toUpperCase\(\)\.replace\(\/\[<>&"'`\]\/g, ''\)/);
@@ -372,7 +376,7 @@ const versNombre = (t) => t.replace(/[\s ]/g, "");
 // la valeur en gras à la fin de la correction d'un problème : « … = <strong>2 600 g</strong>. »
 const resultatCorrige = (c) => { const m = [...c.matchAll(/<strong>([\d\u00a0 ,]+)[\u00a0 ](\S+?)<\/strong>/g)].pop(); return { val: versNombre(m[1]), unite: m[2] }; };
 
-test("je m'entraîne : la bonne réponse de chaque question tapée, juste avec des espaces ou un point, fausse si la virgule bouge (milliers de tirages)", () => {
+test("je m'entraîne : la bonne réponse de chaque question tapée, juste avec des espaces ou un point, fausse si la virgule bouge (milliers de tirages)", seul(3, () => {
   let n = 0;
   for (const t of TYPES) for (const lvl of [1, 2, 3]) {
     P.setSeed(`J${t}${lvl}`);
@@ -401,9 +405,9 @@ test("je m'entraîne : la bonne réponse de chaque question tapée, juste avec d
     }
   }
   assert.ok(n > 70000);
-});
+}));
 
-test("je m'entraîne : texte à trous juste de la moitié au double, associer et classer en données, choix et états", () => {
+test("je m'entraîne : texte à trous juste de la moitié au double, associer et classer en données, choix et états", seul(2, () => {
   const tousLesObjets = Object.values(P.EST_DB).flat().flatMap((it) => it.items.map((x) => ({ n: x.n, v: P.valeurDe(it.val, it.unit) })));
   for (const lvl of [1, 2, 3]) {
     P.setSeed(`JT${lvl}`);
@@ -463,7 +467,7 @@ test("je m'entraîne : texte à trous juste de la moitié au double, associer et
   assert.equal(P.etatFinal({ essai: 1, aideVue: true }, true), "aide");
   assert.equal(P.etatFinal({ essai: 2, aideVue: false }, true), "aide");
   assert.equal(P.etatFinal({ essai: 2, aideVue: true }, false), "revoir");
-});
+}));
 
 test("je m'entraîne : saisies acceptées et refusées, moitié et double sans virgule flottante", () => {
   const ok = { "2 770": "2770", "2 770": "2770", "2 770": "2770", "2770,": "2770", "2770,00": "2770", "0027,50": "27,5", "27.5": "27,5", ",5": "0,5", "0": "0", " 4 ": "4", "0,000000007": "0,000000007" };
@@ -737,7 +741,7 @@ test("lot 4 : « Quelle grandeur ? » ne nomme jamais la grandeur", () => {
   }
 });
 
-test("lot 4 : Associer, trois mesures au moins 3 fois plus grandes l'une que l'autre", () => {
+test("lot 4 : Associer, trois mesures au moins 3 fois plus grandes l'une que l'autre", seul(1, () => {
   const nb = (v) => { const [n, u] = v.replace(/[\s  ]/g, "").match(/^([\d,]+)(.*)$/).slice(1); return Number(P.valeurDe(n, u).replace(",", ".")); };
   for (const lvl of [1, 2, 3]) {
     P.setSeed(`ASSOC${lvl}`);
@@ -749,7 +753,7 @@ test("lot 4 : Associer, trois mesures au moins 3 fois plus grandes l'une que l'a
       assert.ok(v[1] >= 3 * v[0] - 1e-12 && v[2] >= 3 * v[1] - 1e-12, q.valeurs.join(" | "));
     }
   }
-});
+}));
 
 test("lot 4 : « Quelle unité ? » ne pose plus le lit ni le vélo (cm serait aussi juste)", () => {
   P.setSeed("UNITE");
@@ -887,7 +891,7 @@ function communes(q, t) {
   return quoi;
 }
 
-test("lot 6, niveau 2 « Tout le tableau » : la virgule avec les unités usuelles et les autres unités, jusqu'à × 1 000, sans zéro juste après la virgule", () => {
+test("lot 6, niveau 2 « Tout le tableau » : la virgule avec les unités usuelles et les autres unités, jusqu'à × 1 000, sans zéro juste après la virgule", seul(3, () => {
   assert.deepEqual([...P.USUELLES].sort(), ["L", "cL", "cm", "cm²", "cm³", "dm", "dm²", "dm³", "g", "kg", "km", "km²", "m", "mL", "mg", "mm", "m²", "m³", "t"].sort());
   for (const t of TYPES) {
     P.setSeed(`L6N2${t}`);
@@ -917,7 +921,7 @@ test("lot 6, niveau 2 « Tout le tableau » : la virgule avec les unités usuell
     // « la virgule bouge » (2,75 m = 27,5 dm) : possible là où il y a des × 10 entre unités voisines
     if (["length", "volL", "cross", "mass"].includes(t)) assert.ok(part(bouge, N) > 2, `${t} : ${part(bouge, N)} % où la virgule bouge`);
   }
-});
+}));
 
 test("lot 6, niveau 3 « Les pièges » : les zéros à placer sous leurs quatre formes, les grands écarts des aires et des volumes", () => {
   for (const t of TYPES) {
@@ -970,7 +974,7 @@ function sorteDe(q) {
 }
 const UN_D = ["length", "mass", "massT", "volL"];
 
-test("lot 6, correctif : chaque série de 10 suit sa recette (150 séries par case et par niveau)", () => {
+test("lot 6, correctif : chaque série de 10 suit sa recette (150 séries par case et par niveau)", seul(4, () => {
   for (const t of TYPES) for (const lvl of [1, 2, 3]) for (let k = 0; k < 150; k++) {
     const serie = P.tirerSerie([t], [lvl], 10, `RC${k}`), so = serie.map(sorteDe), n = {};
     so.forEach((x) => (n[x] = (n[x] || 0) + 1));
@@ -1009,7 +1013,7 @@ test("lot 6, correctif : chaque série de 10 suit sa recette (150 séries par ca
       }
     }
   }
-});
+}));
 
 test("lot 6, correctif : une série de 5 reste équilibrée, et cocher deux niveaux partage la série", () => {
   for (const t of TYPES) for (let k = 0; k < 100; k++) {
@@ -1284,7 +1288,7 @@ test("lot 5c : la case et le nom restent dessinés dans la fenêtre (leur contou
   assert.match(css5, /\n    \.unitBtn \{[^}]*border: 2px solid var\(--accent\);/);
 });
 
-test("lot 5c : le litre demandé (L, mL ; hL, daL, dL, cL) est plus vif et plus grand, jusqu'à 1 121 px", () => {
+test("lot 5c : le litre demandé (L, mL ; hL, daL, dL, cL) est plus vif et plus grand, jusqu'à 1 121 px", seul(4, () => {
   assert.match(etiquette5b(), /\n      \.board\.multi \.sub-lab\.unit-highlight-text \{ color: var\(--accent\) !important; font-size: 1\.15em; \}/);
   // au téléphone, les petits noms ont leur propre taille (min(0.9rem, 4vw)) : le nom demandé en vaut 1,15 fois, pas 1,15 fois le texte
   // de la page (18,4 px au lieu de 14,7 px à 320 px de large : « hL » touchait « daL »)
@@ -1300,7 +1304,7 @@ test("lot 5c : le litre demandé (L, mL ; hL, daL, dL, cL) est plus vif et plus 
   for (const cas of ["cross", "area"]) for (const niv of [1, 2, 3]) for (const u of ["kL", "ha", "a"]) assert.ok(!demandes(cas, niv).has(u), `${u} demandé`);
   for (const u of ["L", "mL"]) assert.ok(demandes("cross", 1).has(u), `${u} jamais demandé au niveau 1`);
   for (const niv of [2, 3]) for (const u of ["hL", "dL", "cL"]) assert.ok(demandes("cross", niv).has(u), `${u} jamais demandé au niveau ${niv}`);
-});
+}));
 
 test("lot 5c : hL, daL, dL, cL — la fenêtre encadre la case seule, le même trait foncé de 3 px, exactement sur son contour", () => {
   const p = corps("positionDiapoCursor");
@@ -1388,7 +1392,7 @@ test("lot 7b : la banque des objets (assez à chaque niveau, un nom court, l'aut
   assert.equal(P.CASES_LIEN.est_obj, "objet");
 });
 
-test("lot 7b : chaque série de 10 suit sa recette (150 séries par case et par niveau)", () => {
+test("lot 7b : chaque série de 10 suit sa recette (150 séries par case et par niveau)", seul(4, () => {
   for (const t of EST7) for (const lvl of [1, 2, 3]) for (let k = 0; k < 150; k++) {
     const serie = P.tirerSerie([t], [lvl], 10, `R7${k}`);
     const quoi = `${t} niveau ${lvl} série R7${k}`;
@@ -1443,7 +1447,7 @@ test("lot 7b : chaque série de 10 suit sa recette (150 séries par case et par 
     if (t === "est_tf") assert.equal(vrais, 5, `${quoi} : ${vrais} vrais`);
     if (lettres.some((n) => n)) assert.ok(Math.max(...lettres) <= 4, `${quoi} : A ${lettres[0]}, B ${lettres[1]}, C ${lettres[2]}`);
   }
-});
+}));
 
 test("lot 7b : séries de 5, plusieurs niveaux cochés, toutes les cases ensemble", () => {
   for (let k = 0; k < 100; k++) {
@@ -1667,7 +1671,7 @@ test("lot 8 : les énoncés relus (partages égaux, pavés droits pleins, pommes
   assert.equal(P.relachesPb(), 0);
 });
 
-test("lot 8 : « Quel objet ? » et « Associer » ne répètent plus les objets montrés", () => {
+test("lot 8 : « Quel objet ? » et « Associer » ne répètent plus les objets montrés", seul(2, () => {
   const nomDe = (c) => OBJ7().find((o) => P.typo(o.c.charAt(0).toUpperCase() + o.c.slice(1)) === P.typo(c)).n;
   for (const lvl of [1, 2, 3]) for (let k = 0; k < 150; k++) {
     // « Quel objet ? » : le sujet et les deux mauvais choix, tous comptés (au niveau 3, 32 objets pour 30 places : 2 fois au plus)
@@ -1681,7 +1685,7 @@ test("lot 8 : « Quel objet ? » et « Associer » ne répètent plus les objets
       assert.ok(Math.max(0, ...Object.values(a)) <= max, `${cases} niveau ${lvl} série AS8${k} : un objet ${Math.max(...Object.values(a))} fois`);
     }
   }
-});
+}));
 
 test("lot 8 : les phrases « … est d'environ », les noms courts, « Quelle unité ? » sans l'autre unité de l'objet", () => {
   // chaque sujet commence par ce qu'on mesure (« La quantité d'eau dans une baignoire… est d'environ 150 L », jamais « L'eau dans… »)
@@ -1724,7 +1728,7 @@ test("lot 8 : les corrections reprises (verres, valise, 1 mm, 10 m², repères d
   assert.match(sansBalises(q.correctionText), /^Il fallait trouver la valeur : \S+ \(on accepte de .+ à .+\)\.$/);
 });
 
-test("lot 8 : un nombre ne se sépare pas de son unité dans « Je m'entraîne » (Classer, Associer, bilan)", () => {
+test("lot 8 : un nombre ne se sépare pas de son unité dans « Je m'entraîne » (Classer, Associer, bilan)", seul(4, () => {
   assert.equal(P.insecables("1 000 L < 2 L"), "1\u00a0000\u00a0L < 2\u00a0L");
   assert.equal(P.insecables("l'épaisseur d'une pièce de 2 €"), "l'épaisseur d'une pièce de 2\u00a0€");
   assert.match(corps("dessinerClasser"), /creer\('button', 'jeton', insecables\(m\)\)/);
@@ -1738,7 +1742,7 @@ test("lot 8 : un nombre ne se sépare pas de son unité dans « Je m'entraîne �
     const q = P.buildEstimationLogic(1 + (i % 3), "est_assoc", []);
     for (const v of q.valeurs) assert.doesNotMatch(v, /\d /, v);   // (un espace ordinaire après un chiffre)
   }
-});
+}));
 
 test("lot 8 : L ↔ m³ au niveau 1, « 1 L = 1 dm³ » a sa place dans chaque série", () => {
   for (let k = 0; k < 300; k++) {

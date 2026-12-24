@@ -59,8 +59,11 @@
   //         dernier: 403, ordre: 57 }         le dernier niveau ouvert, en nombre
   //                                           (rang du monde × 100 + numéro d'arrivée),
   //                                           et son numéro d'ordre (voir la fusion)
+  //     Dans un niveau aussi (23/12/2026) : e = les pièces posées, t = les
+  //     secondes de jeu, jusqu'à la PREMIÈRE réussite, puis figés (fusion : le
+  //     plus grand). Ils servent à juger les NIVEAUX (mesuresDesNiveaux).
   //     Ce qu'on NE garde PAS : la position des pièces, les essais un par un,
-  //     le temps passé, l'heure, aucun texte. « Où il bloque » se lit avec `j`,
+  //     l'heure, aucun texte. « Où il bloque » se lit avec `j`,
   //     `i`, `o` et `d`. Les petits soleils ne sont pas stockés : ils se
   //     recalculent avec la carte.
   //     Pourquoi `dernier` est un nombre : une chaîne (« fo03 ») ne passerait
@@ -146,6 +149,9 @@
   // l'accueil du site vide TOUT l'onglet côté mathsgo.re (sessionStorage,
   // assets/js/eleve-retour-espace.js) puis rejoint Mon espace avec ?oublier=1.
   const ADRESSE_SORTIE = "https://mathsgo.re/?sortie=1";
+  // La page du jeu, pour « Voir ce niveau » de Ma classe (étape 5, 19/12/2026 :
+  // lienDuNiveau). La même adresse que le catalogue du serveur (lib/applis.php).
+  const ADRESSE_JEU = "https://mathsgo.re/outils/club_maths/soley.html";
 
   // ---------------------------------------------------------------- Les mondes
   // L'ordre est celui de WORLDS (levels.js) ; le code de deux lettres préfixe
@@ -188,7 +194,10 @@
     ["c19", "quantite"],
     ["c20", "quotient"],
     ["c21", "pourcentages"],
-    ["c22", "petit-soleil"]
+    ["c22", "petit-soleil"],
+    ["c23", "pourcentage-tout"],
+    ["c24", "avant-apres"],
+    ["c25", "demi-et-tiers"]
     // </cours>
   ]);
 
@@ -205,7 +214,7 @@
     ["lg01", "lagon", "Premier rayon", 0, 1, "", 0, 0],
     ["lg02", "lagon", "Zigzag dans le corail", 1, 3, "", 0, 0],
     ["lg03", "lagon", "Moitié-moitié", 0, 1, "demi", 0, 0],
-    ["lg04", "lagon", "Le tour du lagon", 2, 6, "", 0, 0],
+    ["lg04", "lagon", "Le tour du lagon", 2, 5, "", 0, 0],
     ["lg05", "lagon", "La part perdue", 1, 4, "", 0, 0],
     ["lg06", "lagon", "Partage en tiers", 0, 1, "tiers", 0, 0],
     ["lg07", "lagon", "Les quatre quarts", 0, 3, "quart", 0, 0],
@@ -224,57 +233,90 @@
     ["cn09", "canne", "Les deux chemins du sixième", 1, 7, "", 0, 0],
     ["pi01", "pitons", "C'est pareil !", 1, 1, "", 0, 0],
     ["pi02", "pitons", "Trois écritures", 1, 2, "", 0, 0],
+    ["pi08", "pitons", "Quarts ou sixièmes ?", 1, 5, "", 0, 0],
+    ["pi09", "pitons", "Huitièmes ou douzièmes ?", 1, 5, "", 0, 0],
     ["pi03", "pitons", "Quel rayon passe ?", 2, 2, "", 0, 0],
     ["pi04", "pitons", "Le sentier des écritures", 1, 4, "", 0, 0],
-    ["pi05", "pitons", "Le col des comparaisons", 3, 7, "", 0, 0],
-    ["pi06", "pitons", "La crête des passes", 2, 6, "", 0, 0],
-    ["pi07", "pitons", "Égal ou pas ?", 2, 6, "", 0, 0],
+    ["pi05", "pitons", "Le col des comparaisons", 1, 7, "", 0, 0],
+    ["pi06", "pitons", "La crête des passes", 1, 7, "", 0, 0],
+    ["pi07", "pitons", "Égal ou pas ?", 1, 6, "", 0, 0],
+    ["pi10", "pitons", "Le piton des Neiges", 1, 6, "", 1, 0],
+    ["pi11", "pitons", "Tout en douzièmes", 1, 7, "", 1, 0],
     ["fo01", "foret", "Recoller les morceaux", 2, 6, "", 0, 0],
     ["fo02", "foret", "Deux tiers", 1, 4, "somme", 0, 0],
-    ["fo03", "foret", "La passe étroite", 1, 4, "", 0, 0],
-    ["fo04", "foret", "Trois quarts", 1, 6, "denominateur", 0, 0],
-    ["fo05", "foret", "Les huitièmes", 3, 5, "", 0, 0],
-    ["fo06", "foret", "Cinq sixièmes", 2, 9, "", 1, 0],
-    ["fo07", "foret", "Les douzièmes", 3, 7, "", 1, 0],
-    ["fo08", "foret", "Le champ de fougères", 3, 3, "", 0, 0],
     ["fo09", "foret", "La clairière", 3, 7, "", 0, 0],
+    ["fo03", "foret", "La passe étroite", 1, 8, "", 0, 0],
+    ["fo04", "foret", "Trois quarts", 1, 6, "denominateur", 0, 0],
+    ["fo05", "foret", "Les huitièmes", 1, 8, "", 0, 0],
+    ["fo08", "foret", "Le champ de fougères", 1, 7, "", 0, 0],
     ["fo10", "foret", "Le tamis", 2, 7, "", 0, 0],
+    ["fo11", "foret", "La forêt de Bélouve", 1, 10, "", 1, 0],
+    ["fo06", "foret", "Cinq sixièmes", 1, 10, "", 1, 0],
+    ["fo07", "foret", "Les douzièmes", 1, 10, "", 1, 0],
     ["vo01", "volcan", "La loupe", 1, 2, "", 0, 0],
     ["vo02", "volcan", "Trois demis", 2, 4, "", 0, 0],
-    ["vo03", "volcan", "Bouquet de neuvièmes", 3, 7, "", 0, 0],
+    ["vo03", "volcan", "Bouquet de neuvièmes", 3, 5, "", 0, 0],
     ["vo04", "volcan", "Deux neuvièmes", 3, 6, "", 0, 0],
-    ["vo05", "volcan", "Le grand labyrinthe", 3, 6, "", 0, 0],
-    ["vo06", "volcan", "L'éruption", 3, 5, "", 0, 0],
-    ["vo07", "volcan", "Défi du volcan", 3, 9, "", 0, 0],
+    ["vo05", "volcan", "Le grand labyrinthe", 1, 8, "", 0, 0],
+    ["vo06", "volcan", "L'éruption", 2, 8, "", 0, 0],
+    ["vo07", "volcan", "La Plaine des Sables", 3, 7, "", 0, 0],
+    ["vo08", "volcan", "Le Piton de la Fournaise", 1, 10, "", 1, 0],
+    ["vo09", "volcan", "Le labyrinthe de lave", 1, 10, "", 1, 0],
+    ["vo10", "volcan", "Le cœur du volcan", 1, 11, "", 1, 0],
     ["so01", "soleils", "Un soleil qui vaut 2", 1, 1, "", 0, 0],
     ["so02", "soleils", "Deux tiers d'un coup", 1, 1, "", 0, 0],
     ["so03", "soleils", "Deux soleils", 2, 3, "", 0, 0],
     ["so04", "soleils", "Un et demi", 2, 6, "", 0, 0],
     ["so05", "soleils", "Trois petits soleils", 3, 4, "", 0, 0],
-    ["so06", "soleils", "Quatre tiers", 2, 4, "", 0, 0],
-    ["so07", "soleils", "Les soleils jumeaux", 3, 4, "", 0, 0],
-    ["so08", "soleils", "La passe des soleils", 3, 3, "", 0, 0],
-    ["ma01", "marche", "Écritures décimales", 1, 2, "", 0, 0],
-    ["ma02", "marche", "Les pourcentages", 2, 2, "", 0, 0],
-    ["ma03", "marche", "L'étiquette 0,75", 2, 6, "", 0, 0],
-    ["ma04", "marche", "Remise de 25 %", 3, 6, "", 0, 0],
-    ["ma05", "marche", "L'addition du marché", 3, 8, "", 0, 0],
-    ["ma06", "marche", "Le grand marché", 3, 4, "", 0, 0],
-    ["tu01", "tunnels", "Le serpent", 3, 4, "", 0, 0],
-    ["tu02", "tunnels", "La fourche", 3, 5, "", 0, 0],
-    ["tu03", "tunnels", "Le tourbillon", 4, 6, "", 0, 0],
-    ["tu04", "tunnels", "Le prisme scellé", 2, 2, "", 0, 0],
-    ["tu05", "tunnels", "La galerie scellée", 3, 2, "", 0, 0],
-    ["tu06", "tunnels", "Les demi-tunnels", 3, 6, "", 0, 0],
-    ["tu07", "tunnels", "L'impasse aux letchis", 3, 4, "", 0, 0],
-    ["tu08", "tunnels", "Le grand réseau", 4, 7, "", 1, 0],
-    ["mf01", "mafate", "L'entrée du cirque", 3, 5, "", 0, 0],
-    ["mf02", "mafate", "Deux soleils sur les îlets", 3, 4, "", 0, 0],
-    ["mf03", "mafate", "La passe de la Rivière", 3, 4, "", 0, 0],
-    ["mf04", "mafate", "Les trois cheminées", 3, 5, "", 0, 0],
-    ["mf05", "mafate", "Le labyrinthe des remparts", 4, 5, "", 0, 0],
-    ["mf06", "mafate", "Les verrous du cirque", 3, 4, "", 0, 0],
-    ["mf07", "mafate", "Le sommet", 4, 9, "", 1, 0]
+    ["so09", "soleils", "Le demi et le tiers", 1, 6, "", 0, 0],
+    ["so06", "soleils", "Quatre tiers", 1, 8, "", 0, 0],
+    ["so07", "soleils", "Les soleils jumeaux", 1, 9, "", 1, 0],
+    ["so08", "soleils", "La passe des soleils", 1, 7, "", 1, 0],
+    ["so10", "soleils", "L'éclipse", 2, 10, "", 1, 0],
+    ["so11", "soleils", "Le rayon vert", 1, 9, "", 1, 0],
+    ["ma01", "marche", "Écritures décimales", 1, 5, "", 0, 0],
+    ["ma02", "marche", "Les pourcentages", 1, 5, "", 0, 0],
+    ["ma03", "marche", "L'étiquette 0,75", 1, 6, "", 0, 0],
+    ["ma04", "marche", "Remise de 25 %", 1, 6, "", 0, 0],
+    ["ma05", "marche", "L'addition du marché", 1, 7, "", 0, 0],
+    ["ma06", "marche", "Le grand marché", 1, 7, "", 0, 0],
+    ["ma07", "marche", "La balance", 1, 7, "", 0, 0],
+    ["ma08", "marche", "Le marché rusé", 1, 7, "", 0, 0],
+    ["ma09", "marche", "Le marché de nuit", 1, 9, "", 1, 0],
+    ["ma10", "marche", "Le compte juste", 2, 8, "", 1, 0],
+    ["tu09", "tunnels", "Le tiers et le sixième", 2, 8, "", 0, 0],
+    ["tu10", "tunnels", "Le tiers oublié", 1, 7, "", 0, 0],
+    ["tu11", "tunnels", "Trop gros pour passer", 1, 6, "", 0, 0],
+    ["tu12", "tunnels", "Deux façons de faire 2/3", 1, 8, "", 0, 0],
+    ["tu13", "tunnels", "La loupe au bon moment", 1, 8, "", 0, 0],
+    ["tu14", "tunnels", "À chacun son soleil", 1, 8, "", 0, 0],
+    ["tu15", "tunnels", "La virgule sous la roche", 1, 8, "", 0, 0],
+    ["tu16", "tunnels", "La galerie des sixièmes", 1, 7, "", 0, 0],
+    ["tu17", "tunnels", "Le prisme pris dans la lave", 1, 10, "", 1, 0],
+    ["tu18", "tunnels", "Il manque un prisme", 1, 8, "", 1, 0],
+    ["mf08", "mafate", "Le rempart carré", 1, 9, "", 1, 0],
+    ["mf09", "mafate", "Aurère", 1, 8, "", 1, 0],
+    ["mf10", "mafate", "La Nouvelle", 1, 8, "", 1, 0],
+    ["mf11", "mafate", "Îlet à Bourse", 1, 9, "", 1, 0],
+    ["mf12", "mafate", "Les seizièmes", 1, 8, "", 1, 0],
+    ["mf13", "mafate", "Roche Plate", 1, 9, "", 1, 0],
+    ["mf14", "mafate", "Les deux versants", 1, 10, "", 1, 0],
+    ["mf15", "mafate", "Le tour du cirque", 2, 12, "", 1, 0],
+    ["tu01", "tunnels", "Le serpent", 3, 4, "", 0, 1],
+    ["tu02", "tunnels", "La fourche", 3, 5, "", 0, 1],
+    ["tu03", "tunnels", "Le tourbillon", 4, 6, "", 0, 1],
+    ["tu04", "tunnels", "Le prisme scellé", 2, 2, "", 0, 1],
+    ["tu05", "tunnels", "La galerie scellée", 3, 2, "", 0, 1],
+    ["tu06", "tunnels", "Les demi-tunnels", 3, 6, "", 0, 1],
+    ["tu07", "tunnels", "L'impasse aux letchis", 3, 4, "", 0, 1],
+    ["tu08", "tunnels", "Le grand réseau", 4, 7, "", 1, 1],
+    ["mf01", "mafate", "L'entrée du cirque", 3, 5, "", 0, 1],
+    ["mf02", "mafate", "Deux soleils sur les îlets", 3, 4, "", 0, 1],
+    ["mf03", "mafate", "La passe de la Rivière", 3, 4, "", 0, 1],
+    ["mf04", "mafate", "Les trois cheminées", 3, 5, "", 0, 1],
+    ["mf05", "mafate", "Le labyrinthe des remparts", 4, 5, "", 0, 1],
+    ["mf06", "mafate", "Les verrous du cirque", 3, 4, "", 0, 1],
+    ["mf07", "mafate", "Le sommet", 4, 9, "", 1, 1]
     // </carte>
   ].map(l => Object.freeze(l)));
 
@@ -283,6 +325,7 @@
   // clé entrée ici ne resservira jamais à un autre niveau (le script le refuse).
   const ANCIENS_NOMS = Object.freeze([
     // <anciens> — généré par scripts/soley-carte-parcours.mjs, ne pas retoucher à la main
+    ["vo07", "volcan:Défi du volcan"]
     // </anciens>
   ].map(l => Object.freeze(l)));
 
@@ -295,6 +338,8 @@
   const FRUITS_MAX = 20;
   const PIECES_MAX = 99;
   const ESSAIS_JOURS = 10;
+  const ESSAIS_MAX = 9999;     // pièces posées sur un niveau avant de le réussir
+  const SECONDES_MAX = 86400;  // 24 heures de jeu sur un seul niveau
   const EPOQUE_MAX = 1000000;
   // Un million d'ouvertures : des dizaines d'années de jeu quotidien. À la
   // borne, le compteur reste en place (le dernier niveau ne suit plus, rien ne
@@ -329,7 +374,10 @@
     c19: "La moitié d'une quantité",
     c20: "Une fraction, c'est une division",
     c21: "Les pourcentages",
-    c22: "Un soleil plus petit que 1"
+    c22: "Un soleil plus petit que 1",
+    c23: "Un pourcentage de quoi ?",
+    c24: "Multiplier avant ou après ?",
+    c25: "Un demi et un tiers"
   });
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));
@@ -465,6 +513,12 @@
     if (d) n.d = d;
     if (j.length) n.j = j;
     if (brut.i === true) n.i = true;
+    // Les mesures du niveau (23/12/2026) : pièces posées et secondes de jeu
+    // jusqu'à la première réussite. Rien d'écrit tant que c'est zéro.
+    const e = entier(brut.e, 1, ESSAIS_MAX);
+    const t = entier(brut.t, 1, SECONDES_MAX);
+    if (e !== null) n.e = e;
+    if (t !== null) n.t = t;
     return Object.keys(n).length ? n : null;
   }
 
@@ -555,6 +609,10 @@
     n.d = plusRecent(a.d, b.d);
     n.j = (a.j || []).concat(b.j || []);
     n.i = Boolean(a.i || b.i);
+    // Au mieux, comme les victoires du journal : deux appareils gardent le plus
+    // grand des deux (additionner compterait deux fois la même copie).
+    n.e = Math.max(a.e || 0, b.e || 0);
+    n.t = Math.max(a.t || 0, b.t || 0);
     // Une réussite plus ancienne venue de l'autre copie : les scores d'une
     // copie sans réussite n'existent pas (normaliserNiveau les a retirés).
     return normaliserNiveau(n);
@@ -666,6 +724,21 @@
     const lignes = passer(p, id, jour);
     p.n[id].i = true;
     poserJournal(p, lignes);
+    return normaliser(p);
+  }
+
+  // Le TRAVAIL sur un niveau pas encore réussi (23/12/2026, demande de
+  // Gwenael : savoir si les niveaux sont trop durs ou mal placés) : les pièces
+  // posées et les secondes de jeu s'ajoutent. À la première réussite, c'est
+  // FIGÉ : rejouer un niveau gagné ne change pas ce qu'il a coûté.
+  function noterTravail(parcours, id, travail) {
+    const p = normaliser(parcours);
+    const n = niveauConnu(id) ? p.n[id] : null;
+    if (!n || n.r) return p;
+    const e = Math.max(0, Math.floor(Number(travail && travail.essais) || 0));
+    const t = Math.max(0, Math.floor(Number(travail && travail.secondes) || 0));
+    n.e = Math.min(ESSAIS_MAX, (n.e || 0) + e);
+    n.t = Math.min(SECONDES_MAX, (n.t || 0) + t);
     return normaliser(p);
   }
 
@@ -804,10 +877,25 @@
     return {id, monde: ligne[1], nomMonde: monde ? monde.nom : "", nom: ligne[2], place, defi: Boolean(ligne[6]), lien: ligne[1] + "-" + place};
   }
 
+  // « Voir ce niveau » de Ma classe (étape 5, 19/12/2026) : l'adresse qui
+  // ouvre CE niveau dans le jeu, en MODE CLASSE (« ?niveau=foret-6&classe ») —
+  // le lien direct que relit niveauDuLien() d'ui.js, et le mode classe
+  // d'engine.js (tout ouvert ; ignoré sous un code d'élève). Aucun code
+  // d'élève, aucun billet : le professeur joue ou projette le niveau, rien
+  // n'est envoyé au serveur de suivi. null pour un niveau inconnu ou retiré.
+  function lienDuNiveau(id) {
+    const n = nomDuNiveau(id);
+    return n ? ADRESSE_JEU + "?niveau=" + encodeURIComponent(n.lien) + "&classe" : null;
+  }
+
   // « Bloque sur » : parmi les niveaux actifs pas réussis joués au moins deux
   // jours, ou dont le Coup de pouce a été ouvert, celui du passage le plus
   // RÉCENT (c'est là que l'élève en est ; un vieux niveau laissé de côté
   // compte moins). À jour égal, le plus loin dans l'ordre du jeu.
+  // Rendu : le niveau (nomDuNiveau), `jours` (jours d'essai, « 10 » se lit
+  // « 10 ou plus »), `coupDePouce`, `dernierPassage` et, depuis l'étape 4
+  // (19/12/2026, Ma classe), `depuis` : le jour où l'élève l'a ouvert pour la
+  // première fois (champ `o` du parcours, déjà gardé).
   function bloqueSur(parcours, options) {
     return bloqueSurDe(normaliser(parcours), options);
   }
@@ -820,9 +908,9 @@
       const jours = (n.j || []).length;
       if (jours < 2 && !n.i) return;
       const plusLoin = meilleur && (n.d || "") === (meilleur.d || "") && RANG_DU_JEU.get(l[0]) > RANG_DU_JEU.get(meilleur.id);
-      if (!meilleur || (n.d || "") > (meilleur.d || "") || plusLoin) meilleur = {id: l[0], d: n.d || null, jours, i: Boolean(n.i)};
+      if (!meilleur || (n.d || "") > (meilleur.d || "") || plusLoin) meilleur = {id: l[0], d: n.d || null, o: n.o || null, jours, i: Boolean(n.i)};
     });
-    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d}) : null;
+    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d, depuis: meilleur.o}) : null;
   }
 
   // Ce que la page du professeur affiche pour un élève. options.mondes : les
@@ -846,7 +934,12 @@
     const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
       const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
         const n = p.n[l[0]] || {};
-        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleilsDe(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null});
+        // Étape 4 (19/12/2026, la fiche de Ma classe) : les fruits cueillis sur
+        // ceux du niveau, les pièces posées au mieux sur le « par » (la
+        // solution de référence) — les meilleurs scores, déjà gardés (`f`,
+        // `p`) ; null tant que le niveau n'est pas réussi.
+        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleilsDe(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null,
+          fruits: n.f === undefined ? null : n.f, fruitsMax: l[3], pieces: n.p === undefined ? null : n.p, par: l[4]});
       }).sort((x, y) => x.place - y.place);
       return {id: m.id, nom: m.nom, niveaux, reussis: niveaux.filter(n => n.reussi).length};
     });
@@ -887,6 +980,87 @@
     };
   }
 
+  // ------------------------------------------------------------ La semaine
+  // Pour « Ma semaine » (Mon espace) et le bilan de Ma classe : la même forme
+  // que resumeSuivi des autres moteurs. Un jour de travail = au moins une
+  // victoire ce jour-là, même sur un niveau déjà réussi ; un niveau seulement
+  // ouvert n'en est pas un (la règle de `joursVictoire`, resumeProf).
+  //   jours : [{jour, lignes: [{victoires, nouveaux}]}] des 4 dernières
+  //   semaines ; connuDepuis : le journal ne garde que 60 jours joués, une
+  //   fois plein le plus ancien dit d'où il part (null : rien n'est coupé).
+  function resumeSuivi(parcours, options) {
+    const p = normaliser(parcours);
+    const aujourdhui = dateOuNull(options && options.aujourdhui) || jourLocal();
+    const d = new Date(aujourdhui + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 21);
+    const debut = d.toISOString().slice(0, 10);
+    const lignes = new Map();
+    const noter = (jour, victoires, nouveaux) => {
+      const l = lignes.get(jour) || {victoires: 0, nouveaux: 0};
+      l.nouveaux += nouveaux;
+      l.victoires = Math.max(l.victoires, victoires, l.nouveaux);
+      lignes.set(jour, l);
+    };
+    Object.keys(p.n).forEach(id => { if (p.n[id].r) noter(p.n[id].r, 1, 1); });
+    p.jours.forEach((jour, rang) => { if (p.journal.victoires[rang] > 0) noter(jour, p.journal.victoires[rang], 0); });
+    if (p.v) noter(p.v, 1, 0);
+    const connus = Array.from(lignes.keys()).filter(jour => jour <= aujourdhui).sort();
+    return {
+      appli: APPLI, aujourdhui, debut,
+      connuDepuis: p.jours.length >= JOURNAL_JOURS ? p.jours[0] : null,
+      dernier: connus.length ? connus[connus.length - 1] : null,
+      jours: connus.filter(jour => jour >= debut).map(jour => ({jour, lignes: [Object.assign({}, lignes.get(jour))]})),
+      aider: [],
+      feliciter: []
+    };
+  }
+
+  // ------------------------------------------------------------ Les niveaux, mesurés
+  // Pour la console du professeur : ce que TOUS ses élèves ont vécu sur chaque
+  // niveau. Le serveur (lib/soley_niveaux.php, soley_mesures_du_prof) n'envoie
+  // que des totaux : ni prénom, ni parcours d'un élève. Ici : les noms, les
+  // places, les parts et les avis. `poses` et `secondes` : l'élève du milieu,
+  // jusqu'à sa première réussite ; `mesures` : sur combien d'élèves.
+  const MESURES = Object.freeze({elevesMin: 8});
+  function mesuresDesNiveaux(totaux, options) {
+    const recu = estObjet(totaux) && estObjet(totaux.niveaux) ? totaux.niveaux : {};
+    const nombre = x => (typeof x === "number" && isFinite(x) && x >= 0 ? x : 0);
+    const liste = x => (Array.isArray(x) ? x : []);
+    const actifs = niveauxActifs(options && options.mondes);
+    const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
+      const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
+        const t = estObjet(recu[l[0]]) ? recu[l[0]] : {};
+        const eleves = nombre(t.eleves), reussis = nombre(t.reussis);
+        return Object.assign(nomDuNiveau(l[0]), {
+          eleves,
+          reussis,
+          taux: eleves ? reussis / eleves : null,
+          mesures: nombre(t.mesures),
+          poses: typeof t.poses === "number" ? t.poses : null,
+          secondes: typeof t.secondes === "number" ? t.secondes : null,
+          aide: eleves ? nombre(t.aide) / eleves : null,
+          fruits: l[3] && reussis ? liste(t.fruits).filter(f => f >= l[3]).length / reussis : null,
+          minimum: reussis ? liste(t.pieces).filter(p => p <= l[4]).length / reussis : null,
+          laisses: nombre(t.laisses),
+          avis: null
+        });
+      }).sort((x, y) => x.place - y.place);
+      // Les avis : jamais sur une poignée d'élèves. « Trop dur ici » demande
+      // que le niveau suivant (pas un défi) passe nettement mieux : c'est la
+      // PLACE qui est en cause, pas seulement la difficulté. « Défi trop
+      // facile » demande assez de durées vraiment mesurées.
+      niveaux.forEach((n, rang) => {
+        if (n.eleves < MESURES.elevesMin) return;
+        const suivant = niveaux.slice(rang + 1).find(s => !s.defi && s.eleves >= MESURES.elevesMin);
+        if (!n.defi && n.taux < 0.6 && suivant && suivant.taux - n.taux > 0.2 - 1e-9) { n.avis = "dur"; n.suivant = suivant.taux; n.suivantNom = suivant.nom; }
+        else if (n.defi && n.taux >= 0.85 && n.mesures >= MESURES.elevesMin && n.secondes !== null && n.secondes <= 180) n.avis = "facile";
+        else if (!n.defi && n.laisses / n.eleves >= 0.25) n.avis = "laisse";
+      });
+      return {id: m.id, nom: m.nom, niveaux};
+    });
+    return {eleves: estObjet(totaux) ? nombre(totaux.eleves) : 0, mondes};
+  }
+
   // La tuile de Mon espace. Règle commune : rien tant qu'aucune réussite. La
   // reprise n'est proposée que sur un niveau actif (monde ouvert, pas retiré).
   function resumeTuile(parcours, options) {
@@ -908,7 +1082,7 @@
   // Les clés que le filtre du serveur doit connaître (lib/applis.php, « cles »).
   // (Relecture Codex n°4, R3, 19/12/2026 : « v », le jour de la dernière victoire.)
   const CLES_SERVEUR = Object.freeze(["version", "epoque", "n", "r", "f", "p", "o", "d", "j", "i", "c",
-    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v"]);
+    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v", "e", "t"]);
 
   // Les motifs PHP des clés d'identifiant (lib/applis.php, « motifs ») :
   // génériques, pour qu'un niveau ajouté n'exige aucun dépôt sur le serveur.
@@ -2046,7 +2220,8 @@
         // Relecture Codex n°5 (point 5) : le serveur a montré un parcours —
         // « le serveur n'a rien » ne vaut plus ; une question d'import encore
         // ouverte est retirée (repère), comme après une relecture (R12).
-        if (!estVide(distant) && serveurVide) {
+        // (Remis à zéro par le professeur : de même.)
+        if ((!estVide(distant) || distant.epoque > 0) && serveurVide) {
           serveurVide = false;
           rendre.repere();
         }
@@ -2170,6 +2345,7 @@
     function noterUneOuverture(id) { return geste((p, jour) => noterOuverture(p, id, jour)); }
     function noterUneVictoire(id, partie) { return geste((p, jour) => noterVictoire(p, id, partie, jour)); }
     function noterUnCoupDePouce(id) { return geste((p, jour) => noterCoupDePouce(p, id, jour)); }
+    function noterUnTravail(id, travail) { return geste(p => noterTravail(p, id, travail)); }
     function noterUnCours(cours) { return geste((p, jour) => noterCours(p, cours, jour)); }
     // « Oui, ce sont les miens » : la sauvegarde de l'appareil (sans dates)
     // entre dans la case de l'élève, datée d'aujourd'hui, par la fusion, DANS
@@ -2857,7 +3033,11 @@
       } else {
         suiviHorsLigne = false;
         echecsParcours = 0;
-        serveurVide = !reponse.donnees.existe || estVide(reponse.donnees.parcours);
+        // Un parcours vide d'une époque montée a été REMIS À ZÉRO par le
+        // professeur (« Recommencer Solèy à zéro ») : la vieille partie de
+        // l'appareil n'est pas reproposée, elle reviendrait d'un toucher.
+        serveurVide = !reponse.donnees.existe
+          || (estVide(reponse.donnees.parcours) && normaliser(reponse.donnees.parcours).epoque === 0);
         if (reponse.donnees.existe) {
           const distant = normaliser(reponse.donnees.parcours);
           sync.revision = Number.isInteger(reponse.donnees.revision) ? reponse.donnees.revision : 0;
@@ -2976,7 +3156,7 @@
       suiviActif, prenomAffiche, etatRepere,
       appelSuivi, echangerBillet, lireParcoursDuServeur, paquetParcours,
       envoyerParcours, envoyerMaintenant, envoyerAvantDeFermer,
-      sauverParcours, noterUneOuverture, noterUneVictoire, noterUnCoupDePouce, noterUnCours, importerSauvegarde, noterQuestionRepondue,
+      sauverParcours, noterUneOuverture, noterUneVictoire, noterUnCoupDePouce, noterUnTravail, noterUnCours, importerSauvegarde, noterQuestionRepondue,
       demarrer, demarrerSuivi, entrerParBillet, adopterCode, quitterSuivi, brancher, reglagesOuverts,
       verifierGarde, noterActivite, repondreGarde, eteindre, envoisRetenus, caseChangeeAilleurs,
       questionDejaRepondue, questionRangee, oublierQuestionRepondue, oublierEntree, retenterEcriture, relire,
@@ -2997,6 +3177,7 @@
     CLE_DERNIER_GESTE,
     CLE_ENTREE,
     ADRESSE_SORTIE,
+    ADRESSE_JEU,
     TEXTES,
     INTITULES_COURS,
     GARDE_INACTIVITE_MS,
@@ -3023,6 +3204,9 @@
     noterOuverture,
     noterVictoire,
     noterCoupDePouce,
+    noterTravail,
+    mesuresDesNiveaux,
+    MESURES,
     noterCours,
     intituleDuCours,
     empreinteParcours,
@@ -3034,8 +3218,10 @@
     depuisSauvegarde,
     soleils,
     nomDuNiveau,
+    lienDuNiveau,
     bloqueSur,
     resumeProf,
+    resumeSuivi,
     resumeTuile,
     pourServeur,
     motifsPhp,

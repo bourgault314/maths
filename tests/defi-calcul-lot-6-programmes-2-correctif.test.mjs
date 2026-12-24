@@ -84,7 +84,7 @@ test("J'écris des fractions égales : la consigne écrit « × ? » tant que le
   assert.match(page, /const caches = revelees \? \[\] : CORE\.cachesEcris\(etapes, texteCalcul\);/);
   // (Lot « un seul ? dans les flèches » : le signe « − » d'un nombre caché part avec lui.)
   assert.match(page, /return morceau\.replace\(\/−\?\\d\+\(\?:\[\\u00a0\\u202f\]\\d\{3\}\)\*\(\?:,\\d\+\)\?\/, CORE\.CASE\);/);
-  assert.match(page, /if \(consigne && state\.serie\.apprends\.ecris\.consignes\) AIDES\.ecrireTexte\(consigne, consigneEcris\(faites\)\);/);
+  assert.match(page, /if \(consigne && state\.serie\.apprends\.ecris\.consignes\) \{[^}]*AIDES\.ecrireTexte\(consigne, consigneEcris\(faites\)\);/); // (lot « une question à la fois » : la place gardée ; la consigne garde son « ? », règle de Gwenaël du 23/12)
   assert.match(page, /state\.serie\.ecrisTexte = tire \? tire\.calcul\.texte : "";/);
 });
 
@@ -140,8 +140,8 @@ test("ordinateur : « Avec le schéma » prend sa place dans la ligne, après «
   assert.match(css, /#play \.status \.seance-fil \{ position: static; min-height: 0; margin: 0; \}/);
   assert.doesNotMatch(css, /#play \.status \.seance-fil \{ position: absolute; top: 0; left: 150px;/);
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261223-1/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261223-1/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-1/);
+  assert.match(page, /defi_calcul\.css\?v=20261223-22/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261223-22/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-22/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
 });

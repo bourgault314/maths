@@ -29,6 +29,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
 const PAGE_ESSAI = "/outils/calcul_mental/defi_calcul_modules.html?test&essai=1";
 const SORTIE = process.env.SORTIE ? path.resolve(process.env.SORTIE) : null;
@@ -108,20 +109,20 @@ const signeVisible = p => p.evaluate(() => { const t = document.getElementById("
   console.log("Recette du lot 5e-B1");
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} carte, élève réglé à la 5e : sept onglets, les trois lignes de « La 5e », 14 étoiles`, async () => {
+    await cas(`${f} carte, élève réglé à la 5e : sept onglets, les trois lignes de « La 5e », toutes ses étoiles`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
       assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), 7);
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
       const lignes = await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne")].map(l => [l.querySelector("h3").textContent.trim(), [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle)]));
-      const voulues = {Priorités: ["C2-1", "C2-2", "C2-3", "C2-4", "C5-1"], "Tables, carrés et cubes": ["X1-1", "X1-2", "X1-3", "M4-9"]}; // (lot 5e-B2 : « Décomposer avec les tables » au bout)
+      const voulues = {"Priorités": ATTENDU.ligne(CORE, 7, "Priorités"), "Tables, carrés et cubes": ATTENDU.ligne(CORE, 7, "Tables, carrés et cubes")}; // (lot 5e-B2 : « Décomposer avec les tables » au bout)
       Object.entries(voulues).forEach(([nom, cles]) => {
         const l = lignes.find(([h]) => espaces(h).includes(nom));
         assert.ok(l, `${nom} : ${JSON.stringify(lignes)}`);
         assert.deepEqual(l[1], cles);
       });
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 28"); // (lot 5e-B2 : cinq de plus)
+      assert.equal(espaces(porteur), ATTENDU.compte(CORE, 7)); // (lot 5e-B2 : cinq de plus)
       await photo(s.p, `${f}-carte-5e`);
       await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("Tables, carrés")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
@@ -173,6 +174,18 @@ const signeVisible = p => p.evaluate(() => { const t = document.getElementById("
         await pause(s.p, 600);
         await photo(s.p, `${f}-${cle}-aide`);
         await tient(s.p, largeur, hauteur, "l'aide");
+        // (Lot « aides guidées », 23/12 : le facteur commun se joue en deux
+        // étapes — deux fautes sur la première, et elle est donnée.)
+        const etapes = cle === "C5-1" && CORE.dessinAEtapesDe(c);
+        if (etapes) {
+          for (let k = 0; k < 2; k += 1) { await taper(s.p, "1"); await valider(s.p); await pause(s.p, 300); }
+          await photo(s.p, `${f}-${cle}-aide-faux`);
+          assert.equal(await s.p.evaluate(() => [...document.querySelectorAll("#expression .is-corrected")].length), 1, `${c.texte} : l'étape est donnée`);
+          await tient(s.p, largeur, hauteur, "l'erreur");
+          assert.deepEqual(s.erreurs, []);
+          await s.ctx.close();
+          return;
+        }
         await taper(s.p, CORE.ecrireReponse(c, fausse(c)).replace(/[  ]/g, ""));
         await valider(s.p);
         await pause(s.p, 300);

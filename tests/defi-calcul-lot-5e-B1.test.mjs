@@ -42,9 +42,9 @@ test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne c
     fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, `${id}-${niveau.n}` === "C2-5" || `${id}-${niveau.n}` === "C5-2" ? 9 : 7, `${id}-${niveau.n} : la 5e`)); // (lot 3e-B : C2-5 et C5-2 sont de la 3e)
     assert.equal(fiche.enReserve || 0, reserve);
   });
-  assert.equal(CORE.VERSION_CARTE, 33, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 34, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 33;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
+  assert.match(source, /const VERSION = 34;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
   assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   assert.equal(CORE.niveauDe("X1-1").niveau.type, "F");
   assert.equal(CORE.niveauDe("X1-2").niveau.type, "F");
@@ -66,7 +66,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
   assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus) // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
-  assert.equal(P.reglagesParDefaut().palier, 10, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");
     const c = CORE.genererUn(cle, 1);

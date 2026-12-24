@@ -33,6 +33,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
 const PAGE_ESSAI = "/outils/calcul_mental/defi_calcul_modules.html?test&essai=1";
 const SORTIE = process.env.SORTIE ? path.resolve(process.env.SORTIE) : null;
@@ -152,17 +153,17 @@ const ETOILES = [
   const hauteurDessin = p => p.evaluate(() => { const s = document.querySelector("#aide > svg"); return s ? Math.round(s.getBoundingClientRect().height) : 0; });
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} carte, élève réglé à la 5e : six lignes, 29 étoiles ; la lettre et les équations, six étoiles`, async () => {
+    await cas(`${f} carte, élève réglé à la 5e : six lignes, toutes ses étoiles ; la lettre et les équations, six étoiles`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
       const lignes = await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne")].map(l => [l.querySelector("h3").textContent.trim(), [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle)]));
       const l = lignes.find(([h]) => espaces(h).includes("La lettre"));
       assert.ok(l, JSON.stringify(lignes));
-      assert.deepEqual(l[1], ["L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"]);
-      assert.equal(lignes.length, 6);
+      assert.deepEqual(l[1], ATTENDU.ligne(CORE, 7, "La lettre"));
+      assert.equal(lignes.length, ATTENDU.lignes(CORE, 7).length);
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 29");
+      assert.equal(espaces(porteur), ATTENDU.compte(CORE, 7));
       await s.p.evaluate(() => { const x = [...document.querySelectorAll(".ck-ligne")].find(y => y.textContent.includes("La lettre")); if (x) x.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
       await photo(s.p, `${f}-carte-5e-bas`);

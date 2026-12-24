@@ -14,7 +14,7 @@
 //     « Rania · jusqu’à la 6e · Changer… », rien d'autre que
 //     « + Régler un élève autrement… » ;
 //   - toucher Dylan dans « + Régler un élève autrement… » ouvre SA ligne,
-//     le focus sur sa ceinture ; les dix ceintures, celle de la classe
+//     le focus sur sa ceinture ; les onze ceintures, celle de la classe
 //     marquée « (la classe) » ; jusqu'à la 4e puis 15 minutes : le résumé
 //     le dit ; rien ne sort de la fenêtre ;
 //   - Enregistrer, relire : Dylan et Rania sont là ; la ligne de l'onglet dit
@@ -126,8 +126,8 @@ function phpPresent() {
       assert.equal((await dylan.locator(".qui").textContent()).trim(), "comme la classe");
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.tagName), "SELECT", `${format} : le focus sur sa ceinture`);
       const options = await dylan.locator("select option").allTextContents();
-      assert.equal(options.length, 10, `${format} : les dix ceintures`);
-      assert.deepEqual(options.filter(o => o.endsWith(" (la classe)")), ["noire, 1er dan · seconde (la classe)"], `${format} : la ceinture de la classe marquée`);
+      assert.equal(options.length, 11, `${format} : les onze ceintures`);
+      assert.deepEqual(options.filter(o => o.endsWith(" (la classe)")), ["noire, 2e dan · première spé (la classe)"], `${format} : la ceinture de la classe marquée`);
       await dylan.locator("select").selectOption("8");
       await page.waitForFunction(() => /jusqu’à la 4e/.test(document.getElementById("regler-corps").innerText));
       assert.equal((await ligneDe("Dylan").locator(".qui").textContent()).trim(), "jusqu’à la 4e");

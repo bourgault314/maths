@@ -31,6 +31,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
 const PAGE_ESSAI = "/outils/calcul_mental/defi_calcul_modules.html?test&essai=1";
 const SORTIE = process.env.SORTIE ? path.resolve(process.env.SORTIE) : null;
@@ -120,20 +121,20 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
   console.log("Recette du lot 5e-C1");
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} carte, élève réglé à la 5e : les six lignes de « La 5e », 28 étoiles`, async () => {
+    await cas(`${f} carte, élève réglé à la 5e : les six lignes de « La 5e », toutes ses étoiles`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {etage: 7});
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
       const lignes = await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne")].map(l => [l.querySelector("h3").textContent.trim(), [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle)]));
-      const voulues = {"Fractions et pourcentages": ["F10-2", "P1-2", "P2-2"], "La lettre": ["L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"]}; // (lot 5e-C2a : les équations au bout)
+      const voulues = {"Fractions et pourcentages": ATTENDU.ligne(CORE, 7, "Fractions et pourcentages"), "La lettre": ATTENDU.ligne(CORE, 7, "La lettre")}; // (lot 5e-C2a : les équations au bout)
       Object.entries(voulues).forEach(([nom, cles]) => {
         const l = lignes.find(([h]) => espaces(h).includes(nom));
         assert.ok(l, `${nom} : ${JSON.stringify(lignes)}`);
         assert.deepEqual(l[1], cles);
       });
-      assert.equal(lignes.length, 6);
+      assert.equal(lignes.length, ATTENDU.lignes(CORE, 7).length);
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
-      assert.equal(espaces(porteur), "La 5e · 0 étoile sur 28");
+      assert.equal(espaces(porteur), ATTENDU.compte(CORE, 7));
       await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("La lettre")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
       await photo(s.p, `${f}-carte-5e-bas`);

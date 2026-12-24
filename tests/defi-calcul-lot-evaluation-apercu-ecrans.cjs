@@ -40,7 +40,7 @@ const SORTIE = process.env.SORTIE || "";
 const WEBKIT = process.env.NAVIGATEUR === "webkit";
 const LENT = Number(process.env.LENT) || 0;
 const AUJ = "2027-01-25";
-const NOMS = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e", 10: "2de", 11: "1re"};
+const NOMS = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e", 10: "2de", 11: "1re spé"};
 
 // Un élève qui a gagné `n` étoiles, ceinture après ceinture, dans l'ordre où
 // la carte les ouvre, six par jour, par de vrais « Je tente » sans faute.

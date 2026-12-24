@@ -161,7 +161,9 @@ test("5. « Je tente » réussi : « dans une semaine » quand l'étoile est gag
 
 test("6. « Je tente » raté (lot correctif du 29/11) : « Pas encore. », « J'apprends » d'abord, « Je retente » à côté, « Plus facile » dessous, « ← La carte » ; les erreurs au bilan", () => {
   const bilan = corps("renderBilanTente");
-  assert.ok(bilan.includes('carteResultat({etat: "aGagner", titre: "Pas encore.", texte: nom, vide: true})'));
+  // (Lot « Je tente jusqu'au bout », 23/12/2026 : la note en titre.)
+  assert.ok(bilan.includes('titre: `${justes} juste${justes > 1 ? "s" : ""} sur ${faits}`'));
+  assert.ok(bilan.includes(': "Pas encore validée"}. ${nom}`, vide: true}'));
   assert.ok(bilan.includes('paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))'));
   assert.ok(bilan.includes("const facile = !MODE_PROF && suivi.plusFacile ? suivi.plusFacile : null;"));
   assert.ok(bilan.includes('rangee.classList.add("ck-facile-bilan");'));
@@ -227,7 +229,7 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
   // La page.
   assert.ok(corps("noterRetour").includes("sorte: attendue || CORE.numeroDeRetour(calcul)"));
   const serie = corps("repondreSerie");
-  assert.ok(serie.includes("{autreQue: question.calcul, memeSorte: true, autreFait: true}"), "le 2e calcul, tout de suite après le faux");
+  assert.ok(serie.includes("secondPasPose(question.calcul, serie.questions)"), "le 2e calcul, tout de suite après le faux");
   const jour = corps("lancerCalculsDuJour");
   // (Lot V2c : CORE.calculDeRetour, avec la sorte rendue par le moteur.)
   assert.ok(jour.includes("{jour, empreinte, compteur, sorte: tire.sorte || 0}"), "le retour commence par la sorte rendue par le moteur");
@@ -301,9 +303,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261223-1">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261223-1"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261223-1"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261223-22">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261223-22"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261223-22"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

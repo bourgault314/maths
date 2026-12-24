@@ -425,6 +425,37 @@ function sceneEchelle(sc,tE){
   }
   return {svg:svg,h:y+4};
 }
+/* Scène « droites » (23/12/2026, demande de Gwenael : « passe par deux droites graduées
+   parallèles ») : les fractions en haut, les écritures à virgule en bas, même origine et
+   même unité. Un pointillé vertical relie les deux écritures d'un même nombre.
+   `sc.droites` = {reperes:[{f:[n,d],dec:'0,5'}]} ; en haut 0, 1 et les fractions de
+   `reperes`, en bas les dixièmes. Les centièmes ne sont PAS gradués (3 px le trait sur un
+   téléphone) : 0,25 se lit au milieu de 0,2 et 0,3. */
+function sceneDroites(sc,tE){
+  const X0=24, W=290, yF=62, yD=128, px=v=>X0+W*v, C='#e9e4ff';
+  const txt=(x,y,t,fs,col)=>`<text x="${x.toFixed(1)}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${col}">${t}</text>`;
+  const axe=y=>`<line x1="${X0}" y1="${y}" x2="${X0+W+8}" y2="${y}" stroke="${C}" stroke-width="2.4"/>`+
+    `<path d="M${X0+W+8} ${y-5} L${X0+W+16} ${y} L${X0+W+8} ${y+5} Z" fill="${C}"/>`;
+  const trait=(cl,n,d,y)=>{const x=px(n/d), e=n%d===0;
+    return `<line class="${cl}" data-v="${n}/${d}" x1="${x.toFixed(1)}" y1="${y-(e?9:6)}" x2="${x.toFixed(1)}" y2="${y+(e?9:6)}" stroke="${C}" stroke-width="${e?2.4:1.6}"/>`;};
+  const R=sc.droites.reperes;
+  let liens='', haut=axe(yF), bas=axe(yD);
+  [0,1].forEach(v=>{haut+=trait('gradf',v,1,yF)+txt(px(v),yF-17,String(v),17,C);});
+  for(let i=0;i<=10;i++)bas+=trait('gradd',i,10,yD)+
+    (R.some(r=>r.f[0]*10===i*r.f[1])?'':txt(px(i/10),yD+(i%10?24:26),i%10?'0,'+i:String(i/10),i%10?12:17,i%10?'#b9b4d6':C));
+  R.forEach(r=>{
+    const v=r.f[0]/r.f[1], x=px(v), col=fcol(r.f), dixieme=(r.f[0]*10)%r.f[1]===0;
+    haut+=trait('gradf',r.f[0],r.f[1],yF)+txt(x,yF-34,String(r.f[0]),17,col)+
+      `<line x1="${(x-8).toFixed(1)}" y1="${yF-29}" x2="${(x+8).toFixed(1)}" y2="${yF-29}" stroke="${col}" stroke-width="2.2"/>`+
+      txt(x,yF-13,String(r.f[1]),17,col);
+    /* entre deux dixièmes, l'écriture descend d'un rang, au bout du pointillé */
+    const yT=dixieme?yD+27:yD+52, fin=dixieme?yD:yD+37;
+    liens+=`<line class="lien" data-dec="${r.dec}" x1="${x.toFixed(1)}" y1="${yF}" x2="${x.toFixed(1)}" y2="${fin}" stroke="${col}" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+    bas+=`<circle cx="${x.toFixed(1)}" cy="${yD}" r="4.5" fill="${col}"/>`+txt(x,yT,r.dec,dixieme?16:18,col);
+    haut+=`<circle cx="${x.toFixed(1)}" cy="${yF}" r="4.5" fill="${col}"/>`;
+  });
+  return {svg:cFade(tE(0),liens+haut+bas),h:yD+(R.some(r=>(r.f[0]*10)%r.f[1])?60:36)};
+}
 function sceneParts(sc,tE){
   const X0=20, W=248, hB=44, ECART=10, LBL=X0+W+18;
   let y=6, svg='';
@@ -586,7 +617,16 @@ function construireCours(id){
     (e.mult?multHTML(e.mult):'');
   const svgHTML=(sc,alt)=>`<div class="cscene"><svg class="hsvg" viewBox="0 0 340 ${sc.h}" role="img" aria-label="${alt}">${sc.svg}</svg></div>`;
   let h='';
-  if(murs){
+  if(c.scene.images){
+    /* plusieurs images de familles différentes (cours `decimales`, 23/12/2026) : chacune
+       suivie de SES phrases, comme les murs */
+    let i=0;
+    c.scene.images.forEach((m)=>{
+      h+=svgHTML(m.droites?sceneDroites(m,tE):m.parts?sceneParts(m,tE):sceneEchelle(m,tE),m.alt);
+      for(let n=0;n<m.etapes&&i<c.etapes.length;n++,i++)h+=etapeHTML(c.etapes[i]);
+    });
+    while(i<c.etapes.length)h+=etapeHTML(c.etapes[i++]);
+  }else if(murs){
     /* ALTERNANCE image / explication (demande de Gwenael, 16/08) : un mur, puis
        SES phrases, puis le mur suivant. Tout empiler d'un côté oblige l'élève à
        remonter chercher de quelle image parle le texte qu'il lit. */
@@ -807,7 +847,7 @@ function lireDisque(){
    de pouce, point de cours) dans sa case, qui part au serveur. soley-save-v5 n'est ni lue ni
    écrite, et ses changements venus d'un autre onglet sont ignorés. */
 const SUIVI=typeof MathsGoSoleySuivi==='object'&&MathsGoSoleySuivi&&typeof document!=='undefined'
-  ?MathsGoSoleySuivi.creer({surParcours:()=>rechargerSauvegarde(),nettoyer:propreSauvegarde}):null;
+  ?MathsGoSoleySuivi.creer({surParcours:()=>rechargerSauvegarde(),surLibre:()=>{if(typeof carteLibre==='function')carteLibre();},nettoyer:propreSauvegarde}):null;
 /* LE SUIVI MANQUE (relecture Codex n°1, point 1, 18/12/2026). Sur la page du jeu (elle seule a
    #suivi-repere ; les ateliers et le Worker non), une ENTRÉE D'ÉLÈVE se reconnaît sans suivi.js :
    le billet ou la marque d'une entrée commencée (soley/js/entree.js), le code de l'onglet, la classe
@@ -994,7 +1034,9 @@ function simulate(){
         ex=cx+DX[bm.dir]*0.5;ey=cy+DY[bm.dir]*0.5;break;}
       const gt=(L.gates||[]).find(g=>g.x===nx&&g.y===ny);
       if(gt){
-        if(fle(bm.val,gt.max)){cx=nx;cy=ny;continue;}
+        /* une passe a un SENS (retour de Gwenael, 23/12/2026) : ses deux roches barrent
+           le rayon qui arrive de travers, quelle que soit sa valeur */
+        if((bm.dir%2===0)===(gt.sens==='v')&&fle(bm.val,gt.max)){cx=nx;cy=ny;continue;}
         ex=cx+DX[bm.dir]*0.5;ey=cy+DY[bm.dir]*0.5;break;
       }
       const ti=L.targets.findIndex(t=>t.x===nx&&t.y===ny);
@@ -1073,6 +1115,7 @@ function startCelebration(sim){
   save.done[lvId(cur)]=true;
   save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
   save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
+  if(typeof rangerTravail==='function')rangerTravail(true);   /* ce que la réussite a coûté, avant de la noter */
   persist();
   suiviNoter('victoire',lvId(cur),{fruits:sim.fruits.size,pieces:nbPieces});
   const bd=document.getElementById('board');
@@ -1093,6 +1136,10 @@ function startCelebration(sim){
     const dur=Math.max(.18,Math.min(1.05,len/SPEED));
     plan[sg.id]={sg,ln,len,arrival,nodeTime,start,dur,end:start+dur};
   });
+
+  /* Toutes les cases sont éteintes dès le début de la cérémonie ; chacune s'allume quand
+     SON rayon arrive (Gwenael, 23/12/2026). */
+  bd.querySelectorAll('[data-target]').forEach(t=>t.classList.remove('tlit'));
 
   /* D’abord, la solution complète s’immobilise : c’est le petit temps de respiration
      demandé avant que la lumière ne reparte des soleils. */
@@ -1146,15 +1193,9 @@ function startCelebration(sim){
       });
     });
 
-    bd.querySelectorAll('[data-target]').forEach(t=>{
-      t.classList.remove('tlit');
-      t.querySelector('.glowring')?.style.setProperty('opacity','0');
-    });
     plan.filter(p=>p.sg.targetIndex>=0).forEach(p=>{
       celebTimers.push(setTimeout(()=>{
-        const target=bd.querySelector(`[data-target="${p.sg.targetIndex}"]`);
-        target?.classList.add('tlit');
-        target?.querySelector('.glowring')?.style.removeProperty('opacity');
+        bd.querySelector(`[data-target="${p.sg.targetIndex}"]`)?.classList.add('tlit');
       },p.end*1000));
     });
   },pause*1000));

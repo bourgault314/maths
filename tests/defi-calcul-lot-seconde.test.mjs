@@ -14,6 +14,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part, seul} = require("./morceaux.cjs").morceaux(5); // (un fichier long : en CI, il se partage entre 5 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -77,19 +78,19 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 33);
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(P.VERSION, 34);
+  assert.equal(CORE.VERSION_CARTE, 34);
 });
 
 test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois étoiles", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const dix = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 10});
   const seconde = dix.etages.find(e => e.etage === 10);
   assert.equal(seconde.total, 23);
   assert.deepEqual(seconde.lignes.map(l => l.etoiles.length), [2, 3, 2, 4, 5, 3, 4]);
-  assert.equal(P.SEUILS.seance.paliers, 10); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 11); // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */;
   // (Un réglage au-delà de la seconde ne montre rien de plus.)
   assert.ok(P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-10", palier: 12}).etages.every(e => e.etage <= 11)) /* (lot « la première » : 11 est la première, 12 n'existe pas) */;
@@ -97,14 +98,14 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois ét
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-1/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-22`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-22/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:reunion-apres-japprends|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.match(applis, /\[11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.match(applis, /'version_min' => 29/);
   assert.match(lire("_serveur/public/prof/index.php"), /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\],/); /* (lot « la première » : la première, cachée, après) */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
@@ -184,7 +185,7 @@ const FOIS = {"P6-2": 3, "P6-4": 3};
 // (Les sortes « rares » : une fois au plus, et dans plus d'une série sur deux.)
 test("2 000 « Je tente » par étoile : chaque sorte deux fois (trois s’il n’y en a que deux), chaque modèle, rien de pareil ; le tableau de la notice", () => {
   const lignes = [];
-  ETOILES.forEach(cle => {
+  part(ETOILES).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     const cible = CORE.cibleTentative(cle).axes;
     const parModele = new Map();
@@ -290,7 +291,7 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
   assert.equal(v("75 % de 20 % = □ %", 15), true);
 });
 
-test("la couverture : les cas de signes dans chaque « Je tente »", () => {
+test("la couverture : les cas de signes dans chaque « Je tente »", seul(3, () => {
   for (let g = 1; g <= 200; g += 1) {
     // Distance : des signes contraires, deux négatifs, l'équation.
     const r71 = tenter("R7-1", g);
@@ -315,7 +316,7 @@ test("la couverture : les cas de signes dans chaque « Je tente »", () => {
   }));
   // (La touche « − » : là où une réponse peut être négative.)
   ETOILES.forEach(cle => tous(cle, 4).forEach(c => assert.equal(CORE.signeDuTexte(c.module, c.texte, c.niveau), SIGNEES.includes(cle), `${cle} : ${c.texte}`)));
-});
+}));
 
 test("de tête : les puissances et les racines restent petites", () => {
   ["X8-1", "X8-2"].forEach(cle => tous(cle).forEach(c => reponsesDe(c).forEach(r => assert.ok(Math.abs(r) <= 1000, `${c.texte} → ${r}`))));
@@ -324,7 +325,7 @@ test("de tête : les puissances et les racines restent petites", () => {
   tous("P6-1").forEach(c => assert.ok(Number.isInteger(c.reponse), c.texte));
 });
 
-test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", () => {
+test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", seul(1, () => {
   // (Règle 38. Exceptions : les sortes que le « de tête » rend petites —
   // les racines, « Revenir au départ » (sept paires), dites dans la notice.)
   const plafonds = {"X9-1": 40, "X9-2": 60, "X8-2": 40, "P6-2": 200, "E2-5": 40}; // (lot « racines de tête », 16/12 : « Sortir un carré » n'a plus que douze grands carrés) // (« Revenir au départ » : six paires, une par calcul — chacune dans chaque « Je tente », seul le sens change, comme une étoile par cœur ; relecture Fable S7) // (« 𝑥² = a » : seize nombres sous 100 avec un carré à sortir) // (relecture Fable S7 : six paires, 60/37,5 retirée) (« Les règles ensemble » : (1/q)⁻ⁿ, peu de réponses entières)
@@ -344,7 +345,7 @@ test("la variété : le calcul le plus fréquent, et deux « Je tente » de suit
     assert.ok(n <= (plafonds[cle] || 33), `${cle} : « ${espaces(texte)} » dans ${n} « Je tente » sur 200`);
     assert.ok(partages <= 199 * (suites[cle] || 0.06), `${cle} : ${partages} paires de suite`);
   });
-});
+}));
 
 // ------------------------------------------------------------- les aides
 
@@ -358,7 +359,7 @@ test("les aides : ce qui est cherché en « ? », la correction écrit tout, jam
     assert.ok(svg.startsWith("<svg"), c.texte);
     // (Lot « les dernières aides », planche 28 : a² − b², la formule en
     // grand, sans « ? » — on cherche dans les cases du calcul.)
-    if (c.forme !== "id-diff") assert.ok(textesDe(svg).some(t => /\?/.test(t)), `${c.texte} : ce qui est cherché`);
+    if (c.forme !== "id-diff") assert.ok(textesDe(svg).some(t => /[?□]/.test(t)), `${c.texte} : ce qui est cherché`);
     assert.ok(!/\d\s*\/\s*\d/.test(textesDe(svg).join(" ")), `${c.texte} : une barre oblique dans le dessin (${textesDe(svg).join(" | ")})`);
     assert.match(svg, /aria-label="[^"]{10,}"/, `${c.texte} : se lit au lecteur d'écran`);
     // (Gwenaël, 09/12 : des croix, jamais de gros points, sur les droites.)
@@ -388,7 +389,7 @@ test("règle 40 : l'aide ne donne pas la réponse", () => {
 
 const PHRASES_MONTRE = {
       "X8-1": "4 paquets de 3 facteurs 2 : 4 × 3.",
-      "X8-2": "En haut, j’ajoute les exposants : 5 + (−2). Puis je divise : j’enlève 4.",
+      "X8-2": "Au numérateur, j’ajoute les exposants : 5 + (−2). Puis je divise : j’enlève 4.",
       "X9-1": "√3 × √12 = √(3 × 12) : une seule racine.",
       "X9-2": "Le plus grand carré qui divise 72 : 36.",
       "R7-1": "De −3 à 5 sur la droite : je passe par 0.",
@@ -470,7 +471,7 @@ test("les clés des calculs : stables ; une clé, un calcul", () => {
   });
 });
 
-test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", () => {
+test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", seul(2, () => {
   ETOILES.forEach(cle => {
     for (let graine = 1; graine <= 100; graine += 1) {
       const serie = CORE.genererSerie(cle, {graine});
@@ -506,4 +507,4 @@ test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs rat�
   const p = P.noterRate(P.creerParcours(), {module: e23.module, niveau: e23.niveau, texte: e23.texte, ecrit: `1/${e23.attendus[1] + 1}`, attendue: CORE.ecrireReponse(e23, e23.reponse), activite: 1},
     {aujourdhui: "2026-12-10", minute: 600});
   assert.match(espaces(P.ratesDe(p.rates)[0].attendue), /^𝑥 [<⩽>⩾] −?\d/u);
-});
+}));

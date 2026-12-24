@@ -71,22 +71,34 @@ const EN_SERVICE = [
   "cn08 canne:La chambre close", "cn09 canne:Les deux chemins du sixième", "pi01 pitons:C'est pareil !",
   "pi02 pitons:Trois écritures", "pi03 pitons:Quel rayon passe ?", "pi04 pitons:Le sentier des écritures",
   "pi05 pitons:Le col des comparaisons", "pi06 pitons:La crête des passes", "pi07 pitons:Égal ou pas ?",
+  "pi08 pitons:Quarts ou sixièmes ?", "pi09 pitons:Huitièmes ou douzièmes ?", "pi10 pitons:Le piton des Neiges",
+  "pi11 pitons:Tout en douzièmes",
   "fo01 foret:Recoller les morceaux", "fo02 foret:Deux tiers", "fo03 foret:La passe étroite",
   "fo04 foret:Trois quarts", "fo05 foret:Les huitièmes", "fo06 foret:Cinq sixièmes",
   "fo07 foret:Les douzièmes", "fo08 foret:Le champ de fougères", "fo09 foret:La clairière",
-  "fo10 foret:Le tamis", "vo01 volcan:La loupe", "vo02 volcan:Trois demis",
+  "fo10 foret:Le tamis", "fo11 foret:La forêt de Bélouve",
+  "vo01 volcan:La loupe", "vo02 volcan:Trois demis",
   "vo03 volcan:Bouquet de neuvièmes", "vo04 volcan:Deux neuvièmes", "vo05 volcan:Le grand labyrinthe",
-  "vo06 volcan:L'éruption", "vo07 volcan:Défi du volcan", "so01 soleils:Un soleil qui vaut 2",
+  "vo06 volcan:L'éruption", "vo07 volcan:La Plaine des Sables", "vo08 volcan:Le Piton de la Fournaise",
+  "vo09 volcan:Le labyrinthe de lave", "vo10 volcan:Le cœur du volcan", "so01 soleils:Un soleil qui vaut 2",
   "so02 soleils:Deux tiers d'un coup", "so03 soleils:Deux soleils", "so04 soleils:Un et demi",
   "so05 soleils:Trois petits soleils", "so06 soleils:Quatre tiers", "so07 soleils:Les soleils jumeaux",
-  "so08 soleils:La passe des soleils", "ma01 marche:Écritures décimales", "ma02 marche:Les pourcentages",
+  "so08 soleils:La passe des soleils", "so09 soleils:Le demi et le tiers", "so10 soleils:L'éclipse",
+  "so11 soleils:Le rayon vert", "ma01 marche:Écritures décimales", "ma02 marche:Les pourcentages",
   "ma03 marche:L'étiquette 0,75", "ma04 marche:Remise de 25 %", "ma05 marche:L'addition du marché",
-  "ma06 marche:Le grand marché", "tu01 tunnels:Le serpent", "tu02 tunnels:La fourche",
+  "ma06 marche:Le grand marché", "ma07 marche:La balance", "ma08 marche:Le marché rusé",
+  "ma09 marche:Le marché de nuit", "ma10 marche:Le compte juste", "tu01 tunnels:Le serpent", "tu02 tunnels:La fourche",
   "tu03 tunnels:Le tourbillon", "tu04 tunnels:Le prisme scellé", "tu05 tunnels:La galerie scellée",
   "tu06 tunnels:Les demi-tunnels", "tu07 tunnels:L'impasse aux letchis", "tu08 tunnels:Le grand réseau",
   "mf01 mafate:L'entrée du cirque", "mf02 mafate:Deux soleils sur les îlets", "mf03 mafate:La passe de la Rivière",
   "mf04 mafate:Les trois cheminées", "mf05 mafate:Le labyrinthe des remparts", "mf06 mafate:Les verrous du cirque",
-  "mf07 mafate:Le sommet"
+  "mf07 mafate:Le sommet",
+  "tu09 tunnels:Le tiers et le sixième", "tu10 tunnels:Le tiers oublié", "tu11 tunnels:Trop gros pour passer",
+  "tu12 tunnels:Deux façons de faire 2/3", "tu13 tunnels:La loupe au bon moment", "tu14 tunnels:À chacun son soleil",
+  "tu15 tunnels:La virgule sous la roche", "tu16 tunnels:La galerie des sixièmes", "tu17 tunnels:Le prisme pris dans la lave",
+  "tu18 tunnels:Il manque un prisme", "mf08 mafate:Le rempart carré", "mf09 mafate:Aurère",
+  "mf10 mafate:La Nouvelle", "mf11 mafate:Îlet à Bourse", "mf12 mafate:Les seizièmes",
+  "mf13 mafate:Roche Plate", "mf14 mafate:Les deux versants", "mf15 mafate:Le tour du cirque"
 ];
 const COURS_EN_SERVICE = ["c01 demi", "c02 tiers", "c03 quart", "c04 sixieme", "c05 recouper", "c06 porte", "c07 neuvieme", "c08 douzieme", "c09 equivalence", "c10 ecritures", "c11 comparaison", "c12 somme", "c13 denominateur", "c14 moities"];
 
@@ -620,6 +632,119 @@ test("la place et le lien d'un niveau sont ceux du jeu : niveauDuLien() d'ui.js 
     // Un défi vient après tous les niveaux ordinaires de son monde.
     if (n.defi) assert.ok(n.place > LV.filter((x) => x.w === l[1] && !x.defi).length, l[0]);
   }
+});
+
+// ------------------------------------------------------------ Étapes 4 et 5 (19/12/2026) : Ma classe
+test("« Voir ce niveau » (étape 5) : lienDuNiveau ouvre CE niveau en mode classe — relu par niveauDuLien() d'ui.js et modeClasse d'engine.js", () => {
+  const ctx = contexteJeu({});
+  const source = lire("outils/club_maths/soley/js/ui.js");
+  const debut = source.indexOf("function niveauDuLien(){");
+  const fin = source.indexOf("\n}\n", debut) + 3;
+  vm.runInContext(source.slice(debut, fin) + "\nthis.__lien = function(q){ location = {search: q}; return niveauDuLien(); };", ctx);
+  for (const l of M.CARTE_NIVEAUX.filter((x) => !x[7])) {
+    const lien = M.lienDuNiveau(l[0]);
+    const adresse = new URL(lien);
+    assert.equal(adresse.origin + adresse.pathname, M.ADRESSE_JEU, l[0]);
+    assert.equal(M.ADRESSE_JEU, "https://mathsgo.re/outils/club_maths/soley.html");
+    assert.ok(adresse.searchParams.has("classe"), `${l[0]} : le mode classe`);
+    assert.equal(adresse.hash, "", "aucun billet, aucun code");
+    assert.deepEqual([...adresse.searchParams.keys()].sort(), ["classe", "niveau"], "rien d'autre dans l'adresse");
+    const i = ctx.__lien(adresse.search).i;
+    assert.equal(lvId(LV[i]), M.cleJeuDe(l[0]), `${l[0]} → ${lien}`);
+  }
+  assert.equal(M.lienDuNiveau("lg99"), null, "un niveau inconnu : pas de lien");
+  assert.equal(M.lienDuNiveau("zz01"), null);
+  assert.equal(M.lienDuNiveau("<b>"), null);
+  // Le mode classe du jeu (engine.js) reconnaît l'adresse : tout est ouvert. Sans code
+  // d'élève dans l'onglet, le jeu écrit — comme avant ce lot — dans la sauvegarde DE
+  // L'APPAREIL (soley-save-v5), jamais dans une clé du suivi (question ouverte connue,
+  // SOLEY.md §7 : une victoire jouée en classe reste sur l'appareil du professeur).
+  const ecrites = [];
+  const jeu = vm.createContext({
+    localStorage: { getItem: () => null, setItem: (k) => ecrites.push(k), removeItem: (k) => ecrites.push(k) },
+    sessionStorage: { getItem: () => null, setItem: (k) => ecrites.push(k), removeItem: (k) => ecrites.push(k) },
+    location: { search: new URL(M.lienDuNiveau(nieme("foret", 2))).search, hash: "" },
+    URLSearchParams
+  });
+  for (const f of ["levels.js", "engine.js"]) vm.runInContext(lire("outils/club_maths/soley/js/" + f), jeu);
+  assert.equal(vm.runInContext("modeClasse", jeu), true);
+  assert.equal(vm.runInContext("sousCode()", jeu), false, "pas sous un code d'élève");
+  assert.equal(vm.runInContext("mondeDeverrouille('mafate')", jeu), true, "tout est ouvert");
+  vm.runInContext("save.done[lvId(0)]=true; persist();", jeu);
+  assert.deepEqual(ecrites, ["soley-save-v5"]);
+});
+
+test("« Bloque sur » dit depuis quand (étape 4) : le jour de la première ouverture", () => {
+  const a = nieme("lagon", 5);
+  let p = M.noterOuverture(M.creer(), a, "2026-12-10");
+  p = M.noterOuverture(p, a, "2026-12-14");
+  p = M.noterOuverture(p, a, "2026-12-18");
+  const b = M.bloqueSur(p);
+  assert.deepEqual([b.id, b.jours, b.depuis, b.dernierPassage, b.coupDePouce], [a, 3, "2026-12-10", "2026-12-18", false]);
+  assert.equal(M.resumeProf(p).bloqueSur.depuis, "2026-12-10");
+  // Le moteur s'arrête à 10 jours d'essai (« 10 ou plus »).
+  let q = M.creer();
+  for (let k = 1; k <= 14; k++) q = M.noterOuverture(q, a, `2026-11-${String(k).padStart(2, "0")}`);
+  assert.equal(M.bloqueSur(q).jours, 10);
+  assert.equal(M.bloqueSur(q).depuis, "2026-11-01");
+  // Un parcours abîmé : o illisible → repris sur le premier jour d'essai (normaliser).
+  const brut = { n: { [a]: { o: "hier", d: "2026-12-18", j: ["2026-12-12", "2026-12-15"] } } };
+  assert.equal(M.bloqueSur(brut).depuis, "2026-12-12");
+});
+
+test("la fiche du professeur (étape 4) : fruits et pièces des niveaux réussis, sur ceux du niveau et la solution", () => {
+  const ligne = M.CARTE_NIVEAUX.find((l) => !l[7] && l[3] >= 2);
+  const id = ligne[0];
+  let p = M.noterVictoire(M.noterOuverture(M.creer(), id, "2026-12-18"), id, { fruits: 1, pieces: ligne[4] + 2 }, "2026-12-18");
+  const autre = nieme(ligne[1], 1) === id ? nieme(ligne[1], 2) : nieme(ligne[1], 1);
+  p = M.noterOuverture(p, autre, "2026-12-18");
+  const niveaux = M.resumeProf(p).mondes.find((m) => m.id === ligne[1]).niveaux;
+  const n = niveaux.find((x) => x.id === id);
+  assert.deepEqual([n.reussi, n.fruits, n.fruitsMax, n.pieces, n.par, n.soleils], [true, 1, ligne[3], ligne[4] + 2, ligne[4], 1]);
+  const o = niveaux.find((x) => x.id === autre);
+  assert.deepEqual([o.reussi, o.fruits, o.pieces], [false, null, null], "pas réussi : pas de score");
+});
+
+// ------------------------------------------------------------ Les mesures par niveau (23/12/2026)
+test("le travail s'ajoute jusqu'à la première réussite, puis il est figé ; bornes ; un niveau jamais ouvert ne reçoit rien", () => {
+  let p = M.noterTravail(M.creer(), "lg02", { essais: 3, secondes: 20 });
+  assert.deepEqual(p.n, {});
+  p = M.noterOuverture(p, "lg02", "2026-12-20");
+  assert.equal(M.noterTravail(p, "lg02", { essais: 0, secondes: 0 }).n.lg02.e, undefined, "zéro ne s'écrit pas");
+  p = M.noterTravail(p, "lg02", { essais: 3, secondes: 20 });
+  p = M.noterTravail(p, "lg02", { essais: 2, secondes: 15 });
+  assert.deepEqual([p.n.lg02.e, p.n.lg02.t], [5, 35]);
+  p = M.noterVictoire(p, "lg02", { fruits: 1, pieces: 3 }, "2026-12-20");
+  assert.deepEqual(M.noterTravail(p, "lg02", { essais: 9, secondes: 99 }), p, "figé");
+  let g = M.noterOuverture(M.creer(), "lg03", "2026-12-20");
+  g = M.noterTravail(g, "lg03", { essais: 1e9, secondes: 1e9 });
+  assert.deepEqual([g.n.lg03.e, g.n.lg03.t], [9999, 86400]);
+  assert.equal(M.normaliser({ n: { lg03: { o: "2026-12-20", e: -1, t: "8" } } }).n.lg03.e, undefined);
+});
+
+test("la fusion garde le plus grand travail, dans les deux sens, sans jamais le doubler", () => {
+  const base = M.noterOuverture(M.creer(), "lg02", "2026-12-20");
+  const a = M.noterTravail(base, "lg02", { essais: 8, secondes: 40 }), b = M.noterTravail(base, "lg02", { essais: 3, secondes: 90 });
+  const f = M.fusionner(a, b);
+  assert.deepEqual([f.n.lg02.e, f.n.lg02.t], [8, 90]);
+  assert.deepEqual(M.fusionner(b, a), f);
+  assert.deepEqual(M.fusionner(f, a), f);
+});
+
+test("mesuresDesNiveaux : des totaux du serveur aux avis, seulement à partir de huit élèves", () => {
+  const totaux = (n) => ({ mesures: n, poses: 2, secondes: 20, eleves: n, reussis: n, aide: 0, laisses: 0, fruits: [], pieces: [] });
+  const lire = (niveaux, id = "lg02") => M.mesuresDesNiveaux({ eleves: 10, niveaux }).mondes.flatMap((m) => m.niveaux).find((n) => n.id === id);
+  const dur = { ...totaux(10), reussis: 3, laisses: 7 };
+  const n = lire({ lg02: dur, lg03: totaux(10) });
+  assert.deepEqual([n.eleves, n.reussis, n.poses, n.secondes, n.laisses, n.avis, n.suivant], [10, 3, 2, 20, 7, "dur", 1]);
+  assert.equal(n.suivantNom, lire({ lg02: dur, lg03: totaux(10) }, "lg03").nom);
+  assert.equal(lire({ lg02: { ...totaux(10), reussis: 4 }, lg03: { ...totaux(10), reussis: 6 } }).avis, "dur", "vingt points tout juste");
+  assert.equal(lire({ lg02: dur }).avis, "laisse", "sans niveau suivant comparable : pas « mal placé »");
+  assert.equal(lire({ lg02: { ...totaux(7), reussis: 2 }, lg03: totaux(10) }).avis, null, "sept élèves : pas d'avis");
+  const defi = M.mesuresDesNiveaux({}).mondes.flatMap((m) => m.niveaux).find((x) => x.defi).id;
+  assert.equal(lire({ [defi]: totaux(8) }, defi).avis, "facile");
+  assert.equal(lire({ [defi]: { ...totaux(8), mesures: 3 } }, defi).avis, null, "trois durées mesurées ne suffisent pas");
+  for (const rien of [undefined, null, [], "x", { niveaux: [1] }]) assert.equal(M.mesuresDesNiveaux(rien).eleves, 0);
 });
 
 // ------------------------------------------------------------ Le motif du serveur

@@ -35,7 +35,7 @@ const JOURS_CONSERVATION_JOURNAL = 365;
 // ne peut pas devenir, par accident, l'endroit où l'on range du texte libre.
 const ACTIONS_JOURNAL = [
     'connexion', 'deconnexion', 'motdepasse',
-    'classes.creer', 'classes.modifier', 'classes.supprimer', 'classes.supprimer_echues',
+    'classes.creer', 'classes.modifier', 'classes.controle', 'classes.supprimer', 'classes.supprimer_echues',
     'classes.menage',
     'eleves.ajouter', 'eleves.nommer', 'eleves.regenerer', 'eleves.restaurer', 'eleves.recommencer', 'eleves.supprimer',
     // Lot « Qui voit quoi » (22/10/2026) : qui a ouvert quoi en plus à quel
@@ -63,10 +63,12 @@ const ACTIONS_JOURNAL = [
     // scores, qui a changé la liste ou fait repasser quel élève.
     'evalcalcul.ouvrir', 'evalcalcul.lancer', 'evalcalcul.fermer', 'evalcalcul.rouvrir',
     'evalcalcul.liste', 'evalcalcul.repasser', 'evalcalcul.contenu', 'evalcalcul.effacer',
+    // Étape 6 de Solèy (23/12/2026) : qui a accepté ou refusé quel niveau.
+    'soley.accepter', 'soley.refuser',
 ];
 
 // (« evaluation » : une évaluation de Défi calcul effacée, relecture Codex de #1512.)
-const CIBLES_JOURNAL = ['classe', 'eleve', 'partage', 'compte', 'session', 'evaluation'];
+const CIBLES_JOURNAL = ['classe', 'eleve', 'partage', 'compte', 'session', 'evaluation', 'niveau'];
 const RESULTATS_JOURNAL = ['ok', 'refus', 'erreur'];
 
 // Écrit une ligne. Ne lève JAMAIS : un journal qui tombe ne doit pas empêcher

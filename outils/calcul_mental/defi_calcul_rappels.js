@@ -42,13 +42,14 @@ const H={
   sup:(x,p)=>Math.floor(x/p)*p+p, inf:(x,p)=>x%p===0?x-p:Math.floor(x/p)*p,
   diz:x=>x-x%10, u:x=>x%10, nd:x=>Math.floor(x/10), nc:x=>Math.floor(x/100), cent:x=>Math.floor(x/100)*100,
   pl:(n,s,p)=>fmt(n)+" "+(Math.abs(n)>=2?p:s),
-  qt:(k,d)=>fmt(k)+" "+(Math.abs(k)>=2?fp(d):fs(d)), fs, fp,
+  // (23/12 : un nombre de parts est toujours entier — jamais « 1,8 demi » ; sinon, la phrase sans nombres.)
+  qt:(k,d)=>{if(!Number.isInteger(arr(k)))throw new Error("parts pas entières : "+k);return fmt(k)+" "+(Math.abs(k)>=2?fp(d):fs(d));}, fs, fp,
   si:(c,a,b)=>c?a:b, grand:(a,b)=>Math.max(a,b), petit:(a,b)=>Math.min(a,b),
   autre:(t,a,b)=>a===t?b:a, entier:(a,b)=>Number.isInteger(a)?a:b, decim:(a,b)=>Number.isInteger(a)?b:a,
   court:(a,b)=>nbDec(a)<=nbDec(b)?a:b,
   dec:x=>{const k=Math.max(1,nbDec(x));const d=10**k;return H.qt(arr(x*d),d);},
   f2:x=>{const s=arr(x).toFixed(2);return fmt(+s.split(".")[0])+","+s.split(".")[1];},
-  cts:x=>Math.round(x*100)%100, dx:x=>Math.round(x*10)%10,
+  cts:x=>Math.round(x*100)%100, dx:x=>Math.floor(arr(x*10))%10,
   arrondi:x=>Math.floor(x+0.5), p10:d=>{let p=10;while(p%d)p*=10;return p;},
   exp:k=>String(k).replace("-","⁻").replace(/\d/g,c=>SUP[c]), rep:(x,k)=>Array(k).fill(fmt(x)).join(" × "),
   bloc:(n,d)=>Math.floor(n/(10*d))*10*d, pgcd:(a,b)=>b?H.pgcd(b,a%b):a,
@@ -125,6 +126,9 @@ const EXPR = {
   "n3/n1": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n3/n1); },
   "qt(n1*n3,n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1*n3,n3)); },
   "qt(n1*n4/n2,n4)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1*n4/n2,n4)); },
+  "si(n2==n5,n3,n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n2==n5,n3,n1)); },
+  "si(n2==n5,n4,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n2==n5,n4,n2)); },
+  "qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)); },
   "n4/n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n4/n2); },
   "par": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (par); },
   "n1/10": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1/10); },
@@ -702,7 +706,7 @@ const DONNEES = {
   {
    "outil": "barre-droite",
    "exemple": "1/6 + 1/2 = □/6",
-   "modele": "{n3}/{n4}, c’est {qt(n3*n5/n4,n5)}.",
+   "modele": "{si(n2==n5,n3,n1)}/{si(n2==n5,n4,n2)}, c’est {qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)}.",
    "sansNombres": "J’écris tout avec le même dénominateur.",
    "large": true
   }
@@ -971,8 +975,8 @@ const DONNEES = {
   {
    "outil": "fois-fraction",
    "exemple": "5/2 = □/6",
-   "modele": "De {n2} à {n3}, c’est × {n3/n2} : en haut aussi.",
-   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "modele": "De {n2} à {n3}, c’est × {n3/n2} : le numérateur aussi.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   },
   {
@@ -1023,15 +1027,15 @@ const DONNEES = {
   {
    "outil": "barre-droite",
    "exemple": "2/3 + 5/9 = □/9",
-   "modele": "{n1}/{n2}, c’est {qt(n1*n4/n2,n4)}.",
+   "modele": "{si(n2==n5,n3,n1)}/{si(n2==n5,n4,n2)}, c’est {qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)}.",
    "sansNombres": "J’écris tout avec le même dénominateur.",
    "large": true
   },
   {
    "outil": "fois-fraction",
    "exemple": "8/3 + 5/9 = □/9",
-   "modele": "De {n2} à {n4}, c’est × {n4/n2} : en haut aussi.",
-   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "modele": "De {n2} à {n4}, c’est × {n4/n2} : le numérateur aussi.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   }
  ],
@@ -1264,7 +1268,7 @@ const DONNEES = {
   {
    "outil": "numeration",
    "exemple": "8 + 7,8 = □",
-   "modele": "J’ajoute les unités ; les dixièmes ne bougent pas.",
+   "modele": "J’ajoute les unités, puis les dixièmes.",
    "large": true
   }
  ],
@@ -1370,8 +1374,8 @@ const DONNEES = {
   {
    "outil": "fois-fraction",
    "exemple": "18/21 = □/7",
-   "modele": "De {n2} à {n3}, c’est ÷ {n2/n3} : en haut aussi.",
-   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "modele": "De {n2} à {n3}, c’est ÷ {n2/n3} : le numérateur aussi.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   }
  ],
@@ -1379,8 +1383,8 @@ const DONNEES = {
   {
    "outil": "fois-fraction",
    "exemple": "5/7 = 15/□",
-   "modele": "De {n1} à {n3}, c’est × {n3/n1} : en bas aussi.",
-   "sansNombres": "Ce que je fais en haut, je le fais en bas.",
+   "modele": "De {n1} à {n3}, c’est × {n3/n1} : le dénominateur aussi.",
+   "sansNombres": "Ce que je fais au numérateur, je le fais au dénominateur.",
    "large": true
   }
  ],
@@ -1388,8 +1392,8 @@ const DONNEES = {
   {
    "outil": "fois-fraction",
    "exemple": "7/3 − 11/21 = □/21",
-   "modele": "De {n2} à {n4}, c’est × {n4/n2} : en haut aussi.",
-   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "modele": "De {n2} à {n4}, c’est × {n4/n2} : le numérateur aussi.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   },
   {
@@ -2040,7 +2044,7 @@ const DONNEES = {
   {
    "outil": "fractions-chaine",
    "exemple": "12/18 = □/□",
-   "modele": "Je divise le haut et le bas par le même nombre.",
+   "modele": "Je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   }
  ],
@@ -2048,7 +2052,7 @@ const DONNEES = {
   {
    "outil": "fractions-chaine",
    "exemple": "1/4 × 2/3 = □/□",
-   "modele": "Haut × haut, bas × bas.",
+   "modele": "Numérateur × numérateur, dénominateur × dénominateur.",
    "large": true
   }
  ],
@@ -2056,7 +2060,7 @@ const DONNEES = {
   {
    "outil": "fractions-chaine",
    "exemple": "3/8 × 8/9 = □/□",
-   "modele": "Je simplifie avant : un nombre du haut avec un nombre du bas.",
+   "modele": "Je simplifie avant : un numérateur avec un dénominateur.",
    "sansNombres": null,
    "large": true
   }
@@ -2101,7 +2105,7 @@ const DONNEES = {
   {
    "outil": "fractions-chaine",
    "exemple": "7/8 × 4/7 = □/□",
-   "modele": "Haut × haut, bas × bas, et je simplifie.",
+   "modele": "Numérateur × numérateur, dénominateur × dénominateur, et je simplifie.",
    "large": true
   }
  ],
@@ -2152,8 +2156,8 @@ const DONNEES = {
   {
    "outil": "carre-quadrille",
    "exemple": "√81 = □",
-   "modele": "√{n1}, c’est le nombre qui, × lui-même, fait {n1}.",
-   "sansNombres": "La racine : le nombre qui, × lui-même, fait le nombre.",
+   "modele": "√{n1}, c’est le nombre positif dont le carré est {n1}.",
+   "sansNombres": "La racine : le nombre positif dont le carré est le nombre.",
    "large": false
   }
  ],
@@ -2486,8 +2490,275 @@ function choisir(entrees, calcul, outil) {
   }
   return null;
 }
+// ---- La phrase d'une étoile doit rester vraie pour CHACUN de ses calculs.
+// (Revue du 23/12/2026, étoile par étoile : la phrase choisie pour l'exemple
+// se disait aussi pour ses voisins, « × 10 : un rang » devant × 1 000,
+// « 4 fois 2, c'est 0 »…) Ici, la phrase est reprise d'après le calcul posé ;
+// null = aucune phrase, le schéma suffit.
+const RANGS = {10: "d’un rang", 100: "de deux rangs", 1000: "de trois rangs"};
+const puissanceDe10 = texte => {
+  const m = texte.replace(/\u00a0/g, "").match(/(?:^|[×÷] )(1000|100|10)(?![\d,])/);
+  return m ? Number(m[1]) : null;
+};
+// « × 100 : chaque chiffre monte de deux rangs. » ; le facteur cherché, lui, ne se dit pas.
+const parRangs = (texte, fin = "") => {
+  if (/(?:×\s□|□\s×)/.test(texte) && !/(?:×|÷)\s10+(?![\d,])|(?:^|\s)10+\s×/.test(texte.replace(/\u00a0/g, "")))
+    return "Je compte de combien de rangs chaque chiffre est monté.";
+  const p = puissanceDe10(texte);
+  if (!p) return null;
+  return texte.includes("÷") ? `÷ ${fmt(p)} : chaque chiffre descend ${RANGS[p]}${fin}.` : `× ${fmt(p)} : chaque chiffre monte ${RANGS[p]}${fin}.`;
+};
+// + ou − un nombre rond : « J'ajoute 4 milliers. », et « seul le chiffre… » seulement sans retenue.
+const NOMS_RANGS = [[1000, "millier"], [100, "centaine"], [10, "dizaine"]];
+const parRangRond = (texte, dit = true) => {
+  const [a, b] = lireNombres(texte), rang = NOMS_RANGS.find(([r]) => b >= r && b % r === 0);
+  if (!rang) return null;
+  const plus = texte.includes("+"), k = b / rang[0], chiffre = Math.floor(a / rang[0]) % 10;
+  const seul = dit && k < 10 && (plus ? chiffre + k < 10 : chiffre >= k);
+  return `${plus ? "J’ajoute" : "J’enlève"} ${H.pl(k, rang[1], rang[1] + "s")}${seul ? ` : seul le chiffre des ${rang[1]}s change` : ""}.`;
+};
+const chiffresApresVirgule = x => nbDec(x);
+// Deux nombres relatifs à ajouter : même signe ou signes contraires.
+const jetons = texte => {
+  const m = texte.replace(/ = .*/, "").match(/^\(?([−+]?)[\d,]+\)? ([+−]) (?:\(([−+])[\d,]+\)|[\d,]+)$/);
+  if (!m) return null;
+  const un = m[1] === "−" ? "−" : "+", deux = m[3] ? (m[2] === m[3] ? "+" : "−") : m[2];
+  return un === deux ? `Que des ${un} : je les compte tous ensemble.` : "Un + et un − font 0 : je les enlève par paires.";
+};
+// a + b = c + □ : ce qu'un nombre gagne, l'autre le perd.
+const sommeEgale = texte => {
+  const m = texte.replace(/\u00a0/g, "").match(/^(\d+) \+ (\d+) = (\d+|□) \+ (\d+|□)$/);
+  if (!m) return null;
+  const d = Math.abs(m[3] === "□" ? m[4] - m[2] : m[3] - m[1]);
+  return d ? `Un nombre augmente de ${fmt(d)}, l’autre diminue de ${fmt(d)} : la somme ne change pas.` : null;
+};
+const unSeulChiffre = x => { const p = 10 ** Math.floor(Math.log10(x) + 1e-9); return arr(Math.round(arr(x / p)) * p); };
+// La moitié : les morceaux du dessin (76, c'est 70 + 6).
+const moitieEnMorceaux = (t, p) => {
+  const double = t.match(/^moitié de □ = (\d[\d ]*)$/);
+  if (double) return `Je cherche le double de ${double[1]}.`;
+  const m = t.match(/^moitié de (\d+) =/) || t.match(/^(\d+) ÷ 2 =/);
+  if (!m || m[1] <= 10) return p;
+  const n = Number(m[1]), rang = n >= 100 ? 100 : 10;
+  const petit = n % rang || (n / rang) % 2 * rang, grand = n - petit;
+  if (!grand) return p;
+  return petit ? `${n}, c’est ${grand} + ${petit} : la moitié de chaque morceau.` : `${n}, c’est ${n / rang} ${rang === 100 ? "centaines" : "dizaines"} : la moitié de ${n / rang}.`;
+};
+// Le tableau (« numeration ») n'a ni bandes ni petits carrés.
+const auTableau = (t, p, outil) => {
+  if (outil !== "numeration" || !/bande|carré/.test(p)) return p;
+  const d = t.match(/(\d+)\/10(?!0)/), c = t.match(/(\d+)\/100(?!0)/);
+  const n = (x, nom) => `${x} ${nom}${x > 1 ? "s" : ""}`;
+  if (d && c) return `${n(d[1], "dixième")} et ${n(c[1], "centième")}.`;
+  if (d || c) return `${(d || c)[0]}, c’est ${d ? n(d[1], "dixième") : n(c[1], "centième")}.`;
+  return /\/100/.test(t) ? "Les centièmes vont au rang des centièmes." : "Les dixièmes vont au rang des dixièmes.";
+};
+// Un relatif sur la droite, ou à soustraire : ce que le dessin montre.
+const relatif = (t, p, outil) => {
+  const m = t.replace(/ = .*/, "").match(/ ([+−]) (?:\(([−+])(\d[\d,]*)\)|(\d[\d,]*))$/);
+  if (!m || /[×÷□]/.test(t.replace(/ = □.*/, ""))) return jetons(t) || p;
+  const signe = m[2] ? (m[1] === m[2] ? "+" : "−") : m[1], x = m[3] || m[4];
+  if (m[1] === "−" && m[2]) return `− (${m[2]}${x}), c’est ${signe} ${x}.`;
+  if (outil === "droite-relatifs") return signe === "+" ? `+ ${m[2] ? `(+${x})` : x} : j’avance de ${x}.` : `${m[2] ? `+ (−${x})` : `− ${x}`} : je recule de ${x}.`;
+  return m[1] === "−" ? `J’enlève ${x}.` : jetons(t) || p;
+};
+// Le nom d'une part, en toutes lettres : « cinquième », « trente-cinquièmes »,
+// « cinquantièmes » (F9-3 : le grand dénominateur va jusqu'à 100).
+const UNITES_MOTS = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+const DIZAINES_MOTS = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante", 7: "soixante", 8: "quatre-vingt", 9: "quatre-vingt"};
+const enLettres = n => {
+  if (n < 20) return UNITES_MOTS[n];
+  const d = Math.floor(n / 10), u = d === 7 || d === 9 ? n - (d - 1) * 10 : n % 10;
+  return DIZAINES_MOTS[d] + (u ? ((u === 1 || u === 11) && d < 8 ? "-et-" : "-") + UNITES_MOTS[u] : "");
+};
+const nomDePart = (d, k = 1) => {
+  const s = k >= 2 ? "s" : "";
+  if (MOTS[d]) return MOTS[d][k >= 2 ? 1 : 0];
+  if (d > 99) return `${d}e${s}`;
+  return `${enLettres(d).replace(/neuf$/, "neuv").replace(/cinq$/, "cinqu").replace(/e$/, "")}ième${s}`;
+};
+// + 19, − 28… (A5, A6) : le détour seulement quand les unités passent la
+// dizaine ; sinon la phrase dit ce que montre le dessin (neufVoie du moteur).
+const neuf = moins => (t, p) => {
+  const [n, a] = lireNombres(t), u = n % 10, v = a % 10, verbe = moins ? "J’enlève" : "J’ajoute";
+  if (!moins && u + v === 10 && n > 10 && a !== 9) return `${fmt(n)}, c’est ${fmt(n - u)} + ${u}.`;
+  if ((moins ? u < v : u + v > 9) || a > 90) return p || (moins ? `− ${a}, c’est − ${a - v + 10}, puis + ${10 - v}.` : `+ ${a}, c’est + ${a - v + 10}, puis − ${10 - v}.`);
+  if (a === 9 && !moins) return p;
+  if (a < 10) return "Seul le chiffre des unités change.";
+  // (49 − 29 : « J'enlève 20 » écrirait la réponse.)
+  return moins && n - a === a - v ? "J’enlève les dizaines, puis les unités." : `${verbe} ${a - v}, puis ${v}.`;
+};
+const AJUSTER = {
+  "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false),
+  "A6-1": neuf(true), "A6-2": neuf(true), "A6-3": neuf(true), "A6-4": neuf(true),
+  // (On avance quand ce qui reste est le plus petit ; sinon, le dessin recule.)
+  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : n - d === d - d % 10 ? "J’enlève les dizaines, puis les unités." : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
+  "M4-8": t => `${t.replace(/ = □$/, "")}, c’est ${H.pl(Math.min(...lireNombres(t)), "dizaine", "dizaines")}.`,
+  "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
+  "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Je partage ${n} en ${d} : combien dans une part ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
+  "F1-4": auTableau,
+  // (27² − 23² : l'identité, pas « le nombre près d'une dizaine ».)
+  "C5-2": (t, p) => { const m = t.match(/^(\d+)² − (\d+)²/); return m ? `Différence de deux carrés : (${m[1]} − ${m[2]}) × (${m[1]} + ${m[2]}).` : p; },
+  "A3-3": t => { const [a] = lireNombres(t), rond = parRangRond(t, false); return rond && a >= 100 && lireNombres(t)[1] % 100 === 0
+    ? `${fmt(a)}, c’est ${H.pl(H.nc(a), "centaine", "centaines")}${a % 100 ? ` et ${H.pl(a % 100, "unité", "unités")}` : ""}. ${rond}`
+    : rond && `${fmt(a)}, c’est ${H.pl(H.nd(a), "dizaine", "dizaines")}${a % 10 ? ` et ${H.pl(a % 10, "unité", "unités")}` : ""}. ${rond}`; },
+  "A3-4": t => parRangRond(t),
+  "A3-5": t => parRangRond(t),
+  "C2-1": (t, p) => /[×÷]/.test(t) ? "Que des × et des ÷ : je calcule de gauche à droite." : p,
+  "C2-2": t => `Le × passe avant le ${/ − /.test(t) ? "−" : "+"} : d’abord le produit.`,
+  "C2-3": t => `Le ÷ passe avant le ${/ − /.test(t) ? "−" : "+"} : d’abord la division.`,
+  "C2-4": t => `D’abord la parenthèse, puis le ${t.includes("÷") ? "÷" : "×"}.`,
+  "C3-1": (t, p) => /[×÷]/.test(t) ? "Je calcule d’abord le côté complet." : /^□ −/.test(t) ? "Je cherche le tout." : p,
+  "C3-2": (t, p) => t.includes("+") ? sommeEgale(t) : p,
+  "C3-3": (t, p) => t.includes("+") ? sommeEgale(t) : p,
+  "D1-1": (t, p, outil) => auTableau(t, p, outil).replace("ce sont 1 dixième", "c’est 1 dixième"),
+  "D1-2": (t, p, outil) => auTableau(t, p, outil).replace("ce sont 1 centième", "c’est 1 centième"),
+  "D2-1": t => parRangs(t), "D2-2": t => parRangs(t), "D2-3": t => parRangs(t), "D2-4": t => parRangs(t),
+  "D3-1": t => parRangs(t), "D3-2": t => parRangs(t), "M2-1": t => parRangs(t), "M2-2": t => parRangs(t),
+  "D3-3": t => parRangs(t, " ; le 0 des unités s’écrit"),
+  // La retenue se dit au rang où elle se fait.
+  "D4-3": (t, p) => {
+    const fraction = t.match(/\/(1\u00a0000|100|10)(?!\d)/), [, b] = lireNombres(t);
+    const rang = fraction ? {"10": 1, "100": 2}[fraction[1]] || 3 : chiffresApresVirgule(b);
+    if (rang === 1) return /−/.test(p) ? "10 dixièmes font 1 unité." : p;
+    return rang === 2 ? "10 centièmes font 1 dixième." : "10 millièmes font 1 centième.";
+  },
+  "D6-3": (t, p) => p.replace(/ : \d+ centièmes?\.$/, "."),
+  "D7-3": (t, p) => p.replace(/ : \d+ centièmes?\.$/, "."),
+  "D10-1": t => parDixieme(t), "D10-2": t => parDixieme(t),
+  "D13-1": (t, p) => /0,25(?!\d)/.test(t) ? "× 0,25, c’est le quart." : /0,5(?!\d)/.test(t) ? p : null,
+  "D14-2": (t, p, outil) => (outil === "carre-op" && unitesAPart(t)) || memeRang(t, p), "D14-3": (t, p) => memeRang(t, p),
+  "D16-1": t => {
+    const [a, b] = lireNombres(t).map(x => [x, unSeulChiffre(x)]), dits = [a, b].filter(([x, y]) => x !== y).map(([x, y]) => `${fmt(x)} ≈ ${fmt(y)}`);
+    return dits.length ? `J’arrondis : ${dits.join(" et ")}.` : null;
+  },
+  // (Relecture du 23/12/2026 : la phrase dit quoi regarder, pas la réponse.)
+  "F2-1": t => /4/.test(t) && /[/]2/.test(t) ? "Je compare les longueurs : des quarts et des demis." : "Je compte les parts : combien pour faire 1 ?",
+  // (Deux fractions : ce que vaut UNE part, comme le dessin — lot « aides du programme » du 23/12.)
+  "F9-3": (t, p) => {
+    const deux = t.match(/^\d+\/(\d+) [+−] \d+\/(\d+) = /);
+    if (deux && deux[1] !== deux[2]) {
+      const [d, D] = [Number(deux[1]), Number(deux[2])].sort((x, y) => x - y);
+      return `1 ${nomDePart(d)}, c’est ${D / d} ${nomDePart(D, D / d)}.`;
+    }
+    const m = t.match(/\/(\d+)$/); return /^J’écris tout en/.test(p) && m ? `J’écris tout en ${fp(Number(m[1]))}.` : p;
+  },
+  "F11-4": (t, p) => { const m = t.match(/^1\/\d+ de □ = (.+)$/); return m ? `1 part, c’est ${m[1]}.` : p; },
+  "F15-2": (t, p) => t.includes("÷") ? "Diviser par une fraction, c’est multiplier par son inverse." : p,
+  "G1-2": (t, p) => /;\s\d*u⃗\s−\sv⃗/.test(t) ? p : /;\s\d*u⃗\s\+\sv⃗/.test(t) ? "J’ajoute coordonnée par coordonnée." : null,
+  "M1-12": (t, p) => { const x = lireNombres(t).find(n => n > 2); return x >= 1000 && x % 1000 && /double/.test(t) ? `${fmt(x)}, c’est ${fmt(x - x % 1000)} + ${fmt(x % 1000)} : je double chaque morceau.` : p; },
+  "M3-2": (t, p) => { const n = lireNombres(t), k = n.find(x => x >= 1000); return k && k % 1000 === 0 && n.length === 2 && !t.includes("□ ×") && !t.includes("× □")
+    ? `${fmt(k)}, c’est ${H.pl(k / 1000, "millier", "milliers")} : ${fmt(n.find(x => x !== k))} × ${H.pl(k / 1000, "millier", "milliers")}.` : p; },
+  "M4-3": (t, p) => { const n = lireNombres(t); return n.length === 2 && n.includes(0) ? `${fmt(n[0] || n[1])} fois 0, c’est 0.` : / fois /.test(p) ? "× 2, c’est le double." : p; },
+  "M5-2": t => { const n = lireNombres(t), autre = n.find(x => x !== 25);
+    return t.includes("□ ×") || t.includes("× □") || t.includes("÷") ? `Je compte de 25 en 25 jusqu’à ${fmt(Math.max(...n))}.` : `Je compte de 25 en 25, ${fmt(autre)} fois.`; },
+  "M8-3": (t, p) => { const n = lireNombres(t), d = n.find(x => x === 11 || x === 12), a = n.find(x => x !== d); return n.length === 2 && d && a
+    ? `${fmt(n[0])} × ${fmt(n[1])}, c’est 10 × ${fmt(a)} + ${d - 10} × ${fmt(a)}.` : p; },
+  "M9-2": (t, p) => { const n = lireNombres(t), k = n.find(x => x === 98 || x === 99), a = n[0] === k ? n[1] : n[0]; return n.length === 2 && k
+    ? `${fmt(n[0])} × ${fmt(n[1])}, c’est ${fmt(a)} × 100 − ${k === 98 ? "2 × " : ""}${fmt(a)}.` : p; },
+  // Des centaines quand le partage tombe juste en centaines, sinon des dizaines.
+  "M12-1": (t, p) => {
+    const n = lireNombres(t), tout = Math.max(...n), par = Math.min(...n);
+    if (tout % 100 || (tout / 100) % par) return p;
+    return t.includes("÷") && !t.includes("□ ÷") && !t.includes("÷ □") ? `${fmt(tout)}, c’est ${H.pl(tout / 100, "centaine", "centaines")} : ${H.pl(tout / 100, "centaine", "centaines")} ÷ ${fmt(par)}.` : "Je compte en centaines.";
+  },
+  "M13-3": (t, p) => /÷ 8 /.test(t) ? "÷ 8 : je coupe trois fois en deux." : p,
+  "P8-1": (t, p) => /du total/.test(t) ? null : p.replace(/\b1 parts\b/g, "1 part"),
+  "R1-1": (t, p) => /^−/.test(t) ? p.replace(/ : je passe sous zéro\.$/, ".") : p,
+  "R2-1": relatif, "R6-1": relatif,
+  "R5-1": t => (t.replace(/ = .*/, "").match(/−/g) || []).length === 2 ? "Je compte les − : deux, le produit est positif." : "Je compte les − : un seul, le produit est négatif.",
+  "R6-2": (t, p) => /\([^()]*\d [+−] /.test(t) ? `D’abord la parenthèse, puis le ${t.includes("×") ? "×" : "÷"}.` : t.includes("×") ? p : "Le ÷ d’abord, puis le reste.",
+  "V2-1": t => {
+    if (/\)²/.test(t)) return "(eᵃ)² = e²ᵃ : je multiplie l’exposant par 2.";
+    if (/\)[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t)) return "(eᵃ)ⁿ = eᵃⁿ : je multiplie les exposants.";
+    if (t.includes("÷")) return "eᵃ ÷ eᵇ = eᵃ⁻ᵇ : je soustrais les exposants.";
+    return /e\S* × e|\) × e/.test(t) ? "eᵃ × eᵇ = eᵃ⁺ᵇ : j’ajoute les exposants." : /^e.* = e.*𝑥 = □/.test(t) ? "Les deux exposants sont égaux." : null;
+  },
+  "W1-2": (t, p) => /\(u⃗, v⃗\) =/.test(t) ? p : null,
+  "X7-3": (t, p) => {
+    const bases = [...t.replace(/ = .*/, "").matchAll(/(\d+)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g)].map(m => m[1]);
+    if (bases.length < 2 || bases.some(b => b !== bases[0])) return p;
+    return t.includes("×") ? "Même nombre : j’ajoute les exposants." : "Même nombre : je soustrais les exposants.";
+  },
+  "X9-2": (t, p) => /^\d*√\d+ = √□/.test(t) ? null : p
+};
+// × 0,1, × 0,01, × 0,001 : c'est ÷ 10, ÷ 100, ÷ 1 000.
+function parDixieme(texte) {
+  // (Deux fois un tel nombre : c'est par le second que l'on multiplie.)
+  const m = [...texte.replace(/ = .*/, "").matchAll(/0,(0*)1(?!\d)/g)].pop();
+  return m ? `× 0,${m[1]}1, c’est ÷ ${fmt(10 ** (m[1].length + 1))}.` : null;
+}
+// « 8,4, c'est 8,40. » ne sert que si l'autre nombre a des centièmes.
+function memeRang(texte, phrase) {
+  const [a, b] = lireNombres(texte);
+  if (/deux chiffres après la virgule|, c’est \d+,\d\d\.$/.test(phrase) && chiffresApresVirgule(a) === chiffresApresVirgule(b)) return null;
+  if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
+  return phrase;
+}
+// Les carrés ne montrent que ce qui vient après la virgule : les unités se
+// calculent à part, écrites ici (« 2,7 + 1,4 », relecture du 23/12/2026).
+function unitesAPart(texte) {
+  const [a, b] = lireNombres(texte), moins = /\d − \d/.test(texte);
+  if (!(a >= 1) || !(b >= 0) || (!moins && b < 1)) return null;
+  const [ua, ub] = [Math.floor(a), Math.floor(b)], [ra, rb] = [a - ua, b - ub].map(x => Math.round(x * 1000) / 1000);
+  if (!ra || !rb) return null;
+  if (!moins) return `Les unités : ${ua} + ${ub} = ${ua + ub}. Sur les carrés : ${fmt(ra)} + ${fmt(rb)}.`;
+  if (ra >= rb) return ub ? `Les unités : ${ua} − ${ub} = ${ua - ub}. Sur les carrés : ${fmt(ra)} − ${fmt(rb)}.` : null;
+  const reste = ua - 1 - ub;
+  return reste > 0 ? `Sur les carrés : ${fmt(1 + ra)} − ${fmt(rb)}. Il reste ${ub ? `${ua - 1} − ${ub} = ${reste}` : reste} ${reste > 1 ? "unités" : "unité"} à côté.` : null;
+}
+const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8", "E1-2", "D11-2", "F1-1"]);
+// Quand aucune phrase d'exemple ne convient au dessin ou au calcul.
+const SINON = {"P1-2": "Pour cent, c’est sur 100 : je compte les centièmes."};
 const RAPPELS_METHODE = {};
-for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => choisir(DONNEES[cle], calcul, outil);
-const API = { RAPPELS_METHODE, remplirModele: remplir, formeDe: forme, DONNEES };
+for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => {
+  // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.
+  // La phrase de son étoile est alors reprise d'après le calcul.)
+  const phrase = choisir(DONNEES[cle], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null) || SINON[cle] || null;
+  return phrase && AJUSTER[cle] ? AJUSTER[cle](String(calcul && calcul.texte != null ? calcul.texte : calcul), phrase, outil) : phrase;
+};
+// Au CP (accord de Gwenaël du 23/12/2026) : des phrases très courtes, avec
+// les nombres du calcul, seulement quand l'enfant se trompe. Elles disent le
+// geste, jamais la réponse. `outil` : le dessin affiché, si ce n'est pas le
+// dessin habituel du calcul.
+const manque = (a, c) => `J’ai ${a}. Combien pour aller à ${c} ?`;
+const dizaines = n => `${n / 10} dizaine${n >= 20 ? "s" : ""}`;
+const PHRASES_CP = {
+  somme: (a, b) => `${a} et encore ${b}.`,
+  dix: (a, b) => `10 et encore ${a === 10 ? b : a}.`,
+  double: n => `${n} et encore ${n}.`,
+  presque: (a, b) => (a === b ? `${a} et encore ${a}.` : `${Math.min(a, b)} + ${Math.min(a, b)}, et encore ${Math.abs(a - b)}.`),
+  passer: (a, b) => { const r = 10 - a % 10; return b > r ? `${a} + ${r}, puis encore ${b - r}.` : `${a} et encore ${b}.`; },
+  moins: (a, b, outil) => {
+    if (a <= 10 || a % 10 === 0 || outil === "deux-barres" || b <= a % 10) return `J’ai ${a}, j’enlève ${b}.`;
+    if (a - b < b && b < 10) return `De ${b} à 10, puis de 10 à ${a}.`;
+    return b > 10 ? `J’ai ${a}, j’enlève ${b}.` : `${a} − ${a % 10}, puis j’enlève encore ${b - a % 10}.`;
+  },
+  unites: (a, b) => `Dans ${a}, il y a ${a % 10} unités. J’en ajoute ${b}.`,
+  chemin: (a, b) => `${a} + ${b - b % 10}, puis encore ${b % 10}.`,
+  neuf: (a, b, outil) => (a % 10 < 2 && outil !== "droite-sauts" ? `${a}, c’est ${a - a % 10} + ${a % 10}.` : "+ 10, puis − 1."),
+  casse: a => `${a}, c’est ${a - 10} + 10.`,
+  rangees: (a, b) => `${dizaines(a - a % 10)}, et encore ${b / 10}.`,
+  rangeesMoins: (a, b) => `${dizaines(a - a % 10)}, j’en enlève ${b / 10}.`,
+  moitie: n => `Je partage ${n} en deux parts pareilles.`,
+  morceaux: n => { const petit = n % 10 || (n / 10) % 2 * 10; return petit ? `${n}, c’est ${n - petit} + ${petit}. La moitié de chaque.` : `Je partage ${dizaines(n)} en deux parts pareilles.`; }
+};
+function phraseCP(cle, texte, outil = null) {
+  const t = String(texte);
+  const P = PHRASES_CP;
+  let m;
+  if ((m = t.match(/^double de (\d+) =/))) return cle === "M1-10" ? `${dizaines(Number(m[1]))}, et encore ${m[1] / 10}.` : P.double(m[1]);
+  if ((m = t.match(/^double de □ = (\d+)/))) return P.moitie(m[1]);
+  if ((m = t.match(/^moitié de □ = (\d+)/))) return P.double(m[1]);
+  if ((m = t.match(/^moitié de (\d+) =/))) return cle === "M1-4" || cle === "M1-10" ? P.morceaux(Number(m[1])) : P.moitie(m[1]);
+  if ((m = t.match(/^(\d+) \+ □ = (\d+)$|^□ \+ (\d+) = (\d+)$/))) return manque(m[1] || m[3], m[2] || m[4]);
+  if ((m = t.match(/^(\d+) = (?:(\d+) \+ □|□ \+ (\d+))$/))) return manque(m[2] || m[3], m[1]);
+  if (!(m = t.match(/^(\d+) ([+−]) (\d+) = □$/))) return null;
+  const a = Number(m[1]), b = Number(m[3]);
+  if (m[2] === "−") return cle === "A3-1" ? P.rangeesMoins(a, b) : cle === "A11-2" ? P.casse(a) : P.moins(a, b, outil);
+  const sorte = {"A1-2": "dix", "A1-7": "presque", "A1-8": "passer", "A1-9": "passer", "A10-1": "unites", "A10-2": "passer", "A4-1": "chemin", "A4-2": "chemin", "A5-1": "neuf", "A3-1": "rangees"}[cle] || "somme";
+  return P[sorte](a, b, outil);
+}
+const API = { RAPPELS_METHODE, phraseCP, remplirModele: remplir, formeDe: forme, DONNEES };
 if (typeof module === "object" && module.exports) module.exports = API; else racine.MATHSGO_DEFI_CALCUL_RAPPELS = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

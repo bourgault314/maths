@@ -20,15 +20,16 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { createGameContext } from "./soley/solveur-etalon.mjs";
 import { FICHIER_R, empreinte, cle } from "./soley/figer-difficulte.mjs";
+import { FICHIER_MIN } from "./soley/minimum-pieces.mjs";
 
 const PLAFOND = 2391; /* = R de « Trois quarts », remesuré le 19/12 (mesure réparée, R = Rth exact) */
 /* Niveaux admis SANS certificat, en attente d'une retouche nommée. Une ligne ici
    doit disparaître avec sa retouche : le dernier test rougit si elle ne sert plus.
-   « Défi du volcan » : sans lui, le volcan n'a que 4 niveaux admissibles pour un
+   « La Plaine des Sables » : sans lui, le volcan n'a que 4 niveaux admissibles pour un
    seuil de 5. Sa mesure est incomplète (2 579 à 400 000 configurations, 532 à
    800 000, λ = 2,0) : on ne peut pas certifier qu'il reste sous le plafond.
    Retouche prévue au lot 2c (spec pédagogie, B4-2). */
-const TOLERES = { "volcan:Défi du volcan": "lot 2c, spec pédagogie B4-2" };
+const TOLERES = { "volcan:La Plaine des Sables": "lot 2c, spec pédagogie B4-2" };
 
 const ctx = createGameContext();
 const LV = vm.runInContext("LV", ctx);
@@ -42,7 +43,18 @@ test("chaque niveau a un R figé pour son plateau actuel", () => {
     "plateau nouveau ou retouché : relancer « node tests/soley/figer-difficulte.mjs »");
 });
 
+/* Deuxième certificat (23/12/2026) : la victoire la plus courte, SANS les fruits. Les
+   boîtes contiennent désormais des pièces qui ne servent qu'au fruit ; R, qui explore
+   toute la boîte, déborde alors sur des niveaux gagnés en quatre pièces. Le plafond est
+   celui de « La clairière » (1 761 essais par victoire), que Gwenael juge facile. */
+const PLAFOND_COURT = 1800;
+const MINIMUMS = JSON.parse(fs.readFileSync(FICHIER_MIN, "utf8")).niveaux;
+const courte = (i) => {
+  const m = MINIMUMS[cle(LV[i])];
+  return !!m && m.empreinte === empreinte(LV[i]) && !!m.court && m.court.essais <= PLAFOND_COURT;
+};
 const certifie = (i) => {
+  if (courte(i)) return true;
   const m = R[cle(LV[i])];
   /* une entrée sans le booléen `incomplet` (ancien format) ne certifie rien */
   return !!m && m.incomplet === false && Number.isFinite(m.R) && m.R <= PLAFOND;
@@ -78,4 +90,33 @@ test("chaque niveau toléré l'est encore (sinon retirer sa ligne de TOLERES)", 
   const inutiles = Object.keys(TOLERES).filter((k) =>
     fermes((i) => certifie(i) || (!!TOLERES[cle(LV[i])] && cle(LV[i]) !== k)).length === 0);
   assert.deepEqual(inutiles, []);
+});
+
+/* Le 3e petit soleil (« au plus N pièces », N = taille de sol) demande le vrai minimum
+   avec tous les fruits : cinq niveaux se gagnaient trop facilement (audit du 23/12/2026). */
+test("le 3e soleil demande le plus petit nombre de pièces possible", () => {
+  const MIN = JSON.parse(fs.readFileSync(FICHIER_MIN, "utf8")).niveaux;
+  const perimes = [...LV].filter((L) => !MIN[cle(L)] || MIN[cle(L)].empreinte !== empreinte(L)).map(cle);
+  assert.deepEqual(perimes, [], "plateau nouveau ou retouché : relancer « node tests/soley/minimum-pieces.mjs »");
+  const tropLongs = [...LV].filter((L) => L.sol.length !== MIN[cle(L)].min)
+    .map((L) => `${cle(L)} : sol en ${L.sol.length}, minimum ${MIN[cle(L)].min}`);
+  assert.deepEqual(tropLongs, [], "écrire dans `sol` la solution la plus courte qui ramasse tout");
+});
+
+/* « La Plaine des Sables » annonce une addition : aucune pièce de la boîte ne doit fabriquer
+   3/4 toute seule (la loupe ×3 le faisait : 1/4 × 3). */
+test("La Plaine des Sables : pas de loupe ×3, l'addition est obligatoire", () => {
+  const L = [...LV].find((l) => l.name === "La Plaine des Sables");
+  assert.deepEqual([...new Set([...L.tools].map((t) => t.t))].sort(), ["b", "m", "s2", "x2"]);
+});
+
+/* Un pourcentage se prend du tout, et le tout est le soleil du niveau. */
+test("chaque étiquette en % est ce pourcentage du soleil", () => {
+  for (const L of LV) for (const t of L.targets) {
+    const m = /^(\d+)\s*%$/.exec(t.disp || "");
+    if (!m) continue;
+    assert.equal(L.suns.length, 1, `${L.name} : un seul soleil, donc un seul tout`);
+    const [n, d] = L.suns[0].val || [1, 1];
+    assert.equal(t.need[0] * 100 * d, Number(m[1]) * n * t.need[1], `${L.name} : ${t.disp}`);
+  }
 });

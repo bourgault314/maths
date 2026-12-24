@@ -2,8 +2,8 @@
 //
 // Choix de Gwenaël (planches 1 à 3 du chantier, puis les trois questions du
 // lot) : un premier onglet « La classe » — « À aider » (absent : rien depuis
-// 7 jours TOUTES APPLIS confondues ; bloqué ; aidé ; 6 lignes au plus, les
-// absents d'abord) et « À féliciter » (le lundi : aussi la semaine d'avant),
+// 7 jours TOUTES APPLIS confondues ; bloqué ; aidé ; 6 lignes au plus, ceux
+// qui bloquent d'abord depuis le 24/12/2026) et « À féliciter » (le lundi : aussi la semaine d'avant),
 // puis une ligne par élève, ses 7 jours et ses 4 dernières semaines ; une
 // FICHE d'élève, la même depuis n'importe quel onglet (« Vue d'ensemble »,
 // puis un onglet par appli) ; dans Défi calcul, « Où en est la classe »,
@@ -83,8 +83,11 @@ function constante(nom, source = script) {
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
   "bilanEleve", "coupureDe", "jourCourtChiffres", "aiderDe", "feliciterDe", "texteLigne", "joursDeLaFiche",
-  "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"].map(n => fonction(n)).join("\n");
-const CONSTANTES = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(n => constante(n)).join("\n");
+  "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
+  "planCalcul", "grilleDe", "etoilesBloquees", "bloqueCalcul", "raisonBloqueCalcul"].map(n => fonction(n)).join("\n");
+const CONSTANTES = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi",
+  "AIDES_VUES", "ETATS_GRILLE", "ETOILE_VIDE", "grillesLues", "etoilesDuPlan", "etoileDe", "FICHE_CALCUL", "foisFiche"].map(n => constante(n)).join("\n")
+  + "\nlet planGrilleCalcul = null, planGrilleEtage = 0;";
 
 // `listes` : {cle: [élèves lus]} — ce que la page a lu par « tableau ».
 function pageRejouee(listes, aujourdhui) {
@@ -190,7 +193,7 @@ test("un même jour dans deux applis : un seul jour de travail ; ses séances, c
 test("à aider : bloqué (Défi tables, 8 séances ou plus ; Défi calcul, mise de côté), aidé (SPLAT!, réponses vues) ; une rouge de Défi calcul reste « à revoir », dans la fiche seulement", () => {
   const kylian = seancesT([["2026-11-10", [2, 4, 6, 3, 2]]], p => { p.tables[2].seance = {depart: 3, n: 9, dernier: "2026-11-10"}; });
   let splat = S.creer();
-  splat = S.enregistrerEnCours(splat, "m1e1", {sig: "a", idx: 2, etoiles: 1, res: [true, true], vues: 1, cartes: 4}, "2026-11-11");
+  splat = S.enregistrerEnCours(splat, "m1e1", {sig: "a", idx: 2, etoiles: 1, res: [true, true], vues: 3, cartes: 4}, "2026-11-11");
   const listes = {
     "defi-tables": [lu("defi-tables", 1, "Kylian", kylian, JEUDI)],
     "splat": [lu("splat", 1, "Kylian", S.pourServeur(splat), JEUDI)]
@@ -198,7 +201,11 @@ test("à aider : bloqué (Défi tables, 8 séances ou plus ; Défi calcul, mise 
   const b = pageRejouee(listes, JEUDI).bilanEleve(1, JEUDI);
   assert.deepEqual(b.aider.map(a => [a.genre, a.appli, a.texte]), [
     ["bloque", "defi-tables", "table de 2 : 9 séances dessus"],
-    ["aide", "splat", "1 réponse vue cette semaine"]]);
+    ["aide", "splat", "3 réponses vues cette semaine"]]);
+  // Une ou deux réponses regardées dans la semaine : normal, rien (24/12/2026).
+  let deux = S.creer();
+  deux = S.enregistrerEnCours(deux, "m1e1", {sig: "a", idx: 2, etoiles: 1, res: [true, true], vues: 2, cartes: 4}, "2026-11-11");
+  assert.deepEqual(pageRejouee({"splat": [lu("splat", 1, "Kylian", S.pourServeur(deux), JEUDI)]}, JEUDI).bilanEleve(1, JEUDI).aider, []);
   assert.ok(b.aider.every(a => a.faire), "chacun sa phrase « que faire »");
   // La classe ne garde pas les rouges (question 1) ; la fiche, si.
   const cartes = fonction("dessinerCartesClasse");
@@ -206,11 +213,59 @@ test("à aider : bloqué (Défi tables, 8 séances ou plus ; Défi calcul, mise 
   assert.doesNotMatch(fonction("contenuEnsemble"), /genre !== "revoir"/, "la fiche montre tout");
   assert.match(fonction("aiderDe"), /ajouter\("revoir", cle,/);
   // (Lot K2 : les mots des étoiles.)
-  assert.match(fonction("aiderDe"), /ajouter\("bloque", cle, `\$\{nom\}\$\{plus\} à voir en classe`/, "à voir en classe : bloqué");
-  // 6 lignes au plus, les absents d'abord.
+  // Qui bloque : la règle de l'onglet et de la fiche (test suivant).
+  assert.match(fonction("aiderDe"), /etoilesBloquees\(eleve\.lu\)/, "une seule règle");
+  assert.match(fonction("lireFicheCalcul"), /if \(bloqueCalcul\(e\)\) bloque\.push\(x\);/);
+  // 6 lignes au plus ; qui bloque d'abord, puis les absents (24/12/2026).
   assert.match(constante("LIGNES_CARTE"), /= 6;/);
   assert.match(constante("RANGS_AIDER"), /\{absent: 0, bloque: 1, revoir: 2, aide: 3\}/);
-  assert.match(cartes, /aider\.sort\(\(p, q\) => p\.raison\.rang - q\.raison\.rang\);/);
+  assert.match(cartes, /const place = \{bloque: 0, absent: 1, aide: 2\};\s*aider\.sort\(\(p, q\) => place\[p\.raison\.genre\] - place\[q\.raison\.genre\]\);/);
+});
+
+test("Défi calcul : « Je tente » raté 2 fois est un blocage dans La classe aussi, comme dans l'onglet ; une étoile partie 2 fois n'y est dite qu'une fois", () => {
+  const eleve = lu("defi-calcul", 1, "Adam", seancesD(["2026-11-10"]), JEUDI);
+  const poser = (i, etat, tentes, perdues) => {
+    const m = eleve.lu.modules.find(x => Array.isArray(x.grille) && x.grille.length > 1);
+    m.grille[i] = etat;
+    m.tentes = Object.assign([], m.tentes, {[i]: tentes});
+    m.perdues = Object.assign([], m.perdues, {[i]: perdues});
+    return m.id;
+  };
+  poser(0, "essai", 1, 0);
+  assert.deepEqual(pageRejouee({"defi-calcul": [eleve]}, JEUDI).bilanEleve(1, JEUDI).aider, [], "raté une fois : rien");
+  const module = poser(0, "essai", 2, 0);
+  const relu = Object.assign({}, eleve, {lu: Object.assign({}, eleve.lu)});
+  const un = pageRejouee({"defi-calcul": [relu]}, JEUDI).bilanEleve(1, JEUDI).aider;
+  assert.deepEqual(un.map(a => [a.genre, a.appli]), [["bloque", "defi-calcul"]]);
+  assert.match(un[0].texte, / » : « Je tente » raté 2 fois$/);
+  assert.deepEqual(un[0].lien, {module, niveau: 1}, "« Ouvrir en classe » mène à cette étoile");
+  poser(1, "perdue", 0, 2);
+  const deux = Object.assign({}, eleve, {lu: Object.assign({}, eleve.lu, {revoir: [{module, niveau: 2, etat: "revoir"}]})});
+  const raisons = pageRejouee({"defi-calcul": [deux]}, JEUDI).bilanEleve(1, JEUDI).aider;
+  assert.deepEqual(raisons.map(a => a.genre), ["bloque"]);
+  assert.match(raisons[0].texte, / et 1 autre : /);
+});
+
+test("la ligne d'un jour de Solèy : niveaux réussis, niveaux refaits", () => {
+  const {texteLigne} = pageRejouee({}, JEUDI);
+  assert.equal(texteLigne("soley", {victoires: 1, nouveaux: 1})[0], "1 niveau réussi");
+  assert.equal(texteLigne("soley", {victoires: 5, nouveaux: 3})[0], "3 niveaux réussis · 2 niveaux refaits");
+  assert.equal(texteLigne("soley", {victoires: 1, nouveaux: 0})[0], "1 niveau refait");
+});
+
+test("Élèves et Réglages : la phrase de La classe, jamais celle de la dernière appli ouverte", () => {
+  const dire = (vue, manquantes) => {
+    const zone = {textContent: "24 élèves · rien reçu pour 24"};
+    new Function("vue", "$", "manquantes", `const classe = {id: 1}; ${fonction("pluriel")} ${fonction("phraseDeLaClasse")} ${fonction("resumeHorsAppli")}
+      const elevesDeLaVue = () => [{id: 1}, {id: 2}, {id: 3}], aujourdhuiSuivi = () => "2026-11-12", lundiDuJour = () => "2026-11-09";
+      const listesManquantes = () => manquantes, bilanEleve = id => ({semaines: [{}, {}, {}, {jours: id > 1 ? 2 : 0}]});
+      resumeHorsAppli();`)(vue, () => zone, manquantes);
+    return zone.textContent;
+  };
+  assert.equal(dire("eleves", []), "3 élèves · 2 au travail cette semaine");
+  assert.equal(dire("reglages", []), "3 élèves · 2 au travail cette semaine");
+  assert.equal(dire("eleves", ["splat"]), "3 élèves", "pas tout lu : le nombre seulement");
+  assert.equal(dire("appli", []), "24 élèves · rien reçu pour 24", "l'onglet d'une appli garde sa phrase");
 });
 
 test("à féliciter : une table passée cette semaine ; le lundi, aussi celles de la semaine d'avant (question 2)", () => {
@@ -294,6 +349,11 @@ test("la fiche : la même taille pour tous ses onglets ; ses onglets ; elle s'ou
   assert.match(style, /dialog\.fenetre-eleve \{ max-width: 1080px; height: calc\(100vh - 32px\); \}/);
   assert.match(page, /<div class="onglets fe-onglets" id="fe-onglets" role="tablist" aria-label="La fiche"><\/div>/);
   assert.match(fonction("ouvrirFenetreEleve"), /ongletFiche = onglet \|\| \(vue === "classe" \? "ensemble" : appliAffichee\);/);
+  // 23/12/2026 : l'onglet choisi est montré aussi une fois la fenêtre ouverte
+  // (avant, elle n'a pas de largeur), et la rangée n'a jamais de barre.
+  assert.match(fonction("ouvrirFenetreEleve"), /boite\.showModal\(\);\s*montrerOngletFiche\(\);/);
+  assert.match(page, /\.fe-onglets \{[^}]*scrollbar-width: none;/);
+  assert.match(page, /\.fenetre-eleve \.fenetre-tete \{ position: relative; \}/);
   assert.match(fonction("dessinerOngletsFiche"), /bouton\.setAttribute\("role", "tab"\);\s*bouton\.setAttribute\("aria-selected", String\(cle === ongletFiche\)\);/);
   assert.match(fonction("ongletsDeLaFiche"), /return \["ensemble"\]\.concat/);
 });
@@ -325,7 +385,8 @@ test("rien d'un élève ne devient du HTML : textContent partout ; le seul inner
   assert.equal(avecInner.length, 1);
   assert.match(blocS2, /icone\.innerHTML = ICONES_APPLIS\[cle\] \|\| "";/);
   assert.doesNotMatch(blocS2, /insertAdjacentHTML|outerHTML|document\.write/);
-  // Les dessins : ceux de Mon espace, recopiés tels quels.
+  // Les dessins : petits, sur fond clair. (Mon espace a les siens depuis le
+  // 23/12/2026, des images en 3D ; les mêmes applis.)
   const espace = lire("_serveur/public/index.php");
   // Le bloc ICONES seul, jusqu'à son « }; » : les apostrophes des commentaires
   // (« l'inconnue ») tromperaient constante() sur la suite de la page.
@@ -333,8 +394,12 @@ test("rien d'un élève ne devient du HTML : textContent partout ; le seul inner
   const blocIcones = espace.slice(debutIcones, espace.indexOf("\n  };", debutIcones) + "\n  };".length);
   const ICONES = new Function(`${blocIcones}\nreturn ICONES;`)();
   const ICONES_APPLIS = new Function(`${constante("ICONES_APPLIS")}\nreturn ICONES_APPLIS;`)();
+  const IMAGES = JSON.parse(/const IMAGES = (\[[^\]]*\]);/.exec(espace)[1]);
   const corps = svg => svg.replace(/^<svg[^>]*>/, "");
-  for (const cle of Object.keys(ICONES_APPLIS)) assert.equal(corps(ICONES_APPLIS[cle]), corps(ICONES[cle]), cle);
+  for (const cle of Object.keys(ICONES_APPLIS)) {
+    assert.match(corps(ICONES_APPLIS[cle]), /^<(rect|path|g)/, cle);
+    assert.ok(cle in ICONES || IMAGES.includes(cle) || cle === "flash-anzan", `${cle} : dessinée aussi dans Mon espace`);
+  }
   // Aucun code d'élève hors de l'onglet Élèves.
   assert.doesNotMatch(blocS2, /\.code\b|celluleCode/);
   // Les prénoms partent avec la classe et à la déconnexion.
@@ -352,4 +417,10 @@ test("un nom de fonction n'est défini qu'une fois (le second masquerait le prem
   const noms = [...script.matchAll(/^\s*(?:async )?function ([\wÀ-ÿ]+)\(/gm)].map(m => m[1]);
   const doubles = noms.filter((n, i) => noms.indexOf(n) !== i);
   assert.deepEqual(doubles, []);
+});
+
+test("Solèy dans la fiche (23/12/2026) : ses niveaux réussis sur ceux du jeu, jamais « pas commencé » pour qui a joué", () => {
+  const ouEnEst = new Function(`${fonction("ouEnEst")}\nreturn ouEnEst;`)();
+  assert.deepEqual(ouEnEst("soley", {lu: {lisible: true, commence: true, reussis: 39, total: 91}}), {fait: 39, total: 91, unite: "niveaux"});
+  assert.equal(ouEnEst("soley", {lu: {lisible: true, commence: false, reussis: 0, total: 91}}), null);
 });

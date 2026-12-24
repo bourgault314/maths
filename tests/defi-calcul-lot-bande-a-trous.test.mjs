@@ -8,8 +8,8 @@
 //    et on avance d'une case par ligne, puis le calcul ;
 //  - un × 0 a son dessin (la bande de 0 ; avant : un écran vide) ; un × 1
 //    garde ses points ;
-//  - une ligne « fil » (« 10 + 2 = □ ») ne se montre que pendant qu'elle se
-//    joue : ce qu'elle a trouvé reste écrit dans la bande.
+//  - une ligne « fil » (« 10 + 2 = □ ») n'arrive qu'à son tour : ce qu'elle
+//    a trouvé reste écrit dans la bande.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
@@ -21,7 +21,10 @@ const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const graine = g => Math.imul(g, 2654435761) >>> 0;
 
-const BASES = ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"];
+// (Lot « aides du programme », 23/12/2026 : la table de 10, M4-8, garde la
+// bande dans « On te montre » ; ensuite, « 6 × 10, c'est 6 dizaines » au
+// tableau à flèches — defi-calcul-lot-aides-du-programme.test.mjs.)
+const BASES = ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7"];
 const depart = k => Math.max(...[0, 5, 10].filter(r => r < k));
 // Les nombres écrits dans un dessin (le texte des <text>).
 const textes = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1].trim());
@@ -34,7 +37,7 @@ function calculsDe(cle) {
 }
 
 test("On te montre : la bande se construit depuis 0, une case par ligne, puis le calcul", () => {
-  BASES.forEach(cle => {
+  [...BASES, "M4-8"].forEach(cle => {
     const {represente, calculs} = CORE.niveauDe(cle).niveau.apprends;
     const {a, b: t} = calculs.montre.donnees;
     const fils = represente.etapes.filter(e => e.fil);
@@ -137,7 +140,7 @@ test("× 0 : un dessin (la bande de 0) ; × 1 : les points, comme avant ; les au
     if (p === 0) {
       assert.ok(aide && aide.outil === "bande" && aide.trous, `${cle} ${c.texte}`);
       assert.equal(aide.table, b === 0 ? 0 : b);
-      assert.ok(textes(AIDES.dessinerImage(aide)).includes("?"), `${cle} ${c.texte} : la case à trouver`);
+      assert.ok(AIDES.dessinerImage(aide).includes('data-cherche=""'), `${cle} ${c.texte} : la case à trouver`); // (lot « les derniers ? » : une case vide)
     } else if (a === 1 || b === 1) assert.equal(aide.outil, "points", `${cle} ${c.texte}`);
     else assert.equal(aide.trous, true);
   }));
@@ -157,7 +160,7 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
   const e = CORE.dessinAEtapesDe(c);
   const tel = AIDES.dessinerImage(Object.assign({}, e.dessins[0], {deuxLignes: true}));
   assert.ok(textes(tel).filter(t => t === "—").length >= 6);
-  assert.ok(textes(tel).includes("?"));
+  assert.ok(tel.includes('data-cherche=""') && textes(tel).filter(t => t === "?").length === 1); // (lot « les derniers ? » : une case ; règle du 23/12 : son « ? »)
   assert.match(tel, /<path d="M[\d.]+ [\d.]+ L/, "la flèche qui descend de 5 × 2 à 6 × 2");
   assert.match(tel, /aria-label="Bande de la table de 2 à remplir : 6 × 2, un nombre à trouver\."/);
   const pc = AIDES.dessinerImage(e.dessins[1]);
@@ -167,12 +170,12 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
 
 test("la page : une ligne « fil » ne se montre qu'à son tour ; cache, copies du professeur, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  // (Lot « bande et fractions », planche 14 validée le 11/12 : une ligne
-  // « fil » faite reste écrite ; celles d'après n'arrivent qu'à leur tour.)
-  assert.match(page, /if \(etape\.fil && !revelees && index > serie\.etape\) return;/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-1/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261223-1/);
+  // (Lot « une question à la fois », 23/12 : la question en cours, et la
+  // dernière trouvée au-dessus.)
+  assert.match(page, /if \(deuxLignes && !etape\.finSeule && \(index < premiereVue \|\| index > courante\)\) return;/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-22/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261223-22/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:reunion-apres-japprends|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

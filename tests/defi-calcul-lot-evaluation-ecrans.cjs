@@ -235,6 +235,12 @@ const principal = async () => {
     await page.selectOption("#dce-a", "8");
     await page.waitForTimeout(400);
     assert.match(await carte(), /Tant que tu n’ouvres pas, rien n’est enregistré/);
+    // (Lot « temps et ceinture », 23/12/2026 : ce que la durée laisse pour un calcul, tout de suite quand on la change.)
+    const parCalcul = async minutes => { await page.selectOption("#dcv-minutes", minutes); return net(await page.evaluate(() => document.getElementById("dcv-par-calcul").innerText)); };
+    assert.match(await carte(), /Le jour de l’évaluation : 30 calculs,/);
+    assert.equal(await parCalcul("15"), "soit 30 secondes par calcul");
+    assert.equal(await parCalcul("0"), "", "sans limite de temps : rien à dire");
+    assert.equal(await parCalcul("20"), "soit 40 secondes par calcul");
     await sansDebord("avant d'ouvrir");
     await photo("1-prof-avant");
     assert.deepEqual(envois.filter(a => /^evalcalcul\./.test(a) && a !== "evalcalcul.etat"), [], "avant d'ouvrir : aucune écriture");
@@ -463,9 +469,24 @@ const principal = async () => {
     const ligneNoah = grille.find(l => l.nom === "Noah");
     assert.equal(ligneNoah.justes + ligneNoah.faux, 30, "Noah : une case par étoile posée");
     assert.equal(ligneNoah.justes, scoreNoah, "ses ✓ sont son score");
-    assert.match(ligneNoah.texte, new RegExp(`Noah ${scoreNoah} sur 30 · ${Math.round(100 * scoreNoah / 30)} %`));
-    assert.match(grille.find(l => l.nom === "Zoé").texte, /pas faite/);
+    assert.match(ligneNoah.texte, new RegExp(`Noah jaune ${scoreNoah} sur 30 · ${Math.round(100 * scoreNoah / 30)} %`));
+    assert.match(grille.find(l => l.nom === "Zoé").texte, /^Zoé — pas faite/, "rien reçu : pas de ceinture");
+    // (Lot « temps et ceinture » : à côté du score, la ceinture du tableau de la classe.)
+    assert.match(grille.find(l => l.nom === "Inès").texte, /^Inès violette \d+ sur 30/);
+    assert.equal(await page.evaluate(() => document.querySelectorAll("#dc-eval-resultats .g-ceinture svg").length), 3, "une ceinture dessinée par élève qui a commencé");
     assert.match(grille.find(l => l.nom === "Réussite").texte, /\d+ %/);
+    // (Relecture Codex : Noah change de ceinture sur son appareil, page ouverte — « Actualiser » montre la nouvelle.)
+    const actualiser = async (motif, quoi) => {
+      await page.evaluate(() => [...document.querySelectorAll("#dc-eval-resultats button")].find(b => b.innerText.trim() === "Actualiser").click());
+      await page.waitForFunction(m => [...document.querySelectorAll("#dc-eval-resultats .dcv-grille tr")].some(tr => tr.innerText.replace(/\s+/g, " ").trim().startsWith(m)), motif, {timeout: 20000}).catch(() => assert.fail(quoi));
+    };
+    const idDeNoah = s.eleves["Noah"].id;
+    s.lire(`CREATE TABLE garde_noah AS SELECT donnees FROM progressions WHERE eleve_id = ${idDeNoah}`);
+    s.lire(`UPDATE progressions SET donnees = (SELECT donnees FROM progressions WHERE eleve_id = ${s.eleves["Inès"].id}) WHERE eleve_id = ${idDeNoah}`);
+    await actualiser("Noah violette", "la ceinture du moment après « Actualiser »");
+    s.lire(`UPDATE progressions SET donnees = (SELECT donnees FROM garde_noah) WHERE eleve_id = ${idDeNoah}`);
+    s.lire("DROP TABLE garde_noah");
+    await actualiser("Noah jaune", "sa ceinture d'avant revenue");
     const resultats = async () => net(await page.evaluate(() => document.getElementById("dc-eval-resultats").innerText));
     assert.match(await resultats(), /2 élèves sur 4 · moyenne [\d,]+ sur 30 · médiane [\d,]+ · de \d+ à \d+ · \d+ % de réponses justes parmi les réponses données/);
     assert.match(await resultats(), /Groupes de besoin/);
@@ -568,6 +589,12 @@ const principal = async () => {
     await page.click('#dc-eval .dc-paliers-choix button[data-liste="chacun"]');
     await page.click('#dc-eval .dc-paliers-choix button[data-sorte="etoiles"]');
     await page.waitForTimeout(300);
+    // (Relecture Codex : Tom n'aura que 6 calculs — le temps par calcul annoncé n'est pas le sien, et c'est dit.)
+    assert.match(await carte(), /Le jour de l’évaluation : 30 calculs,.*soit 40 secondes par calcul · 1 élève a moins de calculs : plus de temps par calcul/);
+    await page.selectOption("#dcv-minutes", "0");
+    assert.doesNotMatch(await carte(), /plus de temps par calcul/, "sans limite de temps : rien à dire");
+    await page.selectOption("#dcv-minutes", "20");
+    await photo("14b-prof-temps-liste-de-chacun");
     await geste("#dcv-ouvrir-officielle", /^Lancer l’évaluation pour la 405 tout de suite, sans entraînement \?.*1 élève sans étoile n’aura pas de liste\./);
     await attendreCours(/Évaluation lancée.*une liste par élève/, "la seconde évaluation est lancée");
     const idTom = s.eleves["Tom"].id;

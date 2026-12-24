@@ -107,9 +107,9 @@ async function rater(p, cle) {
   await toucherEtoile(p, cle);
   await p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => b.textContent.trim() === "Je tente").click());
   await pause(p, 1500);
-  for (let i = 0; i < 6 && !(await p.evaluate(() => !document.getElementById("result").hidden)); i += 1) await taper(p, false);
+  for (let i = 0; i < 12 && !(await p.evaluate(() => !document.getElementById("result").hidden)); i += 1) await taper(p, false);
   await pause(p, 800);
-  assert.match(await texte(p, "#result"), /Pas encore\./, `${cle} : « Je tente » raté`);
+  assert.match(await texte(p, "#result"), /Pas encore validée\./, `${cle} : « Je tente » raté`);
   // Les envois groupés partent (700 ms), et un 409 se fusionne puis repart.
   for (let i = 0; i < 20; i += 1) await pause(p, 200);
 }

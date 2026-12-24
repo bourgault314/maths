@@ -145,6 +145,43 @@ CREATE TABLE IF NOT EXISTS modeles_evaluation (
   KEY modeles_evaluation_prof (prof_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS series_calcul (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  prof_id INTEGER NOT NULL,
+  nom VARCHAR(40) NOT NULL DEFAULT '',
+  contenu VARCHAR(1000) NOT NULL DEFAULT '{}',
+  cree_le INTEGER NOT NULL,
+  modifie_le INTEGER NOT NULL,
+  KEY series_calcul_prof (prof_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS soley_niveaux (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  eleve_id INTEGER NULL,
+  prof_id INTEGER NULL,
+  etat VARCHAR(8) NOT NULL DEFAULT 'attente',
+  empreinte CHAR(64) NOT NULL,
+  donnees TEXT NOT NULL,
+  titre VARCHAR(30) NULL,
+  pseudo VARCHAR(20) NULL,
+  essais INTEGER NOT NULL DEFAULT 0,
+  reussites INTEGER NOT NULL DEFAULT 0,
+  cree_le INTEGER NOT NULL,
+  decide_le INTEGER NULL,
+  UNIQUE KEY soley_niveaux_empreinte (empreinte),
+  KEY soley_niveaux_eleve (eleve_id),
+  KEY soley_niveaux_etat (etat)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS soley_niveaux_joues (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  niveau_id INTEGER NOT NULL,
+  eleve_id INTEGER NOT NULL,
+  reussi INTEGER NOT NULL DEFAULT 0,
+  UNIQUE KEY soley_niveaux_joues_un (niveau_id, eleve_id),
+  KEY soley_niveaux_joues_eleve (eleve_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS directs_questions (
   id INT AUTO_INCREMENT PRIMARY KEY,
   direct_id INTEGER NOT NULL,

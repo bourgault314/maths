@@ -67,7 +67,9 @@ test("Codex 12 — le temps est versé avant chaque réponse de Mes calculs du j
   assert.match(SCRIPT, /const SOURCE = PARCOURS\.chargerSourceOnglet\(stockageSession\(\)\);/);
   assert.match(corps("verserTempsActif"), /PARCOURS\.noterTemps\(parcours, secondes, \{source: SOURCE\}\)/);
   assert.match(corps("noterRetour"), /\{aujourdhui: jourCourant\(\), carte: CARTE, source: SOURCE\}/);
-  assert.match(corps("finish"), /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), source: SOURCE, ouvertes: clesEvaluation\(\)\}/);
+  // (Lot « Je tente jusqu'au bout », 23/12/2026 : les options sont dans optionsDeBilan, partagées avec « Je tente » quitté.)
+  assert.match(corps("finish"), /const options = optionsDeBilan\(\);/);
+  assert.match(SCRIPT, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), source: SOURCE, ouvertes: clesEvaluation\(\)\}/);
 });
 
 test("Codex 13 — la page ne renvoie que ce qu'elle apporte ; la fusion reçoit la carte (une ceinture complétée)", () => {
@@ -126,7 +128,7 @@ test("Codex 15, 16, 17 — Mon espace annonce le format de son moteur ; une cein
   assert.match(lecture, /body: JSON\.stringify\(Object\.assign\(\{code, appli: cle, lire: true\}, format\)\)/);
   assert.ok(!/body: JSON\.stringify\(\{code, appli: cle, lire: true\}\)/.test(ESPACE), "plus de lecture sans format possible pour Défi calcul");
   // La ceinture acquise (détail 17).
-  assert.match(ESPACE, /if \(!carte\.etoiles && !carte\.etages\.some\(e => e\.ceinture\)\) return null;/);
+  assert.match(ESPACE, /if \(!carte\.etoiles && !carte\.etages\.some\(e => e\.ceinture\)\) return \{neuve: true, portee: 0\};/); // (23/12/2026 : la blanche du départ)
 });
 
 // ------------------------------------------------- Mon espace, joué (ses fonctions, extraites de la page)
@@ -165,12 +167,12 @@ test("Codex 15 — Mon espace, joué : la lecture de Défi calcul annonce la ver
   const lireParcours = new Function("window", "fetch", `${jaugesEspace()}\n${fonctionEspace("lireParcours")}\nreturn lireParcours;`)({MATHSGO_DEFI_CALCUL_CORE: CORE}, fetchFaux);
   // (Lot K1b : le moteur est en version 13 — la page annonce toujours celle de SON moteur.
   // Lot P1 : en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16.)
-  assert.equal(P.VERSION, 33) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
-  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 33}); // (lot « la première ») (lot « les manques du collège »)
+  assert.equal(P.VERSION, 34) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 34}); // (lot « la première ») (lot « les manques du collège »)
   await lireParcours("7K3M9P", "defi-tables");
   await lireParcours("7K3M9P", "splat");
   assert.deepEqual(envois, [
-    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 33}], // (lot « la première ») (lot « les manques du collège »)
+    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 34}], // (lot « la première ») (lot « les manques du collège »)
     ["api/parcours.php", {code: "7K3M9P", appli: "defi-tables", lire: true}],
     ["api/parcours.php", {code: "7K3M9P", appli: "splat", lire: true}]
   ]);
@@ -186,7 +188,7 @@ test("Codex 16, 17 — Mon espace, joué : pas de « +1 étoile » sur un jour d
   const abimee = {version: 12, modules: {A1: {vu: "2026-11-26", b: liste(0), e: liste(null), a: liste(0), x: liste(0), r: liste(0), q: liste(null), pe: liste(0),
     d: ["2026-11-26", null, null], s: liste(null), ar: liste(0), g: liste(0), c: {}}}};
   assert.equal(gainDe("defi-calcul", P, abimee, null, JOUR), "", "aucune étoile n'a été gagnée cette semaine");
-  assert.equal(JAUGES["defi-calcul"].lecteur(P, abimee), null, "et la tuile ne montre rien");
+  assert.deepEqual(JAUGES["defi-calcul"].lecteur(P, abimee), {neuve: true, portee: 0}, "et la tuile montre la ceinture blanche du départ (Gwenaël, 23/12/2026)");
   // Une étoile vraiment gagnée jeudi : « ↑ +1 étoile cette semaine » ; gagnée puis perdue, elle reste comptée dans la semaine.
   // (Lot V2 : autant de réponses justes que l'étoile a de calculs à « Je tente ».)
   const justesDe = (m, n) => Array.from({length: P.calculsDeTentative(carte, m, n)}, () => ({juste: true, ms: 2000}));
@@ -213,6 +215,6 @@ test("Codex 16, 17 — Mon espace, joué : pas de « +1 étoile » sur un jour d
   const tuile = JAUGES["defi-calcul"].lecteur(P, perdues);
   assert.ok(tuile, "la tuile ne disparaît pas : la ceinture est acquise");
   assert.deepEqual(tuile.ceinture, {n: 1, rempli: 1}, "la ceinture jaune, pleine");
-  // Un parcours neuf, lui, ne montre toujours rien.
-  assert.equal(JAUGES["defi-calcul"].lecteur(P, P.creerParcours()), null);
+  // Un parcours neuf : la blanche du départ, sans compte (Gwenaël, 23/12/2026).
+  assert.deepEqual(JAUGES["defi-calcul"].lecteur(P, P.creerParcours()), {neuve: true, portee: 0});
 });

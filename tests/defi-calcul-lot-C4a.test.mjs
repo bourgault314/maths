@@ -274,19 +274,19 @@ test("le dessin à étapes : le résultat tapé à la première case est juste (
   assert.match(page, /if \(!juste && CORE\.estJuste\(question\.calcul, valeur, state\.answer\)\) \{\s*question\.directe = true;\s*question\.premierDonne = true;[\s\S]{0,240}?question\.etape = etapes\.length - 1;/);
   assert.match(page, /majDessinQuestion\(question\.dessinEtapes\.revele\);\s*return false;/);
   // (Lot « les dernières aides » : ce qui a été tapé reste écrit dans le dessin, `avecTapes`.)
-  assert.match(page, /question\.directe \? question\.dessinEtapes\.revele : (?:avecTapes\(question, )?question\.dessinEtapes\.dessins\[question\.dessinEtapes\.etapes\.length\]/);
+  assert.match(page, /question\.directe \? question\.dessinEtapes\.revele : (?:avecGestes\(question, )?(?:avecTapes\(question, )?question\.dessinEtapes\.dessins\[question\.dessinEtapes\.etapes\.length\]/);
 });
 
 test("les données ne changent pas : progression, compétences, clés des calculs", async () => {
   const parcours = await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   // (Lot K1 « la carte chez l'élève » : la progression passe en version 12 ; lot K1b : 13.)
-  assert.match(parcours, /VERSION\s*=\s*33\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
+  assert.match(parcours, /VERSION\s*=\s*34\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
   // Les clés des calculs (les boîtes de Mes calculs du jour) : inchangées.
   assert.equal(CORE.niveauDe("A3-2").niveau.imposes[1].cle, "A3-2-534-70-x");
   assert.equal(CORE.genererSerie("A2-2", {graine: 1, genre: "valide"}).find(c => c.forme === "difference").cle.split("-").slice(0, 3).join("-"), "A2-2-100");
   // La copie du moteur pour la page prof, octet pour octet.
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261223-1/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261223-1/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261223-22/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261223-22/);
 });

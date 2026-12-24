@@ -141,7 +141,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
 
 test("un élève neuf : la première étoile de chaque ligne est à gagner (sauf lien « d'abord »), les autres fermées — à tous les étages (lot P1 : tout est ouvert)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 35, 0, 0], [5, true, 45, 0, 0], [6, true, 30, 0, 0], [7, true, 32, 0, 0], [8, true, 35, 0, 0], [9, true, 23, 0, 0], [10, true, 23, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 35, 0, 0], [5, true, 45, 0, 0], [6, true, 30, 0, 0], [7, true, 32, 0, 0], [8, true, 35, 0, 0], [9, true, 23, 0, 0], [10, true, 23, 0, 0], [11, true, 24, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   assert.ok(carte.etages.every(e => e.test === undefined), "plus de « Tente toute la ceinture »");
   assert.equal(carte.courant, 1);
   // (Lot V2 : une étoile neuve est fermée par celle d'avant ; une étoile
@@ -427,7 +427,7 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
   p = r.parcours;
   assert.deepEqual(p.ceintures, [J, null, null, null, null, null, null, null, null, null, null]); /* (lot « la première ») */
   const carte = P.carteEleve(p, CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.ouvert, e.quarts]), [[true, 4], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0]]); // (lot « le jour validé » : et la 5e ; lot « ouvrir la 4e » : et la 4e) // (lot « ajouts de la 3e » : et la 3e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(carte.etages.map(e => [e.ouvert, e.quarts]), [[true, 4], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0], [true, 0]]); // (lot « le jour validé » : et la 5e ; lot « ouvrir la 4e » : et la 4e) // (lot « ajouts de la 3e » : et la 3e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.deepEqual([carte.courant, P.etatCeintures(p, CARTE).porte, P.etatCeintures(p, CARTE).prochaine], [2, 1, 2]);
 });
 
@@ -774,13 +774,13 @@ test("B1 — une progression d'une version plus récente n'est jamais lue, fusio
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 —
   // la page plus récente, en 17.)
   // (Lot V2 « les étoiles coupées » : 17 — la page plus récente, en 18.)
-  assert.equal(P.VERSION, 33) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 34) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   const stockage = fauxStockage();
   const mien = tenter(P.creerParcours(), "A1-1").parcours;
   assert.equal(P.sauver(stockage, mien, ""), true);
   // Une page plus récente (version 14 depuis le lot K1b, un format que ce moteur ne connaît
   // pas) écrit dans la même case : des listes plus longues, un champ neuf.
-  const futur = {version: 34, epoque: 0, /* (lot « la première ») */ /* (lot « la seconde » : 24 ; lot « les manques du collège » : 25) */ prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
+  const futur = {version: 35, epoque: 0, /* (lot « la première ») */ /* (lot « la seconde » : 24 ; lot « les manques du collège » : 25) */ prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
   const cle13 = P.cleStockage("", stockage);
   stockage.setItem(cle13, JSON.stringify(futur));
   const ecrituresAvant = stockage.ecritures();
@@ -871,7 +871,7 @@ test("G5 — une version illisible n'est jamais prise pour une version ancienne 
 });
 
 test("G5 — la même progression abîmée, passée par le filtre du serveur puis relue, donne la lecture locale", {skip: spawnSync("php", ["-v"]).status !== 0 && "php absent de ce poste (le test tourne avec `php _serveur/tests/lancer.php` à côté)"}, () => {
-  const abime = JSON.parse(JSON.stringify(jouer(P.creerParcours(), hasard(5), plus(-9), 9)));
+  const abime = JSON.parse(JSON.stringify(jouer(P.creerParcours(), hasard(6), plus(-9), 9))); // (Lot « ouvrir la première » : graine 6 — avec onze étages, la 5 ne joue plus « A1 ».)
   abime.modules.A1.b = [4, "?", 3];
   // (Lot CP « Jusqu'à 20 » : le parcours joué au hasard a changé avec la carte du CP, et un « Je tente »
   // raté est tombé sur la boîte abîmée. Écart connu, d'avant ce lot, noté dans sa notice : le moteur

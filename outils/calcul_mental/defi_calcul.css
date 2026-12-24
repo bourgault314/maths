@@ -946,6 +946,22 @@ body.accueil-en-attente .shell { visibility: hidden; }
 .dc-aide [data-geste], .dc-aide [data-geste-faux] { cursor: pointer; }
 .dc-aide .consigne.dc-rappel { animation: perles-refus .28s ease-out; }
 .expression.dc-geste-attend { opacity: .45; }
+/* Les tuiles à toucher (24/12/2026) : à la place du pavé, le temps du geste. */
+.question.dc-touche-tuiles { position: relative; }
+.dc-touche-tuiles > .keypad, .dc-touche-tuiles > .dc-touches, .dc-touche-tuiles > .dc-aide > svg, .dc-touche-tuiles #validate { visibility: hidden !important; }
+.dc-tuiles { position: absolute; z-index: 2; }
+.dc-tuiles svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.dc-tuiles text { pointer-events: none; font-family: SignesNets, SplatLettres, Inter, "Segoe UI", sans-serif; }
+.dc-tuiles .tuile { transition: transform .5s cubic-bezier(.4, 0, .2, 1), opacity .3s; outline: none; -webkit-tap-highlight-color: transparent; }
+.dc-tuiles .a-toucher { cursor: pointer; }
+.dc-tuiles .halo { opacity: 0; }
+.dc-tuiles .choisie .halo, .dc-tuiles .tuile:focus-visible .halo { opacity: 1; }
+.dc-tuiles .nulle, .dc-tuiles .tuile:not(.a-toucher) { pointer-events: none; }
+.dc-tuiles .nulle { animation: dc-tuiles-vient .3s .25s both; }
+.dc-tuiles .s-en-va { opacity: 0; animation: none; transition: opacity .3s; }
+.dc-tuiles .sans-mouvement .tuile { transition: none; }
+@keyframes dc-tuiles-vient { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dc-tuiles .tuile, .dc-tuiles .s-en-va { transition: none; } .dc-tuiles .nulle { animation: none; } }
 .dc-aide svg { display: block; width: 100%; height: auto; }
 /* M4 (modules lot 3) : le rectangle de points est étroit ; il ne grandit
    pas au-delà de la taille des autres dessins quand la place s'ouvre. */
@@ -985,9 +1001,9 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 }
 /* Avec une image, le pavé redescend un peu pour que tout tienne sans
    défiler (la même mesure que « J'apprends » de Défi tables). */
-.question.aide-image, .question.ecrit { --touche-h: clamp(44px, 6.9dvh, 46px); }
+.question.aide-image, .question.ecrit, .question.pave-du-type { --touche-h: clamp(44px, 6.9dvh, 46px); }
 @media (min-width: 621px) {
-  .question.aide-image, .question.ecrit { --touche-h: clamp(46px, calc(10.5dvh - 30px), 56px); }
+  .question.aide-image, .question.ecrit, .question.pave-du-type { --touche-h: clamp(46px, calc(10.5dvh - 30px), 56px); }
   /* Le fil de « J'apprends » se pose sur la ligne du bouton de retour.
      Correctif du lot 6 « programmes 2 » (relecture de Codex) : posé à
      150 px du bord, il recouvrait « Calcul 3 » ; il prend sa place dans la
@@ -996,13 +1012,13 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
   #play .status .seance-fil { position: static; min-height: 0; margin: 0; }
 }
 @media (min-width: 1040px) {
-  .question.aide-image, .question.ecrit { --touche-h: clamp(46px, calc(10.5dvh - 30px), 64px); }
+  .question.aide-image, .question.ecrit, .question.pave-du-type { --touche-h: clamp(46px, calc(10.5dvh - 30px), 64px); }
 }
 @media (min-width: 621px) and (max-height: 900px), (min-width: 621px) and (orientation: portrait) {
   .challenge-playing .question.aide-image .dc-aide { width: min(100%, 470px); margin: 2px auto 0; }
   .challenge-playing .question.aide-image .answer-feedback { min-height: 34px; margin-top: 2px; }
   .challenge-playing .question.aide-image .dc-bulle { padding: 5px 12px; }
-  .challenge-playing .question.aide-image .expression { min-height: 64px; margin: 2px 0 4px; padding: 6px 10px; }
+  .challenge-playing .question:is(.aide-image, .pave-du-type) .expression { min-height: 64px; margin: 2px 0 4px; padding: 6px 10px; }
 }
 /* « Je représente » : pas de ligne de retour — la case passe au vert ou au
    rouge, la consigne tremble. La place va à l'image. */
@@ -1126,8 +1142,22 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .expression.dc-lignes .lg > span.apres .cel { color: #9fb6c6; }
 .expression.dc-lignes .lg > span.apres .inline-answer.est-vide { border-color: #d5e0e8; background: #f6f9fb; color: transparent; }
 /* Lot « aides de la recherche » V4, V5 : la ligne du calcul sous les questions, en pâle, sans case tant qu'elle n'est pas complétée. */
-.expression.dc-lignes .lg > span.dc-fin-seule .inline-answer.est-vide { visibility: hidden; }
+.expression.dc-lignes .lg > span.dc-fin-seule .cel:last-child .inline-answer.est-vide { visibility: hidden; }
 .expression.dc-lignes .lg > span.faite .cel { color: #4d6578; }
+/* Lot « une question à la fois » (23/12/2026) : la question en cours et la
+   dernière trouvée, pâle, juste au-dessus ; à chaque réponse juste, elles
+   montent d'un cran. Deux lignes du début à la fin : rien ne grandit. */
+.expression.dc-lignes .lg.dc-libre { display: flex; flex-direction: column; align-items: center; }
+.expression.dc-lignes .lg.dc-libre > span { display: flex; align-items: center; justify-content: center; column-gap: .28em; }
+.expression.dc-lignes .lg.dc-libre .cel:empty { display: none; }
+.expression.dc-lignes .dc-deux-lignes > span.dc-place .cel { visibility: hidden; }
+.expression.dc-lignes .dc-deux-lignes > span.faite:not(.dc-fin-seule) .cel { opacity: .62; }
+.expression.dc-lignes .dc-avance > span.faite .cel { animation: dc-monte .26s ease-out; }
+.expression.dc-lignes .dc-avance > span.ici .cel { animation: dc-arrive .26s ease-out; }
+@keyframes dc-monte { from { transform: translateY(calc(100% + 6px)); opacity: 1; } }
+@keyframes dc-arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .expression.dc-lignes .dc-avance > span .cel { animation: none; } }
+.dc-aide .consigne { align-content: center; }
 /* La ligne de touches en plus, au-dessus du pavé (virgule, fraction) : le
    pavé lui-même ne change jamais. La virgule : D2 et tout le palier 3. */
 .dc-touches { width: min(100%, var(--pave-largeur)); display: grid; gap: 6px; margin: 6px auto 0; }
@@ -1162,6 +1192,16 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    « 3/(𝑥 + 4) » : avant, elle n'avait que la largeur du haut.) */
 .dc-frac > .dc-frac-num, .dc-frac > .dc-frac-den { align-self: stretch; }
 .dc-frac .inline-answer { margin: 0 0 .08em; font-size: 1.2em; }
+/* (Demande de Gwenaël, 23/12, « 3/4 = 0,75 » : à côté d'une fraction,
+   la réponse tapée s'écrivait à la taille du calcul, bien plus grosse que
+   les chiffres de la fraction (62 %). Elle s'écrit à 75 % ; la case garde
+   exactement sa taille (les mesures en em sont divisées d'autant, et la
+   page mesure sa largeur à la taille du calcul, `dc-mesure`) : rien ne
+   bouge. Pas la case d'une fraction (numérateur, dénominateur).) */
+.expression:has(.dc-frac) .inline-answer:not([data-partie]):not(.dc-frac .inline-answer):not(.dc-mesure) {
+  font-size: .75em; min-width: calc(1.45em / .75); min-height: calc(1.18em / .75);
+  margin: 0 calc(.1em / .75); padding: 0 calc(.12em / .75); border-width: calc(.08em / .75); border-radius: calc(.18em / .75);
+}
 /* Lot 6 « fraction à deux cases » (18/11/2026) : « 6 × □/□ = 5 », la
    fraction est la réponse. Deux cases l'une sur l'autre, la barre entre
    elles ; on touche une case pour y taper. La case où l'on tape a le bord
@@ -1408,7 +1448,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 /* Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et 25) :
    la phrase plus petite (une règle courte), puis les exemples sous le
    dessin, un calcul par ligne ; une remarque en petit. */
-.dc-retenir.en-lignes .phrase { font-size: calc(var(--retenir-p, 1) * var(--retenir-z, 1) * clamp(1.2rem, 4.6vw, 1.6rem)); font-weight: 900; line-height: 1.25; margin-bottom: 8px; }
+.dc-retenir.en-lignes .phrase { font-size: max(11px, calc(var(--retenir-p, 1) * var(--retenir-z, 1) * clamp(1.2rem, 4.6vw, 1.6rem))); font-weight: 900; line-height: 1.25; margin-bottom: 8px; }
 .dc-retenir .dc-retenir-lignes { margin: 6px 0 0; color: var(--ink); font-size: calc(var(--retenir-z, 1) * clamp(1.2rem, 4.8vw, 1.55rem)); font-weight: 900; line-height: 1.3; }
 .dc-retenir .dc-retenir-lignes .dc-retenir-calcul { margin-top: .35em; }
 .dc-retenir .dc-retenir-lignes .dc-frac { font-size: .78em; }
@@ -1781,6 +1821,8 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
 @media (max-width: 620px) {
   .challenge-playing .question > .dc-annonce-forme:not([hidden]) { margin-top: auto; }
   .challenge-playing .question > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
+  .challenge-playing .question > .jap-methode:not([hidden]) { margin-top: auto; }
+  .challenge-playing .question > .jap-methode:not([hidden]) ~ .expression { margin-top: 0; }
 }
 
 /* Modules lot 6 (04/11/2026) : les fractions. Le schéma en barres sur la
@@ -2248,6 +2290,30 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-tf-a-remplir.a-texte { font-size: 27px; font-weight: 700; fill: #0755b8; }
 .dc-tf-a-remplir.is-wrong, .dc-tf-a-remplir.is-invalid { fill: var(--red); }
 .dc-tf-a-remplir.is-correct, .dc-tf-a-remplir.is-corrected { fill: var(--green); }
+/* Lot « quatre aides guidées » (23/12/2026) : le calcul en entier, une ligne
+   par étape, en grand ; les « = » l'un sous l'autre. `en-escalier`, au
+   téléphone tenu debout : le calcul de départ seul sur sa ligne, pour garder
+   sa taille. */
+.challenge-playing .expression.dc-suite { height: auto; font-size: clamp(1.6rem, min(7.9vw, 8dvh), 1.95rem); line-height: 1.12; }
+@media (min-width: 621px) { .challenge-playing .expression.dc-suite { font-size: clamp(1.95rem, 3vw, 2.4rem); } }
+.dc-suite-lignes { display: inline-grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center; column-gap: .28em; row-gap: 4px; }
+.dc-suite-lignes > span { white-space: nowrap; }
+.dc-suite-lignes > .g { grid-column: 1; text-align: right; }
+.dc-suite-lignes > .e { grid-column: 2; }
+.dc-suite-lignes > .d { grid-column: 3; display: inline-flex; align-items: center; justify-self: start; white-space: pre; }
+.dc-suite-lignes > .a { grid-column: 3; justify-self: start; width: 100%; height: 12px; margin: -2px 0 -3px; }
+.dc-suite-lignes > .a svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dc-suite.en-escalier .dc-suite-lignes > .a + .e + .d { justify-self: center; }
+.dc-suite-lignes > .attend { visibility: hidden; }
+/* Les étapes d'un produit de relatifs : la même hauteur de cadre pour une
+   case seule, un calcul court ou un long. */
+@media (min-width: 621px) { .challenge-playing .expression.dc-guide { font-size: 2.35rem; } }
+@media (max-width: 620px) {
+  .dc-suite.en-escalier .dc-suite-lignes { grid-template-columns: auto auto 1fr; }
+  .dc-suite.en-escalier .dc-suite-lignes > .g { grid-column: 1 / -1; text-align: left; }
+  .dc-suite.en-escalier .dc-suite-lignes > .e { grid-column: 1; }
+  .dc-suite.en-escalier .dc-suite-lignes > .d, .dc-suite.en-escalier .dc-suite-lignes > .a { grid-column: 2; }
+}
 .expression.dc-tape,
 .challenge-playing .expression.dc-tape,
 .challenge-playing .question.ecrit.aide-image .expression.dc-tape { height: auto; font-size: clamp(1.25rem, 4.2vw, 1.7rem); font-weight: 800; color: #5b7286; }
@@ -2295,7 +2361,10 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .challenge-playing .expression.dc-lignes.dc-une,
 .challenge-playing .question.ecrit.aide-image .expression.dc-lignes.dc-une { flex-direction: column; flex-wrap: nowrap; font-size: clamp(1.55rem, 6vw, 2.2rem); }
 /* (Lot « petits défauts d'écran », 19/12/2026 : 11 px au moins — un calcul long rapetisse, et la ligne du rappel passait sous 9 px au téléphone.) */
-.expression.dc-une .dc-une-calcul { display: block; margin-bottom: .15em; font-size: max(.55em, 11px); font-weight: 800; color: #5b7286; }
+.expression.dc-une .dc-une-calcul,
+.expression.dc-une .dc-une-place { display: block; margin-bottom: .15em; font-size: max(.55em, 11px); font-weight: 800; color: #5b7286; }
+/* (La ligne garde sa hauteur quand sa case, plus petite, change d'une étape à l'autre.) */
+.expression.dc-une .lg { min-height: 1.256em; align-content: center; }
 .expression.dc-une .dc-une-fin.is-correct, .expression.dc-une .dc-une-fin.is-corrected { color: var(--green); font-weight: 900; }
 
 /* Lot « aides validées » (A-3) : le « × 2 » d'une fraction coupée, au-dessus
@@ -2453,7 +2522,7 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-ecran.vue-series > .ck-bas,
 .ck-ecran.vue-series > .ck-pied { display: none; }
 .ck-series[hidden] { display: none; }
-.ck-series { display: grid; gap: 14px; }
+.ck-series { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .ck-series > .ev-carte { width: 100%; box-sizing: border-box; margin-bottom: 0; }
 .ck-ecran.vue-series > #carte-evaluation { margin-bottom: 14px; }
 .ck-series > .ev-carte.lancee { margin-top: 0; }
@@ -2543,7 +2612,7 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { position: 
 .pj-ceinture select { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; }
 .pj-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; font-size: .92rem; }
 .pj-ligne > b { flex: 0 0 100%; color: var(--ink); }
-.pj-ligne button { min-height: 40px; margin: 0; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; box-shadow: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
+.pj-ligne button { max-width: 100%; white-space: normal; min-height: 40px; margin: 0; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; box-shadow: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
 .pj-ligne button[aria-pressed="true"] { border-color: #16a34a; background: #dcfce7; color: #14532d; }
 .pj-ligne button[aria-pressed="true"]::before { content: "✓ "; }
 .pj-cochees { margin: 4px 0 0; padding: 8px 12px; border-radius: 12px; background: #f1f5f9; color: var(--ink); font-size: .9rem; font-weight: 800; }
@@ -2590,3 +2659,359 @@ dialog.dcp-tableau:focus { outline: none; }
 .pj-tout { min-height: 32px; font-size: .85rem; font-weight: 750; }
 .pj-ligne > b .pj-tout { min-height: 0; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--blue); font-size: .85rem; font-weight: 750; }
 .pj-ligne > b .pj-tout::before { content: none; }
+
+/* Téléphone COUCHÉ (planche validée par Gwenaël le 23/12/2026) : le calcul et
+   son dessin à gauche, les touches et « Valider » à droite, tout dans la
+   hauteur de l'écran. Avant, « Valider » était 240 px sous le bas, pour toutes
+   les étoiles. Les tablettes sont plus hautes que 500 px, les ordinateurs
+   n'ont pas de doigt : rien n'y change. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body.challenge-playing .shell { width: 100%; max-width: none; margin: 0; padding: 0; }
+  body.challenge-playing .panel { min-height: 0; height: 100dvh; box-sizing: border-box; padding: 4px 12px 6px; border: 0; border-radius: 0; box-shadow: none; }
+  body.challenge-playing .topbar { display: none; }
+  body.challenge-playing #game-menu { display: inline-flex; }
+  body.challenge-playing #play .status { margin: 0; min-height: 40px; }
+  body.challenge-playing #play .progress-track { margin: 2px 0 4px; }
+  body.challenge-playing #question-card { position: relative; display: flex; flex-direction: column; margin: 0; padding: 4px 290px 4px 6px; min-height: 0; height: calc(100dvh - 60px); box-sizing: border-box; border: 0; overflow: visible; }
+  body.challenge-playing #question-card > .dc-aide { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  body.challenge-playing #question-card > .dc-aide:not([hidden]) { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; margin-top: 4px; }
+  body.challenge-playing #question-card > .dc-aide > * { flex: 0 0 auto; }
+  body.challenge-playing #question-card > .keypad, body.challenge-playing #question-card > .actions, body.challenge-playing #question-card > .dc-touches, body.challenge-playing #question-card > .dc-touches-sens { position: absolute; right: 0; width: 278px; max-width: none; margin: 0; box-sizing: border-box; }
+  body.challenge-playing #question-card > .actions { bottom: 0; }
+  body.challenge-playing #question-card > .keypad { bottom: 56px; gap: 4px; }
+  /* Les quatre rangées se partagent la hauteur (320 px sur le plus petit iPhone),
+     moins la ligne « − » et « , » quand elle est là. */
+  body.challenge-playing #question-card { --couche-haut: 110px; --couche-ligne: 0px; --couche-touche: clamp(30px, (100dvh - var(--couche-haut) - var(--couche-ligne) - 80px) / 4, 44px); }
+  body.challenge-playing #question-card:has(> .dc-touches:not([hidden]), > .dc-touches-sens:not([hidden])) { --couche-ligne: 42px; }
+  body.challenge-playing #question-card > .keypad > button { min-height: var(--couche-touche); height: var(--couche-touche); }
+  body.challenge-playing #question-card > .keypad { grid-template-rows: none; min-height: 0; padding: 4px; }
+  body.challenge-playing #question-card > :is(.dc-touches, .dc-touches-sens) button { min-height: 38px; height: 38px; }
+  body.challenge-playing #question-card > .dc-touches, body.challenge-playing #question-card > .dc-touches-sens { top: 0; }
+  body.challenge-playing #question-card > .dc-aide > svg { width: auto; max-width: 100%; height: auto; min-height: min(96px, 26dvh); max-height: 100%; margin: 0 auto; flex: 0 1 auto; }
+  /* Le geste (perles, glisse-nombres) : pas de touches, l'outil prend toute la
+     place à droite du calcul ; « Suivant » arrive sous le calcul. */
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) { --couche-gauche: 38%; display: block; padding: 4px 6px; }
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) > :not(.dc-aide) { width: var(--couche-gauche); margin-left: 0; margin-right: 0; box-sizing: border-box; }
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) > .dc-aide { position: absolute; inset: 4px 0 0 calc(var(--couche-gauche) + 14px); width: auto; margin: 0; }
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) > .actions { left: 6px; right: auto; }
+  /* Le boulier garde toute la hauteur : sa consigne et sa droite passent sous
+     le calcul. */
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) > .dc-aide { inset: 4px 0 0 6px; pointer-events: none; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone { display: grid; grid-template-columns: var(--couche-gauche) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 14px; width: 100%; height: 100%; padding-top: 0; box-sizing: border-box; pointer-events: auto; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone > * { grid-column: 1; min-width: 0; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone > .perles-scene { grid-column: 2; grid-row: 1 / -1; min-height: 0; max-height: none; height: 100%; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone > :first-child { margin-top: 66px; }
+  body.challenge-playing #question-card > .answer-feedback { min-height: 0; }
+  /* Un dessin sous le calcul : le calcul se serre pour lui laisser la place. */
+  body.challenge-playing #question-card:has(> .dc-aide:not([hidden]) > svg) > .expression { min-height: 0; padding-top: 2px; padding-bottom: 2px; font-size: min(1.9rem, 30px); }
+  /* La correction se pose toujours sur les touches, qui ne servent plus (comme
+     au téléphone debout) : le dessin garde sa place sous le calcul. */
+  body.challenge-playing #question-card.correction-sur-pave > .answer-feedback { position: absolute; top: 0; bottom: 56px; right: 0; width: 278px; margin: 0; z-index: 2; }
+  body.challenge-playing #question-card.correction-sur-pave > .answer-feedback > .dc-bulle.is-wrong { width: calc(100% - 24px); transform: none; }
+}
+/* Les plus petits (320 à 365 px de haut) : l'en-tête se serre pour garder des
+   touches d'au moins 30 px. */
+@media (orientation: landscape) and (max-height: 365px) and (pointer: coarse) {
+  body.challenge-playing .panel { padding-top: 2px; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #fil-seance { min-height: 34px; }
+  body.challenge-playing #play .status { min-height: 22px; }
+  body.challenge-playing #game-menu { min-height: 32px; height: 32px; }
+  body.challenge-playing #question-card { --couche-haut: 76px; }
+}
+
+/* Lot 9 « les quatre aides » (planche C1f validée par Gwenaël le 19/12/2026) :
+   demis et quarts en décimal, les parts se posent une à une sur la barre. */
+.dc-pose { opacity: 0; animation: dc-pose .3s ease-out forwards; }
+@keyframes dc-pose { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dc-pose { animation: none; opacity: 1; }
+}
+/* Lot « séries gardées » (23/12/2026) : « Mes séries gardées », en haut de
+   « Projeter une série » ; « Garder cette série » et son nom, en bas. */
+.pj-gardee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.pj-gardee:last-child { border-bottom: 0; }
+.pj-gardee .ev-nom { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.pj-gestes { display: flex; flex-wrap: wrap; gap: 0 8px; margin-left: -6px; }
+.pj-garder-nom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
+.pj-garder-nom input { box-sizing: border-box; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; }
+.pj-garder-nom .primary { padding-left: 20px; padding-right: 20px; }
+.pj-garder-nom .ev-note { grid-column: 1 / -1; margin: 0; }
+.pj-garde-dit { margin: 0; }
+.pj-ratee.ev-etoile { display: block; cursor: default; }
+.pj-ratee .ev-nom { display: flex; flex-direction: column; }
+.ck-classe-ligne:disabled { cursor: default; opacity: 1; }
+.ck-classe-ligne:disabled .ck-classe-fleche { visibility: hidden; }
+/* (Un nom d'étoile long, en 6e au téléphone : la page débordait de 19 px.) */
+#series-projeter-choix { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 620px) { .pj-gestes { gap: 0; } .pj-gestes .pt-lien { padding: 0 5px; font-size: .85rem; } }
+
+/* Lot « revoir ses erreurs » (23/12/2026) : après « Je tente », les erreurs
+   sous l'étoile, puis un écran par erreur. Pas de rouge de fond. */
+.corrections.erreurs-tentative { width: 100%; margin: 10px auto 12px; }
+.erreurs-tentative h2 { color: var(--ink); text-align: left; }
+.erreurs-tentative .correction-list li { display: block; padding: 0; border: 0; background: none; }
+.erreur-ligne { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; width: 100%; min-height: 48px; padding: 8px 76px 8px 14px; border: 1.5px solid #b9d2f3; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.erreur-voir { position: absolute; top: 50%; right: 10px; padding: 5px 12px; border-radius: 999px; background: #e6f0fd; color: #0b4fb3; font-size: .92rem; font-weight: 800; transform: translateY(-50%); }
+.erreur-revue { padding: 4px 0 10px; text-align: center; }
+.erreur-revue .eyebrow { margin: 4px 0 10px; outline: none; }
+.erreur-calcul { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px; }
+.erreur-calcul .correction-expression { font-size: clamp(1.7rem, 7.5vw, 2.3rem); white-space: nowrap; }
+.erreur-calcul .correction-expression.sur-deux-lignes { white-space: normal; }
+.erreur-calcul .given-group { margin: 0; }
+.erreur-calcul .given-label { font-size: .95rem; }
+.erreur-calcul .given-answer { font-size: 1.15rem; }
+.erreur-revue .dc-aide { margin: 6px auto; }
+.erreur-phrase { max-width: 32em; margin: 8px auto 0; color: #147447; font-size: 1.1rem; font-weight: 800; line-height: 1.3; }
+/* Le schéma se serre pour que les boutons restent à l'écran (largeur posée par
+   montrerErreur). */
+.erreur-revue .dc-aide { width: 100%; }
+body:has(#result:not([hidden]) .erreur-revue) .panel { min-height: 0; padding-bottom: 14px; }
+.result:has(.erreur-revue) { margin-top: 12px; margin-bottom: 0; }
+/* Téléphone couché : le calcul, la phrase et les boutons à gauche, le schéma à
+   droite. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body:has(#result:not([hidden]) .erreur-revue) .topbar { display: none; }
+  body:has(#result:not([hidden]) .erreur-revue) .shell { margin: 0 auto; padding: 0; }
+  body:has(#result:not([hidden]) .erreur-revue) .panel { min-height: 100dvh; padding: 8px 20px; border: 0; border-radius: 0; box-sizing: border-box; box-shadow: none; }
+  .result:has(.erreur-revue) { max-width: 780px; margin: 0 auto; }
+  #result-suite:has(.erreur-revue > .dc-aide) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 8px; align-content: center; align-items: center; margin: 0; min-height: calc(100dvh - 16px); }
+  #result-suite:has(.erreur-revue > .dc-aide) > *, #result-suite:has(.erreur-revue > .dc-aide) > .erreur-revue > * { grid-column: 1; margin-top: 0; margin-bottom: 0; }
+  #result-suite > .erreur-revue:has(> .dc-aide) { display: contents; }
+  .erreur-revue > .erreur-calcul { justify-self: stretch; min-width: 0; }
+  #result-suite:has(.erreur-revue > .dc-aide) > .erreur-revue > .dc-aide { grid-column: 2; grid-row: 1 / span 6; }
+}
+
+/* « Rien ne bouge » (23/12/2026) : un calcul dont les étapes ont deux sortes de
+   dessins (les tables, puis les flèches : F10-1, F10-2, F15-2) les montre tous
+   à la même taille. Au téléphone, le dessin prend déjà la place qui reste. */
+@media (min-width: 621px) {
+  .challenge-playing .question.question.aide-image .dc-aide svg.dc-gabarit.dc-gabarit { width: min(100%, 470px); max-height: 21dvh; }
+}
+@media (max-width: 620px) {
+  .challenge-playing .question.question.aide-image .dc-aide svg.dc-gabarit.dc-gabarit { max-height: none; }
+}
+/* « À retenir » de F15-1 au téléphone : le calcul en lignes prend toute la
+   largeur et poussait les boutons sous l'écran ; la phrase rapetissait à 10 px
+   sans rien y changer. Le dessin suit maintenant l'écran, comme les autres. */
+@media (max-width: 620px) {
+  .dc-retenir .dc-aide svg.dc-chaine { max-height: calc(43dvh * var(--retenir-z, 1)); }
+}
+
+/* Lot « Je tente jusqu'au bout » (23/12/2026). Pendant les calculs, le logo
+   s'en va (demande de Gwenaël ; l'élève à code ne l'avait déjà plus) : au
+   téléphone, sa barre aussi — la place va au calcul. Il reste sur la carte.
+   (Jamais la barre de l'élève à code : « C'est toujours toi ? » est dedans.) */
+body.challenge-playing .topbar > .brand { visibility: hidden; }
+@media (max-width: 620px) {
+  body.challenge-playing:not(.en-tete-cadre) .topbar,
+  body:not(.en-tete-cadre):has(#result:not([hidden]) .ck-note) .topbar { display: none; }
+  body.challenge-playing:not(.en-tete-cadre) .shell { grid-template-rows: minmax(0, 1fr); }
+  /* « J'arrête » se lit aussi au téléphone. */
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #play.tente-allege #game-menu { width: auto; min-width: 44px; padding: 0 12px 0 8px; border-radius: 999px; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #play.tente-allege #game-menu .game-menu-label { display: inline; }
+  /* Jusqu'au bout, il peut y avoir plus de trois erreurs : l'étoile se fait
+     petite sur la note ; cinq erreurs, « J'apprends » et « Je retente » se
+     voient sans faire défiler. */
+  body:has(#result:not([hidden]) .ck-note) .panel { min-height: 0; padding-bottom: 12px; }
+  .ck-carteg.ck-note { gap: 4px; padding: 10px 14px 12px; }
+  .ck-note svg { width: 52px; height: 52px; }
+}
+
+/* J'apprends par types (étoile d'essai, 23/12/2026) : le haut tient sur une
+   ligne — la flèche, les onglets, le livre — ; dessous, la liste des types,
+   « On te montre », le cours, ou le calcul. */
+body.jap-jeu .topbar > .brand { visibility: hidden; }
+body.jap-jeu #fil-seance, body.jap-jeu #play .progress-track, body.jap-jeu #time, body.jap-jeu #question-count, body.jap-jeu #seance-fil { display: none !important; }
+body.jap-jeu #play .status { display: flex !important; align-items: center; gap: 8px; margin: 6px 0 10px; }
+body.jap-jeu #play .status-left { display: contents; }
+body.jap-jeu #play #game-menu { order: 1; }
+body.jap-jeu #play .jap-tete { order: 2; }
+body.jap-jeu #play #bouton-lecon { order: 3; margin: 0; }
+body.jap-jeu #play #game-menu, body.jap-jeu #play #bouton-lecon { position: static; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
+body.jap-jeu #play .status .game-menu-label { display: none; }
+body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hidden; }
+.jap-tete { flex: 1; min-width: 0; height: 46px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.jap-tete[hidden], .jap[hidden], #question-card[hidden] { display: none !important; }
+.jap-tete > b { outline: none; font: inherit; font-weight: 900; font-size: 1.05rem; color: #12304f; }
+.jap-onglets { background: #e6eef5; border-radius: 14px; padding: 3px; max-width: 620px; margin: 0 auto; }
+.jap-onglets button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 11px; padding: 0; background: none; font: inherit; font-weight: 800; font-size: .92rem; color: #40586d; white-space: nowrap; cursor: pointer; }
+.jap-onglets.serre button { flex: 1 1 auto; padding: 0 3px; font-size: .82rem; }
+.jap-onglets button.ici { background: #fff; color: #0755b8; box-shadow: 0 1px 4px rgba(20, 60, 100, .22); }
+.jap-onglets button[hidden] { display: none; }
+.jap-onglets button:focus-visible, .jap button:focus-visible { outline: 3px solid #f2b705; outline-offset: 1px; }
+.jap-onglets i { display: flex; gap: 5px; align-items: center; height: 9px; }
+.jap-onglets i { font: inherit; font-size: .72rem; line-height: 9px; }
+.jap-onglets u { width: 6px; height: 6px; border-radius: 50%; background: #b9cad8; }
+.jap-onglets u.la { width: 9px; height: 9px; background: #0755b8; }
+
+.jap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%; max-width: 620px; margin: 0 auto; padding: 4px; overflow-y: auto; }
+.jap-bas { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.jap-bas button { width: 100%; min-height: 54px; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.jap-bas .primary { background: #0755b8; color: #fff; border: 1.5px solid #0755b8; }
+.jap-bas .secondary { background: #fff; color: #0755b8; border: 1.5px solid #cfdee9; }
+@media (min-width: 621px) and (max-height: 760px) { .jap-bas { flex-direction: row; } }
+.jap-types { display: flex; flex-direction: column; gap: 8px; }
+.jap-type { min-height: 54px; display: flex; align-items: center; padding: 0 16px; border: 1.5px solid #cfdee9; border-radius: 14px; background: #fff; color: #12304f; font: inherit; font-weight: 800; font-size: 1.2rem; text-align: left; cursor: pointer; }
+.jap-type i { flex: none; width: 30px; font: inherit; font-weight: 900; font-size: 1.25rem; color: #177245; }
+.jap-type i.fleche { width: auto; margin-left: 10px; color: #8aa0b3; font-size: 1.5rem; }
+.jap-type > span { flex: 1; min-width: 0; }
+.jap-type .nomme { padding: 8px 0; font-size: 1.05rem; line-height: 1.25; }
+.jap-type .nomme b { display: block; font: inherit; }
+.jap-type small { font: inherit; }
+.jap-type .nomme small { display: block; font-size: 1rem; font-weight: 700; color: #40586d; }
+.jap-type em { font: inherit; font-weight: 800; font-size: .95rem; color: #a04a06; }
+.jap-exemple { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 18px; }
+.jap-exemple p { margin: 0; text-align: center; }
+.jap-calcul { width: 100%; text-align: center; }
+.jap-calcul .correction-expression { display: inline-block; font-size: 2rem; white-space: nowrap; }
+.jap-calcul .correction-expression.sur-deux-lignes { white-space: normal; }
+.jap-exemple .dc-aide { display: block; width: 100%; }
+/* Le vrai boulier d'« On te montre » : il joue seul, sans consigne. */
+.jap-boulier { width: 100%; }
+.jap-boulier .perles-consigne { display: none; }
+.jap-boulier .perles-scene { height: calc(min(44dvh, 460px, max(180px, 100dvh - 400px)) * var(--part, 1)); }
+.jap-boulier .perles-interieur { cursor: default; }
+.jap-boulier .dc-trace { min-height: 42px; align-content: flex-start; }
+@media (max-width: 620px) { .jap-boulier.trois-lignes .dc-trace { min-height: 82px; } }
+.jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 54dvh; margin: 0 auto; }
+.jap-phrase { font: inherit; font-weight: 800; font-size: 1.15rem; color: #177245; }
+/* « On te montre » qui bouge : toutes les phrases à la même place, une seule
+   visible ; la réponse attend dans sa case. */
+.jap-phrases { display: grid; width: 100%; }
+.jap-phrases > .jap-phrase { grid-area: 1 / 1; visibility: hidden; }
+.jap-phrases > .jap-phrase.est-la { visibility: visible; }
+.jap-phrases .jap-phrase > span { display: block; text-wrap: balance; }
+.jap-calcul .expected-answer.a-venir { color: transparent; background: #eaf3ff; border-radius: 6px; box-shadow: inset 0 0 0 2px #0755b8; }
+.jap-exemple.en-etapes .dc-aide svg { overflow: visible; }
+.dc-face { transform-box: fill-box; transform-origin: center; }
+.jap-cours .dc-retenir { margin: 0 auto; }
+/* La phrase de méthode, au-dessus du calcul : du texte vert, sans cadre. */
+.jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
+.jap-methode[hidden] { display: none; }
+.jap-methode.en-attente { visibility: hidden; }
+/* D'un onglet à l'autre, rien ne bouge sauf le dessin : le pavé garde la
+   hauteur du plus petit (mesurerType) et reste posé en bas de la carte. */
+body.jap-jeu .question.pave-du-type > .keypad, body.jap-jeu .question.pave-du-type > .dc-touches:not([hidden]), body.jap-jeu .question.pave-du-type > .dc-touches-sens:not([hidden]) { margin-top: auto; }
+body.jap-jeu .question.pave-du-type > :is(.dc-touches, .dc-touches-sens):not([hidden]) ~ :is(.keypad, .dc-touches) { margin-top: 6px; }
+body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 12px; margin-bottom: 0; }
+/* (Ordinateur, tablette : le calcul en haut, le dessin dessous, partout.) */
+@media (min-width: 621px) and (min-height: 501px) { body.jap-jeu .question.ecrit.aide-image.pave-du-type > .dc-aide { order: 0; } }
+@media (max-width: 620px) {
+  body.jap-jeu.challenge-playing .question.pave-du-type > .keypad { flex: 0 0 var(--pave-type); min-height: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > :is(.keypad, .dc-touches, .dc-touches-sens) { margin-top: 6px !important; }
+  /* Le calcul, juste au-dessus du pavé, dans tous les onglets ; la place de
+     « ✓ Juste » entre les deux. */
+  body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
+  /* (Le dessin à toucher, sans pavé : au milieu de la carte.) */
+  body.jap-jeu.challenge-playing .question.pave-du-type.manip-entraine:not(.est-finie) > .dc-aide { margin-bottom: auto; }
+  body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .expression.dc-lignes { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.32rem; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .dc-annonce-forme { padding: 2px 8px; font-size: .8rem; margin-bottom: 4px; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .jap-methode { margin: 0 auto 3px; font-size: .86rem; line-height: 1.15; }
+  /* La consigne (« Devant × 10 : un seul chiffre… ») tient sur une ligne, à
+     la place de « ✓ Juste » : elle ne monte pas prendre celle du dessin. */
+  body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback .dc-bulle.is-consigne { padding: 2px 10px; font-size: clamp(.68rem, 3.3vw, .84rem); line-height: 1.2; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .answer-feedback { flex-basis: 26px; min-height: 0; }
+}
+/* (Ordinateur : des touches un peu moins hautes, la place va au dessin.) */
+@media (min-width: 900px) and (max-height: 900px) { body.jap-jeu #question-card { --touche-h: 42px; } }
+/* Les étoiles par cœur, sans aide : le calcul est la carte du dessus d'une
+   pile qui diminue. */
+body.jap-jeu:is([data-pile="1"], [data-pile="2"], [data-pile="3"], [data-pile="4"]) #expression { box-sizing: border-box; width: min(94%, 420px); min-height: 118px; margin-left: auto; margin-right: auto; align-content: center; border: 2px solid #9fb9cd; border-radius: 18px; background: #fff; }
+body.jap-jeu[data-pile="2"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0 -1px #9fb9cd; }
+body.jap-jeu[data-pile="3"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0 -1px #9fb9cd, 0 13px 0 -4px #fff, 0 14px 0 -3px #9fb9cd; }
+body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0 -1px #9fb9cd, 0 13px 0 -4px #fff, 0 14px 0 -3px #9fb9cd, 0 20px 0 -6px #fff, 0 21px 0 -5px #9fb9cd; }
+/* (Au téléphone, la carte a la hauteur du calcul des autres onglets.) */
+@media (max-width: 620px) { body.jap-jeu:is([data-pile="1"], [data-pile="2"], [data-pile="3"], [data-pile="4"]) #expression { flex: 0 0 auto; height: auto; min-height: clamp(68px, 12dvh, 92px); } }
+/* (Téléphone couché : la carte n'est pas plus haute que le calcul, et sa pile reste à l'écran.) */
+@media (orientation: landscape) and (max-height: 500px) { body.jap-jeu:is([data-pile="1"], [data-pile="2"], [data-pile="3"], [data-pile="4"]) #expression { min-height: 48px; margin-bottom: 12px; padding-top: 4px; padding-bottom: 4px; } }
+/* Les paires à relier. */
+.jap-relier { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; width: 100%; max-width: 460px; margin: 0 auto; padding-top: 14px; }
+.jap-relier button { min-height: 72px; border: 2px solid #9fb9cd; border-radius: 14px; background: #fff; color: #12304f; font: inherit; font-weight: 800; font-size: 1.55rem; cursor: pointer; }
+.jap-relier button.fraction { padding: 4px; font-size: 2.1rem; line-height: 1; }
+.jap-relier button.pris { border-color: #0755b8; background: #eaf2fd; color: #0755b8; }
+.jap-relier button.non { border-color: #c9701f; background: #fdf1e6; }
+.jap-relier button:disabled { cursor: default; opacity: .35; }
+.jap-relier button.oui { border-color: #177245; background: #e9f6ee; color: #177245; opacity: 1; }
+@media (max-width: 620px) {
+  body.jap-jeu:not(.en-tete-cadre) .topbar { display: none; }
+  body.jap-jeu:not(.en-tete-cadre) .shell { grid-template-rows: minmax(0, 1fr); }
+}
+/* (« travail gardé ici, pas encore envoyé » : sur une ligne, rien ne descend.) */
+@media (max-width: 620px) {
+  body.jap-jeu.en-tete-cadre .shell { padding-top: 4px; }
+  body.jap-jeu.en-tete-cadre .topbar { margin-bottom: 2px; }
+  body.jap-jeu.en-tete-cadre #play .status { margin: 5px 0 6px; }
+  body.jap-jeu.en-tete-cadre .suivi-repere { grid-column: 1 / -1; font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
+}
+/* Petit téléphone : trois ou quatre noms tiennent sans se toucher. */
+@media (max-width: 350px) {
+  body.jap-jeu #play .status { gap: 5px; }
+  body.jap-jeu #play #game-menu, body.jap-jeu #play #bouton-lecon { width: 40px; min-width: 40px; }
+  .jap-onglets { padding: 2px; }
+  .jap-onglets.serre button { padding: 0 2px; font-size: .74rem; }
+  .jap-onglets.serre:has(> :nth-child(4)) button { font-size: .68rem; letter-spacing: -.02em; }
+}
+/* Le téléphone couché : les boutons côte à côte. */
+@media (max-height: 480px) {
+  .jap-bas { flex-direction: row; }
+  .jap-bas button { min-height: 44px; }
+  .jap-type { min-height: 44px; }
+  /* (« On te montre » : le calcul et la phrase à gauche, le dessin à droite.) */
+  .jap.jap-montre { max-width: 800px; gap: 6px; }
+  .jap-exemple { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 10px 24px; padding-top: 0; }
+  .jap-exemple > .jap-calcul { grid-area: 1 / 1; align-self: end; }
+  .jap-exemple > .jap-phrase, .jap-exemple > .jap-phrases { grid-area: 2 / 1; align-self: start; }
+  .jap-exemple:not(:has(> .jap-phrase, > .jap-phrases)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
+  .jap-exemple > .dc-aide, .jap-exemple > .jap-boulier { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
+  .jap-exemple > .dc-aide svg { max-height: 62dvh; }
+  .jap-boulier .perles-scene { flex: 0 0 auto; height: calc((100dvh - 172px) * var(--part, 1)); }
+  .jap-boulier .dc-trace { min-height: 28px; gap: 4px 6px; margin-top: 4px; }
+  .jap-boulier .dc-trace b { padding: 3px 8px; font-size: .9rem; }
+  .jap-boulier .dc-trace b.ici { padding: 0 5px; }
+  .jap-boulier.trois-lignes .perles-scene { height: calc((100dvh - 200px) * var(--part, 1)); }
+  .jap-boulier.trois-lignes .dc-trace { min-height: 56px; }
+  /* La droite du boulier passe sous le calcul : le boulier garde sa hauteur. */
+  .jap-exemple:has(.perles-droite) { position: relative; }
+  .jap-exemple:has(.perles-droite) > .jap-calcul { grid-row: 1; align-self: end; }
+  .jap-exemple:has(.perles-droite) > .jap-phrase { align-self: end; }
+  .jap-boulier .perles-droite { position: absolute; left: 0; top: calc(50% + 4px); width: calc(50% - 12px); margin: 0; }
+  /* Le cours prend la largeur ; s'il défile, son bouton reste à l'écran. */
+  .jap.jap-cours { max-width: 800px; gap: 6px; }
+  .jap > .jap-cours { max-width: none; width: 100%; }
+  .jap-cours .dc-retenir { max-width: none; padding-top: 10px; padding-bottom: 8px; }
+  .jap-cours .jap-bas { position: sticky; bottom: -4px; padding-bottom: 4px; background: #fff; }
+  .jap-relier { grid-template-columns: repeat(4, 1fr); max-width: 620px; padding-top: 4px; }
+  .jap-relier button { min-height: 52px; }
+  .jap-relier button.fraction { font-size: 1.5rem; }
+}
+body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .jap-type { min-height: 60px; font-size: 1.45rem; }
+  .jap-calcul .correction-expression { font-size: 2.6rem; }
+  .jap-phrase { font-size: 1.4rem; }
+}
+/* Téléphone couché, « J'apprends » : avec un dessin ou sans aide, le calcul est
+   au même endroit, en bas à gauche ; le dessin se pose au-dessus. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .expression { order: 1; margin-top: auto; margin-bottom: 0; }
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) { order: 1; margin-top: auto; }
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) ~ .expression { margin-top: 0; }
+}
+/* Téléphone couché : trois choix dans un pavé étroit, « 100 000 » reste dans sa case. */
+@media (orientation: landscape) and (max-height: 500px) { .keypad .dc-choix-case:not(.dc-choix-signe, .dc-choix-trigo) { padding: 0 2px; font-size: min(calc(var(--touche-police) * 1.05), 17px); } }
+/* Téléphone couché : les perles poussées gardent toute la place à gauche du pavé. */
+@media (orientation: landscape) and (max-height: 500px) { body.jap-jeu .question.est-finie .perles-scene { max-height: 45dvh; } }
+/* Petit téléphone : une trace vide ne prend pas la place du boulier. */
+@media (max-width: 620px) { body.jap-jeu .dc-trace:empty { min-height: 0; margin: 0; } }
+/* Très petit téléphone : « Sans aide » reste dans son onglet. */
+@media (max-width: 340px) { .jap-onglets:not(.serre):has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 3px; font-size: .8rem; } }
+/* (Quatre aides et « Sans aide » au téléphone.) */
+@media (max-width: 480px) { .jap-onglets.serre:has(> :nth-child(5)) button { padding: 0 2px; font-size: .68rem; letter-spacing: -.02em; } }
+/* Le geste fait, à l'ordinateur : la consigne s'en va et la droite se serre, le
+   boulier reste lisible au-dessus du pavé. */
+body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none; }
+@media (min-width: 621px) and (min-height: 501px) { body.jap-jeu .question.manip-entraine.est-finie .perles-droite svg { max-height: 78px; } }

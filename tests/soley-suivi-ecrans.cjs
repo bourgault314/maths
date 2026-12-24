@@ -14,8 +14,9 @@
       l'ouverture partent au serveur, `soley-save-v5` n'est ni lue ni écrite,
       `?classe` est ignoré, la ligne du suivi et la flèche « ?retour=1 » sont
       là, le pied n'y est pas ;
-   4. la pastille « ● Léa » dans la barre du jeu : la barre garde son nombre
-      de lignes et le plateau sa taille, en portrait et en paysage ;
+   4. le point vert de l'écran de jeu : sur TOUS les niveaux la barre et le
+      plateau gardent la taille du visiteur ; au toucher, le prénom entier ;
+      réseau coupé, la phrase « Pas envoyé » tient sans être coupée ;
    5. (relecture Codex n°1, 18/12/2026) les lectures et écritures de
       `soley-save-v5` sont COMPTÉES dans la page (Storage.prototype espionné) :
       le suivi absent sous un code (suivi.js bloqué) → carte « retour à Mon
@@ -71,7 +72,7 @@ function fauxSuivi(etat) {
         return json(200, { ok: true, type: "entree", code: quoi, prenom: "Léa", classe: "405", reglages: {} });
       }
       const tuile = etat.ferme ? { cle: "soley", ferme: etat.ferme } : { cle: "soley" };
-      return json(200, { ok: true, prenom: "Léa", classe: "405", applis: [tuile], reglages: {} });
+      return json(200, { ok: true, prenom: etat.prenom || "Léa", classe: etat.classe || "405", applis: [tuile], reglages: {} });
     }
     if (req.url().includes("/api/parcours.php")) {
       if (corps.lire) {
@@ -163,6 +164,79 @@ const MESURER_JEU = () => {
   const nav = await chromium.launch();
   let controles = 0;
 
+  // 4. Le point vert de l'écran de jeu (24/12/2026) : tous les niveaux, debout et couché.
+  const TOUS = () => window.SOLEY.LV.map((l, i) => {
+    window.SOLEY.openLevel(i); window.SOLEY.fermerCours();
+    const b = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.width, r.height].map(Math.round).join("×"); };
+    const mot = document.querySelector(".suivi-pastille .mot"), nomEl = document.getElementById("pname");
+    return { nom: l.name, taille: `barre ${b("topbar")} plateau ${b("board")} boîte ${b("toolbox")}`,
+      // la phrase est entière, ou absente (passée à la ligne cachée) : jamais coupée
+      phrase: mot ? (() => { const m = mot.getBoundingClientRect(), p = mot.querySelector(".base").getBoundingClientRect();
+        return p.top >= m.bottom - 2 ? "absente" : p.right <= m.right + 0.5 ? "entière" : "coupée"; })() : "",
+      titreCoupe: nomEl.scrollWidth > nomEl.clientWidth || nomEl.scrollHeight > nomEl.clientHeight + 1, defile: document.documentElement.scrollWidth > innerWidth + 1 };
+  });
+  const controlerPoint = async ([largeur, hauteur]) => {
+    const ou = `${largeur}×${hauteur}`;
+    const v = await ouvrir(nav, { largeur, hauteur, etat: { parcours: null } });
+    assert.equal(await v.page.locator(".suivi-pastille").count(), 0, `${ou} : rien pour le visiteur`);
+    const visiteur = await v.page.evaluate(TOUS);
+    await v.ctx.close();
+    const o = await ouvrir(nav, { largeur, hauteur, code: CODE, etat: { parcours: null } });
+    const titresCoupes = [];
+    const comparer = (mesures, quand) => mesures.forEach((m, i) => {
+      assert.equal(m.taille, visiteur[i].taille, `${ou}, ${m.nom}, ${quand} : barre, plateau et boîte gardent leur taille`);
+      assert.notEqual(m.phrase, "coupée", `${ou}, ${m.nom}, ${quand} : la phrase n'est pas coupée`);
+      if (largeur > 360 || (largeur === 360 && quand === "réseau coupé")) assert.notEqual(m.phrase, "absente", `${ou}, ${m.nom}, ${quand} : la phrase se lit`);
+      if (quand === "suivi") assert.equal(m.titreCoupe, visiteur[i].titreCoupe, `${ou}, ${m.nom} : le titre n'est pas coupé par le point`);
+      else if (m.titreCoupe && !visiteur[i].titreCoupe) titresCoupes.push(m.nom);
+      assert.equal(m.defile, visiteur[i].defile, `${ou}, ${m.nom}, ${quand} : pas de défilement en plus`);
+    });
+    comparer(await o.page.evaluate(TOUS), "suivi");
+    const point = o.page.locator("#topbar .suivi-pastille");
+    assert.equal(await point.innerText(), "", `${ou} : un simple point`);
+    await point.tap();
+    assert.match(await o.page.innerText(".suivi-bulle"), /^Léa · 405 · ton travail s’enregistre$/, `${ou} : le prénom entier au toucher`);
+    const place = await o.page.evaluate(() => { const r = document.querySelector(".suivi-bulle").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; });
+    assert.ok(place, `${ou} : la bulle est dans l'écran`);
+    await o.page.keyboard.press("Escape");
+    assert.equal(await o.page.locator(".suivi-bulle").count(), 0, `${ou} : Échap ferme la bulle`);
+    await o.ctx.unroute("https://suivi.mathsgo.re/**");
+    await o.ctx.route("https://suivi.mathsgo.re/**", (route) => route.abort());
+    await o.page.reload({ waitUntil: "load" });
+    await o.page.waitForFunction(() => window.SOLEY && window.SOLEY.LV && !document.documentElement.classList.contains("suivi-attente"));
+    await o.page.evaluate(() => window.SOLEY.openLevel(0));
+    await o.page.waitForSelector(".suivi-titre.alerte", { timeout: 15000 });
+    assert.match(await point.innerText(), /^Pas envoyé/, `${ou} : réseau coupé, la phrase`);
+    comparer(await o.page.evaluate(TOUS), "réseau coupé");
+    // les autres phrases, posées à la main : elles tiennent aussi
+    for (const phrase of ["Pas gardé", "Envoi raté", "Code refusé"]) {
+      await o.page.evaluate((p) => { document.querySelector(".suivi-pastille .base").textContent = p; }, phrase);
+      comparer(await o.page.evaluate(TOUS), phrase);
+    }
+    assert.deepEqual(o.erreurs, [], `${ou} : erreurs JavaScript`);
+    await o.ctx.close();
+    console.log(`  ${ou} : ${visiteur.length} niveaux, tailles identiques avec le point et avec la phrase ; titres raccourcis pendant une panne : ${[...new Set(titresCoupes)].join(", ") || "aucun"}`);
+    controles += 10;
+  };
+  await Promise.all([[402, 700], [320, 568], [874, 402]].map(controlerPoint));
+  await Promise.all([[360, 640], [667, 375], [1024, 768], [1366, 768]].map(controlerPoint));
+
+  // 4 bis. La bulle de la carte (24/12/2026) : sur téléphone, pas de « Suivi » ; la classe entière ou
+  // absente ; un long prénom entier ; la coche dessinée (le caractère ✔ sort en emoji sombre sur iPhone).
+  for (const [largeur, prenom, classe, attendu] of [[402, "Léa", "405", true], [402, "Maximilien-Alexandre", "6e A", false],
+    [320, "Jean-Christophe", "6e Bourbon", false], [1024, "Jean-Christophe", "6e Bourbon", true]]) {
+    const o = await ouvrir(nav, { largeur, hauteur: 700, code: CODE, etat: { parcours: null, prenom, classe } });
+    const m = await o.page.evaluate(() => {
+      const l = document.getElementById("suivi-repere"), t = l.querySelector(".repere-texte"), vu = (s) => { const e = l.querySelector(s); return Boolean(e) && e.offsetWidth > 1; };
+      return { mot: vu(".repere-mot"), classe: vu(".repere-classe"), coupe: t.scrollWidth > t.clientWidth, ligne: l.offsetHeight,
+        coches: document.querySelectorAll("#hometot .coche, #wlist .wcount .coche").length, emoji: document.getElementById("home").textContent.includes("✔") };
+    });
+    assert.deepEqual([m.mot, m.classe, m.coupe, m.emoji], [largeur > 620, attendu, false, false], `${largeur} px, ${prenom} · ${classe} : ${JSON.stringify(m)}`);
+    assert.ok(m.ligne < 30 && m.coches >= 2, `${largeur} px : une seule ligne, coches dessinées`);
+    await o.ctx.close();
+    controles += 2;
+  }
+
   // 1. Le visiteur.
   {
     const o = await ouvrir(nav, {});
@@ -178,7 +252,8 @@ const MESURER_JEU = () => {
     const save = await o.page.evaluate(() => JSON.parse(localStorage.getItem("soley-save-v5") || "{}"));
     assert.equal(save.done && save.done["lagon:Premier rayon"], true, "visiteur : la victoire va dans soley-save-v5");
     assert.deepEqual((await cles(o.page)).filter((c) => /^mathsgo-(soley|suivi)-/.test(c)), [], "visiteur : aucune clé du suivi");
-    assert.deepEqual(o.etat.appels, [], "visiteur : aucun appel au suivi");
+    // la seule lecture permise : la liste publique des niveaux d'élèves (sous-marin, 23/12/2026), sans rien sur le visiteur
+    assert.deepEqual(o.etat.appels.filter((a) => !(/\/api\/niveaux\.php$/.test(a.url) && JSON.stringify(a.corps) === '{"action":"liste"}')), [], "visiteur : aucun appel au suivi");
     assert.deepEqual(o.erreurs, [], "visiteur : erreurs JavaScript");
     await o.ctx.close();
     controles += 6;
@@ -300,29 +375,6 @@ const MESURER_JEU = () => {
     assert.deepEqual(o.erreurs, [], "cours revu : erreurs JavaScript");
     await o.ctx.close();
     controles += 3;
-  }
-
-  // 4. La pastille dans la barre du jeu, en portrait et en paysage.
-  for (const [largeur, hauteur] of [[390, 844], [360, 740], [844, 390]]) {
-    const mesures = {};
-    for (const code of ["", CODE]) {
-      const o = await ouvrir(nav, { largeur, hauteur, code, etat: { parcours: null } });
-      await o.page.evaluate(() => window.SOLEY.openLevel(3)); // « Le tour du lagon » : il a des fruits
-      await o.page.waitForTimeout(500);
-      mesures[code ? "eleve" : "visiteur"] = await o.page.evaluate(MESURER_JEU);
-      await o.ctx.close();
-    }
-    const { visiteur, eleve } = mesures;
-    assert.equal(visiteur.pastille, null, `${largeur}×${hauteur} : pas de pastille pour le visiteur`);
-    assert.match(eleve.pastille || "", /Léa/, `${largeur}×${hauteur} : la pastille de l'élève`);
-    assert.equal(eleve.lignes, visiteur.lignes, `${largeur}×${hauteur} : la barre garde ses lignes`);
-    assert.deepEqual(eleve.plateau, visiteur.plateau, `${largeur}×${hauteur} : le plateau garde sa taille`);
-    assert.ok(!eleve.defile, `${largeur}×${hauteur} : aucun défilement`);
-    // Debout, avec des fruits, la pastille passe sous le compteur : le titre ne perd presque
-    // rien. (Couché, elle rejoint le titre et les fruits sur la première ligne, qui a la place.)
-    if (hauteur > largeur) assert.ok(eleve.titre >= visiteur.titre - 8, `${largeur}×${hauteur} : le titre garde sa largeur (${visiteur.titre} → ${eleve.titre} px)`);
-    console.log(`  ${largeur}×${hauteur} : barre ${eleve.lignes} ligne(s), plateau ${eleve.plateau.join("×")}, titre ${visiteur.titre} → ${eleve.titre} px`);
-    controles += 6;
   }
 
   // 6a. L'entrée par un VRAI billet : « Chargement… » tant que l'échange tarde, puis la carte ;

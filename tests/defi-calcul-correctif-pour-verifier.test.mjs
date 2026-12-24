@@ -146,7 +146,9 @@ test("le moteur : le 2e calcul d'un autre fait compte pour le fait raté, qui re
 test("la page tire le 2e calcul avec l'option « autre fait », aux deux endroits, et dit au moteur la sorte qui attend", () => {
   assert.doesNotMatch(PAGE, /memeFait/);
   assert.equal(PAGE.split("memeSorte: true, autreFait: true").length - 1, 2);
-  assert.ok(PAGE.includes("{autreQue: question.calcul, memeSorte: true, autreFait: true}"));
+  // (Lot « petites réparations » : le premier passe par secondPasPose, jamais un calcul déjà posé.)
+  assert.ok(PAGE.includes("{autreQue: calcul, memeSorte: true, autreFait: true}"));
+  assert.ok(PAGE.includes("secondPasPose(question.calcul, serie.questions)"));
   assert.ok(PAGE.includes("sorteAttendue: CORE.numeroDeRetour(question.calcul)"));
   assert.ok(PAGE.includes("sorte: attendue || CORE.numeroDeRetour(calcul)"));
   // La copie du moteur pour le professeur est la même.

@@ -19,8 +19,8 @@
   //     cours) dans la case de l'élève puis les envoie (groupés, 700 ms) ;
   //   - il dessine ce que l'élève voit : sur l'accueil, la seconde ligne de la
   //     pastille des compteurs (« ● Suivi · Léa · 405 · Se déconnecter ») et la
-  //     flèche ronde vers Mon espace ; dans la barre du jeu, la pastille
-  //     « ● Léa » ; la question « C'est toujours toi ? » de la garde ; une fois,
+  //     flèche ronde vers Mon espace ; dans la barre du jeu, un point
+  //     vert (le prénom au toucher) ; la question « C'est toujours toi ? » de la garde ; une fois,
   //     la question « Ce téléphone a déjà N niveaux réussis. Sont-ils à toi ? ».
   //
   // EXCEPTION ÉCRITE AU MODÈLE COMMUN (AGENTS.md, « Applis suivies — modèle
@@ -78,6 +78,7 @@
   //                   échangé, fusion avec le serveur, import, déconnexion,
   //                   victoire rangée par un autre onglet) ;
   //   surRepere()   — le jeu redessine ce qui dépend de l'état du suivi ;
+  //   surLibre()    — la page n'attend plus l'élève : le jeu dessine la carte ;
   //   nettoyer(save) — la règle de relecture de « soley-save-v5 » du jeu
   //                   (propreSauvegarde d'engine.js) : la question de l'import
   //                   compte et importe ce que le jeu lui-même lirait.
@@ -92,6 +93,7 @@
     const fenetre = o.fenetre || (typeof window !== "undefined" ? window : null);
     const doc = o.document || (typeof document !== "undefined" ? document : null);
     const surParcours = typeof o.surParcours === "function" ? o.surParcours : () => {};
+    const surLibre = typeof o.surLibre === "function" ? o.surLibre : () => {};
     const surRepere = typeof o.surRepere === "function" ? o.surRepere : () => {};
     const nettoyer = typeof o.nettoyer === "function" ? o.nettoyer : null;
     const stockageLocal = () => {
@@ -180,6 +182,7 @@
         if (!id) return false;
         if (type === "ouverture") client.noterUneOuverture(id);
         else if (type === "victoire") client.noterUneVictoire(id, extra || {});
+        else if (type === "travail") client.noterUnTravail(id, extra || {});
         else if (type === "pouce") client.noterUnCoupDePouce(id);
         else return false;
         return true;
@@ -204,6 +207,22 @@
       (doc.head || doc.documentElement).appendChild(style);
     }
 
+    // La classe se montre entière ou pas du tout : on la remet, on mesure, on l'ôte si ça dépasse.
+    // Un prénom très long, seul, se resserre un peu (75 % au plus) avant d'être coupé par « … ».
+    let guetteur = null;
+    function ajusterClasse(ligne) {
+      const texte = ligne && ligne.querySelector ? ligne.querySelector(".repere-texte") : null;
+      if (!texte) return;
+      const prenom = texte.querySelector(".repere-prenom");
+      ligne.classList.remove("sans-classe");
+      if (prenom) prenom.style.fontSize = "";
+      if (texte.scrollWidth <= texte.clientWidth) return;
+      ligne.classList.add("sans-classe");
+      if (prenom && texte.scrollWidth > texte.clientWidth) {
+        prenom.style.fontSize = Math.max(0.75, Math.floor(texte.clientWidth / texte.scrollWidth * 100 - 1) / 100) + "em";
+      }
+    }
+
     // ------------------------------------------------- la ligne de l'accueil
     // « ● Suivi · Léa · 405 · Se déconnecter » : les mêmes morceaux, les mêmes
     // classes et le même bouton que coffres-suivi.js (dessinerBloc). Un billet
@@ -220,10 +239,18 @@
       puce.setAttribute("aria-hidden", "true");
       const texte = creerEl("span", "repere-texte");
       if (e.etat === "ok" && (e.prenom || e.classe)) {
-        texte.append(creerEl("span", "morceau", "Suivi"));
-        [["repere-prenom", e.prenom], ["repere-classe", e.classe]].filter(([, valeur]) => valeur).forEach(([classe, valeur]) => {
-          texte.append(doc.createTextNode(" · "), creerEl("span", "morceau " + classe, valeur));
-        });
+        // « Suivi · » et « · 405 » sont chacun d'un bloc : sur téléphone, le premier ne se voit
+        // pas (le point suffit) et le second s'en va s'il ne tient pas EN ENTIER (Gwenael, 24/12/2026).
+        const mot = creerEl("span", "repere-mot");
+        mot.append(creerEl("span", "morceau", "Suivi"), doc.createTextNode(" · "));
+        texte.append(mot);
+        if (e.prenom) texte.append(creerEl("span", "morceau repere-prenom", e.prenom));
+        if (e.classe) {
+          const fin = creerEl("span", "repere-fin");
+          if (e.prenom) fin.append(doc.createTextNode(" · "));
+          fin.append(creerEl("span", "morceau repere-classe", e.classe));
+          texte.append(fin);
+        }
       } else {
         texte.textContent = court(e.texte);
       }
@@ -276,45 +303,98 @@
       if (ligne) {
         dessinerBloc(ligne);
         if (pastille && !ligne.hidden && ligne.parentNode !== pastille) pastille.appendChild(ligne);
+        ajusterClasse(ligne);
+        // l'accueil se redessine souvent caché : on remesure quand la bulle paraît ou change de largeur
+        if (pastille && !guetteur && typeof ResizeObserver === "function") {
+          guetteur = new ResizeObserver(() => ajusterClasse(ligneAccueil));
+          guetteur.observe(pastille);
+        }
       }
     }
 
-    // ------------------------------------------- la pastille de l'écran de jeu
-    // « ● Léa » dans la barre du haut (#topbar), juste après le compteur de
-    // fruits ; le texte complet du repère dans son titre. Rien tant que
-    // personne n'est suivi. La barre reste sur UNE ligne en portrait (le nom
-    // du niveau se resserre) ; le plateau n'est jamais réduit.
+    // --------------------------------------- le point vert de l'écran de jeu
+    // Un simple point devant « Le lagon · niveau 11 » (Gwenael, 24/12/2026 : la
+    // pastille « ● Bou… » était coupée, « comme ça, il sert à rien »). On le
+    // touche : le prénom entier et la classe, dans une bulle. Si l'envoi ne
+    // marche plus, une phrase courte prend la place du sous-titre. Rien tant
+    // que personne n'est suivi. Ni la barre ni le plateau ne changent de taille.
+    const ALERTES = {
+      "hors-ligne": ["Pas envoyé", ", gardé ici"],
+      "pas-garde": ["Pas gardé", ", ne ferme pas"],
+      erreur: ["Envoi raté"],
+      detache: ["Code refusé"]
+    };
+    let bulle = null;
+
+    function fermerBulle() {
+      if (!bulle) return;
+      bulle.el.remove();
+      bulle.bouton.setAttribute("aria-expanded", "false");
+      doc.removeEventListener("pointerdown", bulle.dehors, true);
+      doc.removeEventListener("keydown", bulle.echap, true);
+      bulle = null;
+    }
+
+    function ouvrirBulle(bouton, barre) {
+      const e = client.etatRepere();
+      const phrase = e.etat === "ok" ? "ton travail s’enregistre" : e.texte.replace(client.TEXTES.suivi + " · ", "");
+      const el = creerEl("div", "suivi-bulle", [e.prenom, e.classe, phrase].filter(Boolean).join(" · "));
+      el.setAttribute("role", "status");
+      barre.append(el);
+      const ancre = bouton.parentNode;
+      el.style.top = ancre.offsetTop + ancre.offsetHeight + 6 + "px";
+      el.style.left = Math.max(0, Math.min(ancre.offsetLeft - 4, barre.clientWidth - el.offsetWidth)) + "px";
+      bouton.setAttribute("aria-expanded", "true");
+      bulle = {el, bouton,
+        dehors: ev => { if (!bouton.contains(ev.target)) fermerBulle(); },
+        echap: ev => { if (ev.key === "Escape") fermerBulle(); }};
+      doc.addEventListener("pointerdown", bulle.dehors, true);
+      doc.addEventListener("keydown", bulle.echap, true);
+    }
+
     function majPastille() {
       if (!doc || typeof doc.getElementById !== "function") return;
       const barre = doc.getElementById("topbar");
-      if (!barre) return;
+      const nom = doc.getElementById("pname");
+      if (!barre || !nom) return;
       let el = barre.querySelector(".suivi-pastille");
       const e = client.etatRepere();
       if (e.etat === "cache" || e.etat === "refuse") {
-        if (el) el.remove();
+        fermerBulle();
+        // le titre sort de son enveloppe : la barre redevient celle du visiteur
+        if (el) el.parentNode.replaceWith(nom);
         return;
       }
       if (!el) {
-        // La pastille et le compteur de fruits partagent une enveloppe : sans
-        // boîte à elle (display:contents) en paysage, elle les EMPILE en
-        // portrait, où le titre manque de largeur (soley.css).
-        el = creerEl("span", "suivi-pastille");
-        const fruits = doc.getElementById("fruitctr");
-        if (fruits && fruits.parentNode === barre) {
-          const enveloppe = creerEl("span", "suivi-fruits");
-          fruits.before(enveloppe);
-          enveloppe.append(fruits, el);
-        } else barre.appendChild(el);
+        // openLevel réécrit #pname : le point vit À CÔTÉ de lui, dans une
+        // enveloppe commune, et se pose par-dessus son sous-titre (soley.css).
+        el = creerEl("button", "suivi-pastille");
+        el.type = "button";
+        el.setAttribute("aria-expanded", "false");
+        el.addEventListener("click", () => { if (bulle) fermerBulle(); else ouvrirBulle(el, barre); });
+        const enveloppe = creerEl("div", "suivi-titre");
+        nom.before(enveloppe);
+        enveloppe.append(nom, el);
       }
-      el.className = "suivi-pastille" + (e.etat === "detache" ? " detache"
-        : (e.etat === "hors-ligne" || e.etat === "erreur" || e.etat === "pas-garde" ? " hors-ligne" : ""));
+      const signature = [e.etat, e.texte, e.prenom].join("|");
+      if (el.dataset.signature === signature) return;
+      el.dataset.signature = signature;
+      fermerBulle();
+      const alerte = ALERTES[e.etat];
+      el.className = "suivi-pastille" + (e.etat === "detache" ? " detache" : alerte ? " hors-ligne" : "");
+      el.parentNode.className = "suivi-titre" + (alerte ? " alerte" : "");
       el.setAttribute("title", e.texte);
       el.setAttribute("aria-label", e.texte);
       el.replaceChildren();
       const puce = creerEl("i");
       puce.setAttribute("aria-hidden", "true");
       el.append(puce);
-      if (e.prenom) el.append(creerEl("span", "nom", e.prenom));
+      if (alerte) {
+        const mot = creerEl("span", "mot");
+        mot.append(creerEl("span", "base", alerte[0]));
+        if (alerte[1]) mot.append(creerEl("span", "suite", alerte[1]));
+        el.append(mot);
+      }
     }
 
     // <html class="suivi-eleve"> : pas de pied, pas de bouton « Je suis
@@ -425,7 +505,7 @@
         try { morceauxCarte.retour.focus({preventScroll: true}); } catch (_) {}
       }
       // Rien ne s'ouvre derrière une carte qui bloque (un lien direct attendu).
-      apresEntreeAttente = null;
+      apresEntreeAttente = [];
       if (question) { question.racine.remove(); question = null; }
       finAttente();
     }
@@ -797,8 +877,11 @@
     // --------------------------------------------------------------- lancer
     function finAttente() {
       const racineDoc = doc && doc.documentElement;
+      const attendait = enAttente();
       if (racineDoc && racineDoc.classList) racineDoc.classList.remove("suivi-attente");
       majInertes();
+      // La carte des mondes n'est dessinée qu'ICI, une seule fois (23/12/2026).
+      if (attendait) { try { surLibre(); } catch (_) {} }
     }
 
     // Le filet : jamais pendant l'échange du billet (point 6), ni pendant la
@@ -836,20 +919,19 @@
       if (client.verifierGarde() || client.gardeVisible) return false;
       return !question && !decisionImportEnAttente();
     }
-    let apresEntreeAttente = null;
+    let apresEntreeAttente = [];
     function apresEntree(fn) {
       if (typeof fn !== "function") return;
       if (!eleve()) { fn(); return; }
-      apresEntreeAttente = fn;
+      apresEntreeAttente.push(fn);
       essayerApresEntree();
     }
     function essayerApresEntree() {
       if (!eleveConnu()) return;
       finAttente();
-      if (!apresEntreeAttente) return;
-      const fn = apresEntreeAttente;
-      apresEntreeAttente = null;
-      try { fn(); } catch (_) {}
+      const attendus = apresEntreeAttente;
+      apresEntreeAttente = [];
+      attendus.forEach(fn => { try { fn(); } catch (_) {} });
     }
 
     let lance = false;
