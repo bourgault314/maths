@@ -3195,7 +3195,7 @@ body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none
    avec une petite écriture dedans », Gwenaël, 24/12/2026). */
 @media (min-width: 900px) and (min-height: 600px) {
   .jap-bas { justify-content: center; align-items: center; }
-  .jap-bas button { max-width: 360px; min-height: 58px; font-size: 1.3rem; }
+  .jap-bas button { max-width: 360px; font-size: 1.3rem; }
   .ck-panneau .ck-choix button { min-height: 58px; font-size: 1.25rem; }
   .ck-panneau .ck-choix .petit { font-size: .95rem; }
   .ck-panneau .arreter.lien-retenir { font-size: 1.05rem; }
