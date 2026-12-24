@@ -55,9 +55,11 @@
 
   // La teinte pâle du haut de chaque appli : sur iPhone, la bande de l'heure
   // prend la couleur unie de la boîte (.fenetre-appli).
-  // Solèy : le haut reste clair, celui de l'accueil, même si son ciel est
-  // sombre (Gwenaël, 24/12/2026, sur son iPhone : l'heure doit se lire).
-  const TEINTES = {soley: "var(--haut)", cours: "#fff", "defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec"};
+  // Solèy : le violet de son ciel monte jusqu'en haut (Gwenaël, 24/12/2026) ;
+  // l'iPhone écrit alors l'heure en blanc (vu sur un simulateur d'iOS 26.5, à
+  // confirmer sur le sien). Retour en arrière : mettre "var(--haut)" ici et
+  // vider SOMBRES.
+  const TEINTES = {soley: "#241b4d", cours: "#fff", "defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec"};
   // (Au téléphone, ces cinq-là sont blanches jusqu'en haut : voir
   // « dans-mon-espace » dans leur style.)
   const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan", "coffres", "defi-conversions"];
@@ -79,6 +81,20 @@
   let sortie = null;  // {cadre, fini, finir}
   let aRefaire = "";  // le passage par le site qui n'a pas répondu
 
+  // La même couleur, dite aussi au téléphone (theme-color), tant qu'une appli
+  // au haut sombre est ouverte : Android y écrit alors l'heure en blanc.
+  const SOMBRES = ["soley"];
+  // Le fond de la page dessous prend la couleur de la boîte : c'est l'autre
+  // couleur que l'iPhone peut donner à la bande de l'heure. Sans boîte : rien.
+  function teinterLeHaut(boite, cle) {
+    const couleur = boite ? getComputedStyle(boite).backgroundColor : "";
+    document.body.style.backgroundColor = couleur;
+    let balise = document.querySelector('meta[name="theme-color"]');
+    if (!couleur || !SOMBRES.includes(cle)) { if (balise) balise.remove(); return; }
+    if (!balise) { balise = document.createElement("meta"); balise.name = "theme-color"; document.head.append(balise); }
+    balise.content = couleur;
+  }
+
   function annoncer(nom, detail) { document.dispatchEvent(new CustomEvent(nom, {detail: detail || null})); }
 
   // « adresse » : celle où l'appli a voulu revenir ; "" pour le geste
@@ -88,6 +104,7 @@
     const {boite, cadre, depart} = ouverte;
     ouverte = null;
     if (depart) adresse = "?oublier=1";
+    teinterLeHaut(null);
     // Le cadre disparaît tout de suite, mais l'appli se ferme comme une page
     // qu'on quitte : elle envoie sa dernière réponse. Retiré deux secondes après.
     boite.hidden = true;
@@ -128,6 +145,7 @@
     const moi = ouverte = {boite, cadre: null, numero: ++numero};
     annoncer("mathsgo-fenetre-ouverte");
     document.body.append(boite);
+    teinterLeHaut(boite, cle);
     window.setTimeout(() => boite.classList.add("longue"), LONGUE_ATTENTE_MS);
     // Une étape « précédent » neuve à chaque appli : la sienne, et elle seule.
     try { window.history.pushState({[MARQUE]: moi.numero}, ""); } catch (_) {}
@@ -153,6 +171,8 @@
       if (ouverte !== moi) return;
       boite.classList.remove("prete");
       boite.classList.add("panne");
+      // (Solèy en panne : écran clair, donc haut clair.)
+      if (SOMBRES.includes(cle)) { boite.style.backgroundColor = ""; teinterLeHaut(boite); }
       boite.querySelector("p").textContent = "L’activité ne s’ouvre pas. Réessaie dans un moment.";
       cadre.remove();
       moi.cadre = null;

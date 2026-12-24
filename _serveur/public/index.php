@@ -373,7 +373,9 @@ try {
   /* (Au pixel près la place de l'image dans Défi calcul, au-dessus de son nom.) */
   .fenetre-appli[data-cle="defi-calcul"]:not(.longue, .panne) .fenetre-attente img { margin-bottom: 42.4px; }
   @keyframes attente-parait { to { opacity: 1; } }
-  @media (hover: none) and (pointer: coarse) { .barre { margin-top: 12px; } }
+  /* L'écran du code, au téléphone : plus de barre de couleurs, l'iPhone la
+     floutait sous l'heure. Sa place reste vide : le logo ne bouge pas. */
+  @media (hover: none) and (pointer: coarse) { .barre { margin-top: 12px; background: none; } }
   /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
      haut de la page, sous l'heure. Gwenaël préfère ce flou à une bande unie
      (24/12/2026) : le titre descend juste assez pour rester net. */
@@ -384,6 +386,7 @@ try {
   @media (max-width: 599px) { html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden])) { padding-bottom: 6px; } html.par-icone-iphone body:not(.sur-code) .pied { padding: 4px 0 14px; } html.par-icone-iphone #ecran-espace #applis:has(> li:nth-child(7)) { row-gap: 7px; margin-top: 9px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
+  body.sur-code .pied { background: none; border: 0; }
   body.sur-code .pied img { display: none; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 22px; }
   #ecran-espace h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
@@ -405,6 +408,11 @@ try {
   body:has(#ecran-espace:not([hidden])) { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
   /* « Mes cours » prend le même haut que Mon espace (24/12/2026). */
   body:has(#ecran-cours:not([hidden])) { background: #f6f8fb linear-gradient(180deg, var(--haut) 0, #f6f8fb 260px) no-repeat; }
+  /* Par l'icône, l'iPhone peint l'heure avec la couleur de FOND de la page (pas
+     son dégradé), et floute la limite : la couleur du haut, donc, pour que rien
+     ne se voie (photos de Gwenaël, 24/12/2026). Couché, elle déborderait sur
+     les côtés. Pour revenir en arrière : enlever cette règle. */
+  @media (orientation: portrait) { html.par-icone-iphone body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { background-color: var(--haut); } }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="menthe"] { --haut: #cdf3e4; }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }

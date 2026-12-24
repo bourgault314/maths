@@ -88,9 +88,13 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
       ok(await cadre.evaluate(() => innerWidth === 393 && innerHeight === 793), `${appli.cle} : tout l'écran`);
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
-      // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli, sauf Solèy (ciel sombre) : le haut clair de l'accueil.
+      // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli ; Solèy, le violet de son ciel.
+      const fond = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
       const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => getComputedStyle(document.body).backgroundColor)];
-      ok(appli.cle === "soley" ? boite === await p.evaluate(() => { const e = document.body.appendChild(document.createElement("i")); e.style.color = "var(--haut)"; const c = getComputedStyle(e).color; e.remove(); return c; }) && boite !== haut : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
+      ok(appli.cle === "soley" ? boite === "rgb(36, 27, 77)" : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
+      const couleurDite = () => p.evaluate(() => (document.querySelector('meta[name="theme-color"]') || {}).content || "");
+      ok(await couleurDite() === (appli.cle === "soley" ? "rgb(36, 27, 77)" : ""), `${appli.cle} : la couleur dite au téléphone`);
+      ok(await fond() === boite, `${appli.cle} : le fond de la page dessous, pareil`);
       if (appli.cle === "coffres") {
         const bas = await cadre.evaluate(() => { const b = [...document.querySelectorAll("#chemin .chemin-actions button")].filter(e => e.offsetParent).pop().getBoundingClientRect(); return {reste: innerHeight - b.bottom, defile: document.documentElement.scrollHeight - innerHeight}; });
         ok(bas.reste >= 0 && bas.reste < 60 && bas.defile <= 0, `coffres : l'accueil remplit l'écran (${JSON.stringify(bas)})`);
@@ -99,6 +103,8 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await fleche.click();
       await p.waitForSelector(".fenetre-appli", {state: "detached"});
       ok(await p.isVisible("#ecran-espace") && !(await p.isVisible("#garde")), `${appli.cle} : l'accueil revient, sans code redemandé`);
+      ok(await fond() === "rgb(211, 234, 255)", `${appli.cle} : l'accueil reprend sa couleur derrière l'heure`);
+      ok(await couleurDite() === "", `${appli.cle} : refermée, plus de couleur dite`);
       await p.waitForTimeout(800);
       ok(p.appels.slice(avant).some(([a]) => a.includes("eleve.php")), `${appli.cle} : l'accueil est relu`);
       ok(!p.erreurs.length, `${appli.cle} : ${p.erreurs.join()}`);
@@ -552,6 +558,17 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       p.reseau.direct = true;
       await p.waitForSelector("#direct-lien:not([hidden])", {timeout: 12000});
       ok(true, "la séance en direct s'annonce");
+      await p.context().close();
+    });
+    // L'écran du code, au téléphone : rien de dessiné sous l'heure, l'iPhone le flouterait.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      const vu = await p.evaluate(() => {
+        const barre = getComputedStyle(document.querySelector(".barre"));
+        return {barre: barre.display === "none" || (barre.backgroundImage === "none" && barre.backgroundColor === "rgba(0, 0, 0, 0)"),
+          logo: document.querySelector(".logo-accueil").getBoundingClientRect().top, defile: document.documentElement.scrollHeight - innerHeight};
+      });
+      ok(vu.barre && vu.logo >= 40 && vu.defile <= 0, `l'écran du code : rien sous l'heure (${JSON.stringify(vu)})`);
       await p.context().close();
     });
     // Dans un navigateur ordinaire : rien ne change.
