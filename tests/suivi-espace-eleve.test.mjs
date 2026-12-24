@@ -209,11 +209,11 @@ function executerPageshow({persisted, codeEnMemoire, codeAffiche = "ABC123"}) {
                "codeAffiche", "jourAffiche", "appliEvaluation", "ouvrir",
                // Lot « code en cases » : « Se déconnecter » (seDeconnecter) referme
                // aussi la question « C'est toujours toi ? » si elle est posée.
-               "gardeVisible", "cacherGarde", "poserControle", "poserSeances", source)(
+               "gardeVisible", "cacherGarde", "poserControle", source)(
     $, fenetre, code => codesEcrits.push(code), () => codeEnMemoire, nettoyer, () => {},
     () => { dessins.n += 1; }, documentFactice, () => { directs.arrets += 1; }, 0, espace => semaines.push(espace),
     codeAffiche, "2026-11-12", {cle: "defi-tables"}, (code, silencieux) => ouvertures.push([code, silencieux]),
-    false, () => {}, controle => semaines.push(["contrôle", controle]), seances => semaines.push(["séances", seances]));
+    false, () => {}, controle => semaines.push(["contrôle", controle]));
   assert.ok(gestionnaire, "le gestionnaire de « pageshow » doit être posé");
   gestionnaire({persisted});
   return {$, elements, classesCorps, classesHtml, dessins, directs, semaines, codesEcrits, ouvertures};
@@ -225,7 +225,7 @@ function executerPageshow({persisted, codeEnMemoire, codeAffiche = "ABC123"}) {
 test("« Se déconnecter » fait le même ménage que le retour de cache", () => {
   const {$, classesCorps, classesHtml, dessins, directs, semaines} = executerPageshow({persisted: false, codeEnMemoire: "ABC123"});
   $("changer").ecouteurs.click();
-  assert.deepEqual(semaines, [null, ["séances", []], ["contrôle", null]], "« Ma semaine » et « À faire » sont vidées");
+  assert.deepEqual(semaines, [null, ["contrôle", null]], "« Ma semaine » et le contrôle sont vidés");
   assert.ok(!classesHtml.has("retour"), "l'écran du code n'est plus caché par la classe du retour (lot 8)");
   assert.equal(directs.arrets, 1, "la surveillance de la séance en direct s'arrête, sa tuile part");
   assert.ok(classesCorps.has("sur-code"), "l'écran du code retrouve sa mise en page (sans en-tête)");
@@ -271,7 +271,7 @@ test("le retour d'un cache avec le code d'un AUTRE élève : l'écran de l'ancie
   assert.equal($("titre").textContent, "Mon espace", "le prénom de l'ancien est parti");
   assert.equal($("classe").textContent, "");
   assert.equal($("applis").textContent, "", "ses activités (et leurs liens) aussi");
-  assert.deepEqual(semaines, [null, ["séances", []], ["contrôle", null]], "sa semaine et « À faire » aussi");
+  assert.deepEqual(semaines, [null, ["contrôle", null]], "sa semaine et son contrôle aussi");
   assert.equal(directs.arrets, 1, "sa surveillance de la séance en direct s'arrête");
   assert.equal($("evaluation-lien").href, "#", "la tuile de l'évaluation ne mène plus nulle part");
   assert.deepEqual(codesEcrits, [], "le code du nouvel élève n'est PAS effacé");
@@ -460,12 +460,10 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
 // nº 1 tient toujours : une jauge qui ne vient pas n'empêche rien.
 test("la grille se montre d'un coup, jauges posées ; elle ne les attend qu'un instant (lot 8)", () => {
   const espace = page.slice(page.indexOf("  function afficherEspace("), page.indexOf("\n  }\n", page.indexOf("  function afficherEspace(")));
-  // Lot B1 : chaque porte est construite avec sa jauge (porteDe), et la carte
-  // « À faire » aussi, AVANT que la grille se montre.
-  const pose = espace.indexOf("const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours);");
-  const jour = espace.indexOf('poserSeances(seancesDuJour(donnees), code, donnees.billet || "");');
+  // Lot B1 : chaque porte est construite avec sa jauge (porteDe) et son
+  // point « À faire », AVANT que la grille se montre.
+  const pose = espace.indexOf("const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle));");
   assert.ok(pose > 0 && pose < espace.indexOf('$("ecran-espace").hidden = false;'), "les jauges sont posées avant que la grille se montre");
-  assert.ok(jour > 0 && jour < espace.indexOf('$("ecran-espace").hidden = false;'), "la carte « À faire » aussi");
   assert.doesNotMatch(espace, /await/, "afficherEspace n'attend rien : elle dessine ce qu'on lui donne");
   assert.match(page, /const ATTENTE_JAUGES = 1000;/);
   assert.match(page, /const lecture = lireJauges\(donnees, code, auNeuf\)\.catch\(\(\) => \(\{\}\)\);/, "une lecture qui échoue rend « aucune jauge »");

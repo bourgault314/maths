@@ -1125,7 +1125,7 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 // ------------------------------------------------- « Le travail du jour »
 //
 // La séance du jour de cette appli est-elle finie ? (24/12/2026, choix de
-// Gwenaël.) UNE règle, pour la carte « À faire » de Mon espace, la feuille du
+// Gwenaël.) UNE règle, pour le point « À faire » de Mon espace, la feuille du
 // jour et l'ouverture de Solèy. $parcours : la progression décodée en objets,
 // lue seulement ; $jour : aujourd'hui à La Réunion (jour_local).
 //  - Défi tables et Défi calcul : `seances`, les jours des séances finies (un
@@ -1760,7 +1760,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 // DEPUIS LE 24/12/2026 (choix de Gwenaël) : « Le travail du jour ». La liste
 // n'a plus d'ordre ni de porte Mes cours : ce sont les applis qu'il COCHE dans
 // Ma classe › Réglages, parmi celles que le catalogue marque « seance_du_jour »
-// (six). L'élève les voit dans la carte « À faire », cochées quand elles sont
+// (six). L'élève les voit par un point « À faire » sur le rond tant qu’elles ne sont pas
 // finies (seance_finie, plus haut), et Solèy peut attendre qu'elles le soient
 // (ouverture 7). Liste vide, ou « @aucun » d'une classe réglée avant : pas de
 // carte ; il n'y a plus de mode automatique. Ce qui suit raconte le bloc

@@ -315,10 +315,10 @@ test("une porte jamais ouverte n'a pas de ligne (lot B1, choix de Gwenaël) ; «
   assert.match(fonction("poserSemaine"), /if \(!espace \|\| !espace\.travail\) \{ carte\.hidden = true; fermerFeuille\(\); return; \}/);
 });
 
-test("la carte « Ma semaine » est entre les tuiles du haut et « À faire », puis les activités, cachée au départ", () => {
+test("la carte « Ma semaine » est entre les tuiles du haut et le prochain contrôle, puis les activités, cachée au départ", () => {
   const html = page.slice(page.indexOf('<section id="ecran-espace"'), page.indexOf("</main>"));
-  const ordre = ["id=\"direct-lien\"", "id=\"evaluation-lien\"", "id=\"semaine\"", "id=\"attend\"", "id=\"applis\""].map(x => html.indexOf(x));
-  assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "séance en direct, évaluation, Ma semaine, À faire, activités");
+  const ordre = ["id=\"direct-lien\"", "id=\"evaluation-lien\"", "id=\"semaine\"", "id=\"controle\"", "id=\"applis\""].map(x => html.indexOf(x));
+  assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "séance en direct, évaluation, Ma semaine, contrôle, activités");
   assert.match(html, /<section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>/);
 });
 

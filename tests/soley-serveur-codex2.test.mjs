@@ -92,7 +92,7 @@ test("B1 — la copie de Mon espace garde la tuile Solèy FERMÉE : au retour (o
   assert.equal(fermesDe(donnees.applis), fermesDe(lireCopie("ABC234").applis.map(a => (a.cle === "soley" ? {...a, ferme: FERME} : a))));
   // La porte dessinée depuis la copie : porteDe la rend sans lien (phraseFermee la lit).
   assert.match(fonctionDe(espace, "porteDe"), /const porte = document\.createElement\(fermee \? "div" : "a"\);/);
-  assert.match(ouvrir, /if \(copie && \(seancesEnMots[^\n]* \|\| fermes\(donnees\.applis\) !== fermes\(copie\.applis\)\)\) \{[\s\S]{0,300}afficherEspace\(donnees, code, copie\.jauges\);\s*garderCopie\(code, donnees, copie\.jauges\);/, "une porte qui s'ouvre ou se ferme : redessinée tout de suite");
+  assert.match(ouvrir, /if \(copie && \(seancesAFaire[^\n]* \|\| fermes\(donnees\.applis\) !== fermes\(copie\.applis\)\)\) \{[\s\S]{0,300}afficherEspace\(donnees, code, copie\.jauges\);\s*garderCopie\(code, donnees, copie\.jauges\);/, "une porte qui s'ouvre ou se ferme : redessinée tout de suite");
 });
 
 // (B2, « Aujourd'hui » : devenu « Le travail du jour » le 24/12/2026, où Solèy se

@@ -152,7 +152,7 @@ test("UNE information par porte, avec sa petite image ; ce qui n'est pas gagné 
   assert.equal(laPorte("coffres", {niveauGagne: "3", niveau: null}).vu, "");
   // Anzan : le grade et les jours ; le boulier du dessin affiche les jours.
   const anzan = laPorte("flash-anzan", {grade: "10e kyu", colonne: "8e kyu", jours: 11});
-  assert.deepEqual([anzan.vu, anzan.dit, anzan.porte.innerHTML], ["10e kyu · 11 jours", "10e kyu · 11 jours d’entraînement", '<svg data-jours="11"></svg>']);
+  assert.deepEqual([anzan.vu, anzan.dit, anzan.porte.enfants[0].innerHTML], ["10e kyu · 11 jours", "10e kyu · 11 jours d’entraînement", '<svg data-jours="11"></svg>']);
   assert.equal(laPorte("flash-anzan", {grade: "", colonne: "", jours: 1}).vu, "1 jour");
   assert.equal(laPorte("flash-anzan", {grade: "", colonne: "8e kyu", jours: 2}).vu, "8e kyu · 2 jours", "sans grade Flash, celui de Colonne");
   // Défi calcul : la ceinture PORTÉE, en 3D (images/menu) ; un nom sans image garde le dessin du noyau.
@@ -174,7 +174,7 @@ test("UNE information par porte, avec sa petite image ; ce qui n'est pas gagné 
   assert.deepEqual([0, 1, 2].map(n => image3d("defi-conversions", conv(n))), ["ceinture-blanche", "ceinture-jaune", "ceinture-orange"]);
   // Solèy : le monde et les soleils.
   const soley = laPorte("soley", {monde: {id: "pitons", nom: "Les pitons"}, soleils: 57});
-  assert.deepEqual([soley.vu, soley.porte.innerHTML], ["Les pitons · ☀\u00a057", '<svg data-icone="soley"></svg>']);
+  assert.deepEqual([soley.vu, soley.porte.enfants[0].innerHTML], ["Les pitons · ☀\u00a057", '<svg data-icone="soley"></svg>']);
   assert.equal(laPorte("soley", {monde: {id: "lagon", nom: "Le lagon"}, soleils: 0}).vu, "Le lagon");
 });
 
@@ -212,10 +212,10 @@ test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; la dernière 
   assert.match(espace, /liste\.style\.setProperty\("--portes", String\(n <= 5 \? Math\.max\(n, 1\) : n === 6 \? 3 : 4\)\);/);
   assert.match(style, /#applis:has\(> li:nth-child\(5\)\) \{ --colonnes: var\(--portes, 4\); --ecart: 22px;/);
   // Téléphone (Gwenaël, 23/12/2026 : « est-ce qu'on le fait rentrer sur l'écran entier ? ») :
-  // trois par rangée dès cinq activités, et des ronds réglés sur la hauteur visible, jamais sous 80 px.
+  // trois par rangée dès cinq activités, et des ronds réglés sur la hauteur visible, jamais sous 64 px.
   const telephone = style.slice(style.lastIndexOf("@media (max-width: 599px)"));
   assert.match(telephone, /#applis:has\(> li:nth-child\(5\)\) \{ --colonnes: 3;/);
-  assert.match(telephone, /#applis:has\(> li:nth-child\(5\)\) \.porte \{ --icone: min\(100% - 4px, 122px, max\(80px, calc\(\(100svh - var\(--reste\)\) \/ var\(--rangees\)\)\)\); \}/);
+  assert.match(telephone, /#applis:has\(> li:nth-child\(5\)\) \.porte \{ --icone: min\(100% - 4px, 122px, max\(64px, calc\(\(100svh - var\(--reste\)\) \/ var\(--rangees\)\)\)\); \}/);
 });
 
 // Menu du 23/12/2026 : sept coupelles, sans trait entre elles ni anneau autour

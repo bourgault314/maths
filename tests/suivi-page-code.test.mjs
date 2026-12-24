@@ -46,7 +46,7 @@ test("premier écran : grand logo centré, rien d'autre en haut", () => {
   assert.match(page, /\n  dessinerCases\(\);\n  const revenuDUneAppli = retourDepuisAppli\(\);\n  if \(oublierSiDemande\(\)\) \{/,
     "les cases sont dessinées dès l'ouverture : la 1re attend avant même qu'on touche");
   const espace = page.slice(page.indexOf("  function afficherEspace("), page.indexOf("\n  }\n", page.indexOf("  function afficherEspace(")));
-  assert.match(espace, /\$\("ecran-espace"\)\.hidden = false;\s*mesurerAttend\(\);\s*document\.body\.classList\.remove\("sur-code"\);/,
+  assert.match(espace, /\$\("ecran-espace"\)\.hidden = false;\s*document\.body\.classList\.remove\("sur-code"\);/,
     "une fois entré, l'élève trouve son prénom, sa classe, « Se déconnecter »");
 });
 

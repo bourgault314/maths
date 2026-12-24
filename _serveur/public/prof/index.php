@@ -2717,7 +2717,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <p class="sous note-regler">Les applis de la classe se règlent dans leur onglet : « Régler Défi tables », « Régler SPLAT! »…</p>
 
       <!-- « Le travail du jour » (24/12/2026, choix de Gwenaël) : les séances
-           à finir chaque jour (la carte « À faire » de l’espace des élèves)
+           à finir chaque jour (le point « À faire » dans l’espace des élèves)
            et quand Solèy s’ouvre. Rien n'est envoyé avant
            « Enregistrer » ; propriétaire seulement, comme le reste des
            Réglages. Dessinée par poserJourClasse (textContent). -->

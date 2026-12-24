@@ -406,8 +406,8 @@ les séances cochées sont finies ; Solèy ne s'attend jamais lui-même). Une se
 règle dit ce qui est fini, `seance_finie` dans `lib/applis.php` : la séance
 entière pour les trois premières, une série menée au bout pour Anzan et SPLAT!, un niveau gagné pour
 Solèy. `api/eleve.php` la joint à sa réponse (`aFaire` : le jour, les séances,
-celles qui restent) et Mon espace la montre dans la carte « À faire », avec le
-prochain contrôle. Rangé dans `classes.reglages`, clé `jour` : pas de migration.
+celles qui restent) et Mon espace la montre sur les ronds : un point orange et « À faire »
+tant que la séance n'est pas finie. Rangé dans `classes.reglages`, clé `jour` : pas de migration.
 
 ### Chacun ses classes
 

@@ -159,7 +159,7 @@ test("b) les tuiles du haut (séance en direct, évaluation) sont notées à cha
 // ------------------------------------------------------------ ouvrir : la copie, puis le serveur
 
 // La comparaison des séances du jour (ouvrir l'appelle), telle qu'elle est écrite.
-const SEANCES = [fonction("jourDeLAppareil"), fonction("seancesDuJour"), /\n  (const seancesEnMots = [^\n]*)/.exec(page)[1]].join("\n");
+const SEANCES = [fonction("jourDeLAppareil"), fonction("seancesAFaire")].join("\n");
 const jourLocal = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
 
 // ouvrir() jouée avec un faux serveur et de faux dessins : on lit ce que la
@@ -207,7 +207,7 @@ test("ouvrir — retour avec copie : la copie est dessinée AVANT toute réponse
 
 // Une réponse qui CHANGE « À faire » (la séance vient d'être finie) s'applique et se garde tout de
 // suite, avant les jauges ; sinon, un seul dessin.
-test("ouvrir — retour avec copie, une séance finie : cochée et gardée dès la réponse, sans attendre une jauge lente", async () => {
+test("ouvrir — retour avec copie, une séance finie : son point part dès la réponse, sans attendre une jauge lente", async () => {
   let rendre;
   const jour = jourLocal(new Date());
   const applis = [{cle: "splat", nom: "SPLAT!", url: "https://mathsgo.re/x.html", disponible: true}];

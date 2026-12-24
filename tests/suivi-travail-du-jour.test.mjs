@@ -3,9 +3,9 @@
 //  - Ma classe › Réglages : six cases (Défi tables, Défi calcul, Défi
 //    conversions, et au choix Anzan, SPLAT! et Solèy), sans ordre, et quand Solèy
 //    s'ouvre ; un seul envoi, rien avant « Enregistrer » ;
-//  - Mon espace : la carte « À faire », sous « Ma semaine » : les séances du
-//    jour, cochées quand elles sont finies. Le SERVEUR dit lesquelles
-//    (api/eleve.php, « aFaire »). Rien de coché : pas de carte.
+//  - Mon espace : un point orange et « À faire » sur chaque appli dont la
+//    séance du jour n'est pas finie ; une seule bande au-dessus, la semaine et
+//    le prochain contrôle. Le SERVEUR dit ce qui reste (api/eleve.php, « aFaire »).
 //
 // Ce test JOUE le vrai code des deux pages. La règle (seance_finie, ce qui ouvre
 // Solèy, « avant », les 409) est gardée par _serveur/tests/lancer.php.
@@ -50,8 +50,7 @@ function constanteDe(source, debut) {
 class Noeud {
   constructor(nom) { this.nom = nom; this.enfants = []; this.attributs = {}; this.dataset = {}; this.className = "";
     this.hidden = false; this.disabled = false; this.checked = false; this.value = ""; this._texte = ""; this.href = "";
-    this.innerHTML = ""; this.ecouteurs = {}; this.offsetHeight = 90; this.proprietes = {}; const n = this;
-    this.style = {setProperty(k, v) { n.proprietes[k] = v; }};
+    this.innerHTML = ""; this.ecouteurs = {};
   }
   set textContent(v) { this.enfants = []; this._texte = String(v); }
   get textContent() { return this.enfants.length ? this.enfants.map(e => (typeof e === "string" ? e : e.textContent)).join("") : this._texte; }
@@ -67,88 +66,50 @@ const NOMS = {"defi-tables": "Défi tables", "splat": "SPLAT!", "cours": "Mes co
   "flash-anzan": "Anzan", "defi-calcul": "Défi calcul", "defi-conversions": "Défi conversions", "soley": "Solèy"};
 const APPLI = cle => ({cle, nom: NOMS[cle] || cle, url: `https://mathsgo.re/${cle}.html`, ancre: null, disponible: true});
 
-// ------------------------------------------------------------ Mon espace : la carte « À faire »
+// ------------------------------------------------------------ Mon espace : le point « À faire »
 
 const AUJOURDHUI = "2026-12-24";
 class Horloge extends Date { constructor(...a) { if (a.length) super(...a); else super(2026, 11, 24, 16, 30); } }
 
-function monEspace(controleCache = true) {
-  const el = {};
-  const $ = id => el[id] || (el[id] = new Noeud(id));
-  const ouverts = [];
-  const outils = new Function("Date", "document", "$", "ouvrirAppli",
-    `${["jourDeLAppareil", "seancesDuJour", "adresseAppli", "phraseFermee", "poserSeances", "montrerAttend", "mesurerAttend"].map(n => fonctionDe(page, n)).join("\n")}
-     ${["MOIS_COURTS", "majuscule", "seancesEnMots", "COCHE_SEANCE"].map(n => constanteDe(page, n)).join("\n")}
-     return {seancesDuJour, seancesEnMots, poserSeances, mesurerAttend, COCHE_SEANCE};`)(
-    Horloge, documentFaux, $, (_e, _lien, appli, code, billet) => ouverts.push([appli.cle, code, billet]));
-  $("controle").hidden = controleCache;
-  const lignes = () => $("attend-seances").enfants.map(li => li.enfants[0]);
-  return {...outils, $, ouverts, lignes};
-}
-const donneesDe = (seances, cles, extra = {}) => ({applis: ["defi-tables", "defi-calcul", "splat", "soley", "cours"].map(APPLI),
-  aFaire: {jour: AUJOURDHUI, seances, cles}, ...extra});
+const {seancesAFaire, porteDe} = new Function("Date", "document", "ouvrirAppli", "dessinDePorte", "ligneDe",
+  `${["jourDeLAppareil", "seancesAFaire", "adresseAppli", "phraseFermee", "porteDe"].map(n => fonctionDe(page, n)).join("\n")}
+   return {seancesAFaire, porteDe};`)(
+  Horloge, documentFaux, () => {}, () => "<svg></svg>", () => Object.assign(new Noeud("span"), {className: "porte-ligne", _texte: "Jaune"}));
+const donneesDe = (cles, extra = {}) => ({applis: ["defi-tables", "defi-calcul", "splat", "soley", "cours"].map(APPLI),
+  aFaire: {jour: AUJOURDHUI, cles}, ...extra});
 
-test("À faire : ce que le professeur a coché, dans l'ordre des applis ; fini = coché ; toucher ouvre l'appli", () => {
-  const e = monEspace();
-  const seances = e.seancesDuJour(donneesDe(["splat", "defi-tables", "defi-calcul"], ["splat", "defi-calcul"]));
-  assert.deepEqual(seances.map(s => [s.appli.cle, s.finie]), [["defi-tables", true], ["defi-calcul", false], ["splat", false]]);
-  e.poserSeances(seances, "ABC234", "b1");
-  assert.deepEqual([e.$("attend").hidden, e.$("attend-jour").hidden], [false, false]);
-  assert.deepEqual([e.$("attend-mois").textContent, e.$("attend-numero").textContent], ["déc.", "24"]);
-  assert.deepEqual(e.lignes().map(l => [l.nom, l.dataset.seance, l.className, l.innerHTML === e.COCHE_SEANCE]),
-    [["a", "defi-tables", "finie", true], ["a", "defi-calcul", "", false], ["a", "splat", "", false]], "une coche seulement quand c'est fini");
-  assert.deepEqual(e.lignes().map(l => l.textContent), ["Tables : séance finie", "Calcul : séance à faire", "SPLAT! : séance à faire"],
-    "le nom court, et l'état pour qui écoute la page");
-  assert.ok(e.lignes()[1].href.startsWith("https://mathsgo.re/defi-calcul.html#"));
-  e.lignes()[1].ecouteurs.click({});
-  assert.deepEqual(e.ouverts, [["defi-calcul", "ABC234", "b1"]], "comme sa porte");
-});
-
-test("À faire : rien de coché, une réponse d'hier, abîmée ou absente, une appli que l'élève n'a pas → rien", () => {
-  const e = monEspace();
-  const lues = aFaire => e.seancesDuJour({...donneesDe([], []), aFaire}).map(s => s.appli.cle);
-  assert.deepEqual(lues({jour: AUJOURDHUI, seances: [], cles: []}), []);
-  assert.deepEqual(lues({jour: "2026-12-23", seances: ["splat"], cles: ["splat"]}), [], "la copie d'hier ne dit rien d'aujourd'hui");
-  for (const abime of [undefined, null, "texte", [], {jour: AUJOURDHUI}, {jour: AUJOURDHUI, seances: "splat", cles: []}, {jour: AUJOURDHUI, seances: ["splat"]}]) {
+test("ce qui reste à faire : dit par le serveur, relu ; une réponse d'hier, abîmée, une appli que l'élève n'a pas → rien", () => {
+  assert.deepEqual(seancesAFaire(donneesDe(["splat", "defi-calcul"])), ["defi-calcul", "splat"]);
+  const lues = aFaire => seancesAFaire({...donneesDe([]), aFaire});
+  assert.deepEqual(lues({jour: "2026-12-23", cles: ["splat"]}), [], "la copie d'hier ne dit rien d'aujourd'hui");
+  for (const abime of [undefined, null, "texte", [], {jour: AUJOURDHUI}, {jour: AUJOURDHUI, cles: "splat"}]) {
     assert.deepEqual(lues(abime), [], JSON.stringify(abime));
   }
-  assert.deepEqual(lues({jour: AUJOURDHUI, seances: ["coffres", "<img>", "__proto__", "splat"], cles: []}), ["splat"], "seulement les applis de l'élève");
-  e.poserSeances([], "ABC234", "");
-  assert.equal(e.$("attend").hidden, true, "ni séance ni contrôle : pas de carte");
-  e.mesurerAttend();
-  assert.equal(e.$("applis").proprietes["--carte"], "0px", "et les ronds reprennent toute la place");
-  const avec = monEspace(false);
-  avec.poserSeances([], "ABC234", "");
-  assert.deepEqual([avec.$("attend").hidden, avec.$("attend-jour").hidden], [false, true], "un contrôle seul : la carte, sans la ligne « Aujourd'hui »");
-  avec.mesurerAttend();
-  assert.equal(avec.$("applis").proprietes["--carte"], "100px");
+  assert.deepEqual(lues({jour: AUJOURDHUI, cles: ["coffres", "<img>", "__proto__", "splat"]}), ["splat"], "seulement les applis de l'élève");
 });
 
-test("À faire : Solèy qui attend le reste n'est pas un lien", () => {
-  const e = monEspace();
-  const donnees = donneesDe(["defi-tables", "soley"], ["defi-tables", "soley"]);
-  donnees.applis.find(a => a.cle === "soley").ferme = "Solèy s’ouvre après ta séance de Défi tables.";
-  e.poserSeances(e.seancesDuJour(donnees), "ABC234", "b1");
-  assert.deepEqual(e.lignes().map(l => [l.nom, l.className, l.href !== ""]), [["a", "", true], ["span", "attente", false]]);
-  assert.equal(e.lignes()[1].ecouteurs.click, undefined);
+test("une appli à faire : un point sur son rond et « À faire » dessous ; finie, sa ligne revient ; Solèy fermé garde sa phrase", () => {
+  const dessin = (appli, aFaire) => {
+    const [rond, textes] = porteDe(appli, null, {billet: "b"}, "ABC234", 0, aFaire).enfants[0].enfants;
+    return [rond.enfants.map(n => n.className), textes.enfants[1].className, textes.enfants[1].textContent];
+  };
+  assert.deepEqual(dessin(APPLI("defi-calcul"), true), [["point-a-faire"], "porte-ligne a-faire", "À faire"]);
+  assert.deepEqual(dessin(APPLI("defi-calcul"), false), [[], "porte-ligne", "Jaune"]);
+  const phrase = "Solèy s’ouvre après ta séance de Défi tables.";
+  assert.deepEqual(dessin({...APPLI("soley"), ferme: phrase}, true), [[], "porte-ligne ferme", phrase]);
 });
 
 test("la comparaison de la copie et de la réponse voit une séance qui vient d'être finie", () => {
-  const e = monEspace();
-  const avant = donneesDe(["splat"], ["splat"]);
-  assert.equal(e.seancesEnMots(avant), e.seancesEnMots(donneesDe(["splat"], ["splat"], {prenom: "Léa"})));
-  assert.notEqual(e.seancesEnMots(avant), e.seancesEnMots(donneesDe(["splat"], [])));
-  assert.match(fonctionDe(page, "ouvrir"), /if \(copie && \(seancesEnMots\(donnees\) !== seancesEnMots\(copie\)/);
+  assert.match(fonctionDe(page, "ouvrir"), /if \(copie && \(seancesAFaire\(donnees\)\.join\(\) !== seancesAFaire\(copie\)\.join\(\)/);
 });
 
-test("Mon espace : la carte sous « Ma semaine » ; plus rien du grand bloc, ni flèche ni point sur les ronds", () => {
+test("Mon espace : une seule bande, la semaine et le contrôle, avant les ronds ; vide, elle disparaît", () => {
   const html = page.slice(page.indexOf('<section id="ecran-espace"'), page.indexOf("</main>"));
-  assert.match(html, /<section class="attend" id="attend" aria-label="À faire" hidden>/);
-  assert.ok(html.indexOf('id="semaine"') < html.indexOf('id="attend"') && html.indexOf('id="attend"') < html.indexOf('id="applis"'));
-  assert.doesNotMatch(page, /poserJour\(|etapesDuJour|id="jour"|id="jour-bouton"|class="progres"|gainDe|JOUR_AUCUN/);
-  assert.doesNotMatch(fonctionDe(page, "porteDe"), /aFaire|seances/);
-  assert.deepEqual(fonctionDe(page, "poserSeances").match(/innerHTML[^;]*;/g), ["innerHTML = COCHE_SEANCE;"], "la coche dessinée dans la page, rien du serveur");
-  assert.match(style, /\.attend/);
+  const ordre = ['class="bande"', 'id="semaine"', 'id="controle"', 'id="applis"'].map(x => html.indexOf(x));
+  assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])));
+  assert.match(style, /\.bande:not\(:has\(> :not\(\[hidden\]\)\)\) \{ display: none; \}/);
+  assert.match(fonctionDe(page, "afficherEspace"), /setProperty\("--dessus"/, "au téléphone, les ronds prennent la hauteur qui reste");
+  assert.doesNotMatch(page, /poserJour\(|etapesDuJour|id="jour"|id="jour-bouton"|class="progres"|gainDe|JOUR_AUCUN|attend-/);
 });
 
 test("au clic, la porte est revalidée avec les accès frais : fermée ou déplacée, on ne part pas, l'espace est relu (correctif Codex, point 11)", async () => {

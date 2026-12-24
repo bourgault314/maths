@@ -178,32 +178,17 @@ test("Codex 15 — Mon espace, joué : la lecture de Défi calcul annonce la ver
   ]);
 });
 
-test("Codex 16, 17 — Mon espace, joué : pas de « +1 étoile » sur un jour d'entrée sans étoile ; une ceinture acquise reste sur la tuile", () => {
+test("Codex 16, 17 — Mon espace, joué : une progression abîmée montre la blanche du départ ; une ceinture acquise reste sur la tuile", () => {
   const JOUR = "2026-11-27"; // un vendredi
   const carte = CORE.carte();
   const JAUGES = new Function("window", `${jaugesEspace()}\nreturn JAUGES;`)({MATHSGO_DEFI_CALCUL_CORE: CORE});
-  const gainDe = new Function("window", `${fonctionEspace("lundiDeJour")}\n${fonctionEspace("jourDecale")}\n${fonctionEspace("jourDeLAppareil")}\n${fonctionEspace("enListe")}\n${fonctionEspace("gainDe")}\nreturn gainDe;`)({MATHSGO_DEFI_CALCUL_CORE: CORE});
   // 16 : une progression abîmée — boîte 0, aucune perte, un jour d'entrée resté là (jeudi).
   const liste = v => Array.from({length: P.NIVEAUX.A1}, () => v);
   const abimee = {version: 12, modules: {A1: {vu: "2026-11-26", b: liste(0), e: liste(null), a: liste(0), x: liste(0), r: liste(0), q: liste(null), pe: liste(0),
     d: ["2026-11-26", null, null], s: liste(null), ar: liste(0), g: liste(0), c: {}}}};
-  assert.equal(gainDe("defi-calcul", P, abimee, null, JOUR), "", "aucune étoile n'a été gagnée cette semaine");
   assert.deepEqual(JAUGES["defi-calcul"].lecteur(P, abimee), {neuve: true, portee: 0}, "et la tuile montre la ceinture blanche du départ (Gwenaël, 23/12/2026)");
-  // Une étoile vraiment gagnée jeudi : « ↑ +1 étoile cette semaine » ; gagnée puis perdue, elle reste comptée dans la semaine.
-  // (Lot V2 : autant de réponses justes que l'étoile a de calculs à « Je tente ».)
+  // (« ↑ +1 étoile cette semaine » n'est plus sur la porte : 24/12/2026, « Le travail du jour ».)
   const justesDe = (m, n) => Array.from({length: P.calculsDeTentative(carte, m, n)}, () => ({juste: true, ms: 2000}));
-  const SIX = justesDe("A1", 1);
-  let p = P.appliquerTentative(P.creerParcours(), {module: "A1", niveau: 1, reponses: SIX}, {aujourdhui: "2026-11-26", carte}).parcours;
-  assert.equal(gainDe("defi-calcul", P, p, null, JOUR), "↑ +1 étoile cette semaine");
-  // (Lot P1 : une étoile gagnée du premier coup revient au bout de 7 jours, et
-  // un retour raté ne la fait plus partir tout de suite — la règle B : ratée
-  // deux jours de suite. Elle est donc gagnée lundi après un « Je tente » raté
-  // dimanche, ratée mardi, puis mercredi.)
-  p = P.appliquerTentative(P.creerParcours(), {module: "A1", niveau: 1, reponses: [{juste: false, ms: 1500}, {juste: false, ms: 1500}]}, {aujourdhui: "2026-11-22", carte}).parcours;
-  p = P.appliquerTentative(p, {module: "A1", niveau: 1, reponses: SIX}, {aujourdhui: "2026-11-23", carte}).parcours;
-  for (const jour of ["2026-11-24", "2026-11-25"]) for (let i = 0; i < 2; i += 1) p = P.appliquerRetour(p, {module: "A1", niveau: 1, juste: false, ms: 1500, type: "P"}, {aujourdhui: jour, carte}).parcours;
-  assert.equal(p.modules.A1.b[0], 0);
-  assert.equal(gainDe("defi-calcul", P, p, null, JOUR), "↑ +1 étoile cette semaine");
   // 17 : la ceinture jaune acquise, et plus aucune étoile tenue (toutes perdues) — la tuile garde la ceinture.
   const etage1 = P.carteEleve(P.creerParcours(), carte, {aujourdhui: JOUR}).etages[0].lignes.flatMap(l => l.etoiles.map(e => e.cle));
   let tout = P.creerParcours();
