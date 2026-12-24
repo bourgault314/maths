@@ -11,7 +11,7 @@ const fonction = (nom, fin) => page.slice(page.indexOf(`function ${nom}(`), page
 
 test("le panneau de l'étoile : le lien, sauf sur une étoile fermée", () => {
   const panneau = fonction("ouvrirPanneau", "function calculsDuJourParEtoile(");
-  assert.match(panneau, /e\.etat === "gagnee" \|\| \(e\.etat !== "fermee" && [^\n]*corps\.push\(lienRetenir\(/);
+  assert.match(panneau, /e\.etat === "gagnee" \|\| \(e\.etat !== "fermee" && [^\n]*corps\.push\(lienRetenirDuPanneau\(/);
 });
 
 test("après « Je tente » : seulement s'il est raté", () => {

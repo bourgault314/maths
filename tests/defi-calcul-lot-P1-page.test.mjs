@@ -167,7 +167,7 @@ test("6. « Je tente » raté (lot correctif du 29/11) : « Pas encore. », « J
   assert.ok(bilan.includes('paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))'));
   assert.ok(bilan.includes("const facile = !MODE_PROF && suivi.plusFacile ? suivi.plusFacile : null;"));
   assert.ok(bilan.includes('rangee.classList.add("ck-facile-bilan");'));
-  assert.ok(bilan.includes('else morceaux.push(lienDiscret("← La carte", () => ouvrirCarte()));'));
+  assert.ok(bilan.includes('else morceaux.push(deuxLiens(cours, lienDiscret("← La carte", () => ouvrirCarte())));'));
   assert.ok(!bilan.includes('["Continuer", "primary", continuerSeance], ["J’apprends"'), "plus de « Continuer » sur ce bilan");
   assert.ok(!bilan.includes("On cherche par où commencer"));
   // Les erreurs de « Je tente » : rien pendant le test, corrigées au bilan.

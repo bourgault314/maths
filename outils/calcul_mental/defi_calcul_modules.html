@@ -6376,18 +6376,7 @@
         }
         // Le cours, à portée de main : avant de commencer, pour réviser, et
         // surtout l'étoile gagnée, qui n'a plus « J'apprends ».
-        if (MODE_PROF || e.etat === "gagnee" || (e.etat !== "fermee" && (!s.obligatoire || dansEvaluation))) corps.push(lienRetenir(id, n, () => {
-          const {depuis: laCase, liste} = state.panneau;
-          const etage = state.etageVu, haut = window.scrollY;
-          fermerPanneau(false);
-          return () => {
-            ouvrirCarte(etage);
-            window.scrollTo({top: haut, behavior: "auto"});
-            ouvrirPanneau(id, n, laCase && document.querySelector(`#carte-lignes [data-cle="${cleDe(id, n)}"]`));
-            if (liste) state.panneau.liste = true;
-            $("panneau-corps").querySelector(".lien-retenir")?.focus({preventScroll: true});
-          };
-        }));
+        if (MODE_PROF || e.etat === "gagnee" || (e.etat !== "fermee" && (!s.obligatoire || dansEvaluation))) corps.push(lienRetenirDuPanneau(id, n));
         // Le mode d'essai : gagner l'étoile sans jouer (pour voir ses
         // retours les jours suivants).
         if (essaiActif && e.etat !== "gagnee" && e.etat !== "fermee") {
@@ -10111,6 +10100,19 @@
         lien.append($("bouton-lecon").querySelector("svg").cloneNode(true), "À\u00a0retenir");
         return lien;
       }
+      // Depuis le panneau d'une étoile : au retour, la même carte et le panneau.
+      const lienRetenirDuPanneau = (id, n) => lienRetenir(id, n, () => {
+        const {depuis: laCase, liste} = state.panneau;
+        const etage = state.etageVu, haut = window.scrollY;
+        fermerPanneau(false);
+        return () => {
+          ouvrirCarte(etage);
+          window.scrollTo({top: haut, behavior: "auto"});
+          ouvrirPanneau(id, n, laCase && document.querySelector(`#carte-lignes [data-cle="${cleDe(id, n)}"]`));
+          if (liste) state.panneau.liste = true;
+          $("panneau-corps").querySelector(".lien-retenir")?.focus({preventScroll: true});
+        };
+      });
       // Deux liens sur une ligne : l'écran garde sa hauteur.
       function deuxLiens(...liens) {
         const rangee = document.createElement("div");
