@@ -15,7 +15,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
 // (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
 const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
-const sansManques = ordre => ordre.filter(cle => !CORE.NEUVES_EM.includes(cle) && !CORE.NEUVES_MO.includes(cle) && !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
+const sansManques = ordre => ordre.filter(cle => !CORE.NEUVES_EM.includes(cle) && !CORE.NEUVES_MO.includes(cle) && !CORE.NEUVES_PB.includes(cle) && !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -42,9 +42,9 @@ test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne c
     fiche.niveaux.forEach(niveau => assert.equal(niveau.palier, `${id}-${niveau.n}` === "C2-5" || `${id}-${niveau.n}` === "C5-2" ? 9 : 7, `${id}-${niveau.n} : la 5e`)); // (lot 3e-B : C2-5 et C5-2 sont de la 3e)
     assert.equal(fiche.enReserve || 0, reserve);
   });
-  assert.equal(CORE.VERSION_CARTE, 35, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.equal(CORE.VERSION_CARTE, 36, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
-  assert.match(source, /const VERSION = 35;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
+  assert.match(source, /const VERSION = 36;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
   assert.deepEqual(P.CODES.slice(0, 103).slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   assert.equal(CORE.niveauDe("X1-1").niveau.type, "F");
   assert.equal(CORE.niveauDe("X1-2").niveau.type, "F");
@@ -65,7 +65,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 36); // (lot « les manques du collège » : trois de plus) // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 38); // (lot « les manques du collège » : trois de plus) // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");

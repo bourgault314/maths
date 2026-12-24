@@ -2814,7 +2814,7 @@
     }
   </style>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
-<script src="/assets/js/mon-espace-fenetre.js?v=20261224-1"></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261224-2"></script>
 </head>
 <body class="avec-seance">
   <main class="shell">
@@ -3561,6 +3561,8 @@
       let envoiGroupe = false;
       let envoiEnVol = false;
       let renvoiDemande = false;
+      // Le dernier envoi parti : sa réponse, sa révision de base et ce qu'il emportait.
+      let dernierVol = null;
       let relance = null;
       let echecsSuccessifs = 0;
       let fusionsSuccessives = 0;
@@ -3866,11 +3868,13 @@
         // Les réponses que ce paquet emporte : celles notées jusqu'ici (voir
         // noterReponseAEnvoyer). Son 200 les retirera de la file.
         const jusqua = PARCOURS.chargerReponses(storage(), code).dernier;
-        appelSuivi("/api/parcours.php", {
+        const vol = appelSuivi("/api/parcours.php", {
           method: "POST",
           headers: {"Content-Type": "text/plain;charset=UTF-8"},
           body: paquetParcours(code, parcours, base)
-        }).then(reponse => {
+        });
+        dernierVol = {vol, base, travail: JSON.stringify(parcours)};
+        vol.then(reponse => {
           envoiEnVol = false;
           // Réponse tardive d'un élève qui n'est plus là (« Ce n'est pas
           // moi » entre-temps) : elle ne touche à rien, ni case, ni révision.
@@ -3969,7 +3973,10 @@
         if (VUE_PROF) return;
         if (!envoiPossible() || !sync.dirty) return;
         annulerEnvoiGroupe();
-        const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
+        confierAuNavigateur(paquetParcours(codeSuivi, parcours, sync.revision));
+      }
+
+      function confierAuNavigateur(paquet) {
         try {
           if (navigator.sendBeacon) {
             navigator.sendBeacon(SUIVI_URL + "/api/parcours.php",
@@ -4315,6 +4322,7 @@
         // quitter — et surtout pas en partant vers l'espace élève (un clic
         // forcé sur « Non, ce n'est pas moi », caché, y menait).
         if (VUE_PROF) return;
+        const reste = resteApresLeVol();
         envoyerAvantDeFermer();
         if (relance !== null) { window.clearTimeout(relance); relance = null; }
         codeSuivi = "";
@@ -4337,7 +4345,48 @@
         renderRepere();
         renderGarde();
         renderParcours();
-        try { window.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {}
+        const partir = () => { try { window.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {} };
+        if (reste) finirLeVol(reste, partir);
+        else partir();
+      }
+
+      // Lot du 24/12/2026 : se déconnecter à l'instant d'une réponse, alors
+      // qu'un envoi est déjà en route. Celui-ci fait avancer la révision : le
+      // paquet de départ, qui porte l'ancienne, est refusé (409), et personne
+      // n'est plus là pour lire ce refus — la dernière réponse restait sur
+      // l'appareil jusqu'au retour de l'élève. On attend donc la fin de cet
+      // envoi (deux secondes au plus, l'élève est déjà déconnecté à l'écran),
+      // on renvoie le travail avec la bonne révision, puis on part.
+      const ATTENTE_DEPART_MS = 2000;
+
+      function resteApresLeVol() {
+        if (!envoiEnVol || !dernierVol || !envoiPossible()) return null;
+        if (JSON.stringify(parcours) === dernierVol.travail) return null;
+        return {code: codeSuivi, parcours, vol: dernierVol.vol, base: dernierVol.base};
+      }
+
+      function finirLeVol(reste, partir) {
+        let parti = false;
+        // Ouverte dans Mon espace (par l'icône), l'appli prévient d'habitude
+        // aussitôt : le cadre se fermerait avant la fin (mon-espace-fenetre.js).
+        window.mathsgoDepartEnCours = true;
+        const sortir = () => {
+          if (parti) return;
+          parti = true;
+          window.mathsgoDepartEnCours = false;
+          try { window.dispatchEvent(new Event("mathsgo-depart")); } catch (_) {}
+          partir();
+        };
+        const limite = window.setTimeout(sortir, ATTENTE_DEPART_MS);
+        reste.vol.then(({statut, donnees}) => {
+          if (parti) return;
+          window.clearTimeout(limite);
+          if (statut === 200 && donnees && donnees.ok) {
+            const revision = Number.isInteger(donnees.revision) ? donnees.revision : reste.base + 1;
+            confierAuNavigateur(paquetParcours(reste.code, reste.parcours, revision));
+          }
+          sortir();
+        });
       }
 
       // Le garde-fou de temps (lot 8, C-9 ; resserré le 06/09/2026, lot
@@ -5106,11 +5155,12 @@
       // Lot E3b (16/10/2026, choix de Gwenaël) : « À revoir » devient « Tes
       // erreurs » — trop proche de « À retenir », qui, lui, donne les réponses.
       // Chaque question d'un seul tenant (espaces insécables) : la ligne ne se
-      // coupe qu'entre deux questions.
+      // coupe qu'entre deux questions. Un point-virgule entre elles (24/12/2026,
+      // Gwenaël) : « 7 × 8 · 6 × 9 » se lisait « fois ».
       function texteTesErreurs(questions) {
         const ecrits = questions.slice(0, REVOIR_MAX).map(question => question.replace(/ /g, "\u00a0"));
         const reste = questions.length - REVOIR_MAX;
-        return `Tes erreurs\u00a0: ${ecrits.join(" · ")}${reste > 0 ? ` · et ${reste} autre${reste > 1 ? "s" : ""}` : ""}`;
+        return `Tes erreurs\u00a0: ${ecrits.join("\u00a0; ")}${reste > 0 ? ` et ${reste} autre${reste > 1 ? "s" : ""}` : ""}`;
       }
 
       // Lot E3b (16/10/2026, décisions de Gwenaël) : tant que l'évaluation est
@@ -7993,15 +8043,15 @@
           } else if (etoile) {
             verdict.icone = "🌟";
             verdict.titre = `${PARCOURS.symboleEtoile(etoile.etoile)} obtenue !`;
-            verdict.score = `${sur(score, total)} · ${formatElapsed(elapsed)}`;
+            verdict.score = `${sur(score, total)} en ${formatElapsed(elapsed)}`;
           } else if (validation) {
             verdict.icone = "🎉";
             verdict.titre = `Table de ${validation.table} passée !`;
-            verdict.score = `${sur(score, total)} · ${formatElapsed(elapsed)}`;
+            verdict.score = `${sur(score, total)} en ${formatElapsed(elapsed)}`;
           } else if (melange) {
             verdict.icone = "🎉";
             verdict.titre = melange.tables.length === PARCOURS_TABLES.length ? "Mélange des 9 tables réussi !" : "Mélange réussi !";
-            verdict.score = `${sur(score, total)} · ${formatElapsed(elapsed)}`;
+            verdict.score = `${sur(score, total)} en ${formatElapsed(elapsed)}`;
             // Les coupes que ce mélange fait gagner (3, 6), ou aucune.
             verdict.coupes = melange.coupes || (melange.trophee ? [melange.trophee] : []);
           } else if (rangMonte) {
@@ -8087,8 +8137,8 @@
             : principal.type === "etoile" ? `${symbole} réussie encore`
             : "Réussi !";
           verdict.score = principal.type === "entraine"
-            ? `${sur(principal.score, principal.total)} · ${principal.reussites} entraînement${principal.reussites > 1 ? "s" : ""} sur 3 réussi${principal.reussites > 1 ? "s" : ""}`
-            : `${sur(principal.score, principal.total)} · ${formatElapsed(elapsed)}`;
+            ? `${sur(principal.score, principal.total)}\u00a0; ${principal.reussites} entraînement${principal.reussites > 1 ? "s" : ""} sur 3 réussi${principal.reussites > 1 ? "s" : ""}`
+            : `${sur(principal.score, principal.total)} en ${formatElapsed(elapsed)}`;
           return verdict;
         }
         // Mode site (Réglages libres, évaluation CM1) : rien n'est compté dans
@@ -9490,13 +9540,13 @@
         // Lot « un seul système » : Mes calculs du jour ne se rate pas —
         // « fait », le score. Lot « Mes calculs du jour sans chrono »
         // (04/11/2026) : plus de « Temps écoulé » ; les calculs justes mais
-        // lents se comptent à côté du score (« 9 sur 10 · 2 un peu lents ⏱ »,
+        // lents se comptent à côté du score (« 9 sur 10 ; 2 un peu lents ⏱ »,
         // choix de Gwenaël) et se listent sous les erreurs.
         if (state.configuration.mesCalculs) {
           const lents = state.revisionLents || 0;
           $("result-icon").textContent = "✓";
           $("result-title").textContent = soude("Mes calculs du jour : fait");
-          $("result-score").textContent = soude(`${score} sur ${total}${lents ? ` · ${lents} un peu lent${lents > 1 ? "s" : ""} ⏱` : ""}`);
+          $("result-score").textContent = soude(`${score} sur ${total}${lents ? `\u00a0; ${lents} un peu lent${lents > 1 ? "s" : ""} ⏱` : ""}`);
           $("result-config").textContent = "";
           $("result-detail").textContent = "";
           const zoneDuJour = $("result-parcours");
@@ -9517,7 +9567,7 @@
         // Le temps rejoint le score, comme sur les autres verdicts (« 20 sur 20
         // · 9 s ») : la ligne du dessous, qui redisait que la série était finie
         // sous « Révision terminée », disparaît (relecture du lot R2).
-        $("result-score").textContent = soude(`${score} sur ${total} au premier essai · ${formatElapsed(elapsed)}`);
+        $("result-score").textContent = soude(`${score} sur ${total} au premier essai, en ${formatElapsed(elapsed)}`);
         $("result-config").textContent = `Mes calculs du jour${table ? ` · table de ${table}` : ""} · ${total} question${total > 1 ? "s" : ""} · sans chrono`;
         // La règle (retour unique, montée le jour du retour) n'est plus écrite ici :
         // elle vit dans « Comment ça marche ? » et dans le détail d'une case.
@@ -10590,7 +10640,7 @@
         const prochaine = PARCOURS.etapeDeSeance(parcours, seance, PARCOURS.jourLocal(), optionsSeance());
         // Entre deux étapes, le score seul (« 9 sur 10 ») : le compte des
         // entraînements réussis n'a pas sa place dans la séance.
-        if (seance.faites[seance.faites.length - 1].type === "entraine") $("result-score").textContent = $("result-score").textContent.split(" · ")[0];
+        if (seance.faites[seance.faites.length - 1].type === "entraine") $("result-score").textContent = $("result-score").textContent.split(/\s; | en /)[0];
         // Lot « divisions » : les noms s'allongent, la flèche ne part jamais seule à la ligne.
         suite.textContent = `Étape ${seance.faites.length + 1}\u00a0: ${prochaine.nom}\u00a0→`;
         suite.addEventListener("click", lancerEtapeDeSeance);
@@ -11860,7 +11910,7 @@
         // Mes calculs : combien dans chaque boîte, combien pas encore vus.
         const resume = etat.calculs;
         const vus = resume.boites.reduce((somme, nombre) => somme + nombre, 0);
-        $("fiche-prof-calculs").textContent = `${resume.boites.map((nombre, index) => `boîte\u00a0${index + 1}\u00a0:\u00a0${nombre}`).join("\u00a0· ")}\u00a0· pas encore vus\u00a0:\u00a0${resume.total - vus}.`;
+        $("fiche-prof-calculs").textContent = `${resume.boites.map((nombre, index) => `boîte\u00a0${index + 1}\u00a0:\u00a0${nombre}`).join("\u00a0; ")}\u00a0; pas encore vus\u00a0:\u00a0${resume.total - vus}.`;
         // Les jours de travail gardés (les 14 derniers), et les séances finies ce jour-là.
         const jours = [...fiche.jours].sort();
         $("fiche-prof-jours").textContent = phrase(jours.length

@@ -57,7 +57,7 @@ test("une phrase courte, la règle seule ; les exemples en lignes (b)", () => {
 test("les clés sont des étoiles de la 5e à la seconde, F10-1, N1-1 et les 28 cours (c, d)", () => {
   Object.keys(RETENIR.CARTES).forEach(cle => {
     assert.ok(CORE.niveauDe(cle), `${cle} doit être une étoile`);
-    assert.ok(etage.get(cle) >= 7 || ["F10-1", "N1-1", ...LES_COURS].includes(cle) || /^(?:O[12]|H1)-/.test(cle) || CORE.carte().neuves.includes(cle) /* (lot « les étoiles qui manquent » : leurs cartes) */, `${cle} : du CP à la 6e, seules F10-1, N1-1, les 28 cours et les étoiles « Mots et problèmes » changent`);
+    assert.ok(etage.get(cle) >= 7 || ["F10-1", "N1-1", ...LES_COURS].includes(cle) || /^(?:O[1-9]|H1)-/.test(cle) || CORE.carte().neuves.includes(cle) /* (lot « les étoiles qui manquent » : leurs cartes) */, `${cle} : du CP à la 6e, seules F10-1, N1-1, les 28 cours et les étoiles « Mots et problèmes » changent`);
   });
   assert.equal(LES_COURS.length, 28);
   LES_COURS.forEach(cle => assert.ok(etage.get(cle) < 7 && RETENIR.carte(cle), `${cle} : son cours en lignes`));

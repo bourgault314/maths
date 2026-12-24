@@ -39,7 +39,7 @@ const TIRES = Object.fromEntries(ETOILES.map(cle => {
 
 test("sept étoiles, à leur ceinture, dans la ligne « Mots et problèmes »", () => {
   const lignes = CORE.carte().lignes.filter(l => l.nom === "Mots et problèmes");
-  assert.deepEqual(lignes.map(l => [l.etage, l.cles.slice()]), [[3, ["O1-1", "O2-1"]], [4, ["O1-2", "O2-2"]], [7, ["O1-3", "O2-3"]], [8, ["O1-4"]]]);
+  assert.deepEqual(lignes.map(l => [l.etage, l.cles.filter(c => !CORE.NEUVES_PB.includes(c))]).filter(([, cles]) => cles.length) /* (lot « petits problèmes » : ses étoiles suivent) */, [[3, ["O1-1", "O2-1"]], [4, ["O1-2", "O2-2"]], [7, ["O1-3", "O2-3"]], [8, ["O1-4"]]]);
   ETOILES.forEach(cle => {
     assert.equal(CORE.niveauDe(cle).niveau.nom, NOMS[cle][0]);
     assert.ok(RETENIR.carte(cle), `${cle} : sa carte « À retenir »`);

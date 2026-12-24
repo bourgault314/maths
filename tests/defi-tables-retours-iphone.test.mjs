@@ -113,7 +113,7 @@ test("fin de révision (sans chrono) : le cadre porte les boutons — Continuer 
 // « fait » et le score. Pas de bilan des boîtes ni de « Continuer » : la
 // séance prend la suite. Lot « Mes calculs du jour sans chrono » (04/11/2026) :
 // plus de « Temps écoulé » ; les calculs justes mais lents se comptent à côté
-// du score (« 9 sur 10 · 2 un peu lents ⏱ »).
+// du score (« 9 sur 10 ; 2 un peu lents ⏱ »).
 test("fin de Mes calculs du jour : « Mes calculs du jour : fait », le score, et les calculs un peu lents", () => {
   const jouer = (faits, score, lents = 0) => {
     const {document, $} = fauxDocument(["result", "result-verdict", "result-icon", "result-title", "result-score", "result-config", "result-detail", "result-rang", "result-message", "result-previous", "retry", "result-parcours", "result-reglages", "result-accueil"]);
@@ -128,8 +128,8 @@ test("fin de Mes calculs du jour : « Mes calculs du jour : fait », le score, e
       zoneCachee: $("result-parcours").hidden, boutons: $("result-parcours").children.length, rejouer: !$("retry").hidden};
   };
   assert.deepEqual(jouer(10, 9), {icone: "✓", titre: "Mes calculs du jour : fait", score: "9 sur 10", detail: "", zoneCachee: true, boutons: 0, rejouer: false});
-  assert.deepEqual(jouer(10, 9, 2), {icone: "✓", titre: "Mes calculs du jour : fait", score: "9 sur 10 · 2 un peu lents ⏱", detail: "", zoneCachee: true, boutons: 0, rejouer: false});
-  assert.deepEqual(jouer(10, 10, 1), {icone: "✓", titre: "Mes calculs du jour : fait", score: "10 sur 10 · 1 un peu lent ⏱", detail: "", zoneCachee: true, boutons: 0, rejouer: false});
+  assert.deepEqual(jouer(10, 9, 2), {icone: "✓", titre: "Mes calculs du jour : fait", score: "9 sur 10 ; 2 un peu lents ⏱", detail: "", zoneCachee: true, boutons: 0, rejouer: false});
+  assert.deepEqual(jouer(10, 10, 1), {icone: "✓", titre: "Mes calculs du jour : fait", score: "10 sur 10 ; 1 un peu lent ⏱", detail: "", zoneCachee: true, boutons: 0, rejouer: false});
   // Plus de chrono : DURATION nulle, et un calcul raté ne revient pas en fin
   // de série.
   assert.match(html, /DURATION = null;\s+state\.pauseA = null;\s+state\.revisionLents = 0;/);

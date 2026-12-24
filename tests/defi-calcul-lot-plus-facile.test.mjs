@@ -127,7 +127,7 @@ test("tablette debout : les règles « moins de 900 px de haut » valent aussi p
   const css = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul.css", import.meta.url), "utf8");
   const page = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
   assert.equal((css.match(/@media \(min-width: 621px\) and \(max-height: 900px\) \{/g) || []).length, 0, "plus de bloc « max-height: 900px » seul");
-  assert.equal((css.match(/@media \(min-width: 621px\) and \(max-height: 900px\), \(min-width: 621px\) and \(orientation: portrait\) \{/g) || []).length, 5);
+  assert.equal((css.match(/@media \(min-width: 621px\) and \(max-height: 900px\), \(min-width: 621px\) and \(orientation: portrait\) \{/g) || []).length, 6, "les cinq blocs d'origine, et celui des petits problèmes");
   assert.match(css, /@media \(min-width: 621px\) and \(min-height: 901px\) and \(orientation: landscape\) \{\n  body:not\(\.fullscreen-active\)\.challenge-playing \.question\.aide-perles/);
   assert.ok(page.includes('window.matchMedia("(min-width: 621px) and (max-height: 900px), (min-width: 621px) and (orientation: portrait)").matches'));
   // Un dessin haut (a𝑥 × b𝑥) : le cadre rapetisse comme sur ordinateur (×0,8 puis ×0,7).

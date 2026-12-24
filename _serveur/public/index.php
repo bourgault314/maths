@@ -26,6 +26,10 @@ $versionCoffres = version_moteur('coffres-parcours.js');
 $versionAnzan = version_moteur('flash_anzan_parcours.js');
 $versionCalculCore = version_moteur('defi_calcul_core.js');
 $versionCalcul = version_moteur('defi_calcul_mon_parcours.js');
+// Lot « les petits problèmes » (23/12/2026) : leurs énoncés et leur tirage,
+// que le noyau lit en se chargeant.
+$versionCalculEnonces = version_moteur('defi_calcul_enonces.js');
+$versionCalculProblemes = version_moteur('defi_calcul_problemes.js');
 // Défi conversions (lot 5, 06/12/2026) : la carte (paliers, étoiles) puis le
 // moteur de la progression.
 $versionConversionsCarte = version_moteur('conversions_carte.js');
@@ -1252,6 +1256,40 @@ try {
       });
     });
   }
+  // Une fois l'accueil complet : les scripts de Défi calcul (1,2 Mo), la seule
+  // appli longue à ouvrir la première fois, arrivent en silence pendant que
+  // l'élève regarde ses portes (demande de Gwenaël, 24/12/2026). La page de
+  // l'appli est lue pour connaître ses fichiers et leurs ?v= du jour : rien à
+  // tenir à jour ici. Téléchargés, jamais lancés. Il faut `link rel=preload` :
+  // le moteur de Safari ne réutilise pas ce qu'un fetch() a rapporté. Le nonce
+  // passe la règle script-src sans l'ouvrir à un autre site. Un échec ne se
+  // voit pas : l'appli se chargera au clic, comme avant.
+  const APPLI_LOURDE = "defi-calcul";
+  let appliPreparee = false;
+  function preparerAppli(donnees) {
+    const appli = (donnees.applis || []).find(a => a.cle === APPLI_LOURDE && a.disponible && a.url);
+    if (appliPreparee || !appli || (navigator.connection && navigator.connection.saveData)) return;
+    appliPreparee = true;
+    window.setTimeout(async () => {
+      try {
+        const reponse = await fetch(appli.url, {credentials: "omit"});
+        if (!reponse.ok) return;
+        const nonce = document.querySelector("script[nonce]").nonce;
+        const page = new DOMParser().parseFromString(await reponse.text(), "text/html");
+        page.querySelectorAll("script[src]").forEach(script => {
+          const url = new URL(script.getAttribute("src"), appli.url);
+          if (url.origin !== new URL(appli.url).origin) return;
+          const lien = document.createElement("link");
+          lien.rel = "preload";
+          lien.as = "script";
+          lien.nonce = nonce;
+          lien.fetchPriority = "low";
+          lien.href = url.href;
+          document.head.append(lien);
+        });
+      } catch (_) {}
+    }, 300);
+  }
   const ICONES = {
     "automatismes":
       '<svg class="icone" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><path d="m18 53 6-43h16l6 4'
@@ -1535,6 +1573,12 @@ try {
     // progression (resumeProf), le même fichier que la page du professeur.
     "defi-calcul": {
       avant: {url: "prof/defi_calcul_core.js?v=<?= htmlspecialchars($versionCalculCore, ENT_QUOTES) ?>", global: "MATHSGO_DEFI_CALCUL_CORE"},
+      // Les petits problèmes, avant le noyau (sans eux, il marche : leurs
+      // étoiles manquent seulement au compte).
+      dabord: [
+        {url: "prof/defi_calcul_enonces.js?v=<?= htmlspecialchars($versionCalculEnonces, ENT_QUOTES) ?>", global: "MATHSGO_DEFI_CALCUL_ENONCES"},
+        {url: "prof/defi_calcul_problemes.js?v=<?= htmlspecialchars($versionCalculProblemes, ENT_QUOTES) ?>", global: "MATHSGO_DEFI_CALCUL_PROBLEMES"}
+      ],
       url: "prof/defi_calcul_mon_parcours.js?v=<?= htmlspecialchars($versionCalcul, ENT_QUOTES) ?>",
       global: "MATHSGO_DEFI_CALCUL_MON_PARCOURS",
       // Correctif K1 : le format que lit ce moteur, annoncé à la lecture du
@@ -1711,7 +1755,8 @@ try {
     const jauge = JAUGES[cle];
     if (window[jauge.global] && (!jauge.avant || window[jauge.avant.global])) return Promise.resolve(window[jauge.global]);
     if (moteursEnCours[cle]) return moteursEnCours[cle];
-    moteursEnCours[cle] = (jauge.avant ? chargerScript(jauge.avant.url, jauge.avant.global) : Promise.resolve(true))
+    const dabord = (jauge.dabord || []).reduce((suite, script) => suite.then(() => chargerScript(script.url, script.global)), Promise.resolve(true));
+    moteursEnCours[cle] = dabord.then(() => jauge.avant ? chargerScript(jauge.avant.url, jauge.avant.global) : Promise.resolve(true))
       .then(prealable => (prealable ? chargerScript(jauge.url, jauge.global) : null));
     return moteursEnCours[cle];
   }
@@ -2321,6 +2366,9 @@ try {
         poserTuileEvaluation(donnees.evaluation);
         hautCourant = {direct: Boolean(donnees.direct), evaluation: resumeEvaluation(donnees.evaluation)};
         noterHaut(code, hautCourant);
+        // Une séance en direct ou une évaluation commence pendant que la question
+        // est posée : la question s'efface (pas les gestes demandés par l'élève).
+        if ((!$("direct-lien").hidden || !$("evaluation-lien").hidden) && !$("installer-question").hidden && $("installer-non").dataset.reponse) fermerInstaller();
         const propose = Number(donnees.rythme);
         if (propose >= 2000 && propose <= 60000) attente = propose;
       } else if (reponse.status === 404) {
@@ -3047,13 +3095,14 @@ try {
       const jauges = copie ? await lecture : await Promise.race([pret, attendre(ATTENTE_JAUGES)]);
       if (moi !== ouverture || lireCode() !== code) return;
       afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {}, undefined, !jauges);
-      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); if (!silencieux) proposerInstaller(code, jauges); return; }
+      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); if (!silencieux) proposerInstaller(code, jauges); if (!silencieux) preparerAppli(donnees); return; }
       const tardives = await lecture;
       if (moi !== ouverture || lireCode() !== code) return;
       dessinees = avecNeuves(tardives);
       afficherEspace(donnees, code, dessinees);
       garderCopie(code, donnees, dessinees);
       if (!silencieux) proposerInstaller(code, tardives);
+      if (!silencieux) preparerAppli(donnees);
     } catch (_) {
       if (moi !== ouverture || copie) return;
       document.documentElement.classList.remove("retour");
@@ -3082,10 +3131,10 @@ try {
   window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); inviteInstaller = event; });
   window.addEventListener("appinstalled", () => { inviteInstaller = null; noterInstaller("oui"); fermerInstaller(); });
   const CLE_INSTALLER = "mathsgo-suivi-installer";
-  // La question toute seule, à l'entrée du code : ÉTEINTE tant que Gwenaël n'a
-  // pas essayé l'icône sur son iPhone (24/12/2026). « Installer l'appli », dans
-  // la page Infos, marche déjà. L'allumer : true, dans le lot suivant.
-  const INSTALLER_AUTO = false;
+  // La question toute seule, à l'entrée du code : allumée après l'essai de
+  // Gwenaël sur son iPhone (24/12/2026). false l'éteint ; « Installer l'appli »,
+  // dans la page Infos, marche toujours.
+  const INSTALLER_AUTO = true;
   const INSTALLER_JOURS = 14;
   function lireInstaller() {
     try {
@@ -3146,7 +3195,7 @@ try {
   // chaque fois). « Plus tard » est noté dès que la question se montre : la
   // fermer autrement (le voile, Échap, la page quittée) veut dire la même chose.
   function proposerInstaller(code, jauges) {
-    if (!INSTALLER_AUTO) return;
+    if (!INSTALLER_AUTO || sousUneAppli()) return;
     const espace = jauges && jauges[CLE_ESPACE];
     if (!espace || espace.avant !== true || !cetAppareil()) return;
     if (typeof $("feuille-installer").showModal !== "function") return;

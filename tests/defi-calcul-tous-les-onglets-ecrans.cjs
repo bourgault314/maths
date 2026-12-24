@@ -34,7 +34,7 @@ function calculsDe(cle, type) {
   const groupes = new Map();
   for (let graine = 1; graine <= 6; graine += 1) CORE.casDApprendre(cle, {graine}).filter(c => TYPES.estDuType(type, c.axes)).flatMap(c => c.calculs).forEach(calcul => {
     const noms = aidesDuCalcul(cle, calcul).map(a => a.nom).join("|");
-    if (noms && !groupes.has(noms)) groupes.set(noms, {graine, texte: calcul.texte});
+    if (noms && !groupes.has(noms)) groupes.set(noms, {graine, texte: calcul.texte, court: /-P\d+v\dt\d$/.test(calcul.cle) ? calcul.cle.split("-").pop().replace(/[vt](\d)/g, (_, n) => `;${+n + 1}`) : null});
   });
   return [...groupes.values()];
 }
@@ -84,16 +84,17 @@ function calculsDe(cle, type) {
         return page.evaluate(() => window.__serie());
       };
       if (!await ouvrir()) { defauts.push(`${cle} type ${type.n} : la leçon ne s'ouvre pas`); continue; }
-      for (const {graine, texte} of calculs) {
+      for (const {graine, texte, court} of calculs) {
         const quoi = `${cle} type ${type.n}, ${texte}`;
         ici = quoi;
         const poser = async () => {
           // (Après quatre erreurs, la page remontre la leçon : on rouvre.)
           if (!await page.evaluate(() => window.__serie())) await ouvrir();
-          await page.evaluate(([c, g, t]) => {
-            const calcul = window.MATHSGO_DEFI_CALCUL_CORE.casDApprendre(c, {graine: g}).flatMap(x => x.calculs).find(x => x.texte === t);
+          await page.evaluate(([c, g, t, p]) => {
+            // (Un problème : la page ne redonne pas ceux déjà vus, on le prend par son numéro.)
+            const calcul = p ? window.MATHSGO_DEFI_CALCUL_CORE.calculDuProbleme(p) : window.MATHSGO_DEFI_CALCUL_CORE.casDApprendre(c, {graine: g}).flatMap(x => x.calculs).find(x => x.texte === t);
             window.__poser(calcul);
-          }, [cle, graine, texte]);
+          }, [cle, graine, texte, court]);
         };
         await poser();
         await page.clock.runFor(300);

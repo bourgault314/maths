@@ -91,8 +91,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-4">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-5">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261224-1"></script>
 </head>
@@ -422,16 +422,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261224-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261224-4"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261224-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261224-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261224-4"></script>
-  <script src="./defi_calcul_rappels.js?v=20261224-4"></script>
-  <script src="./defi_calcul_fiche.js?v=20261224-4"></script>
-  <script src="./defi_calcul_types.js?v=20261224-4"></script>
-  <script src="./defi_calcul_animations.js?v=20261224-4"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261224-4"></script>
+  <script src="./defi_calcul_enonces.js?v=20261224-5"></script>
+  <script src="./defi_calcul_problemes.js?v=20261224-5"></script>
+  <script src="./defi_calcul_core.js?v=20261224-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261224-5"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261224-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261224-5"></script>
+  <script src="./defi_calcul_retenir.js?v=20261224-5"></script>
+  <script src="./defi_calcul_rappels.js?v=20261224-5"></script>
+  <script src="./defi_calcul_fiche.js?v=20261224-5"></script>
+  <script src="./defi_calcul_types.js?v=20261224-5"></script>
+  <script src="./defi_calcul_animations.js?v=20261224-5"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261224-5"></script>
   <script>
     (() => {
       "use strict";
@@ -528,6 +530,7 @@
         effacerAuProchain: false,
         waitingForContinue: false,
         correctionAfficheeA: 0,
+        correctionEnEtapes: null,
         autoAdvanceTimer: null,
         // L'aide qu'on touche dans « J'apprends » (rekenrek, glisse-nombres).
         manip: null,
@@ -2230,6 +2233,12 @@
       // laisser la place au pavé (CSS), mais pas sous la moitié de sa taille
       // ni sous 56 px de haut — en dessous, ses nombres ne se lisent plus :
       // c'est alors le cadre entier qui se réduit (jusqu'à ×0,85).
+      // Le schéma sous les yeux, comparé à sa taille dessinée (1 : entier).
+      function echelleDuSchema() {
+        const image = $("aide").hidden ? null : $("aide").querySelector(":scope > svg");
+        const boite = image && image.viewBox && image.viewBox.baseVal;
+        return boite && boite.width && boite.height ? Math.min(image.clientWidth / boite.width, image.clientHeight / boite.height) : 1;
+      }
       function imageTropPetite() {
         const image = $("aide").hidden ? null : $("aide").querySelector(":scope > svg");
         if (!image || !image.viewBox || !image.viewBox.baseVal || !image.viewBox.baseVal.width) return false;
@@ -2243,7 +2252,7 @@
         // 0,85) avant qu'ils passent sous les trois quarts de leur taille.
         // Modules lot 6 : le schéma en barres des fractions aussi (des parts
         // à compter).
-        const part = image.matches("svg.dc-numeration, svg.dc-carre, svg.dc-fractions") ? .75 : .5;
+        const part = image.matches("svg.dc-numeration, svg.dc-carre, svg.dc-fractions") ? .75 : $("expression").classList.contains("dc-enonce") ? .62 : .5;
         return image.clientHeight + 1 < Math.min(naturelle, Math.max(ECHELLE.imageTelephone, naturelle * part));
       }
       function bornesEchelle(largeur, pleinEcran) {
@@ -2550,6 +2559,7 @@
           if (typeof manip.degager === "function") manip.degager();
         });
       }
+      window.addEventListener("resize", () => ajusterCalculProjete());
       window.addEventListener("resize", () => ajusterRetenir());
 
       // J'apprends sur ordinateur (relecture 1, 05/11/2026) : la page
@@ -4971,7 +4981,7 @@
           if (calcul && pris.has(calcul.texte)) epuisees.add(pose.cle);
           // (« Choisir l'opération » : une autre situation à chaque problème, tant
           // que l'étoile en a — le vélo ne revient pas avec d'autres nombres.)
-          const situation = c => { const lu = c && CORE.moLire ? CORE.moLire(c.texte) : null; return lu ? `situation ${lu.n}` : ""; };
+          const situation = c => { const lu = c ? CORE.moLire(c.texte) || CORE.problemeLu(c.texte) : null; return lu ? `situation ${lu.n}` : ""; };
           for (let essai = 1; situation(calcul) && pris.has(situation(calcul)) && essai <= 80; essai += 1) {
             const autre = tirer(1000 + essai);
             if (autre && !pris.has(autre.texte) && !pris.has(situation(autre))) calcul = autre;
@@ -4996,7 +5006,7 @@
           const dansCase = !signee && /^−/.test(lue) && /[+−×÷]\s*□/.test(calcul.texte) ? `(${lue})` : lue;
           const aChoisir = Array.isArray(calcul.choix) && !(CORE.caseDeComparaison && CORE.caseDeComparaison(calcul.texte, 0)) && !(CORE.caseTrigo && CORE.caseTrigo(calcul.texte, 0));
           const propositions = aChoisir ? calcul.choix.map(v => CORE.choixLu(calcul.texte, v) || CORE.formaterNombre(v)) : null;
-          return {cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions, operation: Boolean(CORE.caseOperation(calcul.texte, 0))};
+          return {cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions, operation: Boolean(CORE.caseOperation(calcul.texte, 0)), histoire: Boolean(CORE.problemeLu(calcul.texte))};
         });
       }
       const NOMBRE_PROJETE = "\\d{1,3}(?:[\\u00a0\\u202f]\\d{3})+|\\d+(?:,\\d+)?";
@@ -5043,7 +5053,18 @@
         return parent;
       }
       function ecrireCalculProjete(parent, k, avecReponse) {
-        parent.append(ecrireMathsProjete(noeud("div", ""), k.texte, avecReponse && k.dansLaCase ? k.dansCase : null));
+        // (Un petit problème : une phrase par ligne au tableau, et la case avec
+        // son unité, jamais coupées.)
+        const phrases = k.histoire ? CORE.phrasesDe(k.texte) : null;
+        if (phrases) {
+          const enonce = noeud("div", "dcp-histoire");
+          phrases.forEach((phrase, i) => {
+            const fin = i === phrases.length - 1;
+            if (i) enonce.append(document.createTextNode(" "));
+            enonce.append(ecrireMathsProjete(noeud("span", fin ? "dcp-phrase dcp-fin" : "dcp-phrase"), String(phrase).replace(/-/g, "\u2060-\u2060"), fin && avecReponse && k.dansLaCase ? k.dansCase : null));
+          });
+          parent.append(enonce);
+        } else parent.append(ecrireMathsProjete(noeud("div", ""), k.texte, avecReponse && k.dansLaCase ? k.dansCase : null));
         if (k.propositions && !avecReponse) parent.append(ecrireMathsProjete(noeud("div", "dcp-choix"), `Au choix : ${k.propositions.join(" ; ")}`));
         if (avecReponse && !k.dansLaCase && k.reponse) parent.append(ecrireMathsProjete(noeud("div", "dcp-rep-ligne"), k.reponse));
         return parent;
@@ -5085,6 +5106,7 @@
           quand: c.quand === "fin" ? "fin" : "chaque", calculs, index: 0, montree: false, fin: false, reste: 0, pause: false, echeance: 0};
         allerAuCalculProjete(0);
         if (!d.open) d.showModal();
+        ajusterCalculProjete();
         d.focus();
         try {
           // (Le bloc du tableau, pas la page : la page en plein écran passait
@@ -5157,6 +5179,16 @@
         if (evenement.key === "ArrowRight" || ((evenement.key === " " || evenement.key === "Spacebar") && !surBouton)) { evenement.preventDefault(); suivantProjection(); }
         else if (evenement.key === "ArrowLeft") { evenement.preventDefault(); if (p.fin) allerAuCalculProjete(p.calculs.length - 1); else if (p.index > 0) allerAuCalculProjete(p.index - 1); }
         else if ((evenement.key === "p" || evenement.key === "P") && !surBouton) { evenement.preventDefault(); pauseProjection(); }
+      }
+      // (Un long problème, ses 30 numéros dessous : l'énoncé rapetisse juste ce
+      // qu'il faut pour que tout le tableau tienne à l'écran.)
+      function ajusterCalculProjete() {
+        const calcul = $("dcp-calcul");
+        const cadre = $("dcp-plein");
+        if (!calcul || !calcul.querySelector(".dcp-histoire")) return;
+        calcul.style.fontSize = "";
+        const base = parseFloat(getComputedStyle(calcul).fontSize);
+        for (let taille = base; taille > base * .55 && cadre.scrollHeight > cadre.clientHeight + 1; taille -= 2) calcul.style.fontSize = `${taille - 2}px`;
       }
       function dessinerProjection() {
         const d = $("dcp-plein");
@@ -5238,6 +5270,7 @@
           numeros.append(b);
         });
         d.append(numeros);
+        ajusterCalculProjete();
         if ($("dcp-tableau").open) $("dcp-tableau").focus();
       }
 
@@ -5469,7 +5502,7 @@
           const dit = elementEvaluation("p", "ev-texte ev-dernier");
           ETOILES_EVAL.filter(x => e.dernier.some(d => d.cle === x.cle)).forEach((x, i) => {
             const d = e.dernier.find(y => y.cle === x.cle);
-            if (i) dit.append(document.createTextNode(" · "));
+            if (i) dit.append(document.createTextNode("\u00a0; "));
             const nom = document.createElement("span");
             ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
             dit.append(nom, document.createTextNode(soude(` : ${d.justes} sur ${d.posees}`)));
@@ -6861,7 +6894,7 @@
         }
         boite.hidden = false;
         if (!state.answer && !status) state.choixTape = null;
-        const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : choix.trigo ? CORE.trigoLu(v) : choix.operation ? insecable(CORE.operationLue(choix.operation, v)) : insecable(CORE.formaterNombre(v))));
+        const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : choix.trigo ? CORE.trigoLu(v) : choix.operation ? insecable(CORE.operationLue(choix.operation, v)).replace(/^(oui|non)$/, m => (m === "oui" ? "Oui" : "Non")) : insecable(CORE.formaterNombre(v))));
         // (Deux boutons, + et − : la moitié chacun.)
         boite.classList.toggle("dc-choix-quatre", Boolean(choix.operation) || textes.length === 2);
         boite.classList.toggle("dc-choix-deux", textes.length === 2);
@@ -6885,7 +6918,7 @@
         const choisie = state.answer ? CORE.lireReponse(state.answer) : null;
         const tapee = state.choixTape ? CORE.lireReponse(state.choixTape) : null;
         const fini = Boolean(status) && status !== "is-invalid";
-        if (choix.operation && (status === "is-correct" || status === "is-corrected")) {
+        if (choix.operation && !CORE.problemeLu(choix.operation) && (status === "is-correct" || status === "is-corrected")) {
           const derniere = [...$("expression").querySelectorAll(".dc-enonce-ligne")].pop();
           if (derniere) { derniere.textContent = insecable(finEnonce(choix.operation, choix.bonne)); derniere.classList.add("est-juste"); }
         }
@@ -6927,7 +6960,10 @@
       // « est proche de… » dessous ; « 37 × 29 = 1 073, donc » au-dessus de
       // « 3,7 × 2,9 = » en grand. Pas de case : la réponse est dans les
       // trois cases.
-      const phrasesDeLEnonce = texte => String(texte).replace(` ${CORE.CASE}`, "").split(/(?<=[.?!])[ \u00a0](?=[A-ZÀ-Ý\d])/u);
+      // (Lot « les petits problèmes » : une histoire et sa question ; la
+      // réponse se tape dans la dernière ligne, avec son unité.)
+      const estHistoire = texte => Boolean(CORE.moLire(texte) || CORE.problemeLu(texte));
+      const phrasesDeLEnonce = texte => CORE.problemeLu(texte) ? CORE.phrasesDe(texte).slice(0, -1) : String(texte).replace(` ${CORE.CASE}`, "").split(/(?<=[.?!])[ \u00a0](?=[A-ZÀ-Ý\d])/u);
       // « 24 − 6 = 18 billes », « 7 + 3 × 5 est une somme ».
       function finEnonce(texte, code) {
         const lu = CORE.moLire(texte);
@@ -6939,23 +6975,23 @@
       const methodeSeule = calcul => CORE.phraseDe(calcul).replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ](?=[a-zà-ÿ’])/, l => l.toUpperCase());
       // (Une phrase passe à la ligne entre deux mots, jamais entre un nombre
       // et son unité, devant « ? » ou dans « reste-t-il ».)
-      const insecablePhrase = t => String(t).replace(/(\d) (?=\S)/g, "$1\u00a0").replace(/ (?=[?!:;€])/g, "\u00a0").replace(/-/g, "\u2060-\u2060").replace(/ (= ?)$/, (_, egal) => `\u00a0${egal.trimEnd()}\u00a0`);
+      const insecablePhrase = t => String(t).replace(/^ (h|min|s)( ?)$/, (_, u, fin) => `\u00a0${u}${fin && "\u00a0"}`).replace(/(\d) (?=\S)/g, "$1\u00a0").replace(/ (?=[?!:;€])/g, "\u00a0").replace(/-/g, "\u2060-\u2060").replace(/ (= ?)$/, (_, egal) => `\u00a0${egal.trimEnd()}\u00a0`);
       // (« La somme de 14 et du quotient de 36 par 9 = 18 », dans une liste.)
-      const estUnePhrase = texte => Boolean(CORE.moLire(texte)) || /^L[ae] (somme|différence|produit|quotient) (de|entre) /u.test(String(texte).replace(/\u00a0/g, " ")) && String(texte).length > 30;
+      const estUnePhrase = texte => estHistoire(texte) || /^L[ae] (somme|différence|produit|quotient) (de|entre) /u.test(String(texte).replace(/\u00a0/g, " ")) && String(texte).length > 30;
       // Un problème cité dans une liste : la question, sans la case d'après.
-      const exempleDErreur = texte => CORE.moLire(texte) ? String(texte).replace(/\s*□$/, "") : texte;
+      const exempleDErreur = texte => CORE.problemeLu(texte) ? phrasesDeLEnonce(texte).join(" ") : CORE.moLire(texte) ? String(texte).replace(/\s*□$/, "") : texte;
       function noeudsChoix(texte) {
         const t = String(texte);
         const ligne = (contenu, classe) => {
           const span = document.createElement("span");
           span.className = classe;
-          span.append(...AIDES.noeudsCalcul(contenu, {insecable: classe === "dc-enonce-ligne" && CORE.moLire(t) ? insecablePhrase : insecable, signes: true}));
+          span.append(...AIDES.noeudsCalcul(contenu, {insecable: classe === "dc-enonce-ligne" && estHistoire(t) ? insecablePhrase : insecable, signes: true}));
           return span;
         };
         // (Lot « les mots et le choix de l'opération » : un petit problème,
         // une phrase par ligne ; « 7 + 3 × 5 est… ». La réponse donnée, le
         // calcul et son résultat remplacent la question — finEnonce.)
-        if (CORE.caseOperation(t, 0)) return CORE.moLire(t)
+        if (CORE.caseOperation(t, 0)) return estHistoire(t)
           ? phrasesDeLEnonce(t).map(p => ligne(p, "dc-enonce-ligne"))
           : [ligne(t.replace(` ${CORE.CASE}`, "…"), "dc-enonce-ligne")];
         const proche = t.indexOf(" est proche de ");
@@ -6963,6 +6999,19 @@
         const donc = t.indexOf(", donc ");
         if (donc > 0) return [ligne(`${t.slice(0, donc)}, donc`, "dc-choix-ligne"), ligne(t.slice(donc + 7).replace(` ${CORE.CASE}`, ""), "dc-choix-calcul")];
         return null;
+      }
+
+      // Un problème dont la réponse se tape : ses phrases, puis « □ € ».
+      function noeudsHistoire(texte) {
+        const reponse = document.createElement("span");
+        reponse.className = "dc-enonce-reponse";
+        reponse.append(...avecCase([...CORE.phrasesDe(texte)].pop()));
+        return [...phrasesDeLEnonce(texte).map(p => {
+          const ligne = document.createElement("span");
+          ligne.className = "dc-enonce-ligne";
+          ligne.append(...AIDES.noeudsCalcul(p, {insecable: insecablePhrase}));
+          return ligne;
+        }), reponse];
       }
 
       function renderInlineAnswer(status = "") {
@@ -7042,7 +7091,10 @@
           const coupee = () => { const h = parseFloat(window.getComputedStyle(expression).fontSize) * 1.3; return lignes.some(l => l.offsetHeight > h * 1.5); };
           for (let taille = base - 1; taille >= 18 && coupee(); taille -= 1) expression.style.fontSize = `${taille}px`;
           if (coupee()) expression.style.fontSize = "";
-          for (let taille = parseFloat(window.getComputedStyle(expression).fontSize); taille > 15 && $("question-card").scrollHeight > $("question-card").clientHeight + 1; taille -= 1) expression.style.fontSize = `${taille - 1}px`;
+          // (Et le schéma d'un petit problème garde de quoi se lire : un énoncé
+          // de cinq lignes ne lui laissait plus de place.)
+          const serre = () => $("question-card").scrollHeight > $("question-card").clientHeight + 1 || echelleDuSchema() < .66;
+          for (let taille = parseFloat(window.getComputedStyle(expression).fontSize); taille > 15 && serre(); taille -= 1) expression.style.fontSize = `${Math.max(15, taille - 1)}px`;
           return;
         }
         // La largeur du texte contre la place dans la boîte, moins un peu
@@ -7321,6 +7373,7 @@
       }
       function renderExpression(texte, classe = "") {
         const expression = $("expression");
+        $("question-card").classList.toggle("dc-histoire", Boolean(CORE.problemeLu(texte)));
         const couples = proportionEnLignes(texte);
         if (couples && !choixDuMoment()) {
           expression.className = ["expression", classe, "dc-equation"].filter(Boolean).join(" ");
@@ -7344,6 +7397,13 @@
         // (Lot « la 6e complète » : un calcul à choisir s'écrit sur deux
         // lignes, sans case.)
         const aChoisir = choixDuMoment() ? noeudsChoix(texte) : null;
+        if (!aChoisir && CORE.problemeLu(texte)) {
+          expression.className = ["expression", classe, "dc-enonce", "dc-petit-probleme"].filter(Boolean).join(" ");
+          state.casesJustes = null;
+          expression.replaceChildren(...noeudsHistoire(texte));
+          renderInlineAnswer();
+          return;
+        }
         expression.className = ["expression", classe, aChoisir ? (CORE.caseOperation(texte, 0) ? "dc-enonce" : "dc-choix-expression") : taille].filter(Boolean).join(" ");
         state.casesJustes = null;
         expression.replaceChildren(...(aChoisir || avecCase(texte)));
@@ -7362,6 +7422,7 @@
 
       function clearAnswerFeedback() {
         state.waitingForContinue = false;
+        state.correctionEnEtapes = null;
         $("answer-feedback").textContent = "";
         $("answer-feedback").className = "dc-bulle";
         retirerCorrectionSurPave();
@@ -7712,6 +7773,77 @@
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(court));
           aide.lastChild.replaceWith(dessin.firstChild);
         }
+        avecRegrouper(image);
+      }
+
+      // Un partage inégal, comme dans Splat (Gwenaël, 24/12/2026) : le schéma
+      // qui compare, puis une flèche vers le schéma regroupé, et retour. Les
+      // deux tiennent dans la même place : rien ne saute, et le « ? » se
+      // remplit dans les deux à la fois.
+      let regroupeVu = {partage: null, oui: false, fini: false};
+      function avecRegrouper(image) {
+        const blocs = (image && Array.isArray(image.blocs) && image.blocs) || [];
+        const bloc = blocs.find(b => b.schema && b.schema.regroupe);
+        if (!bloc) return;
+        const aide = $("aide");
+        const fini = !image.masque;
+        // (Le même calcul redessiné garde le schéma que l'élève regardait ; la
+        // correction montre le schéma regroupé.)
+        if (regroupeVu.partage !== bloc.schema || fini || regroupeVu.fini) regroupeVu = {partage: bloc.schema, oui: fini, fini};
+        const boite = document.createElement("div");
+        boite.innerHTML = AIDES.dessinerImage(pourEcran({...image, blocs: blocs.map(b => (b === bloc ? {schema: b.schema.regroupe} : b))}));
+        const place = aide.lastChild, dessins = [place, boite.firstChild];
+        const dits = dessins.map(svg => svg.getAttribute("aria-label") || "");
+        const cotes = dessins.map(svg => svg.getAttribute("viewBox").split(/\s+/).slice(2).map(Number));
+        const [large, haut] = [0, 1].map(i => Math.max(...cotes.map(c => c[i])));
+        dessins.forEach((svg, i) => {
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("class", i ? "dc-vue-regroupe" : "dc-vue-compare");
+          g.setAttribute("transform", `translate(${(large - cotes[i][0]) / 2} ${(haut - cotes[i][1]) / 2})`);
+          g.append(...svg.childNodes);
+          place.append(g);
+        });
+        place.setAttribute("viewBox", `0 0 ${large} ${haut}`);
+        place.classList.add("dc-partage");
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "dc-regrouper";
+        const montrer = () => {
+          place.classList.toggle("est-regroupe", regroupeVu.oui);
+          place.setAttribute("aria-label", dits[Number(regroupeVu.oui)]);
+          bouton.textContent = regroupeVu.oui ? "←\u00a0Comparer" : "Regrouper\u00a0→";
+        };
+        bouton.addEventListener("click", () => {
+          regroupeVu.oui = !regroupeVu.oui;
+          montrer();
+          // (« Entrée » reste à « Valider ».)
+          bouton.blur();
+        });
+        montrer();
+        aide.append(bouton);
+      }
+
+      // Il s'est trompé dans un problème : toutes les étapes, avec ses nombres
+      // (Gwenaël, 24/12/2026). « Suivant » : l'énoncé dessiné, puis un calcul
+      // à la fois ; la bonne réponse s'écrit à la fin.
+      function etapesDeCorrection(image) {
+        return image && image.deroule ? image.film : null;
+      }
+      function deroulerCorrection(question, image, {tapee, ecrite, attendue, passe}) {
+        const film = etapesDeCorrection(image), fin = film.length - 1;
+        $("methode").hidden = true;
+        const poser = rang => {
+          state.correctionEnEtapes = rang < fin ? () => poser(rang + 1) : null;
+          state.correctionAfficheeA = Date.now();
+          state.answer = rang < fin ? ecrite : attendue;
+          renderInlineAnswer(rang < fin ? (passe ? "" : "is-wrong") : "is-corrected");
+          montrerImage(pourQuestion(question, film[rang].image));
+          AIDES.ecrireTexte($("answer-feedback"), `${rang || passe ? "" : `Ta réponse\u00a0: ${tapee}. `}${film[rang].phrase}`);
+          poserCorrectionSurPave();
+          // (Une phrase plus longue que la première ne pousse pas « Suivant ».)
+          if (rang && $("question-card").scrollHeight > $("question-card").clientHeight + 1) ajusterEchelle();
+        };
+        poser(0);
       }
 
       // « J'écris » (lot « relier », 31/10/2026) : le dessin au-dessus des
@@ -8435,7 +8567,7 @@
           coche.textContent = marque === "ok" ? "✓" : "";
           const nom = document.createElement("span");
           const dit = types.length > 1 ? type.nom : nomCompetence(id, n);
-          const exemple = exempleEcrit(calculDExemple(cle, type));
+          const exemple = CORE.estProblemes(cle) ? "" : exempleEcrit(calculDExemple(cle, type));
           if (dit) { const b = document.createElement("b"); ecrireAvecFractions(b, soude(dit)); nom.append(b); }
           if (exemple) { const e = document.createElement("small"); AIDES.ecrireTexte(e, exemple, {insecable}); nom.append(e); }
           nom.className = dit ? "nomme" : "";
@@ -8470,6 +8602,9 @@
       // « On te montre » : l'exemple de la liste, fait, son dessin et sa phrase.
       const EXEMPLES_DES_TYPES = new Map();
       function calculDExemple(cle, type) {
+        // (Un problème : l'histoire qu'il vient de laisser, dans SON paquet —
+        // elle ne reviendra qu'après toutes les autres, dans son autre version.)
+        if (CORE.estProblemes(cle)) return CORE.exempleDeProbleme(cle, type.n - 1);
         const place = `${cle} ${type.n}`;
         if (!EXEMPLES_DES_TYPES.has(place)) EXEMPLES_DES_TYPES.set(place, trouverExemple(cle, type));
         return EXEMPLES_DES_TYPES.get(place);
@@ -8542,7 +8677,8 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          AIDES.ecrireTexte(phrase, lier(dit));
+          // (Un problème : « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
+          AIDES.ecrireTexte(phrase, estHistoire(calcul.texte) ? lier(dit).replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0") : lier(dit));
           zone.append(phrase);
         }
         const jouerBoulier = () => {
@@ -9678,7 +9814,7 @@
         const graine = nouvelleGraine();
         let secours = null;
         for (let i = 0; i < 16; i += 1) {
-          const c = CORE.genererUn(cleDe(calcul.module, calcul.niveau), (graine + i * 7919) >>> 0, {autreQue: calcul, memeSorte: true, autreFait: true});
+          const c = CORE.genererUn(cleDe(calcul.module, calcul.niveau), (graine + i * 7919) >>> 0, {autreQue: calcul, memeSorte: true, autreFait: true, sauf: [...dejaPoses]});
           if (c && !dejaPoses.has(c.texte)) return c;
           secours = secours || c;
         }
@@ -9704,7 +9840,7 @@
           const chercher = (ecartes, g0) => {
             let secours = null;
             for (let i = 0; i < 16; i += 1) {
-              const c = CORE.genererUn(cle, (g0 + i * 7919) >>> 0, {autreQue: ecartes, memeSorte: true});
+              const c = CORE.genererUn(cle, (g0 + i * 7919) >>> 0, {autreQue: ecartes, memeSorte: true, sauf: [...dejaJoues]});
               if (!c || ecartes.some(e => e.texte === c.texte || String(e.reponse) === String(c.reponse))) continue;
               if (sorte && CORE.numeroDeSorte(c) !== sorte) continue;
               if (!dejaJoues.has(c.texte)) return c;
@@ -10220,6 +10356,14 @@
         if (bloqueParEvaluation()) return;
         state.etoileVoulue = null;
         const cle = cleDe(id, n);
+        const gardee = tentativeGardee(cle);
+        if (gardee) {
+          assurerSeance();
+          marquerEtape("tente", id, n);
+          demarrerSerie({genre: "tente", module: id, niveau: n, total: gardee.calculs.length, index: gardee.reponses.length, reponses: gardee.reponses, causes: gardee.causes,
+            questions: gardee.calculs.map(calcul => ({calcul, retour: false}))}, "seance");
+          return;
+        }
         const memoire = essaisDeTentative.get(cle) || {essai: 0, base: nouvelleGraine() % 1000003};
         essaisDeTentative.set(cle, {essai: memoire.essai + 1, base: memoire.base});
         const calculs = CORE.genererTentative(cle, {graine: nouvelleGraine(), essai: memoire.essai, base: memoire.base});
@@ -10256,6 +10400,49 @@
       // Le compteur d'une étoile (`g` de la progression) : il monte d'un cran
       // à chaque retour réglé — la sorte, l'écriture et le fait passent à
       // tour de rôle (CORE.calculDeRetour).
+      // Lot « les petits problèmes » (23/12/2026) : le paquet d'histoires de
+      // l'élève (`v` de la progression) — le moteur y prend les problèmes
+      // dans l'ordre. Chez le professeur, et dans une évaluation, le hasard.
+      CORE.poserPaquets(MODE_PROF ? null : cle => {
+        const [id, n] = cle.split("-");
+        return {compteurs: PARCOURS.paquetDe(parcours, id, Number(n)), eleve: empreinteDesRetours()};
+      });
+      // Un problème a reçu une réponse (« Je ne sais pas » compris) : sa carte
+      // est passée.
+      function noterProblemePasse(serie, calcul) {
+        if (MODE_PROF || serie.perimee || serie.genre === "evaluation" || !CORE.problemeLu(calcul.texte)) return;
+        const suite = CORE.problemesAvance(calcul.texte);
+        const [id, n] = suite.cle.split("-");
+        const suivi = PARCOURS.appliquerPaquet(parcours, {module: id, niveau: Number(n), cartes: [suite]}, {aujourdhui: jourCourant()});
+        if (!suivi.change) return;
+        parcours = suivi.parcours;
+        sauverParcours();
+      }
+      // « Je tente » de huit problèmes prend du temps : quitté en route, il se
+      // reprend là où il en était, sur le même appareil, pendant une semaine.
+      const CLE_TENTATIVE = "mathsgo-defi-calcul-tentative";
+      function tentativeGardee(cle) {
+        if (MODE_PROF || !CORE.estProblemes(cle)) return null;
+        const lu = (lireAppareil(CLE_TENTATIVE)[codeDuStockage()] || {})[cle];
+        if (!lu || typeof lu.jour !== "string" || lu.jour < PARCOURS.ajouterJours(jourCourant(), -7) || lu.epoque !== parcours.epoque
+          || !Array.isArray(lu.problemes) || !Array.isArray(lu.reponses) || !lu.reponses.length || lu.reponses.length >= lu.problemes.length) return null;
+        const calculs = lu.problemes.map(court => CORE.calculDuProbleme(court));
+        if (!calculs.every(c => c && cleDe(c.module, c.niveau) === cle)) return null;
+        return {calculs, reponses: lu.reponses.map((r, i) => Object.assign({}, r, {calcul: calculs[i], outil: "aucun"})), causes: lu.causes || {}};
+      }
+      function garderTentative(cle, serie) {
+        if (MODE_PROF || !CORE.estProblemes(cle)) return;
+        const tout = lireAppareil(CLE_TENTATIVE);
+        const code = codeDuStockage();
+        const ici = tout[code] && typeof tout[code] === "object" ? tout[code] : {};
+        if (serie) {
+          ici[cle] = {jour: jourCourant(), epoque: parcours.epoque, problemes: serie.questions.map(q => CORE.problemeCourt(q.calcul.texte)), causes: serie.causes,
+            reponses: serie.reponses.map(({juste, ms, valeur, passe, ecrit}) => Object.assign({juste, ms, valeur, passe}, ecrit === undefined ? {} : {ecrit}))};
+        } else if (!(cle in ici)) return;
+        else delete ici[cle];
+        if (Object.keys(ici).length) tout[code] = ici; else delete tout[code];
+        ecrireAppareil(CLE_TENTATIVE, tout);
+      }
       function compteurDEtoile(module, niveau) {
         const ligne = parcours && parcours.modules ? parcours.modules[module] : null;
         const g = ligne && Array.isArray(ligne.g) ? ligne.g[niveau - 1] : 0;
@@ -10314,8 +10501,10 @@
         // appareil. Lot P1 : de la sorte que le moteur rend (`sorte` : celle
         // ratée la fois d'avant, ou celle du premier calcul quand un 2e
         // attend), sinon à tour de rôle (lot V2c : propre à l'élève).
+        // (Deux problèmes du même paquet : jamais la même histoire.)
+        const problemesPoses = [];
         const premierCalcul = (tire, jour, compteur) => CORE.calculDeRetour(cleDe(tire.module, tire.niveau),
-          {jour, empreinte, compteur, sorte: tire.sorte || 0});
+          {jour, empreinte, compteur, sorte: tire.sorte || 0, sauf: problemesPoses});
         // (Lot V2c : un retour raté AVANT le lot — son premier calcul venait
         // du jour, du code et du rang de l'étoile.)
         const premierAvantV2c = (tire, jour) => {
@@ -10351,7 +10540,8 @@
           // qu'elle aura quand elle sera posée). Elle ne fait jamais monter
           // l'étoile ; ratée, la même règle (un autre pareil, tout de suite).
           if (tire.role === "autre") {
-            const calcul = CORE.calculDeRetour(cleDe(tire.module, tire.niveau), {jour: aujourdhui, empreinte, compteur: tire.carte, sorte: 0});
+            const calcul = CORE.calculDeRetour(cleDe(tire.module, tire.niveau), {jour: aujourdhui, empreinte, compteur: tire.carte, sorte: 0, sauf: problemesPoses});
+            if (calcul) problemesPoses.push(calcul.texte);
             return calcul ? {calcul, retour: false, autre: true, carte: tire.carte} : null;
           }
           // (Correctif K1, relecture de Codex du 26/11 : le 2e calcul qui
@@ -10366,6 +10556,7 @@
             ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true, autreFait: true,
               autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1), premierAvantV2c(tire, tire.premierLe || aujourdhui)].filter(Boolean)})
             : premierCalcul(tire, aujourdhui, compteur);
+          if (calcul) problemesPoses.push(calcul.texte);
           // (Relecture Codex, point 2 : le 2e calcul dit la sorte qui
           // l'attend, le calcul qui compte sa carte — le moteur refuse ce
           // qu'un autre appareil a déjà joué.)
@@ -11988,6 +12179,7 @@
         state.waitingForContinue = true;
         retirerTuiles();
         state.correctionAfficheeA = juste || auTest ? 0 : Date.now();
+        state.correctionEnEtapes = null;
         const feedback = $("answer-feedback");
         feedback.className = `dc-bulle ${juste ? "is-correct" : "is-wrong"}`;
         // (Relecture Codex du lot T1 : « Pas encore. Cherche avec le schéma. »
@@ -12020,6 +12212,7 @@
           // (Lot « décomposition » : les cases fausses, gardées pour la
           // correction case par case.)
           state.casesJustes = passe ? null : CORE.casesJustes(question.calcul, state.answer);
+          const ecrite = passe ? "" : state.answer;
           state.answer = attendue;
           // Lot 7-0 : le dessin à étapes écrit ses réponses, ligne par ligne.
           if (question.dessinEtapes) renderEtapesQuestion(question, {revelees: true});
@@ -12033,19 +12226,20 @@
           // (Relecture Codex de la PR 1549 : l'autre aide montrée passe avant le
           // dessin du diagnostic — son texte reste.)
           const faconRevelee = question.faconMontree ? CORE.imageDeFacon(question.calcul, question.faconMontree) : null;
-          const image = aChoisir ? null : faconRevelee || (cause ? cause.image : (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul));
-          if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.moLire(question.calcul.texte) ? CORE.rappelDe(question.calcul) : methodeSeule(question.calcul));
+          const image = aChoisir && !CORE.problemeLu(question.calcul.texte) ? null : faconRevelee || (cause ? cause.image : (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul));
+          if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.problemeLu(question.calcul.texte) ? CORE.phraseDe(question.calcul) : CORE.moLire(question.calcul.texte) ? CORE.rappelDe(question.calcul) : methodeSeule(question.calcul));
           else if (cause) AIDES.ecrireTexte(feedback, cause.texte);
           // (Lot « décomposition », choix de Gwenaël du 02/12 : ce qui est
           // juste, puis la case fausse.)
           else if (!passe && CORE.retourDeuxCases(question.calcul, valeur)) AIDES.ecrireTexte(feedback, CORE.retourDeuxCases(question.calcul, valeur));
           else {
             // Lot 1 (planche 6) : « Je ne sais pas » — l'image revient.
-            const phrase = soude(passe
+            // (Un problème : son calcul écrit, « 47 + 15 = 62 ananas ».)
+            const phrase = CORE.problemeLu(question.calcul.texte) ? `${passe ? "Regarde le schéma." : `Ta réponse\u00a0: ${tapee}. Le calcul\u00a0:`} ${CORE.phraseDe(question.calcul)}` : soude(passe
               ? `${image ? "Regarde le schéma. " : ""}Bonne réponse : ${attendueLue}.`
               : `Ta réponse : ${tapee}. Bonne réponse : ${attendueLue}.`);
             // (Lot 6 : des fractions, écrites comme sur le cahier.)
-            if (saisieFraction()) AIDES.ecrireTexte(feedback, phrase);
+            if (saisieFraction() || CORE.problemeLu(question.calcul.texte)) AIDES.ecrireTexte(feedback, phrase);
             else feedback.textContent = phrase;
             // (Nouveau « J'apprends » : il se trompe avec l'aide, sans erreur
             // reconnue — la phrase de méthode, à sa place déjà gardée.)
@@ -12059,7 +12253,13 @@
           if (image) {
             if (state.manip) { state.manip.detruire(); state.manip = null; }
             $("question-card").classList.remove("aide-perles", "aide-glisse", "manip-entraine", "est-finie");
-            montrerImage(pourQuestion(question, image));
+            if (etapesDeCorrection(image)) deroulerCorrection(question, image, {tapee, ecrite, attendue, passe});
+            else {
+              // (Un problème en une seule étape : le schéma garde toute la
+              // place, le calcul est écrit dessous.)
+              if (CORE.problemeLu(question.calcul.texte)) $("methode").hidden = true;
+              montrerImage(pourQuestion(question, image));
+            }
             // La touche « , » ne sert plus (la réponse est écrite) : la place
             // va à l'image.
             $("touches").hidden = true;
@@ -12200,6 +12400,7 @@
         const serie = state.serie;
         if (state.waitingForContinue) {
           if (state.correctionAfficheeA && Date.now() - state.correctionAfficheeA < DELAI_LECTURE_CORRECTION_MS) return;
+          if (state.correctionEnEtapes) { state.correctionEnEtapes(); return; }
           avancerSerie();
           return;
         }
@@ -12229,6 +12430,7 @@
         const ms = Math.round(performance.now() - serie.debut);
         const juste = !passe && CORE.estJuste(question.calcul, valeur, state.answer);
         const cause = !juste && !passe ? CORE.diagnostiquer(question.calcul, valeur, state.answer) : null;
+        noterProblemePasse(serie, question.calcul);
         // Seule la première réponse à un calcul compte, pour le score, pour
         // les boîtes et pour les causes d'erreur.
         let texteJuste = "";
@@ -12287,7 +12489,10 @@
             }
             if (juste && question.deuxieme && !mouvement.perime) texteJuste = "Bravo ! Tu le savais.";
           }
-          if (serie.genre === "tente") renderPoints();
+          if (serie.genre === "tente") {
+            renderPoints();
+            if (!serie.perimee) garderTentative(cleDe(serie.module, serie.niveau), serie.reponses.length < serie.questions.length && !tentativeManquee(serie) ? serie : null);
+          }
         }
         // (Lot « finir la séance » : la dernière réponse du paquet, le 2e
         // calcul après un faux compris.)
@@ -13224,6 +13429,8 @@
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
             b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) || CORE.caseOperation(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
+            // (« 11 h 05 min » : les minutes à deux chiffres.)
+            if (i === 1 && /□[ \u00a0]h[ \u00a0]□/.test(reponse.calcul.texte)) b.textContent = b.textContent.padStart(2, "0");
             // (« 𝑥² + 7𝑥 − 8 » : une case signée s'écrit comme une opération.)
             if (/^−\S/.test(b.textContent) && CORE.caseSignee(reponse.calcul.texte, i)) b.textContent = `− ${b.textContent.slice(1)}`;
             // (« 9 × □ = −36 » : « 9 × (−4) », jamais deux signes de suite.)
@@ -13345,6 +13552,8 @@
         if (image && image.outil === "carre-op" && image.op === "ajouter" && image.bleu + image.autre <= 100) image = {...image, carres: 1};
         const cle = cleDe(module, niveau);
         const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));
+        // (Un problème : le schéma rempli, et son calcul écrit.)
+        if (CORE.problemeLu(calcul.texte)) return {image, texte: CORE.phraseDe(calcul)};
         return {image, texte: auCP ? "" : cause ? cause.texte : image && CORE.rappelDe(calcul, image.outil) || CORE.rappelDe(calcul) || ""};
       }
       function montrerErreur(serie, suivi, fin, rang, retour) {
@@ -13369,7 +13578,24 @@
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
           boite.append(dessin);
         }
-        if (texte) {
+        // (Un problème : ses étapes, une par une.)
+        const film = ANIMATIONS && etapesDeCorrection(image);
+        if (film) {
+          const phrases = document.createElement("div");
+          phrases.className = "jap-phrases erreur-phrases";
+          phrases.setAttribute("aria-live", "polite");
+          const suite = document.createElement("button");
+          suite.type = "button";
+          suite.className = "dc-regrouper";
+          boite.append(phrases, suite);
+          const joue = ANIMATIONS.monter({
+            lieu: boite.querySelector(".dc-aide"), phrases, etapes: film,
+            dessiner: i => AIDES.dessinerImage(pourEcran(i)),
+            ecrire: (element, t) => AIDES.ecrireTexte(element, t),
+            surEtape: ({fini}) => { suite.textContent = fini ? "Revoir" : "Étape suivante\u00a0→"; }
+          });
+          suite.addEventListener("click", () => (joue.rang() === film.length - 1 ? joue.revoir() : joue.suivant()));
+        } else if (texte) {
           const p = document.createElement("p");
           p.className = "erreur-phrase";
           AIDES.ecrireTexte(p, texte);
@@ -13668,6 +13894,20 @@
               lancerTentative(id, n);
               return true;
             },
+            // Lot « les petits problèmes » : un problème donné (« P101;1;3 »),
+            // avec son schéma, comme dans J'apprends.
+            probleme: court => {
+              const calcul = CORE.calculDuProbleme(court);
+              if (!calcul) return false;
+              const {module: id, niveau: n} = calcul, cle = cleDe(id, n), type = TYPES.typesDe(cle)[CORE.problemeLu(calcul.texte).type];
+              const [cas] = type.axes;
+              const serie = {genre: "apprends", module: id, niveau: n, lecon: CORE.niveauDe(cle).niveau.apprends, outil: "aucun", index: 0, reponses: [], questions: [], type,
+                aides: ongletsDuType(cle, [calcul]), reserve: {[cas]: [calcul]}, dejaPoses: new Set(), points: TYPES.commencer({aides: 1, cas: [cas]}), casListe: []};
+              serie.questions.push(nouveauCalcul(serie));
+              demarrerSerie(serie, "seance");
+              mesurerType(state.serie);
+              return true;
+            },
             apprendre: (id, n) => {
               if (!CORE.niveauDe(`${id}-${n}`)) return false;
               state.seance = {gagnees: [], etape: {type: "apprends", module: id, niveau: n, numero: 2, total: 4}};
@@ -13921,7 +14161,8 @@
               fichePrete = composerFiche(i, versionsDeLaFiche(cles, calculs, i.graine, i.versions));
               return fichePrete;
             },
-            imprimerFiche: imprimerGroupe
+            imprimerFiche: imprimerGroupe,
+            projeter: (cles, calculs) => ouvrirProjection(cles, {calculs, secondes: 0, quand: "chaque"})
           })
         });
       }

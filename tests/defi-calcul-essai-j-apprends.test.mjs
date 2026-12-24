@@ -21,7 +21,8 @@ test("chaque cas de J'apprends et chaque calcul de « Je tente » a un type, et 
       });
     }
     types.forEach(t => assert.ok(vus.has(t.n), `${cle} : le type ${t.n} n'est jamais tiré`));
-    assert.ok(types.filter(t => !t.exemple).length <= 1, `${cle} : un seul type prend l'exemple de la leçon`);
+    // (Lot « petits problèmes » : une leçon par type, prise dans ses histoires.)
+    if (!CORE.estProblemes(cle)) assert.ok(types.filter(t => !t.exemple).length <= 1, `${cle} : un seul type prend l'exemple de la leçon`);
     assert.equal(new Set(types.map(t => t.n)).size, types.length, "un numéro par type");
   });
 });

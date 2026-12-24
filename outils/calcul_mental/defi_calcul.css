@@ -983,10 +983,21 @@ html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed
 @keyframes dc-tuiles-vient { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dc-tuiles .tuile, .dc-tuiles .s-en-va { transition: none; } .dc-tuiles .nulle { animation: none; } }
 .dc-aide svg { display: block; width: 100%; height: auto; }
+/* Un petit problème sur un écran bas d'ordinateur : c'est le schéma, déjà
+   agrandi, qui cède de la hauteur, pas l'énoncé (il passait sous 11 px). */
+@media (min-width: 621px) and (max-height: 900px), (min-width: 621px) and (orientation: portrait) {
+  .challenge-playing .question:has(.dc-petit-probleme) .dc-aide svg { max-height: 236px; }
+}
 /* M4 (modules lot 3) : le rectangle de points est étroit ; il ne grandit
    pas au-delà de la taille des autres dessins quand la place s'ouvre. */
 svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-aide text { font-family: inherit; font-weight: 900; }
+/* Un partage inégal : le schéma qui compare et le schéma regroupé, l'un ou
+   l'autre dans la même place. */
+.dc-partage .dc-vue-regroupe, .dc-partage.est-regroupe .dc-vue-compare { display: none; }
+.dc-partage.est-regroupe .dc-vue-regroupe { display: inline; }
+/* (Deux classes : l’aide est une colonne qui se serre au téléphone.) */
+.dc-aide > .dc-regrouper, .erreur-revue > .dc-regrouper { display: block; flex: 0 0 auto; align-self: center; min-height: 36px; margin: 2px auto 0; padding: 4px 16px; border: 2px solid var(--teal); border-radius: 999px; background: #fff; color: var(--teal); font: inherit; font-size: 1rem; font-weight: 900; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
 @media (max-width: 620px) {
   .challenge-playing .question.aide-image .dc-aide { order: -1; margin-top: auto; }
   .challenge-playing .question.aide-image .expression { margin-top: 6px; }
@@ -2295,6 +2306,8 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   .keypad .dc-choix-quatre.dc-choix-longs .dc-choix-case { padding: 0 2px; font-size: calc(var(--touche-police) * .58); }
 }
 .dc-enonce-ligne { display: block; }
+/* (Lot « les petits problèmes » : la réponse, sur sa ligne, avec son unité.) */
+.dc-enonce-reponse { display: flex; align-items: center; justify-content: center; gap: 0; margin-top: .3em; font-size: 1.18em; white-space: nowrap; }
 .dc-enonce-ligne.est-juste { color: var(--green); }
 .dc-choix-calcul { display: block; white-space: nowrap; font-size: .8em; }
 .dc-choix-ligne { display: block; margin-top: .14em; white-space: nowrap; font-size: .46em; font-weight: 700; }
@@ -2718,10 +2731,14 @@ dialog.dcp-tableau:focus { outline: none; }
 .dcp-case { display: inline-block; width: 1.5em; height: 1.25em; margin: 0 .08em; border: .06em solid var(--blue); border-radius: .16em; vertical-align: middle; box-sizing: border-box; }
 .dcp-rep { color: #1f7a50; }
 .dcp-rep-ligne { color: #1f7a50; font-size: .7em; }
+.dcp-fin { white-space: nowrap; }
+.dcp-calcul .dcp-histoire { font-size: .82em; text-wrap: balance; }
+.dcp-calcul .dcp-phrase { display: block; }
+.dcp-calcul .dcp-fin { margin-top: .25em; }
 .dcp-choix { color: var(--muted); font-size: .45em; font-weight: 700; }
 .dcp-calcul .dc-frac, .dcp-corrige .dc-frac { margin: 0 .12em; font-size: .8em; }
 .dcp-calcul sup, .dcp-corrige sup { font-size: .6em; }
-.dcp-temps { height: 14px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.dcp-temps { flex: none; height: 14px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .dcp-temps i { display: block; width: 100%; height: 100%; background: #f0b429; }
 .dcp-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2vh; color: var(--muted); font-size: clamp(.95rem, 1.6vw, 1.4rem); }
 .dcp-bas .dcp-dit { min-width: 9em; font-weight: 700; }
@@ -2972,6 +2989,12 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
 .jap-methode[hidden] { display: none; }
 .jap-methode.en-attente { visibility: hidden; }
+/* (Lot « les petits problèmes » : au téléphone, un énoncé de quatre lignes et
+   son schéma ont besoin de toute la place ; la phrase prend la sienne quand
+   elle arrive.) */
+@media (max-width: 620px) and (orientation: portrait) {
+  .question.dc-histoire > .jap-methode.en-attente { display: none; }
+}
 /* D'un onglet à l'autre, rien ne bouge sauf le dessin : le pavé garde la
    hauteur du plus petit (mesurerType) et reste posé en bas de la carte. */
 body.jap-jeu .question.pave-du-type > .keypad, body.jap-jeu .question.pave-du-type > .dc-touches:not([hidden]), body.jap-jeu .question.pave-du-type > .dc-touches-sens:not([hidden]) { margin-top: auto; }

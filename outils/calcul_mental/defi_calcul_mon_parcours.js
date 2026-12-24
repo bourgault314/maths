@@ -565,7 +565,21 @@
   // Lot « diviser avec les tables » (23/12/2026), dans la MÊME version 35 :
   // une place au bout de M4, M4-10, au CE2. M4-1 et M4-2 (CE1) gardent leur
   // clé et leur étoile gagnée ; elles ne tirent plus de « ÷ ».
-  const VERSION = 35;
+  // Lot « les petits problèmes » (23/12/2026 ; demandes de Gwenaël du 23/12) :
+  // version 36. Les étoiles « Problèmes » du CE2 à la 3e, sept modules à la
+  // fin : O3 (CE2, 3), O4 (CM1, 2), O5 (CM2, 2), O6 (6e, 2), O7 (5e, 2), O8
+  // (4e, 2), O9 (3e, 1). Eux seuls ont une liste de plus, `v` : où l'élève
+  // en est dans son paquet d'histoires, type par type — pour qu'une histoire
+  // ne revienne qu'après toutes les autres, et dans son autre version (voir
+  // « le paquet des problèmes »). Une progression de version 35 (ou plus
+  // ancienne) se relit SANS RIEN PERDRE : ces modules partent vides
+  // (viderNeuves35) ; les RANGS ne bougent pas (NIVEAUX_35, figée) ; la
+  // ceinture qui se remplissait ne recule pas (G9, garderQuartsAvant36). Le
+  // journal des calculs ratés garde un problème par son numéro, sa version et
+  // son jeu de nombres, « P101;1;3 ». Une page de version 35 restée ouverte ne
+  // lit ni ne remplace une copie de version 36 (« Page ancienne »), et sa
+  // case de l'appareil garde sa clé (CLE_STOCKAGE_35).
+  const VERSION = 36;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -589,6 +603,8 @@
   const VERSION_31 = 31;
   // La version des sept étoiles « Mots et problèmes », FIGÉE.
   const VERSION_MOTS = 35;
+  // La version des étoiles « Problèmes », FIGÉE.
+  const VERSION_PROBLEMES = 36;
   // La version où `points` apparaît, FIGÉE (comme VERSION_CARNET).
   const VERSION_POINTS = 32;
   // La version où `carnet` apparaît, FIGÉE (comme VERSION_GESTES).
@@ -597,7 +613,7 @@
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -641,7 +657,10 @@
   // la version 33 garde sa clé, CLE_STOCKAGE_33.)
   // (Lot « les mots et le choix de l'opération » : la version 35 change de
   // clé ; celle de la version 34 garde sa clé, CLE_STOCKAGE_34.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-35";
+  // (Lot « les petits problèmes » : la version 36 change de clé ; celle de la
+  // version 35 garde sa clé, CLE_STOCKAGE_35.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-36";
+  const CLE_STOCKAGE_35 = "mathsgo-defi-calcul-progression-35";
   const CLE_STOCKAGE_34 = "mathsgo-defi-calcul-progression-34";
   const CLE_STOCKAGE_33 = "mathsgo-defi-calcul-progression-33";
   const CLE_STOCKAGE_32 = "mathsgo-defi-calcul-progression-32";
@@ -660,7 +679,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_34, CLE_STOCKAGE_33, CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_35, CLE_STOCKAGE_34, CLE_STOCKAGE_33, CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -725,7 +744,21 @@
     // côtés, les 𝑥 et les 𝑥².
     E4: 3, L5: 3,
     // Lot « heures et durées » (même version 35).
-    H1: 9
+    H1: 9,
+    // Lot « les petits problèmes » (version 36).
+    O3: 3, O4: 2, O5: 2, O6: 2, O7: 2, O8: 2, O9: 1
+  });
+  // La table de la version 35, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
+  // à relire une copie d'avant le lot « les petits problèmes »
+  // (viderNeuves35). Elle ne suit PAS la carte si celle-ci change.
+  const NIVEAUX_35 = Object.freeze({
+    A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 6, A6: 4, A7: 3, A8: 2, A9: 2, M4: 10, M1: 14, M2: 3, M3: 3, M5: 2,
+    M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3, C1: 3, C3: 3, C4: 2, D1: 3, D2: 4, D3: 3, D4: 3, D5: 2,
+    D6: 3, D7: 3, D8: 5, D9: 2, F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 4, D10: 3, D11: 2, D12: 2,
+    D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3, P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3,
+    R6: 2, X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 5, C5: 2, D16: 1, E1: 6, L1: 4, L2: 10, F15: 3, M14: 1,
+    P5: 1, X8: 2, X9: 3, R7: 2, E2: 5, L3: 3, P6: 4, L4: 1, E3: 1, P8: 1, R8: 1, N1: 8, N2: 4, P7: 4, M15: 2, G1: 4,
+    S1: 4, Q1: 5, V1: 6, V2: 2, T1: 3, W1: 3, P9: 1, O1: 4, O2: 3, E4: 3, L5: 3, H1: 9
   });
   // La table de la version 34, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
   // à relire une copie d'avant le lot « les mots et le choix de
@@ -965,8 +998,13 @@
     // (Lot « les mots et le choix de l'opération », version 35 : O1, O2 ; lot
     // « les étoiles qui manquent », même version : A5-6, M1-14, M2-3, N1-5 à
     // N1-8, N2-3, N2-4, M15-2, E4, L5.)
+    // (Comptés sur NIVEAUX_35, figée.)
+    Object.keys(NIVEAUX_35).forEach(id => {
+      for (let n = (NIVEAUX_34[id] || 0) + 1; n <= NIVEAUX_35[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+    });
+    // (Lot « les petits problèmes », version 36 : O3 à O9.)
     CODES.forEach(id => {
-      for (let n = (NIVEAUX_34[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+      for (let n = (NIVEAUX_35[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
     return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
@@ -1707,7 +1745,42 @@
   function moduleVide(id, niveaux = NIVEAUX[id]) {
     const k = niveaux;
     return {vu: null, b: listeDe(k), e: listeDe(k, null), a: listeDe(k), x: listeDe(k), r: listeDe(k), q: listeDe(k, null),
-      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), m: listeDe(k), c: {}};
+      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), m: listeDe(k), ...(aUnPaquet(id) ? {v: listeDe(k)} : {}), c: {}};
+  }
+
+  // Le paquet des problèmes (version 36) : une étoile « Problèmes » a jusqu'à
+  // quatre types, et chaque type son paquet d'histoires, dans un ordre propre
+  // à l'élève (defi_calcul_problemes.js). `v` retient, type par type, combien
+  // de cartes sont passées : le tour suivant reprend les mêmes histoires dans
+  // leur AUTRE version. Un compteur ne fait que monter (perdre l'étoile ne
+  // l'efface pas : ce que l'élève a lu, il l'a lu) ; deux appareils se
+  // réunissent alors sans date, le plus grand des deux, type par type. Les
+  // quatre compteurs d'une étoile tiennent dans un seul nombre, en base 1 024.
+  // Seuls les modules des problèmes ont cette liste (le serveur compte les
+  // clés).
+  const PAQUETS = Object.freeze({modules: Object.freeze(["O3", "O4", "O5", "O6", "O7", "O8", "O9"]), types: 4, base: 1024, max: 1024 ** 4 - 1});
+  function aUnPaquet(id) { return PAQUETS.modules.includes(id); }
+  const cartesDe = nombre => Array.from({length: PAQUETS.types}, (_, t) => Math.floor(nombre / PAQUETS.base ** t) % PAQUETS.base);
+  const nombreDesCartes = cartes => cartes.reduce((somme, c, t) => somme + c * PAQUETS.base ** t, 0);
+  // Les cartes passées d'une étoile, type par type (0 à 3).
+  function paquetDe(parcours, id, niveau) {
+    const ligne = parcours && parcours.modules && parcours.modules[id];
+    return cartesDe((ligne && ligne.v && ligne.v[niveau - 1]) || 0);
+  }
+  // Des problèmes viennent de passer : `cartes`, [{type, compteur}] (voir
+  // CORE.problemesAvance). Rien d'autre ne bouge.
+  function appliquerPaquet(parcours, {module: id, niveau, cartes} = {}, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    const n = Object.prototype.hasOwnProperty.call(NIVEAUX, id) ? entier(niveau, 1, NIVEAUX[id], 0) : 0;
+    if (!n || !aUnPaquet(id) || !Array.isArray(cartes)) return refus(copie, "inconnue");
+    const avant = paquetDe(copie, id, n);
+    const apres = avant.slice();
+    cartes.forEach(({type, compteur} = {}) => {
+      if (Number.isInteger(type) && type >= 0 && type < PAQUETS.types) apres[type] = Math.max(apres[type], entier(compteur, 0, PAQUETS.base - 1));
+    });
+    if (apres.every((c, t) => c === avant[t])) return {parcours: copie, change: false};
+    ligneAChanger(copie, id, aujourdhui).v[n - 1] = nombreDesCartes(apres);
+    return {parcours: copie, change: true};
   }
 
   // Les marques des types (version 34) : une étoile a de 1 à 4 types de
@@ -1871,6 +1944,7 @@
     ligne.g = normaliserListe(brut.g, k, SEUILS.compteur);
     ligne.w = normaliserListe(brut.w, k, W_MAX);
     ligne.m = normaliserListe(brut.m, k, MARQUES.max).map((nombre, i) => (pertesDe(nombre) < ligne.pe[i] ? nombreDe(ligne.pe[i], []) : nombre));
+    if (ligne.v) ligne.v = normaliserListe(brut.v, k, PAQUETS.max);
     ligne.d = normaliserDates(brut.d, k);
     ligne.s = normaliserDates(brut.s, k);
     const echeances = Array.isArray(brut.e) ? brut.e : [];
@@ -2209,6 +2283,49 @@
     9: Object.freeze(["M14-1", "F7-2", "F15-3", "X5-1", "X7-3", "X5-2", "C2-5", "X6-1", "X6-2", "E1-4", "E3-1", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "C5-2",
       "L2-8", "L2-10", "P4-4", "P5-1", "P8-1"])
   });
+  // Lot « les petits problèmes » (version 36) : O3 à O9 partent vides — aucune
+  // page d'avant ne pouvait y écrire.
+  function viderNeuves35(parcours) {
+    Object.keys(parcours.modules).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(NIVEAUX_35, id)) delete parcours.modules[id];
+    });
+  }
+  // Le même lot — G9 : du CE2 à la 3e, chaque étage gagne une à trois
+  // étoiles ; un élève qui remplissait l'une de ces ceintures garde le
+  // remplissage qu'il voyait sur les étoiles de la version 35 (FIGÉES).
+  const ETAGES_35 = Object.freeze({
+    3: Object.freeze(["A10-3", "A11-3", "M1-7", "M4-10", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M6-1", "A8-1",
+      "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2", "N1-6", "O1-1", "O2-1", "H1-3", "H1-4"]),
+    4: Object.freeze(["A2-4", "A6-3", "D1-1", "M2-2", "F2-1", "A3-3", "D2-1", "D3-1", "M7-1", "A7-3", "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4",
+      "M7-2", "D4-1", "F3-2", "C1-1", "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "P7-3", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3", "M12-1", "M11-2", "F9-2", "N1-7",
+      "N2-1", "N2-3", "O1-2", "O2-2", "H1-5", "H1-6"]),
+    5: Object.freeze(["A5-4", "A6-4", "D2-2", "D3-2", "M3-3", "F2-2", "D8-1", "F3-3", "M13-1", "D1-3", "D2-3", "D3-3", "F1-2", "D6-1", "M7-3", "D4-2", "D5-1",
+      "F4-1", "D6-2", "M13-2", "D8-2", "D8-3", "F6-3", "A3-4", "D4-3", "C1-2", "D7-1", "M10-2", "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2", "M13-3",
+      "A9-1", "C1-3", "F11-1", "C4-1", "F9-3", "C4-2", "F4-2", "P7-4", "M15-1", "M15-2", "H1-7"]),
+    6: Object.freeze(["D2-4", "N1-1", "N2-4", "N2-2", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2", "D7-2", "M12-3", "D14-1", "F11-2",
+      "N1-8", "P7-1", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "F11-4", "D16-1", "P2-1", "F10-1", "M11-3", "D14-3", "H1-8", "H1-9"]),
+    7: Object.freeze(["R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1", "M4-9", "D11-2",
+      "D13-1", "D15-1", "D15-2", "D14-2", "N1-3", "F10-2", "P1-2", "P2-2", "P7-2", "L1-1", "L1-2", "E1-1", "E4-1", "E4-2", "L2-1", "L2-2", "L2-3", "O1-3", "O2-3"]),
+    8: Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4", "X2-1", "X2-2", "X7-1",
+      "X7-2", "X4-1", "X4-2", "X3-1", "X3-2", "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5",
+      "L5-3", "O1-4", "R8-1"]),
+    9: Object.freeze(["M14-1", "F7-2", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2", "F15-3", "C2-5", "E1-4", "E3-1", "E4-3", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7",
+      "L4-1", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1", "P8-1"])
+  });
+  function garderQuartsAvant36(parcours) {
+    Object.keys(ETAGES_35).forEach(etage => {
+      const k = Number(etage) - 1;
+      if (parcours.ceintures[k]) return;
+      const liste = ETAGES_35[etage];
+      const tenues = liste.filter(cle => {
+        const [id, numero] = cle.split("-");
+        return tenue(ligneDe(parcours, id), Number(numero) - 1);
+      }).length;
+      if (tenues >= liste.length) return;
+      const vu = Math.floor(SEUILS.ceintures.quarts * tenues / liste.length);
+      parcours.quarts[k] = Math.min(SEUILS.ceintures.quarts - 1, Math.max(parcours.quarts[k], vu));
+    });
+  }
   function garderQuartsAvant35(parcours) {
     Object.keys(ETAGES_34).forEach(etage => {
       const k = Number(etage) - 1;
@@ -2396,6 +2513,8 @@
     // (Lot « les mots et le choix de l'opération » : O1 et O2 ; et les places
     // du lot « les étoiles qui manquent ».)
     if (lue < VERSION_MOTS) viderNeuves34(parcours);
+    // (Lot « les petits problèmes » : O3 à O9.)
+    if (lue < VERSION_PROBLEMES) viderNeuves35(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -2443,6 +2562,8 @@
     // (Lot « les mots et le choix de l'opération » : ni les étages du lot
     // « les étoiles qui manquent » : du CE1 à la 3e, aucun ne recule.)
     if (lue < VERSION_MOTS) garderQuartsAvant35(parcours);
+    // (Lot « les petits problèmes » : du CE2 à la 3e, non plus.)
+    if (lue < VERSION_PROBLEMES) garderQuartsAvant36(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
@@ -5672,6 +5793,10 @@
       ligne.g[i] = Math.max(a.g[i], b.g[i]);
       ligne.w[i] = Math.max(a.w[i], b.w[i]);
       ligne.m[i] = fusionnerMarques(a, b, i);
+      if (ligne.v) {
+        const autres = cartesDe(b.v[i]);
+        ligne.v[i] = nombreDesCartes(cartesDe(a.v[i]).map((c, t) => Math.max(c, autres[t])));
+      }
       ligne.a[i] = Math.max(a.a[i], b.a[i]);
       ligne.pe[i] = Math.max(a.pe[i], b.pe[i]);
       ligne.d[i] = dateLaPlusAncienne(a.d[i], b.d[i]);
@@ -6104,7 +6229,7 @@
     const n = Number(niveau);
     if (rangModule < 0 || !Number.isInteger(n) || n < 1 || n > NIVEAUX[module]) return null;
     if (!Object.values(ACTIVITES).includes(activite)) return null;
-    if (module === "O2") texte = duNoyau("problemeCourt", texte) || "";
+    if (module === "O2" || aUnPaquet(module)) texte = duNoyau("problemeCourt", texte) || "";
     // (Lot « heures et durées » : « De 8 h 52 à 11 h 37 : □ h □ min » ne tient
     // pas dans une rangée ; le journal garde « H6;532;697 ».)
     if (module === "H1") texte = duNoyau("dureeCourte", texte) || "";
@@ -6256,6 +6381,9 @@
     return cotes.length === 1 ? cotes[0] : null;
   }
   function lireCasesRate(texte, reponse) {
+    // (Un petit problème : « oui », « non », « 16 h 45 min ».)
+    const duProbleme = duNoyau("reponseDuProbleme", {texte, reponse});
+    if (duProbleme) return duProbleme;
     // (Lot « les mots et le choix de l'opération » : le code du bouton, 1 à
     // 4, se lit « 24 − 6 » ou « une somme ».)
     if (/^[1-4]$/.test(reponse) && / (est|\?) □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " "))) {
@@ -7072,7 +7200,14 @@
     CLE_STOCKAGE_32,
     CLE_STOCKAGE_33,
     CLE_STOCKAGE_34,
+    CLE_STOCKAGE_35,
     VERSION_MOTS,
+    VERSION_PROBLEMES,
+    NIVEAUX_35,
+    ETAGES_35,
+    PAQUETS,
+    paquetDe,
+    appliquerPaquet,
     NIVEAUX_34,
     ETAGES_34,
     // Lot V2 : les places neuves de la version 17.

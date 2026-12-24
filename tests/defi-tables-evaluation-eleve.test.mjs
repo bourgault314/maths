@@ -298,8 +298,8 @@ test("en marche : vingt réponses — fini, le score affiché est celui de ses r
   const rates = appli.state.questions.filter((q, i) => i % 4 === 0);
   assert.ok(ligne.classes.has("a-revoir"));
   assert.ok(ligne.enfants[1].classes.has("evalc-revoir"));
-  assert.equal(ligne.enfants[1].textContent, "Tes erreurs\u00a0: " + rates.map(q => q.prompt.replace(/ /g, "\u00a0")).join(" · "), "k) « Tes erreurs », plus « À revoir »");
-  const items = ligne.enfants[1].textContent.replace(/^Tes erreurs\u00a0: /, "").split(" · ");
+  assert.equal(ligne.enfants[1].textContent, "Tes erreurs\u00a0: " + rates.map(q => q.prompt.replace(/ /g, "\u00a0")).join("\u00a0; "), "k) « Tes erreurs », plus « À revoir »");
+  const items = ligne.enfants[1].textContent.replace(/^Tes erreurs\u00a0: /, "").split("\u00a0; ");
   assert.equal(items.length, 5);
   for (const item of items) assert.equal((item.match(/\?/g) || []).length, 1, `« ${item} » garde son « ? » à la place de la réponse`);
   // Fermée : plus rien.
@@ -440,9 +440,9 @@ test("lot E3 : « Tes erreurs » (« À revoir » avant E3b) — la question tel
   }
   // Plus de six : les six premières, puis « et N autres ».
   const texte = appli.api.texteTesErreurs(liste);
-  assert.equal(texte, "Tes erreurs\u00a0: " + liste.slice(0, 6).map(p => p.replace(/ /g, "\u00a0")).join(" · ") + ` · et ${liste.length - 6} autres`);
-  assert.ok(appli.api.texteTesErreurs(liste.slice(0, 7)).endsWith(" · et 1 autre"));
-  for (const item of texte.replace(/^Tes erreurs\u00a0: /, "").split(" · ").slice(0, 6)) assert.equal((item.match(/\?/g) || []).length, 1);
+  assert.equal(texte, "Tes erreurs\u00a0: " + liste.slice(0, 6).map(p => p.replace(/ /g, "\u00a0")).join("\u00a0; ") + ` et ${liste.length - 6} autres`);
+  assert.ok(appli.api.texteTesErreurs(liste.slice(0, 7)).endsWith(" et 1 autre"));
+  for (const item of texte.replace(/^Tes erreurs\u00a0: /, "").split("\u00a0; ").slice(0, 6)) assert.equal((item.match(/\?/g) || []).length, 1);
   assert.doesNotMatch(BLOC, /[`"']À revoir/, "k) l'ancien libellé n'est plus écrit nulle part (seulement nommé dans un commentaire)");
   // Sans graines (serveur d'avant, état bizarre) : rien.
   assert.deepEqual(appli.api.questionsARevoir({...etat(r), graines: null}), []);

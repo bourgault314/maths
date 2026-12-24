@@ -370,3 +370,77 @@ test("une série notée pendant un envoi en vol reste « à envoyer » après le
   // (la veille de l'évaluation du lot E2, à quelques secondes, n'est pas un envoi)
   assert.deepEqual(a.temps.enAttente().filter(d => d < 3000), [], "l’envoi groupé est annulé : la balise a pris sa place");
 });
+
+// ---------------------------- se déconnecter à l'instant d'une réponse
+
+// Un envoi est en route ; une réponse de plus arrive, et l'élève se déconnecte
+// tout de suite. Le paquet de départ porte l'ancienne révision (409) : la
+// réponse restait sur l'appareil. On attend la fin de l'envoi, on renvoie avec
+// la bonne révision, puis on part (24/12/2026).
+async function deconnexionEnPleinVol({reponse = true, repond = true} = {}) {
+  const serveur = fauxServeur();
+  const a = appli(serveur);
+  await demarrer(a);
+  travailler(a, 2);
+  serveur.retenir = true;
+  await a.temps.avancer(700);           // l'envoi part, sa réponse est retenue
+  if (reponse) travailler(a, 3);        // la dernière réponse
+  a.api.quitterSuivi();
+  const avant = {code: a.api.codeSuivi, allees: a.window.allees.length};
+  serveur.retenir = false;
+  if (repond) { serveur.relacher(); await tic(20); }
+  return {serveur, a, avant};
+}
+const lire = async balise => JSON.parse(await balise.blob.text());
+
+test("se déconnecter pendant un envoi : la dernière réponse repart avec la bonne révision, puis on quitte", async () => {
+  const {serveur, a, avant} = await deconnexionEnPleinVol();
+  assert.equal(avant.code, "", "déconnecté tout de suite, sans attendre");
+  assert.equal(avant.allees, 0, "la page attend la fin de l'envoi");
+  assert.equal(a.window.allees.length, 1, "puis elle s'en va, une seule fois");
+  const dernier = await lire(a.balises.at(-1));
+  assert.equal(dernier.code, B);
+  assert.equal(dernier.base_revision, serveur.etat(B).revision, "le serveur l'accepte");
+  assert.deepEqual(PARCOURS.tablesAcquises(PARCOURS.normaliserParcours(dernier.parcours)), [2, 3]);
+  assert.equal(PARCOURS.estVide(PARCOURS.charger(a.local, "")), true, "rien ne passe dans la case sans code");
+  await a.temps.avancer(5000);
+  assert.equal(a.window.allees.length, 1);
+});
+
+test("se déconnecter pendant un envoi, sans rien de nouveau : on part tout de suite", async () => {
+  const {avant} = await deconnexionEnPleinVol({reponse: false});
+  assert.equal(avant.allees, 1);
+});
+
+test("se déconnecter pendant un envoi qui ne répond pas : deux secondes au plus, et le travail reste sur l'appareil", async () => {
+  const {a, avant} = await deconnexionEnPleinVol({repond: false});
+  assert.equal(avant.allees, 0);
+  await a.temps.avancer(2000);
+  assert.equal(a.window.allees.length, 1);
+  assert.deepEqual(PARCOURS.tablesAcquises(PARCOURS.charger(a.local, B)), [2, 3]);
+});
+
+test("dans Mon espace (par l'icône) : le cadre n'est prévenu qu'une fois l'envoi fini, et toujours prévenu", async () => {
+  const {readFileSync} = await import("node:fs");
+  const source = readFileSync(new URL("../assets/js/mon-espace-fenetre.js", import.meta.url), "utf8");
+  const ecoute = {}, recus = [];
+  let code = B;
+  const window = {
+    parent: {postMessage() {}}, setTimeout() {}, sessionStorage: {getItem: () => code || null},
+    addEventListener(type, fn) { (ecoute[type] = ecoute[type] || []).push(fn); }
+  };
+  new Function("window", source)(window);
+  const lancer = (type, e = {}) => ecoute[type].forEach(fn => fn(e));
+  lancer("message", {origin: "https://suivi.mathsgo.re", source: window.parent, data: {type: "mathsgo-fenetre-canal"}, ports: [{postMessage: a => recus.push(a)}]});
+  lancer("click");
+  code = "";
+  window.mathsgoDepartEnCours = true;
+  lancer("click");
+  assert.deepEqual(recus, [], "l'envoi n'est pas fini");
+  window.mathsgoDepartEnCours = false;
+  lancer("mathsgo-depart");
+  assert.deepEqual(recus, ["?oublier=1"]);
+  code = B; lancer("click"); code = ""; window.mathsgoDepartEnCours = true;
+  lancer("pagehide");
+  assert.deepEqual(recus, ["?oublier=1", "?oublier=1"], "la page s'en va : prévenu quand même");
+});

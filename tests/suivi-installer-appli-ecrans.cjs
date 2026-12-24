@@ -19,6 +19,7 @@ const UA = {
 };
 const jour = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const il_y_a = n => { const d = new Date(); d.setDate(d.getDate() - n); return jour(d); };
+const EVALUATION = {etat: "ouverte", fini: false, close: false, commence: false};
 const Anzan = require(path.join(PUBLIC, "prof", "flash_anzan_parcours.js"));
 
 function parcours(jours) {
@@ -26,22 +27,24 @@ function parcours(jours) {
   jours.forEach((j, i) => { p = Anzan.fusionner(p, {...Anzan.creer(), seances: {1: [j, "flash", "plus", 1, 1, 5, 10, 10, 10, 9, 1000 + i, i + 1]}}); });
   return p;
 }
-async function ouvrirPage(nav, {ua, l = 390, h = 844, tactile = true, jours = [il_y_a(1), il_y_a(0)], direct = false, avant = null, auto = true}) {
+async function ouvrirPage(nav, {ua, l = 390, h = 844, tactile = true, jours = [il_y_a(1), il_y_a(0)], direct = false, evaluation = null, icone = false, avant = null}) {
   const c = await nav.newContext({viewport: {width: l, height: h}, userAgent: UA[ua], hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, locale: "fr-FR"});
   if (ua === "ipad") await c.addInitScript(() => Object.defineProperty(navigator, "maxTouchPoints", {get: () => 5}));
+  if (icone) await c.addInitScript(() => Object.defineProperty(navigator, "standalone", {get: () => true}));
   const p = await c.newPage();
+  p.haut = {direct, evaluation};
   p.erreurs = [];
   p.on("pageerror", e => p.erreurs.push(String(e)));
   await p.route("**/api/**", (r, q) => {
     const rendre = corps => r.fulfill({status: 200, contentType: "application/json", body: JSON.stringify(corps)});
     if (q.url().includes("eleve.php")) return rendre({ok: true, prenom: "Lina", classe: "5e B", billet: "", reglages: {},
-      applis: [{cle: "flash-anzan", nom: "Anzan", description: "", url: "https://mathsgo.re/x.html", ancre: null, disponible: true}]});
-    if (q.url().includes("direct.php")) return rendre({ok: true, direct, evaluation: null, rythme: 60000});
+      applis: [{cle: "flash-anzan", nom: "Anzan", description: "", url: "https://mathsgo.re/x.html", ancre: null, disponible: true},
+        {cle: "defi-tables", nom: "Défi tables", description: "", url: "https://mathsgo.re/y.html", ancre: null, disponible: true}]});
+    if (q.url().includes("direct.php")) return rendre({ok: true, ...p.haut, rythme: 2000});
+    if (q.url().includes("parcours.php") && !/flash-anzan/.test(q.postData() || "")) return rendre({ok: true, existe: false, version: 0, parcours: null});
     if (q.url().includes("parcours.php")) return rendre({ok: true, existe: jours.length > 0, version: 1, parcours: jours.length ? parcours(jours) : null});
     return rendre({ok: true});
   });
-  // La question automatique est éteinte en ligne (INSTALLER_AUTO) : allumée ici.
-  if (auto) await p.route(URL_, async r => { const x = await r.fetch(); const t = await x.text(); assert.ok(/INSTALLER_AUTO = (false|true);/.test(t)); await r.fulfill({response: x, body: t.replace("INSTALLER_AUTO = false;", "INSTALLER_AUTO = true;")}); });
   await p.goto(URL_ + "infos.php");
   if (avant) await p.evaluate(v => localStorage.setItem("mathsgo-suivi-installer", JSON.stringify(v)), avant);
   return p;
@@ -116,15 +119,19 @@ async function recette(nom, nav) {
     ok(await p.evaluate(() => window.demandes) === 1 && !(await ouverte(p)) && (await garde(p)).reponse === reponse, `Android en une touche, ${choix} : ${reponse}`);
     await p.context().close();
   });
-  // Telle qu'en ligne : pas de question tant qu'elle est éteinte.
-  jouer(async () => {
-    const p = await ouvrirPage(nav, {ua: "iphone", auto: false});
+  // La question est là, une séance ou une évaluation commence : elle s'efface.
+  for (const [quoi, haut] of [["séance", {direct: true, evaluation: null}], ["évaluation", {direct: false, evaluation: EVALUATION}]]) jouer(async () => {
+    const p = await ouvrirPage(nav, {ua: "iphone"});
     await entrer(p);
-    ok(await ouverte(p) === await p.evaluate(() => document.documentElement.outerHTML.includes("INSTALLER_AUTO = true;")), "la question suit son interrupteur");
+    ok(await ouverte(p), `${quoi} : la question d'abord`);
+    p.haut = haut;
+    await p.waitForFunction(() => !document.querySelector("#feuille-installer").open, null, {timeout: 8000});
+    ok(await p.isVisible(haut.direct ? "#direct-lien" : "#evaluation-lien"), `${quoi} : elle commence, la question s'efface`);
     await p.context().close();
   });
-  // Jamais : premier jour, ordinateur, séance en direct.
-  for (const [quoi, o] of [["premier jour", {ua: "iphone", jours: [il_y_a(0)]}], ["jamais travaillé", {ua: "iphone", jours: []}], ["ordinateur", {ua: "mac", tactile: false, l: 1280, h: 800}], ["séance en direct", {ua: "iphone", direct: true}]]) jouer(async () => {
+  // Jamais : premier jour, ordinateur, par l'icône, séance en direct, évaluation.
+  for (const [quoi, o] of [["premier jour", {ua: "iphone", jours: [il_y_a(0)]}], ["jamais travaillé", {ua: "iphone", jours: []}], ["ordinateur", {ua: "mac", tactile: false, l: 1280, h: 800}], ["séance en direct", {ua: "iphone", direct: true}],
+    ["évaluation", {ua: "iphone", evaluation: EVALUATION}], ["par l'icône", {ua: "iphone", icone: true}], ["par l'icône, Android", {ua: "android", icone: true}]]) jouer(async () => {
     const p = await ouvrirPage(nav, o);
     await entrer(p);
     ok(!(await ouverte(p)) && (await garde(p)) === null, `${quoi} : pas de question`);
