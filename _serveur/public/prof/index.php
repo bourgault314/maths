@@ -1344,7 +1344,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .fe-avoir .lc-faire { grid-column: 2; }
   .fe-ou { list-style: none; margin: 0; padding: 0; }
   .fe-ou li { display: grid; grid-template-columns: 30px minmax(110px, auto) 1fr auto; align-items: center; gap: 10px; padding: 5px 0; }
-  .fe-icone svg { display: block; width: 28px; height: 28px; }
+  .fe-icone img { display: block; width: 30px; height: 30px; }
   .fe-ou .lien-onglet { margin: 0; font-size: .88rem; font-weight: 700; text-decoration: none; color: var(--blue); }
   .fe-jour-bloc { padding: 8px 0; border-top: 1px solid var(--filet-doux); }
   .fe-jour-titre { margin: 0 0 4px; font-weight: 700; }
@@ -12504,20 +12504,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#d99a00",
     // (Solèy, étape 3 : le violet de son ciel.)
     "soley": "#241b4d"};
-  // Les dessins des applis, ceux des tuiles de Mon espace (index.php du
-  // serveur, ICONES), recopiés tels quels : des constantes de la page, jamais
-  // une donnée reçue.
-  const ICONES_APPLIS = {
-    "defi-tables": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><g transform="translate(9,9)"><rect x="0" y="0" width="13" height="13" rx="3" fill="#063f86"/><rect x="15" y="0" width="13" height="13" rx="3" fill="#063f86"/><rect x="0" y="15" width="13" height="13" rx="3" fill="#063f86"/><rect x="15" y="15" width="13" height="13" rx="3" fill="#08aaa5"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l5 5M9 4l-5 5"/></g></g></svg>',
-    "defi-calcul": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><g stroke="#0755b8" stroke-width="3.6" stroke-linecap="round"><path d="M15 9.5v9M10.5 14h9"/><path d="M26.5 14h9"/></g><g stroke="#d95f02" stroke-width="3.6" stroke-linecap="round"><path d="M11 27.5l8 8M19 27.5l-8 8"/><path d="M26.5 31.5h9"/></g><g fill="#d95f02"><circle cx="31" cy="26.5" r="2.2"/><circle cx="31" cy="36.5" r="2.2"/></g></svg>',
-    "coffres": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><path d="M9 20a14 9 0 0 1 28 0Z" fill="#a77b50" stroke="#62412d" stroke-width="1.8" stroke-linejoin="round"/><rect x="9" y="20" width="28" height="16" rx="2.5" fill="#a77b50" stroke="#62412d" stroke-width="1.8"/><rect x="9" y="18.5" width="28" height="4" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><rect x="19.5" y="20.5" width="7" height="9" rx="1.6" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><path d="M23 23.4v3.2" stroke="#62412d" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    "flash-anzan": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="7.5" y="9.5" width="31" height="27" rx="3.5" fill="#fff" stroke="#10294a" stroke-width="2.4"/><g stroke="#9fb4c4" stroke-width="1.4"><path d="M15 11v24M23 11v24M31 11v24"/></g><rect x="12" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="28" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="12" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="14.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="27.2" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="30.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="7.5" y="18" width="31" height="2" fill="#10294a"/></svg>',
-    "splat": '<svg viewBox="-2 -2 28 28" aria-hidden="true" focusable="false"><path d="M21.45 12c.529.493 1.283 1.157 1.472 1.73.189.573-.034 1.225-.337 1.709-.303.485-.991.847-1.481 1.2-.49.352-.965.666-1.459.916-.494.25-.993.462-1.506.584-.513.122-1.142.006-1.572.147-.43.141-.732.251-1.007.701-.274.451-.335 1.345-.64 2-.305.656-.703 1.578-1.19 1.935-.487.357-1.175.346-1.73.208-.555-.138-1.112-.681-1.598-1.038-.487-.357-.932-.712-1.322-1.105-.391-.392-.747-.801-1.022-1.251-.274-.45-.358-1.085-.625-1.45-.267-.365-.465-.619-.978-.741-.513-.122-1.382.097-2.1.01-.718-.088-1.718-.182-2.208-.535-.49-.352-.692-1.01-.732-1.581-.04-.57.304-1.267.493-1.841.189-.573.389-1.105.642-1.598.253-.493.531-.958.875-1.358.343-.4.921-.676 1.185-1.043.265-.367.445-.634.403-1.159-.043-.526-.52-1.285-.658-1.995-.139-.709-.358-1.689-.174-2.264.184-.575.747-.971 1.277-1.185.53-.215 1.3-.103 1.903-.1.604.003 1.172.028 1.719.117.547.088 1.075.209 1.562.412.487.203.927.667 1.358.805.431.138.74.227 1.227.024.486-.202 1.061-.89 1.693-1.241.632-.352 1.497-.863 2.1-.866.604-.003 1.155.411 1.522.849.368.438.499 1.204.683 1.779.184.575.335 1.123.42 1.67.085.548.133 1.088.091 1.613-.043.526-.348 1.088-.346 1.541.001.452.012.774.356 1.174.343.4 1.175.734 1.704 1.227Z" fill="#0b67b2" stroke="#052f67" stroke-width="1.05"/><text x="12.4" y="14.2" text-anchor="middle" fill="#fff" font-family="Times New Roman, Times, serif" font-size="10" font-weight="700" font-style="italic">x</text></svg>',
-    "defi-conversions": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="8" y="10" width="30" height="10" rx="2" fill="#f9bf3b" stroke="#9a6a00" stroke-width="1.6"/><g stroke="#9a6a00" stroke-width="1.6" stroke-linecap="round"><path d="M14 10v5M20 10v3M26 10v5M32 10v3"/></g><g stroke="#0755b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M11 31h22M28 26l5 5-5 5"/></g></svg>',
-    // (Solèy : sa tuile est une image dans Mon espace ; ici, un petit soleil
-    // sur le violet de son ciel.)
-    "soley": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#241b4d"/><g stroke="#ffc94d" stroke-width="3.2" stroke-linecap="round"><path d="M23 7v5M23 34v5M7 23h5M34 23h5M11.7 11.7l3.5 3.5M30.8 30.8l3.5 3.5M34.3 11.7l-3.5 3.5M15.2 30.8l-3.5 3.5"/></g><circle cx="23" cy="23" r="7.5" fill="#ffc94d"/></svg>'
-  };
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
   // « À aider », « À féliciter » : 6 lignes au plus (décision du 07/11).
   const LIGNES_CARTE = 6;
@@ -13034,6 +13020,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
           .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.tresors) && l.tresors > 0 ? l.tresors : 0), 0), 0);
         if (n >= FELICITER_TRESORS) liste.push({appli: cle, texte: `${n} trésors ouverts cette semaine`, rang: 4, nombre: n});
+      } else if (cle === "soley") {
+        // Solèy (24/12/2026, oui de Gwenaël) : il manquait ici. Comme Coffres,
+        // lu dans resumeSuivi : les niveaux réussis pour la PREMIÈRE fois
+        // (`nouveaux`) — rejouer un niveau déjà gagné ne compte pas.
+        const FELICITER_NIVEAUX = 5;
+        const depuis = lundi ? jourPlus(bilan.lundi, -7) : bilan.lundi;
+        const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
+          .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.nouveaux) && l.nouveaux > 0 ? l.nouveaux : 0), 0), 0);
+        if (n >= FELICITER_NIVEAUX) liste.push({appli: cle, texte: `${n} nouveaux niveaux réussis cette semaine`, rang: 4, nombre: n});
       }
     });
     return liste.sort((p, q) => p.rang - q.rang);
@@ -13836,7 +13831,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       onglets.forEach(cle => {
         const li = document.createElement("li");
         const icone = el("span", "fe-icone");
-        icone.innerHTML = ICONES_APPLIS[cle] || "";
+        icone.append(imageAppli(cle, 30));
         const nom = el("b", "", nomDeLAppli(cle));
         const mesure = ouEnEst(cle, eleveDe(cle, id));
         const barre = barreAppli(cle, mesure);
