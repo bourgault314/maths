@@ -163,7 +163,7 @@ h2 { margin: .125rem 0 .375rem; font-size: 1.4375rem; line-height: 1.15; }
 .sortes i.ici { border-color: var(--blue); background: #eaf2fd; }
 .sortes i.ok { background: #147447; border-color: #147447; }
 .sortes i.ok.ici { box-shadow: 0 0 0 .125rem #bcd3ee; }
-.zone .autre-aide { position: absolute; top: .3125rem; right: .5rem; font: inherit; font-size: .8125rem; font-weight: 800; line-height: 1.2; color: var(--blue); background: #fff; border: .09375rem solid #bcd3ee; border-radius: 62.4375rem; padding: .25rem .625rem; cursor: pointer; }
+.zone .autre-aide { position: absolute; z-index: 4; top: .3125rem; right: .5rem; font: inherit; font-size: .8125rem; font-weight: 800; line-height: 1.2; color: var(--blue); background: #fff; border: .09375rem solid #bcd3ee; border-radius: 62.4375rem; padding: .25rem .625rem; cursor: pointer; }
 .zone .autre-aide::after { content: ""; position: absolute; inset: -.5rem -.5rem -.625rem; }
 .etapes-aide { font-weight: 900; font-size: 1.1875rem; line-height: 1.6; text-align: center; color: var(--ink); }
 .etapes-aide .r { color: #8a5a00; }
@@ -2089,8 +2089,13 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
 .rangs-prefixes > div.on { background: #d5e5fb; border-color: var(--blue); }
 
 /* Le petit iPhone (375 × 548) : la ligne des sortes d'« À toi » se fait plus
-   basse, l'aide garde sa taille (24/12/2026). */
+   basse, et les marges se resserrent : l'aide garde sa taille (24/12/2026). */
 @media (max-width: 899px) and (max-height: 600px) {
   .sortes { min-height: 0; height: .875rem; font-size: .75rem; margin: -.1875rem 0 -.25rem; }
   .sortes i { width: .875rem; height: .875rem; font-size: .625rem; border-width: .09375rem; }
+  .cadre[data-forme="seance"] { gap: .3125rem; padding-bottom: .375rem; margin-bottom: .25rem; }
+  .cadre[data-forme="seance"] > .zone:not(.info):not(.panneau) { padding-bottom: .375rem; }
+  /* (Pas quand la relation est posée à côté de l'étiquette : elle est plus
+     haute qu'elle. Sans :has, la marge d'avant reste.) */
+  .cadre[data-forme="seance"] > .zone:not(.info):not(.panneau):not(:has(> .rel.petite:not(.libre))) { padding-top: 1.5rem; }
 }
