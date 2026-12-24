@@ -2366,6 +2366,9 @@ try {
         poserTuileEvaluation(donnees.evaluation);
         hautCourant = {direct: Boolean(donnees.direct), evaluation: resumeEvaluation(donnees.evaluation)};
         noterHaut(code, hautCourant);
+        // Une séance en direct ou une évaluation commence pendant que la question
+        // est posée : la question s'efface (pas les gestes demandés par l'élève).
+        if ((!$("direct-lien").hidden || !$("evaluation-lien").hidden) && !$("installer-question").hidden && $("installer-non").dataset.reponse) fermerInstaller();
         const propose = Number(donnees.rythme);
         if (propose >= 2000 && propose <= 60000) attente = propose;
       } else if (reponse.status === 404) {
@@ -3128,10 +3131,10 @@ try {
   window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); inviteInstaller = event; });
   window.addEventListener("appinstalled", () => { inviteInstaller = null; noterInstaller("oui"); fermerInstaller(); });
   const CLE_INSTALLER = "mathsgo-suivi-installer";
-  // La question toute seule, à l'entrée du code : ÉTEINTE tant que Gwenaël n'a
-  // pas essayé l'icône sur son iPhone (24/12/2026). « Installer l'appli », dans
-  // la page Infos, marche déjà. L'allumer : true, dans le lot suivant.
-  const INSTALLER_AUTO = false;
+  // La question toute seule, à l'entrée du code : allumée après l'essai de
+  // Gwenaël sur son iPhone (24/12/2026). false l'éteint ; « Installer l'appli »,
+  // dans la page Infos, marche toujours.
+  const INSTALLER_AUTO = true;
   const INSTALLER_JOURS = 14;
   function lireInstaller() {
     try {
@@ -3192,7 +3195,7 @@ try {
   // chaque fois). « Plus tard » est noté dès que la question se montre : la
   // fermer autrement (le voile, Échap, la page quittée) veut dire la même chose.
   function proposerInstaller(code, jauges) {
-    if (!INSTALLER_AUTO) return;
+    if (!INSTALLER_AUTO || sousUneAppli()) return;
     const espace = jauges && jauges[CLE_ESPACE];
     if (!espace || espace.avant !== true || !cetAppareil()) return;
     if (typeof $("feuille-installer").showModal !== "function") return;
