@@ -3209,11 +3209,11 @@
       // et le cadre bleu passe à la voisine PENDANT que la carte arrive — les
       // mêmes images, la même durée, au doigt comme sur un onglet touché.)
       function choisirCeinture(etage) {
+        state.etage = etage;
+        state.etageVu = etage;
         const rang = $("carte-etages");
         const avant = rang.scrollLeft;
         const quittee = [...rang.children].findIndex(o => o.classList.contains("ici"));
-        state.etage = etage;
-        state.etageVu = etage;
         renderCarte();
         ajusterEchelle();
         const onglets = [...rang.children];
