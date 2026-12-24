@@ -205,3 +205,11 @@ test("ÉquaSplat, étape 35 : « ? » suit l'équation jouée (jetons numéroté
   assert.equal(parEq.filter((f) => f === "equasplat-jetons").length, 8);
   assert.equal(parEq.filter((f) => f === "equasplat").length, 4);
 });
+
+test("SPLAT! Classique : « Carte 1 / 4 » ne touche jamais les ronds, quelle que soit la hauteur de l'écran (24/12/2026)", () => {
+  const c = OUTILS["SPLAT! Classique"];
+  const base = c.indexOf("\n  .eleveTete{gap:10px}");
+  const telephone = c.search(/@media \(max-width:520px\)\{[^\n]*\.eleveTete\{font-size:15px;gap:8px\}/);
+  assert.ok(base > 0, "un écart de 10 px hors de toute condition de taille d'écran");
+  assert.ok(telephone > base, "la règle du téléphone (8 px) vient après, sinon elle ne compte plus");
+});

@@ -762,6 +762,9 @@
   .elevePastilles .p.fait{background:#94a3b8;border-color:#64748b}
   .elevePastilles .p.cur{border-color:#2563eb}
   .elevePastilles .p.ko{background:#dc2626;border-color:#b91c1c}
+  /* « Carte 1 / 4 » ne touche jamais les ronds, même quand l'écran est bas (24/12/2026) ; à garder AVANT la règle
+     du téléphone, plus bas, qui met 8 px */
+  .eleveTete{gap:10px}
   .eleveTete > span{white-space:nowrap}
   .eleveTete a.eleveMondes{font-size:13px;font-weight:800;color:#1e40af;text-decoration:none;white-space:nowrap;padding:4px 8px;border-radius:999px;background:#e0e7ff;margin-right:auto}
   .eleveTete a.eleveMondes:hover{background:#c7d2fe}
