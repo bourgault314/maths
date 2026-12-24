@@ -2870,4 +2870,9 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   (`ALERTES`, suivi.js) ; ce qui ne tient pas disparaît en entier. Carte, sur téléphone : « ● Léa · 405 · Se déconnecter »,
   sans « Suivi », la classe entière ou absente (`ajusterClasse`). La coche des compteurs est DESSINÉE (`cocheIco`) : le
   caractère ✔ sort en emoji gris foncé sur iPhone. RÈGLE : pas de ✔ (U+2714) dans un texte affiché.
+- **24/12 : la carte vue de près** (Gwenael : « un peu comme si on se rapprochait d'un vrai monde »). Marché : visages, savates,
+  tissus, prix des étals (relevé DAAF du 19/12/2025), pierres du mur. RÈGLE : un détail fait pour le zoom porte la classe `dt` ;
+  il n'est dessiné que de près (`vuDePres`, ui.js ; variable `--dt`, qui passe aussi dans les `<use>`). De loin, rien ne change
+  et la carte reste fluide. Ne jamais ajouter de tirage au sort pour un détail : les places bougeraient. Erreurs corrigées :
+  pointes du puits, arc-en-ciel, falaise, Trois Salazes, serviette dans l'eau (`eauY`), ombre des spéléologues.
 - (à compléter à chaque session)
