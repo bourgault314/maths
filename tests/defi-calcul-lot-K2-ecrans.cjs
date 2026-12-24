@@ -151,7 +151,7 @@ function phpPresent() {
       // L'onglet Défi calcul (le bouton de la rangée d'onglets, même caché au téléphone, où un menu le remplace).
       // La classe s'ouvre d'abord sur « La classe » : on attend qu'elle soit dessinée, puis on change d'onglet.
       await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 24, null, {timeout: 30000});
-      await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+      await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
       await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("entete-defi-calcul").hidden
         && document.querySelectorAll("#tableau tbody tr").length >= 24 && !document.getElementById("dc-ouest").hidden, null, {timeout: 30000});
       await page.waitForTimeout(800);
