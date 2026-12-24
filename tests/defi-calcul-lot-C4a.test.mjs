@@ -180,13 +180,13 @@ test("les doubles des nombres ronds, ÷ un chiffre, les compléments à un seul 
   tirage("M1-6").forEach(c => assert.equal(CORE.aideDe(c).outil, "barres", c.texte));
   // (Lot V2 : les centaines ont leur étoile, « Doubles des centaines » ; M1-5 compte en dizaines.)
   assert.equal(espaces(CORE.niveauDe("M1-5").niveau.apprends.autre.calcul), "7 + 7 = 14 ; double de 70 = 140");
-  // ÷ un chiffre.
+  // ÷ un chiffre. (Aides concrètes, 23/12 : « 7 × □ = 140 » se lit aussi 14 ÷ 7.)
   tirage("M12-1").forEach(c => {
     const aide = CORE.aideDe(c);
     assert.equal(aide.outil, "tableau-rang", c.texte);
     const e = CORE.dessinAEtapesDe(c).etapes;
     const t = c.donnees.t;
-    assert.equal(espaces(e[0].texte), c.forme === "trou-facteur" ? `${c.donnees.d} × □ = ${espaces(CORE.formaterNombre(t))}` : `${espaces(CORE.formaterNombre(t))} ÷ ${c.donnees.d} = □`, c.texte);
+    assert.equal(espaces(e[0].texte), `${espaces(CORE.formaterNombre(t))} ÷ ${c.donnees.d} = □`, c.texte);
     assert.equal(e[0].reponse, t / c.donnees.d);
     assert.equal(lu(CORE.imageDe(c)), c.reponse, c.texte);
   });
@@ -227,7 +227,10 @@ test("les doubles des nombres ronds, ÷ un chiffre, les compléments à un seul 
 
 test("A4, A7 : deux sauts, la dizaine passée en repère qui garde sa place ; les perles ne changent pas", () => {
   ["A4-1", "A4-2", "A4-3", "A4-4", "A7-1", "A7-2", "A7-3"].forEach(cle => tirage(cle).forEach(c => {
-    const {n, d, m} = c.donnees;
+    let {n, d} = c.donnees;
+    const {m} = c.donnees;
+    // (Gwenaël, 24/12/2026 : 23 + 31 part du plus grand, 31 + 20 + 3.)
+    if (d > n && n % 10) [n, d] = [d, n];
     const aide = CORE.aideDe(c);
     assert.equal(aide.sauts.length, 2, c.texte);
     // (Lot « aides de la recherche » V3, 18/12 : en A7-2, quand l'écart est
@@ -287,6 +290,6 @@ test("les données ne changent pas : progression, compétences, clés des calcul
   // La copie du moteur pour la page prof, octet pour octet.
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261223-22/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261223-22/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261223-23/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261223-23/);
 });
