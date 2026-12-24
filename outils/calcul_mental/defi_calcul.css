@@ -3024,6 +3024,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-exemple.en-etapes .dc-aide svg { overflow: visible; }
 .dc-face { transform-box: fill-box; transform-origin: center; }
 .jap-cours .dc-retenir { margin: 0 auto; }
+.jap:has(> .jap-cours .dc-retenir.a-cote) { max-width: 800px; }
 /* La phrase de méthode, au-dessus du calcul : du texte vert, sans cadre. */
 .jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
 .jap-methode[hidden] { display: none; }

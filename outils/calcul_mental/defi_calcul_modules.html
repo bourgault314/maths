@@ -2990,21 +2990,48 @@
       // un texte trop petit, il prend la place libre sous la carte ; à
       // l'ordinateur, si ça ne suffit pas, il passe à côté des calculs.
       const DESSIN_LISIBLE = 11;
+      // Le plus petit texte du dessin, en pixels à l'écran.
+      const plusPetitTexte = image => Math.min(...[...image.querySelectorAll("svg.dc-t3-pile text, svg.dc-numeration text")].filter(texte => texte.textContent.trim())
+        .map(texte => { const m = texte.getScreenCTM(); return m ? parseFloat(getComputedStyle(texte).fontSize) * Math.hypot(m.a, m.b) : Infinity; }));
+      // Le dessin grandit (--retenir-g, posé sur `porteur`) tant qu'il tient.
+      function grossirJusquALisible(porteur, image, deborde) {
+        let bon = {g: 1, taille: plusPetitTexte(image)};
+        for (let g = 1.1; g <= 3 && bon.taille < DESSIN_LISIBLE; g += .1) {
+          porteur.style.setProperty("--retenir-g", g.toFixed(2));
+          if (deborde()) break;
+          bon = {g, taille: Math.max(bon.taille, plusPetitTexte(image))};
+        }
+        porteur.style.setProperty("--retenir-g", bon.g.toFixed(2));
+        return bon;
+      }
+      // Le même cours, ouvert par le livre pendant J'apprends.
+      function agrandirDessinDuCours(zone, deborde) {
+        const cadre = zone.querySelector(".dc-retenir");
+        const image = cadre.querySelector(".dc-aide");
+        if (!(plusPetitTexte(image) < DESSIN_LISIBLE)) return;
+        const zoom = zone.style.zoom;
+        const dessous = grossirJusquALisible(cadre, image, deborde);
+        if (dessous.taille >= DESSIN_LISIBLE || window.innerWidth < 900 || cadre.querySelector(".dc-retenir-lignes").hidden) return;
+        zone.style.zoom = "";
+        cadre.style.removeProperty("--retenir-g");
+        cadre.classList.add("a-cote");
+        // (Un calcul plus large que sa colonne rapetisse un peu.)
+        const calculs = [...cadre.querySelectorAll(".dc-retenir-lignes > .dc-retenir-calcul")];
+        calculs.forEach(calcul => {
+          const place = calcul.parentElement.clientWidth;
+          if (calcul.scrollWidth > place) calcul.style.fontSize = `${(Math.floor(place / calcul.scrollWidth * 100) / 100).toFixed(2)}em`;
+        });
+        if (!deborde() && grossirJusquALisible(cadre, image, deborde).taille > dessous.taille + .5) return;
+        cadre.classList.remove("a-cote");
+        calculs.forEach(calcul => { calcul.style.fontSize = ""; });
+        zone.style.zoom = zoom;
+        cadre.style.setProperty("--retenir-g", dessous.g.toFixed(2));
+      }
       function agrandirDessinRetenir(deborde) {
         const racine = document.documentElement;
         const cadre = $("result-retenir");
-        const plusPetit = () => Math.min(...[...$("retenir-image").querySelectorAll("svg.dc-t3-pile text, svg.dc-numeration text")].filter(texte => texte.textContent.trim())
-          .map(texte => { const m = texte.getScreenCTM(); return m ? parseFloat(getComputedStyle(texte).fontSize) * Math.hypot(m.a, m.b) : Infinity; }));
-        const grossir = () => {
-          let bon = {g: 1, taille: plusPetit()};
-          for (let g = 1.1; g <= 3 && bon.taille < DESSIN_LISIBLE; g += .1) {
-            racine.style.setProperty("--retenir-g", g.toFixed(2));
-            if (deborde()) break;
-            bon = {g, taille: Math.max(bon.taille, plusPetit())};
-          }
-          racine.style.setProperty("--retenir-g", bon.g.toFixed(2));
-          return bon;
-        };
+        const plusPetit = () => plusPetitTexte($("retenir-image"));
+        const grossir = () => grossirJusquALisible(racine, $("retenir-image"), deborde);
         if (!(plusPetit() < DESSIN_LISIBLE)) return;
         const avant = {p: racine.style.getPropertyValue("--retenir-p"), z: racine.style.getPropertyValue("--retenir-z")};
         const dessous = grossir();
@@ -8845,6 +8872,7 @@
         });
         const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
         for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
+        agrandirDessinDuCours(zone, deborde);
       }
 
       // Les onglets d'un type : ses aides (celles qui dessinent ses calculs),
