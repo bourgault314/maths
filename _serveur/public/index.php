@@ -373,7 +373,9 @@ try {
   /* (Au pixel près la place de l'image dans Défi calcul, au-dessus de son nom.) */
   .fenetre-appli[data-cle="defi-calcul"]:not(.longue, .panne) .fenetre-attente img { margin-bottom: 42.4px; }
   @keyframes attente-parait { to { opacity: 1; } }
-  @media (hover: none) and (pointer: coarse) { .barre { margin-top: 12px; } }
+  /* L'écran du code, au téléphone : plus de barre de couleurs, l'iPhone la
+     floutait sous l'heure. Sa place reste vide : le logo ne bouge pas. */
+  @media (hover: none) and (pointer: coarse) { .barre { margin-top: 12px; background: none; } }
   /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
      haut de la page, sous l'heure. Gwenaël préfère ce flou à une bande unie
      (24/12/2026) : le titre descend juste assez pour rester net. */
