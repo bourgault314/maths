@@ -224,6 +224,10 @@ export const RECETTES = [
   // rien n'est joué, la recette le dit).
   { fichier: "tests/defi-calcul-lot-K2-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/versions.php"] },
+  // Les menus de l'espace prof (24/12/2026) : la colonne de gauche, la page « Applis » et son interrupteur,
+  // « Séries et évaluations », les droits des collègues — sur le vrai serveur, du téléphone à l'ordinateur.
+  { fichier: "tests/suivi-menus-espace-prof-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php", "_serveur/public/lib/applis.php"] },
   // Lot « Autrement, élève par élève » de Défi calcul (15/12/2026) : la fenêtre « Régler Défi calcul », une ligne
   // par élève réglé autrement, « + Régler un élève autrement… », « Comme la classe », enregistré et relu — sur le
   // vrai serveur, à 360, 390 et à l'ordinateur (PHP absent : rien n'est joué, la recette le dit).

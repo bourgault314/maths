@@ -408,8 +408,8 @@ test("point 5 (lot 5f) — la fenêtre fermée pendant l'attente du billet : le 
 
 test("point 6 — un menu ouvert recule jusqu'à 16 px du bord droit, sans passer à gauche des 16 px de l'autre bord", () => {
   const garder = new Function("document", `${fonction("garderDansLEcran")}\nreturn garderDansLEcran;`)({documentElement: {clientWidth: 390}});
-  const menu = new Noeud("menu-applis");
-  menu.rect = {left: 98, right: 398};   // le menu des applis depuis la barre collée (Codex)
+  const menu = new Noeud("menu-classes");
+  menu.rect = {left: 98, right: 398};   // un menu qui sort de l'écran à droite (Codex)
   garder(menu);
   assert.equal(menu.style.marginLeft, "-24px", "fin à 374 px : dans l'écran");
   menu.rect = {left: 16, right: 356};
@@ -418,14 +418,12 @@ test("point 6 — un menu ouvert recule jusqu'à 16 px du bord droit, sans passe
   menu.rect = {left: 30, right: 420};
   garder(menu);
   assert.equal(menu.style.marginLeft, "-14px", "jamais à gauche de 16 px");
-  assert.match(fonction("ouvrirMenuApplis"), /\$\("menu-applis"\)\.hidden = false;\s*garderDansLEcran\(\$\("menu-applis"\)\);/);
   assert.match(fonction("ouvrirMenuClasses"), /garderDansLEcran\(menu\);/);
-  assert.match(fonction("fermerMenuApplis"), /menu\.style\.marginLeft = "";/);
   assert.match(fonction("fermerMenuClasses"), /menu\.style\.marginLeft = "";/);
 });
 
 test("point 6 — un nom de classe long : il rétrécit dans la barre collée (« … ») et passe à la ligne dans « Ouvrir pour la … »", () => {
-  assert.match(style, /\.classe-collee \{ flex: 0 4 auto; min-width: 0; max-width: 45%;/, "il ne pousse plus Élèves et Réglages hors de l'écran");
+  assert.match(style, /\.classe-collee \{ flex: 0 1 auto; min-width: 0;/, "il ne pousse pas « Menu » hors de l'écran");
   assert.match(style, /\.classe-collee span \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/);
   assert.match(style, /\.eval-modeles \.gestes button \{ max-width: 100%; padding: 0 12px; white-space: normal; text-align: center; \}/,
     "« Ouvrir pour la Troisième groupe de remédiation » élargissait la page à 451 px");

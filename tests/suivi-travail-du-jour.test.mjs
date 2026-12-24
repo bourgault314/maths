@@ -189,7 +189,7 @@ test("Enregistrer : rien ne part avant ; puis UN envoi, la liste, l'ouverture de
   assert.deepEqual([c.cochees(), c.ouverture()], [["defi-tables", "splat"], [7]]);
   await c.enregistrerJour();
   assert.equal(c.appels.length, 1);
-  assert.deepEqual(c.messages["message-jour"], ["Aucune modification dans cet onglet.", "info"]);
+  assert.deepEqual(c.messages["message-jour"], ["Aucune modification.", "info"]);
   c.choisirAppliDuJour("defi-tables", false);
   c.choisirAppliDuJour("splat", false);
   await c.enregistrerJour();

@@ -87,7 +87,7 @@ test("1-2-3 — ni « Chercher un élève » dans La classe, ni « Actualiser »
   const classe = page.slice(page.indexOf('<div id="vue-classe" hidden>'), page.indexOf("<!-- La vue de l'activité"));
   assert.doesNotMatch(classe, /<input/, "La classe : pas de champ");
   assert.doesNotMatch(page, /id="actualiser"|id="lc-actualiser"/);
-  assert.match(page, /<\/div>\s*<button type="button" id="seance-direct">Séance en direct<\/button>\s*<\/div>\s*<p class="sous" id="resume-classe"><\/p>/, "la ligne du nom inchangée");
+  assert.match(page, /<h1 class="titre-vue" id="titre-vue"><\/h1>\s*<p class="sous" id="resume-classe"><\/p>/, "le titre de la vue, puis sa phrase (colonne de gauche, 24/12/2026)");
   assert.match(page, /<input type="search" id="chercher-eleve" placeholder="Chercher un élève" aria-label="Chercher un élève" autocomplete="off" spellcheck="false" maxlength="40">/);
   assert.ok(page.indexOf('id="bloc-evaluations"') < page.indexOf('id="chercher-eleve"') && page.indexOf('id="chercher-eleve"') < page.indexOf('<table id="tableau">'), "toujours au-dessus du tableau");
   assert.match(fonction("voisinDeLaFenetre"), /const rang = idsAffiches\.indexOf\(fenetreEleveId\);/, "‹ › : le tableau à l'écran");

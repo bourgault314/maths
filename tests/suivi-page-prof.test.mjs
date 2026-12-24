@@ -230,7 +230,8 @@ test("la feuille des codes ne sort que par un bouton : Ctrl+P imprime le mode d'
 // plus les cartes, et les boîtes de dialogue perdaient leur dessin.
 test("à l'écran, les deux feuilles restent cachées et [hidden] cache pour de bon", () => {
   const style = page.slice(page.indexOf("<style>"), page.indexOf("</style>"));
-  const ecran = style.slice(0, style.indexOf("@media"));
+  // (24/12/2026 : la colonne de gauche a ses @media avant ces règles ; on les retire.)
+  const ecran = style.replace(/^ {2}@media[^\n]*\{\n[\s\S]*?^ {2}\}\n/gm, "");
   [
     ".fiche, .bandelettes, .note-impression { display: none; }",
     "[hidden] { display: none !important; }",

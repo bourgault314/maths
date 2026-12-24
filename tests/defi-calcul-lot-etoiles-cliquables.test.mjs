@@ -50,9 +50,9 @@ test("le nom d'une étoile est un lien : l'étoile, en mode professeur, dans un 
   assert.equal(a.title, "Ouvrir cette étoile dans Défi calcul, en mode professeur (nouvel onglet)");
 });
 
-test("plusieurs noms : chacun son lien, séparés par « · »", () => {
+test("plusieurs noms : chacun son lien, séparés par un point-virgule", () => {
   const f = outils.liensEtoilesCalcul([{module: "A1", niveau: 1}, {module: "M1", niveau: 2}, {module: "A2", niveau: 3}]);
-  assert.deepEqual(f.enfants.map(e => (e.tag ? `<${e.textContent}>` : e.texte)), ["<étoile A1-1>", " · ", "<étoile M1-2>", " · ", "<étoile A2-3>"]);
+  assert.deepEqual(f.enfants.map(e => (e.tag ? `<${e.textContent}>` : e.texte)), ["<étoile A1-1>", "\u00a0; ", "<étoile M1-2>", "\u00a0; ", "<étoile A2-3>"]);
   assert.equal(outils.liensEtoilesCalcul([]).enfants.length, 0);
 });
 

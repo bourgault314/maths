@@ -385,15 +385,15 @@ async function detourner(page, url, journal) {
     assert.ok(m.ficheProjeter.length === 2 && /\?prof=1&etoile=P1$/.test(m.ficheProjeter[0]) && /etoile=C1$/.test(m.ficheProjeter[1]), `${format} : « Projeter » sur chaque carte (${m.ficheProjeter})`);
     assert.equal(m.ficheBryanAvant, false, `${format} : les jours d'avant sont repliés`);
     assert.ok(m.ficheBryanLarge <= 0, `${format} : rien ne sort de la fiche sur le côté (${m.ficheBryanLarge})`);
-    assert.match(m.ficheBryan, /Où ça bloque\s+Les relations des bases[\s\S]*Dernière erreur : 1 m = … cm · a répondu 10 cm · bonne réponse 100 cm/, `${format} : Bryan, la dernière erreur de l'étoile qui bloque`);
+    assert.match(m.ficheBryan, /Où ça bloque\s+Les relations des bases[\s\S]*Dernière erreur : 1 m = … cm a répondu 10 cm\s; bonne réponse 100 cm/, `${format} : Bryan, la dernière erreur de l'étoile qui bloque`);
     assert.match(m.ficheErreurs, /Ses erreurs\s*· 9 réponses fausses depuis le/, `${format} : Bryan, « Ses erreurs »`);
     assert.match(m.ficheErreurs, /Surtout : les longueurs : 5 sur 8, puis les contenances \(2\)\./, `${format} : Bryan, surtout les longueurs`);
     assert.match(m.ficheErreurs, /Décalage de virgule : 6 réponses sur 7 valent la bonne/, `${format} : Bryan, les décalages de virgule`);
-    assert.match(m.ficheErreurs, /Étoiles : Les relations des bases \(4\) · Vers une unité plus petite \(3\)/, `${format} : Bryan, les étoiles`);
-    assert.match(m.ficheErreurs, /une question de l’étoile · a répondu 68 cm · bonne réponse 130 cm/, `${format} : Bryan, le problème sans son énoncé`);
-    assert.match(m.ficheErreurs, /« Je ne sais pas » · bonne réponse 100 cL/, `${format} : Bryan, « Je ne sais pas »`);
+    assert.match(m.ficheErreurs, /Étoiles : Les relations des bases \(4\)\s; Vers une unité plus petite \(3\)/, `${format} : Bryan, les étoiles`);
+    assert.match(m.ficheErreurs, /une question de l’étoile · a répondu 68 cm\s; bonne réponse 130 cm/, `${format} : Bryan, le problème sans son énoncé`);
+    assert.match(m.ficheErreurs, /« Je ne sais pas »\s; bonne réponse 100 cL/, `${format} : Bryan, « Je ne sais pas »`);
     assert.match(m.ficheErreurs, /une question à relier, ranger ou cocher · réponse fausse/, `${format} : Bryan, une question à relier`);
-    assert.match(m.ficheErreurs, /1 kg = … g · a répondu 100 g · bonne réponse 1 000 g/, `${format} : les milliers groupés`);
+    assert.match(m.ficheErreurs, /1 kg = … g a répondu 100 g\s; bonne réponse 1 000 g/, `${format} : les milliers groupés`);
     assert.ok(m.ficheErreursLarge <= 0, `${format} : chaque erreur tient dans la fiche (${m.ficheErreursLarge})`);
     assert.doesNotMatch(m.ficheBryan, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile dans la fiche`);
     // (Menu du 23/12/2026 : la plus haute ceinture gagnée ; Rania n'en a pas encore.)

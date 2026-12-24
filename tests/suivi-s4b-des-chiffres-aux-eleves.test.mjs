@@ -118,7 +118,7 @@ test("1 — « 5 élèves » se touche : les prénoms par-dessus la page, sous l
   const ouvertures = [];
   const f = popEleves(r, ouvertures);
   const lea = {prenom: "Léa", initiale: "B"}, noah = {prenom: "Noah", initiale: "A"};
-  const bouton = f.boutonNombre("2 élèves", pop => { pop.append(f.el("strong", "", "7 × 8 · à travailler")); pop.append(f.prenomsEnLiens([lea, noah])); });
+  const bouton = f.boutonNombre("2 élèves", pop => { pop.append(f.el("strong", "", "7 × 8\u00a0: à travailler")); pop.append(f.prenomsEnLiens([lea, noah])); });
   r.$("carte").append(bouton);
   assert.equal(bouton.tagName, "BUTTON");
   assert.equal(bouton.type, "button");
@@ -127,7 +127,7 @@ test("1 — « 5 élèves » se touche : les prénoms par-dessus la page, sous l
   pop.hidden = true;
   bouton.click();
   assert.equal(pop.hidden, false);
-  assert.equal(pop.textContent, "7 × 8 · à travaillerLéa B., Noah A.");
+  assert.equal(pop.textContent, "7 × 8\u00a0: à travaillerLéa B., Noah A.");
   assert.equal(bouton.getAttribute("aria-expanded"), "true");
   assert.equal(pop.style.top, "626px", "sous le nombre (120 + défilement 500 + 6), par-dessus la page");
   assert.equal(pop.style.left, "40px");
@@ -177,7 +177,7 @@ test("1 — Défi tables, « Les calculs qui coincent » : « 5 élèves » donn
   const lignes = r.$("fragiles-liste").enfants;
   assert.deepEqual(lignes.map(li => li.textContent), ["7 × 83 élèves", "6 × 73 élèves"]);
   lignes[1].parClasse("bouton-nombre")[0].click();
-  assert.equal(r.$("pop-eleves").textContent, "6 × 7 · à travaillerAna, Léo, Zoé");
+  assert.equal(r.$("pop-eleves").textContent, "6 × 7\u00a0: à travaillerAna, Léo, Zoé");
   r.$("pop-eleves").parClasse("lc-lien")[2].click();
   assert.deepEqual(ouvertures, [["Zoé", undefined]]);
 });
@@ -212,7 +212,7 @@ test("1 — fermer la fiche revient au même endroit : un clic DANS la fiche ne 
 
 test("1 et 3 — la liste des prénoms est vidée et cachée à la déconnexion ; tout passe par textContent", () => {
   assert.match(script, /"dc-ouest-paliers",\s*\/\/[^\n]*\n\s*"splat-mondes-liste", "splat-mondes-vues",\s*\/\/[^\n]*\n\s*"pop-eleves"\];/);
-  assert.match(script, /"vue-classe", "dc-ouest", "dc-semaines", "pop-eleves",/);
+  assert.match(script, /"vue-classe", "vue-applis", "dc-ouest", "dc-semaines", "pop-eleves",/);
   assert.match(page, /<div class="pop-eleves" id="pop-eleves" hidden><\/div>\s*<dialog id="fenetre-eleve"/);
   for (const nom of ["ouvrirPopEleves", "fermerPopEleves", "boutonNombre", "lienFiche", "prenomsEnLiens", "dessinerFragiles", "dessinerReprendre", "dessinerCartesClasse", "montrerBulleCase", "choisirJourFiche"]) {
     assert.doesNotMatch(fonction(nom), /innerHTML|insertAdjacentHTML/, `${nom} : textContent seulement`);

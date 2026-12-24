@@ -72,6 +72,7 @@ function constante(nom) {
 class Noeud {
   constructor(tag) {
     this.tag = tag; this.enfants = []; this.attributs = {}; this.dataset = {}; this.style = {};
+    this.classList = {toggle() {}, add() {}, remove() {}, contains: () => false};
     this.className = ""; this.hidden = false; this._texte = ""; this.ecouteurs = {}; this.parent = null;
     this.value = ""; this.disabled = false; this.checked = false; this.focalise = false;
   }
@@ -243,7 +244,7 @@ function poserVueRejoue(vueAvant, droit) {
   const {$} = creerZones();
   // Lot S4b : poserVue ferme aussi la liste des prénoms d'un « 5 élèves » (garderPopEleves).
   // Lot B2 : et redessine la carte « Aujourd'hui, dans Mon espace » dans les Réglages (poserJourClasse).
-  return new Function("$", "droitClasse", "vueInitiale", "garderPopEleves", "classe", "poserJourClasse", `let vue = vueInitiale;\nconst appliAffichee = "defi-tables";\nfunction oublierEvalCalcul() {}\nfunction relireEvalSiOublie() {}\n${fonction("poserVue")}\nposerVue();\nreturn {vue, $};`)($, droit, vueAvant, () => {}, {id: 1}, () => {});
+  return new Function("$", "droitClasse", "vueInitiale", "garderPopEleves", "classe", "poserJourClasse", `let vue = vueInitiale;\nconst appliAffichee = "defi-tables";\nconst surSeries = () => false;\nfunction dessinerApplis() {}\nfunction poserTitreVue() {}\nfunction oublierEvalCalcul() {}\nfunction relireEvalSiOublie() {}\n${fonction("poserVue")}\nposerVue();\nreturn {vue, $};`)($, droit, vueAvant, () => {}, {id: 1}, () => {});
 }
 
 test("la vue Élèves : propriétaire et collègue en écriture ; un collègue « voir seulement » retombe sur l'activité", () => {
@@ -260,9 +261,9 @@ test("la vue Élèves : propriétaire et collègue en écriture ; un collègue �
   assert.equal(poserVueRejoue("n'importe quoi", "proprietaire").vue, "appli");
   // L'onglet et son droit ; on y entre, on en sort par un onglet d'activité.
   assert.match(fonction("appliquerDroits"), /\$\("onglet-eleves"\)\.hidden = !ecriture;/);
-  assert.match(fonction("ouvrirEleves"), /if \(!classe \|\| droitClasse === "lecture"\) return;\s*vue = "eleves";/);
+  assert.match(fonction("ouvrirEleves"), /if \(!classe \|\| droitClasse === "lecture"\) return;\s*pageSeries = false;\s*vue = "eleves";/);
   assert.match(script, /\$\("onglet-eleves"\)\.addEventListener\("click", ouvrirEleves\);/);
-  assert.match(script, /bouton\.addEventListener\("click", \(\) => \{ vue = "appli"; afficherAppli\(bouton\.dataset\.appli\); \}\);/);
+  assert.match(script, /bouton\.addEventListener\("click", \(\) => allerAAppli\(bouton\.dataset\.appli\)\);/);
 });
 
 test("une classe s'ouvre sur son tableau, jamais sur ses codes — sauf une classe vide, qui s'ouvre sur Élèves", () => {
@@ -270,7 +271,7 @@ test("une classe s'ouvre sur son tableau, jamais sur ses codes — sauf une clas
   // Lot S2 « Suivre ses élèves » (07/11/2026) : sur « La classe », le premier
   // onglet — ou sur l'appli regardée la dernière fois (retenue le temps de
   // l'onglet du navigateur). Jamais sur les codes.
-  assert.match(ouvrir, /if \(!memeClasse\) \{\s*\/\/[^\n]*\n\s*oublierRecherche\(\);\s*fermerFenetreEleve\(\);\s*vue = \(donnees\.eleves \|\| \[\]\)\.length === 0 && droitClasse !== "lecture" \? "eleves"\s*(?:\/\/[^\n]*\n\s*)*: \(\["", "classe"\]\.includes\(lireChoixAppli\(\)\) \? "classe" : "appli"\);\s*\}/);
+  assert.match(ouvrir, /if \(!memeClasse\) \{\s*\/\/[^\n]*\n\s*oublierRecherche\(\);\s*fermerFenetreEleve\(\);\s*\/\/[^\n]*\n\s*const surApplis = vue === "applis";\s*pageSeries = surSeries\(\);\s*vue = \(donnees\.eleves \|\| \[\]\)\.length === 0 && droitClasse !== "lecture" \? "eleves"\s*: surApplis \? "applis" : pageSeries \? "appli"\s*(?:\/\/[^\n]*\n\s*)*: \(\["", "classe"\]\.includes\(lireChoixAppli\(\)\) \? "classe" : "appli"\);\s*\}/);
   // La règle, rejouée : 0 élève en écriture → Élèves ; sinon (ou en lecture) → La classe, ou l'appli choisie.
   const regle = (n, droitClasse, choix = "") => (new Array(n).length === 0 && droitClasse !== "lecture" ? "eleves"
     : (["", "classe"].includes(choix) ? "classe" : "appli"));
@@ -337,17 +338,15 @@ test("le HTML : les quatre boutons, le message et la liste sont dans la vue Él�
     "le message des boutons est juste sous eux, au-dessus de la liste");
   const entete = page.slice(page.indexOf('<table id="tableau-eleves">'), page.indexOf("</thead>", page.indexOf('<table id="tableau-eleves">')));
   assert.deepEqual([...entete.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g)].map(m => m[1]), ["N°", "Élève", "Code", ""], "lot 5b : plus de colonne « En plus »");
-  // L'onglet : dessin + mot, le mot caché sur téléphone (choix du 18/10), le nom gardé pour les lecteurs d'écran.
-  assert.match(page, /<button type="button" class="onglet-eleves" id="onglet-eleves" aria-pressed="false" aria-label="Élèves" title="[^"]+" hidden><svg [^>]+>[\s\S]*?<\/svg><span class="mot">Élèves<\/span><\/button>/);
+  // L'onglet : dessin + mot, dans la colonne de gauche (24/12/2026), au téléphone aussi.
+  assert.match(page, /<button type="button" class="onglet-eleves" id="onglet-eleves" aria-pressed="false" title="[^"]+" hidden><svg [^>]+>[\s\S]*?<\/svg><span class="mot">Élèves<\/span><\/button>/);
   assert.match(page, /<span class="mot">Réglages<\/span><\/button>/);
   assert.ok(page.indexOf('id="onglet-eleves"') < page.indexOf('id="onglet-reglages"'), "Élèves avant Réglages");
-  // Serveur pro, lot 5a : le dessin seul jusqu'à 600 px (la largeur « téléphone » de la charte).
-  assert.match(page, /@media \(max-width: 600px\) \{[^}]*\{[^}]*\}[^}]*\{[^}]*\}\s*\.onglets-classe \.mot \{ display: none; \}/);
 });
 
 test("les textes suivent : la légende du partage, le bandeau du collègue, la note du Ctrl+P", () => {
-  assert.match(page, /<li><b>Voir et modifier<\/b> : aussi l’onglet Élèves, avec les codes — avec un code, on entre dans l’appli comme l’élève et on peut changer sa progression\./);
-  assert.match(fonction("appliquerDroits"), /partagée avec toi \(voir et modifier\) : dans l’onglet Élèves, tu ajoutes des élèves, saisis les prénoms et donnes un nouveau code ; tu reviens aussi à une version précédente\. Supprimer un élève ou la classe reste à \$\{qui\}\./);
+  assert.match(page, /<li><b>Voir et modifier<\/b> : aussi « Élèves », avec les codes — avec un code, on entre dans l’appli comme l’élève et on peut changer sa progression\./);
+  assert.match(fonction("appliquerDroits"), /partagée avec toi \(voir et modifier\) : dans « Élèves », tu ajoutes des élèves, saisis les prénoms et donnes un nouveau code ; tu reviens aussi à une version précédente\. Supprimer un élève ou la classe reste à \$\{qui\}\./);
   assert.match(fonction("appliquerDroits"), /\(voir seulement\) : tu vois la progression, sans les codes des élèves, et tu ne modifies rien\./, "inchangé");
   assert.match(page, /Reviens à la page et choisis un bouton\. Onglet Élèves : <strong>« Imprimer les bandelettes »<\/strong>/);
   assert.match(page, /Onglet Anzan ou Défi calcul : touche la ligne d’un élève, puis\s*<strong>« Imprimer »<\/strong> dans sa fenêtre ; Défi calcul a aussi <strong>« Imprimer la grille »<\/strong>\s*au-dessus du tableau\./, "la feuille Anzan aussi (lot « textes justes » ; lot 5c : la ligne ouvre la fenêtre ; lot 2b de Défi calcul : ses deux feuilles)");

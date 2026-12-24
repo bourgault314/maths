@@ -261,7 +261,7 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
   // Où c'est appelé : chaque redessin du tableau (la suppression d'un élève
   // en redessine un, quel que soit l'onglet), et l'ouverture d'une autre classe.
   const tableau = fonction("dessinerTableau");
-  assert.match(tableau, /if \(vue === "classe"\) dessinerLaClasse\(\);\s*else viderZonesClasse\(\);\s*if \(appliAffichee !== "defi-calcul"\) viderZonesCalcul\(\);/);
+  assert.match(tableau, /if \(vue === "classe"\) dessinerLaClasse\(\);\s*else viderZonesClasse\(\);\s*dessinerApplis\(\);\s*if \(appliAffichee !== "defi-calcul"\) viderZonesCalcul\(\);/);
   assert.match(fonction("ouvrirClasse"), /if \(!memeClasse\) \{ viderZonesClasse\(\); viderZonesCalcul\(\); \}/);
   assert.match(fonction("supprimerEleve"), /reporterEleve\(eleve, true\);\s*redessin\.demander\(\);/);
   // Les cartes de Défi calcul sans élève commencé se vident aussi.
@@ -275,7 +275,7 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
 // ------------------------------------------------------------ le bilan, l'historique (points 4, 6, 7)
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
-  "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
+  "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "oublieAvant", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
   "aiderDe", "feliciterDe", "joursDeLaFiche", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
   "planCalcul", "grilleDe", "etoilesBloquees", "bloqueCalcul", "raisonBloqueCalcul"].map(n => fonction(n)).join("\n");
 const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi",
@@ -429,7 +429,7 @@ test("point 7 — à l'écran : « ? » dans la case d'un jour pas connu, dans l
 // ------------------------------------------------------------ le téléphone (points 8, 9)
 
 test("points 8 et 9 — au téléphone : la place de ‹ › ✕ reste réservée à droite du prénom ; le tableau de La classe tient en largeur", () => {
-  const telephone = style.slice(style.indexOf("@media (max-width: 700px) {\n    .barre-onglets > .onglets-vue .mot"));
+  const telephone = style.slice(style.indexOf("@media (max-width: 700px) {\n    .qui-voit a.bouton { width"));
   const bloc = telephone.slice(0, telephone.indexOf("\n  }\n"));
   // ‹ › ✕ : 3 × 44 px + 2 × 6 px, à 12 px du bord ; la fenêtre a 14 px de
   // marge : 146 px réservés à droite du prénom et de la classe — pas des

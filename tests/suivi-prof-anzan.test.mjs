@@ -503,7 +503,8 @@ function classeRejouee() {
     eleves: [{id: 1, prenom: "Rania", acces: {applis: ["defi-tables", "flash-anzan", "splat"], reglages: {}}}]
   })));
   const f = new Function("api", "etat", "poses", "APPLIS", "ANZAN",
-    `let classe = null, droitClasse = "proprietaire", eleves = [], tableaux = {}, appliAffichee = "defi-tables", vue = "appli", demandeAppli = 0, voitEleve = null, parcoursAnzanEleve = null;
+    `let classe = null, droitClasse = "proprietaire", eleves = [], tableaux = {}, appliAffichee = "defi-tables", vue = "appli", demandeAppli = 0, voitEleve = null, parcoursAnzanEleve = null, pageSeries = false;
+     const surSeries = () => false;
      const classes = [{id: 7, applis: ["defi-tables", "splat"]}];
      function oublierRecherche() {} function fermerFenetreEleve() {} function zoneClasses() { return "message-classes"; }
      const $ = () => ({textContent: "", hidden: false});
@@ -565,7 +566,7 @@ test("lot 4b-bis, revu au lot 5b — afficherAppli : la liste fraîche sans pers
   const messages = [];
   const tableaux = {"defi-tables": [{id: 1, prenom: "Rania", acces: {applis: ["defi-tables", "flash-anzan"], reglages: {}}, lu: {}}]};
   const f = new Function("tableaux", "poses", "messages", "APPLIS",
-    `let classe = {id: 7, applis: ["defi-tables"]}, eleves = tableaux["defi-tables"], appliAffichee = "defi-tables", demandeAppli = 0, jeton = "x";
+    `let classe = {id: 7, applis: ["defi-tables"]}, eleves = tableaux["defi-tables"], appliAffichee = "defi-tables", demandeAppli = 0, jeton = "x", vue = "appli", pageSeries = false;
      function chargerMoteurDe() { return Promise.resolve(null); }
      async function api() { return {eleves: [{id: 1, prenom: "Rania", acces: {applis: ["defi-tables"], reglages: {}}}]}; }
      function elevesLus(cle, liste) { return liste.map(e => Object.assign({}, e, {lu: {}})); }
