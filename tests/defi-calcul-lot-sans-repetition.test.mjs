@@ -139,7 +139,7 @@ const page = () => {
   const contexte = vm.createContext({CORE, MODE_PROF: false, jourCourant: () => appareil.jour, cleDe: (m, n) => `${m}-${n}`, codeDuStockage: () => appareil.code,
     lireAppareil: () => { try { const lu = JSON.parse(appareil.contenu || "null"); return lu && typeof lu === "object" && !Array.isArray(lu) ? lu : {}; } catch (_) { return {}; } },
     ecrireAppareil: (_, v) => { if (!appareil.plein) { appareil.contenu = JSON.stringify(v); appareil.ecritures += 1; } }});
-  vm.runInContext(`${code}\nObject.assign(this, {questionsVues, noterQuestionVue, vuesAvant});`, contexte);
+  vm.runInContext(`${code}\nObject.assign(this, {questionsVues, noterQuestionVue, vuesAvant, dernieresSeries, dansLesDernieres});`, contexte);
   const jouer = (cle, graine, combien = 99) => {
     const [module, niveau] = cle.split("-");
     const deja = contexte.questionsVues(cle);
@@ -213,4 +213,88 @@ test("par cœur, problèmes, professeur : rien n'est écrit", () => {
   p.contexte.MODE_PROF = true;
   p.jouer("M10-3", 1);
   assert.equal(p.appareil.ecritures, 0);
+});
+
+// ------------------------------------------------------- « Je m'entraîne »
+
+const E = CORE.empreinteDeQuestion;
+const net = x => JSON.parse(JSON.stringify(x));
+const sentrainer = (p, cle, graine, genre = "rattrape") => {
+  const [module, niveau] = cle.split("-");
+  const calculs = CORE.genererTentative(cle, {graine, essai: 0, base: 1, deja: p.contexte.dernieresSeries(cle)});
+  const serie = {genre, module, niveau: Number(niveau), reponses: []};
+  calculs.forEach(calcul => { serie.reponses.push({calcul}); p.contexte.noterQuestionVue(serie, calcul); });
+  return calculs.map(E);
+};
+
+test("« Je m'entraîne » évite les deux dernières séries, « Je tente » compris, et compte à son tour", () => {
+  const p = page();
+  const a = p.jouer("M10-3", 1);
+  const b = sentrainer(p, "M10-3", 2);
+  assert.equal(b.filter(e => a.includes(e)).length, 0);
+  assert.deepEqual(net(p.contexte.dernieresSeries("M10-3")), [b, a]);
+  const c = sentrainer(p, "M10-3", 3);
+  assert.equal(c.filter(e => b.includes(e)).length, 0);
+  assert.deepEqual(net(p.contexte.dernieresSeries("M10-3")), [c, b]);
+  // « Je tente » garde ses deux séries à lui ; il efface les entraînements.
+  assert.deepEqual(p.vues("M10-3"), [a]);
+  const d = p.jouer("M10-3", 4);
+  assert.deepEqual(net(p.contexte.dernieresSeries("M10-3")), [d, a]);
+});
+
+test("s'entraîner aujourd'hui ne change pas les calculs du jour d'aujourd'hui ; demain, si", () => {
+  const p = page();
+  const a = p.jouer("M10-3", 1);
+  p.appareil.jour = "2027-01-13";
+  const hier = sentrainer(p, "M10-3", 2);
+  p.appareil.jour = "2027-01-14";
+  const avant = net(p.contexte.vuesAvant("M10-3", "2027-01-14"));
+  assert.deepEqual(avant, [hier, a]);
+  let dernier;
+  for (let g = 3; g < 7; g += 1) dernier = sentrainer(p, "M10-3", g);
+  assert.deepEqual(net(p.contexte.vuesAvant("M10-3", "2027-01-14")), avant, "quatre entraînements plus tard, les mêmes");
+  assert.ok(dernier.every(e => net(p.contexte.vuesAvant("M10-3", "2027-01-15"))[0].includes(e)));
+});
+
+test("une série de plusieurs étoiles : chacune garde les siennes ; par cœur, rien", () => {
+  const p = page();
+  const calculs = ["M10-3", "A1-4", "N2-3", "M10-3"].map((cle, i) => CORE.genererUn(cle, 50 + i));
+  const serie = {genre: "choix", module: null, niveau: null, reponses: []};
+  calculs.forEach(calcul => { serie.reponses.push({calcul}); p.contexte.noterQuestionVue(serie, calcul); });
+  assert.deepEqual(net(p.contexte.dernieresSeries("M10-3")), [[...new Set([E(calculs[0]), E(calculs[3])])]]);
+  assert.deepEqual(net(p.contexte.dernieresSeries("N2-3")), [[E(calculs[2])]]);
+  assert.deepEqual(net(p.contexte.dernieresSeries("A1-4")), []);
+});
+
+test("« Séries » de l'élève : d'autres questions que ses deux dernières séries ; au tableau, le même tirage qu'avant", () => {
+  const debut = PAGE.indexOf("function tirerLaSerie(");
+  const code = PAGE.slice(debut, PAGE.indexOf("// Une étoile cochée par calcul", debut));
+  const tirer = vm.runInNewContext(`${code}; tirerLaSerie`, {CORE, EVAL: createRequire(import.meta.url)("../outils/calcul_mental/defi_calcul_evaluation.js")});
+  const etoile = cle => { const t = CORE.niveauDe(cle); return {cle, module: t.module.id, niveau: t.niveau.n, nom: t.niveau.nom, type: t.niveau.type}; };
+  ["N2-3", "A6-3", "P7-1"].forEach(cle => {
+    for (let g = 1; g <= 10; g += 1) {
+      const a = tirer([etoile(cle)], g, 10).map(x => E(x.calcul));
+      const b = tirer([etoile(cle)], g, 10, () => c => a.includes(E(c)));
+      assert.equal(b.length, 10);
+      assert.equal(b.filter(x => a.includes(E(x.calcul))).length, 0, `${cle} #${g}`);
+      assert.equal(new Set(b.map(x => x.calcul.texte)).size, 10, `${cle} #${g} : deux fois le même`);
+    }
+  });
+  // Tout déjà vu : la série se joue quand même, en entier.
+  assert.equal(tirer([etoile("M10-3")], 1, 10, () => () => true).length, 10);
+  assert.match(PAGE, /tirerLaSerie\(etoiles, graine, calculs\)\.map/, "« Je fais le point » : le hasard seul");
+  assert.match(PAGE, /tirerLaSerie\(liste, graine, combien\)\.map/, "au tableau : le hasard seul");
+});
+
+test("J'apprends : une question des deux dernières séries attend, tant que le cas en a d'autres", () => {
+  const debut = PAGE.indexOf("function nouveauCalcul(");
+  const code = PAGE.slice(debut, PAGE.indexOf("function questionDOnglet(", debut));
+  const reserve = [1, 2, 3, 4].map(n => ({texte: `${n} + 5 = □`, reponse: n + 5}));
+  const tirer = vm.runInNewContext(`${code}; nouveauCalcul`, {CORE: {bandeDepuisZero: () => null}, TYPES: {estSeul: () => true, prochainCas: () => "c"}, questionDOnglet: (_, calcul) => calcul});
+  const suite = vus => {
+    const serie = {points: {cas: ["c"], ici: 0, aides: 0, places: []}, reserve: {c: reserve}, dejaPoses: new Set(), questions: [], dejaEu: c => vus.includes(c.reponse - 5)};
+    return [1, 2, 3, 4].map(() => { const calcul = tirer(serie); serie.questions.push({calcul}); return calcul.reponse - 5; });
+  };
+  assert.deepEqual(suite([1, 2]), [3, 4, 1, 2]);
+  assert.deepEqual(suite([1, 2, 3, 4]), [1, 2, 3, 4], "tout vu : elles reviennent");
 });
