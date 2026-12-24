@@ -44,7 +44,8 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /codeSuivi = code;[\s\S]{0,200}reglagesDeLEleve = PARCOURS\.chargerReglagesOnglet\(stockageSession\(\), code\);/, "un autre code : ses réglages");
   // Relecture de Codex (lot F1) : le réglage reçu vaut même si l'onglet ne
   // peut pas le ranger ; une séance NEUVE relit le réglage (2 s au plus).
-  assert.match(page, /reglagesDeLEleve = PARCOURS\.reglagesDeSeance\(reglages\);\s*PARCOURS\.sauverReglagesOnglet\(stockageSession\(\), code, reglages\);/,
+  // (Lot « finir la séance » : le jour de cette lecture est noté entre les deux.)
+  assert.match(page, /reglagesDeLEleve = PARCOURS\.reglagesDeSeance\(reglages\);\s*(?:reglagesLus = [^;\n]*;\s*)?PARCOURS\.sauverReglagesOnglet\(stockageSession\(\), code, reglages\);/,
     "en mémoire d'abord, rangé ensuite");
   assert.match(page, /async function lancerSeance\(\) \{\s*if \(ouvertureEnCours\) return;\s*if \(!PARCOURS\.seanceOuverte\(parcours, jourCourant\(\)\) && suiviActif\(\) && !suiviHorsLigne\) \{/);
   assert.match(page, /await Promise\.race\(\[rafraichirReglages\(\), new Promise\(fini => window\.setTimeout\(fini, 2000\)\)\]\);/);
