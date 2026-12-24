@@ -14,9 +14,13 @@
 //  2. la flèche des applis et « Se déconnecter » mènent toujours à Mon espace,
 //     mais À L'INTÉRIEUR du cadre. Là, Mon espace ne se dessine pas : il dit
 //     à la page qui l'entoure de refermer le cadre, et avec quelle adresse.
+//     Les applis le disent aussi elles-mêmes, dès le clic et sans attendre le
+//     réseau (assets/js/mon-espace-fenetre.js, sur mathsgo.re). Les deux
+//     chemins marchent seuls : l'ordre de mise en ligne n'a pas d'importance.
 //
 // Seul Mon espace peut entourer Mon espace (frame-ancestors 'self', index.php) ;
-// le message n'est cru que s'il vient d'ici ET de notre propre cadre.
+// un message n'est cru que s'il vient d'ici ou de mathsgo.re, ET de notre
+// propre cadre.
 //
 // Pour retirer l'essai : enlever ce fichier, sa balise dans index.php et les
 // deux « MATHSGO_FENETRE || ».
@@ -24,6 +28,10 @@
   "use strict";
   const SITE = "https://mathsgo.re/";
   const TYPE = "mathsgo-fenetre-retour";
+  // L'appli dit « je suis là » ; on lui rend un canal (MessageChannel) à elle
+  // seule. Une page qui s'en va perd son identité, pas son canal : le retour
+  // arrive même si le navigateur a déjà jeté la page.
+  const TYPE_LA = "mathsgo-fenetre-la", TYPE_CANAL = "mathsgo-fenetre-canal";
 
   // --- 2. Mon espace, revenu dans le cadre --------------------------------
   if (window.parent && window.parent !== window) {
@@ -39,9 +47,11 @@
   if (!parIcone) return;
 
   const MARQUE = "mathsgoFenetre";
-  let numero = 0;
+  // (L'heure, pas zéro : après un rechargement, l'historique garde les anciens.)
+  let numero = Date.now();
   let ouverte = null; // {boite, cadre, numero}
   let sortie = null;  // {cadre, fini, finir}
+  let aRefaire = "";  // le passage par le site qui n'a pas répondu
 
   function annoncer(nom, detail) { document.dispatchEvent(new CustomEvent(nom, {detail: detail || null})); }
 
@@ -49,9 +59,14 @@
   // « précédent » du téléphone, ou le bouton de la page d'attente.
   function refermer(adresse) {
     if (!ouverte) return;
-    const {boite} = ouverte;
+    const {boite, cadre} = ouverte;
     ouverte = null;
-    boite.remove();
+    // Le cadre disparaît tout de suite, mais l'appli se ferme comme une page
+    // qu'on quitte : elle envoie sa dernière réponse. Retiré deux secondes après.
+    boite.hidden = true;
+    boite.className = "";
+    try { cadre.contentWindow.location.replace("about:blank"); } catch (_) {}
+    window.setTimeout(() => boite.remove(), 2000);
     annoncer("mathsgo-fenetre-fermee", {adresse});
   }
 
@@ -79,6 +94,8 @@
     try { window.history.pushState({[MARQUE]: moi.numero}, ""); } catch (_) {}
     // Une déconnexion encore en route : elle vide la mémoire des applis, et ne
     // doit pas emporter le code de l'élève suivant.
+    // Restée sans réponse : on la refait, une fois.
+    if (!sortie && aRefaire) replace(aRefaire);
     if (sortie) await sortie.fini;
     if (ouverte !== moi) return;
     const cadre = moi.cadre = cadreVers(adresse);
@@ -86,16 +103,29 @@
     // Un cadre en panne ne le dit pas : on demande aussi à la page si elle
     // répond. Elle ne se montre que chargée ET sûre ; sinon l'élève garde le
     // bouton « ← Mon espace ».
-    const chargee = new Promise(resolve => cadre.addEventListener("load", resolve, {once: true}));
-    const repond = fetch(adresse.split("#")[0], {method: "HEAD", referrerPolicy: "no-referrer"}).then(r => r.ok, () => false);
-    boite.append(cadre);
-    if (!(await repond)) {
-      if (ouverte === moi) boite.querySelector("p").textContent = "L’activité ne s’ouvre pas. Réessaie dans un moment.";
+    const repond = () => fetch(adresse.split("#")[0], {method: "HEAD", cache: "no-store", referrerPolicy: "no-referrer"}).then(r => r.ok, () => false);
+    const enPanne = () => {
+      if (ouverte !== moi) return;
+      boite.classList.remove("prete");
+      boite.querySelector("p").textContent = "L’activité ne s’ouvre pas. Réessaie dans un moment.";
       cadre.remove();
-      return;
-    }
+      moi.cadre = null;
+    };
+    const premiere = repond();
+    const chargee = new Promise(resolve => cadre.addEventListener("load", resolve, {once: true}));
+    // Une page de plus dans le cadre, sans nouvelles de l'appli : c'est peut-être
+    // la page d'erreur du navigateur (réseau coupé), qui n'a pas de retour.
+    cadre.addEventListener("load", () => {
+      window.setTimeout(async () => {
+        if (ouverte !== moi || !cadre.isConnected) return;
+        if (moi.la) { moi.la = false; return; }
+        if (!(await repond())) enPanne();
+      }, 400);
+    });
+    boite.append(cadre);
+    if (!(await premiere)) { enPanne(); return; }
     await chargee;
-    if (ouverte !== moi) return;
+    if (ouverte !== moi || !cadre.isConnected) return;
     boite.classList.add("prete");
     try { cadre.focus(); } catch (_) {}
   }
@@ -103,19 +133,29 @@
   // « Se déconnecter » : le passage par le site (?sortie=1), sans quitter la page.
   function replace(adresse) {
     if (sortie) return;
+    aRefaire = "";
     const moi = sortie = {cadre: cadreVers(adresse)};
     moi.fini = new Promise(resolve => {
       moi.finir = () => { if (sortie !== moi) return; sortie = null; moi.cadre.remove(); resolve(); };
     });
     moi.cadre.hidden = true;
     document.body.append(moi.cadre);
-    window.setTimeout(moi.finir, 8000);
+    window.setTimeout(() => { if (sortie === moi) { aRefaire = adresse; moi.finir(); } }, 8000);
   }
 
   window.addEventListener("message", event => {
-    if (event.origin !== window.location.origin || !event.data || event.data.type !== TYPE) return;
+    const type = event.data && event.data.type;
+    const moi = ouverte, duCadre = Boolean(moi && moi.cadre && event.source === moi.cadre.contentWindow);
+    if (type === TYPE_LA && event.origin === new URL(SITE).origin && duCadre) {
+      moi.la = true;
+      moi.canal = new MessageChannel();
+      moi.canal.port1.onmessage = message => { if (ouverte === moi) refermer(String(message.data || "")); };
+      event.source.postMessage({type: TYPE_CANAL}, event.origin, [moi.canal.port2]);
+      return;
+    }
+    if (type !== TYPE || event.origin !== window.location.origin) return;
     if (sortie && event.source === sortie.cadre.contentWindow) { sortie.finir(); return; }
-    if (ouverte && ouverte.cadre && event.source === ouverte.cadre.contentWindow) refermer(String(event.data.adresse || ""));
+    if (duCadre) refermer(String(event.data.adresse || ""));
   });
   // Le geste « précédent » du téléphone referme l'appli.
   window.addEventListener("popstate", event => {

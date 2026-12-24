@@ -1121,9 +1121,12 @@ try {
     poserInerte(false);
   }
 
+  // Une appli ouverte par-dessus : c'est elle qui pose la question. Ici, elle
+  // s'ouvrirait DERRIÈRE et retiendrait tous les gestes.
+  function sousUneAppli() { return Boolean(window.MATHSGO_FENETRE && window.MATHSGO_FENETRE.ouverte()); }
+
   function verifierGarde() {
-    // Une appli ouverte par-dessus : c'est elle qui pose la question.
-    if (window.MATHSGO_FENETRE && window.MATHSGO_FENETRE.ouverte()) return false;
+    if (sousUneAppli()) return false;
     if (!gardeVisible && absenceTropLongue()) montrerGarde();
     return gardeVisible;
   }
@@ -1165,6 +1168,8 @@ try {
   function noterActivite(event) {
     const cible = event.target;
     const dansLaGarde = cible && typeof cible.closest === "function" && cible.closest("#garde");
+    // (« ← Mon espace » referme ; ouvrir() pose alors la question s'il le faut.)
+    if (sousUneAppli()) return;
     if (gardeVisible) { if (!dansLaGarde) retenir(event); return; }
     if (absenceTropLongue()) { retenir(event); montrerGarde(); return; }
     if (nettoyer(lireCode()).length === 6) noterGeste(Date.now());
@@ -3217,6 +3222,8 @@ try {
     // Une ouverture encore en route ne compte plus : elle remettrait le code.
     ouverture += 1;
     if (garderCode !== true) ecrireCode("");
+    // Le chapitre de cours resté dans l'adresse est celui de l'élève d'avant.
+    try { if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname); } catch (_) {}
     codeAffiche = "";
     jourAffiche = "";
     arreterDirect();
@@ -3307,9 +3314,9 @@ try {
     poserInerte(true);
   });
   document.addEventListener("mathsgo-fenetre-fermee", event => {
-    poserInerte(false);
+    if (!gardeVisible) poserInerte(false);
     const adresse = new URL(event.detail.adresse, window.location.origin + window.location.pathname);
-    if (adresse.searchParams.get("oublier") === "1") { revenirAuCode(); $("code").focus(); return; }
+    if (adresse.searchParams.get("oublier") === "1") { seDeconnecter(); return; }
     const code = nettoyer(lireCode());
     if (code.length !== 6) { revenirAuCode(); return; }
     if (adresse.searchParams.get("retour") === "1") noterGeste(Date.now());

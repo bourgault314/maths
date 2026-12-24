@@ -2,7 +2,7 @@
 // Recette d'écran (24/12/2026) : Mon espace ouvert par son icône, les applis
 // dans la même fenêtre (_serveur/public/fenetre-applis.js). Les deux vraies
 // adresses (suivi.mathsgo.re : PHP ; mathsgo.re : le dépôt), api/* simulée.
-// Usage : node tests/suivi-fenetre-applis-ecrans.cjs [dossier d'images]
+// Usage : [SEUL=mots] node tests/suivi-fenetre-applis-ecrans.cjs [dossier d'images]
 const cp = require("node:child_process"), fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 const {chromium} = require("playwright");
 const RACINE = path.join(__dirname, ".."), PORT = 8124, ESPACE = "https://suivi.mathsgo.re/", SITE = "https://mathsgo.re";
@@ -18,10 +18,13 @@ const BILLETS = {ABC234: "a".repeat(32), DEF567: "b".repeat(32)};
 async function ouvrirPage(nav, {icone = true, panne = false} = {}) {
   const c = await nav.newContext({viewport: {width: 393, height: 793}, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: "fr-FR", serviceWorkers: "block"});
   if (icone) await c.addInitScript(() => Object.defineProperty(navigator, "standalone", {get: () => true}));
-  const appels = [];
+  const appels = [], reseau = {mode: ""}; // "coupé" : tout échoue ; "lent" : Mon espace ne répond pas ; "sortie" : ?sortie=1 ne répond pas
   let billet = "";
   await c.route("**/*", async route => {
     const q = route.request(), u = new URL(q.url());
+    if (reseau.mode === "coupé") return route.abort();
+    if (reseau.mode === "lent" && u.hostname === "suivi.mathsgo.re" && q.isNavigationRequest()) return;
+    if (u.searchParams.get("sortie") === "1") { appels.push(["sortie", {}]); if (reseau.mode === "sortie") return; }
     if (u.hostname === "suivi.mathsgo.re" && u.pathname.startsWith("/api/")) {
       let corps = {};
       try { corps = JSON.parse(q.postData() || "{}"); } catch (_) {}
@@ -49,6 +52,7 @@ async function ouvrirPage(nav, {icone = true, panne = false} = {}) {
   const p = await c.newPage();
   p.erreurs = [];
   p.appels = appels;
+  p.reseau = reseau;
   p.on("pageerror", e => p.erreurs.push(String(e)));
   await p.goto(ESPACE);
   await p.evaluate(() => localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "non", jour: "2026-12-01"})));
@@ -170,6 +174,121 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       ok(await p.isVisible("#ecran-espace"), "l'appli ne charge pas : le bouton rend l'accueil");
       await p.context().close();
     });
+    // Relecture de Codex, D1 : déconnexion coupée en route, puis « précédent ».
+    for (const appli of APPLIS) for (const mode of ["lent", "coupé"]) cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(`.porte[data-cle='${appli.cle}']`);
+      const cadre = await appliDe(p);
+      await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
+      const bouton = cadre.locator("button:visible, a:visible", {hasText: "Se déconnecter"}).first();
+      if (!(await bouton.waitFor({timeout: 4000}).then(() => true, () => false))) await cadre.locator("[data-soley-suivi], .suivi-repere, #suivi-repere").first().click();
+      p.reseau.mode = mode;
+      await bouton.click();
+      await p.waitForTimeout(700);
+      await p.evaluate(() => history.back());
+      await p.waitForTimeout(700);
+      ok(await p.isVisible("#ecran-code") && !(await p.locator(".fenetre-appli").count()) && await p.evaluate(() => !sessionStorage.getItem("mathsgo-suivi-code") && !/Lina/.test(document.body.innerText)), `D1, ${appli.cle}, réseau ${mode} : déconnectée tout de suite, elle ne revient pas`);
+      await p.context().close();
+    });
+    // D2 : dix minutes sur l'écran d'attente.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav, {panne: true});
+      await entrer(p);
+      await p.click(".porte[data-cle='splat']");
+      await p.waitForSelector(".fenetre-appli");
+      await p.waitForFunction(() => /ne s’ouvre pas/.test(document.querySelector(".fenetre-attente p").textContent));
+      await p.evaluate(() => sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now() - 11 * 60000)));
+      await p.click(".fenetre-attente button", {timeout: 3000});
+      await p.waitForSelector(".fenetre-appli", {state: "detached", timeout: 3000});
+      ok(await p.isVisible("#garde") && await p.evaluate(() => document.querySelector("main").inert), "D2 : le bouton referme, la question est devant, l'accueil inactif dessous");
+      await p.fill("#garde-code", "ABC234");
+      await p.click("#garde-oui");
+      await p.waitForSelector("#garde", {state: "hidden"});
+      ok(await p.isVisible("#ecran-espace"), "D2 : le bon code rend l'accueil");
+      await p.context().close();
+    });
+    // D3 : la flèche pendant une coupure, dans chaque appli.
+    for (const appli of APPLIS) cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(`.porte[data-cle='${appli.cle}']`);
+      const cadre = await appliDe(p);
+      const fleche = cadre.locator('a[href*="suivi.mathsgo.re/?retour=1"]:visible').first();
+      await fleche.waitFor({timeout: 25000});
+      p.reseau.mode = "coupé";
+      await fleche.click();
+      await p.waitForSelector(".fenetre-appli", {state: "detached", timeout: 3000});
+      ok(await p.isVisible("#ecran-espace") && await p.isVisible(".porte[data-cle='soley']"), `D3, ${appli.cle} : réseau coupé, la flèche rend l'accueil`);
+      await p.context().close();
+    });
+    // D3 : une fiche de cours ne prévient pas ; la page d'erreur laisse voir le bouton.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click("#cours-lien");
+      await p.click(".cours-chap");
+      await p.click(".som-carte");
+      const cadre = await appliDe(p);
+      await p.waitForTimeout(800);
+      p.reseau.mode = "coupé";
+      await cadre.locator("a:visible", {hasText: "Mes cours"}).first().click();
+      await p.waitForFunction(() => /ne s’ouvre pas/.test(document.querySelector(".fenetre-attente p").textContent), null, {timeout: 5000});
+      await p.click(".fenetre-attente button", {timeout: 3000});
+      ok(await p.isVisible(".som-carte"), "D3, fiche de cours : le bouton rend le chapitre");
+      await p.context().close();
+    });
+    // D4 : l'élève suivant n'arrive pas sur le chapitre du précédent.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click("#cours-lien");
+      await p.click(".cours-chap");
+      await p.waitForSelector(".som-carte");
+      await p.evaluate(() => sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now() - 11 * 60000)));
+      await p.mouse.click(5, 300);
+      await p.click("#garde-non");
+      await entrer(p, "DEF567");
+      ok(p.url() === ESPACE && !(await p.isVisible(".som-carte")), "D4 : l'élève suivant arrive sur son accueil");
+      await p.context().close();
+    });
+    // D5 : le passage par le site sans réponse est refait avant l'appli suivante.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(".porte[data-cle='flash-anzan']");
+      let cadre = await appliDe(p);
+      await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
+      await cadre.evaluate(() => sessionStorage.setItem("trace-du-precedent", "1"));
+      await cadre.locator('a[href*="?retour=1"]:visible').first().click();
+      await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      p.reseau.mode = "sortie";
+      await p.click("#changer");
+      await p.waitForTimeout(8600);
+      p.reseau.mode = "";
+      await entrer(p, "DEF567");
+      await p.click(".porte[data-cle='flash-anzan']");
+      cadre = await appliDe(p);
+      await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "DEF567", null, {timeout: 20000});
+      ok(await cadre.evaluate(() => sessionStorage.getItem("trace-du-precedent")) === null && p.appels.filter(([a]) => a === "sortie").length === 2, "D5 : la mémoire est vidée au deuxième essai");
+      await p.context().close();
+    });
+    // D6 : « précédent » referme aussi après un rechargement.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(".porte[data-cle='flash-anzan']");
+      let cadre = await appliDe(p);
+      await cadre.locator('a[href*="?retour=1"]:visible').first().click();
+      await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      await p.reload();
+      await p.click(".porte[data-cle='flash-anzan']");
+      await appliDe(p);
+      await p.evaluate(() => history.back());
+      await p.waitForSelector(".fenetre-appli", {state: "detached", timeout: 3000});
+      ok(await p.isVisible("#ecran-espace"), "D6 : un seul « précédent » suffit");
+      await p.context().close();
+    });
     // Dans un navigateur ordinaire : rien ne change.
     cas.push(async () => {
       const p = await ouvrirPage(nav, {icone: false});
@@ -184,8 +303,10 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
     });
     const rates = [];
     const file = cas.slice();
+    // SEUL="D3" : seulement les cas qui contiennent ces mots.
+    if (process.env.SEUL) file.splice(0, file.length, ...cas.filter(c => new RegExp(process.env.SEUL).test(String(c))));
     await Promise.all([0, 1, 2, 3].map(async () => { while (file.length) { const f = file.shift(); try { await f(); } catch (e) { rates.push(e); } } }));
-    if (rates.length) { rates.slice(1).forEach(e => console.error(String(e.message).slice(0, 600))); throw rates[0]; }
+    if (rates.length) { rates.slice(1).forEach(e => console.error(String(e.message).slice(0, 220))); throw rates[0]; }
     console.log(`chromium : ${n} vérifications justes`);
   } catch (e) { faute = e; } finally { if (nav) await nav.close(); php.kill(); }
   if (faute) { console.error(faute); process.exit(1); }

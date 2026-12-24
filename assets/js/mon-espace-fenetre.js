@@ -1,0 +1,54 @@
+// L'appli ouverte DANS Mon espace (24/12/2026, relecture de Codex : D1 et D3).
+//
+// Quand l'élève ouvre Mon espace par l'icône de son écran d'accueil, l'appli
+// s'affiche dans un cadre plein écran (fenetre-applis.js, serveur de suivi).
+// Sa flèche et « Se déconnecter » chargent Mon espace, qui referme le cadre.
+// Réseau lent ou coupé, cette page n'arrivait pas : l'élève d'avant pouvait
+// revenir par le geste « précédent », ou une page d'erreur prenait l'écran.
+//
+// Ce fichier prévient donc Mon espace DIRECTEMENT, sans réseau :
+//  — la flèche touchée : l'adresse de retour (?retour=1) ;
+//  — le code oublié par l'appli juste après un geste : ?oublier=1.
+// Le chemin d'avant continue en même temps : si Mon espace n'écoute pas
+// encore, rien ne change. Le message ne part que vers suivi.mathsgo.re et ne
+// contient jamais le code. Hors du cadre, ce fichier ne fait rien.
+(function () {
+  "use strict";
+  if (!window.parent || window.parent === window) return;
+  var ESPACE = "https://suivi.mathsgo.re";
+  var CLE = "mathsgo-suivi-code";
+  var connecte = false;
+  var canal = null;
+
+  // Mon espace répond à « je suis là » par un canal, à cette page seule.
+  window.addEventListener("message", function (evenement) {
+    if (evenement.origin !== ESPACE || evenement.source !== window.parent) return;
+    if (evenement.data && evenement.data.type === "mathsgo-fenetre-canal") canal = evenement.ports[0] || null;
+  });
+  function rentrer(adresse) {
+    try { if (canal) canal.postMessage(adresse); } catch (_) {}
+  }
+  function aUnCode() {
+    try { return Boolean(window.sessionStorage.getItem(CLE)); } catch (_) { return false; }
+  }
+  // L'appli avait un code et n'en a plus : l'élève s'est déconnecté.
+  function verifier() {
+    if (aUnCode()) { connecte = true; return; }
+    if (!connecte) return;
+    connecte = false;
+    rentrer("?oublier=1");
+  }
+
+  try { window.parent.postMessage({type: "mathsgo-fenetre-la"}, ESPACE); } catch (_) {}
+  ["click", "submit", "keydown"].forEach(function (type) {
+    // Avant l'appli (elle avait un code ?), puis juste après elle.
+    window.addEventListener(type, function () { verifier(); window.setTimeout(verifier, 0); }, true);
+    window.addEventListener(type, verifier);
+  });
+  window.addEventListener("pagehide", verifier);
+  window.addEventListener("click", function (evenement) {
+    var lien = evenement.target && evenement.target.closest ? evenement.target.closest("a[href]") : null;
+    if (!lien || evenement.defaultPrevented || evenement.button !== 0 || lien.origin !== ESPACE || lien.pathname !== "/") return;
+    rentrer(lien.search + lien.hash);
+  });
+})();
