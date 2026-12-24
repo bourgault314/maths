@@ -1,6 +1,6 @@
 // Recette des écrans du lot « l'étoile qui a tenu » de Défi calcul
 // (15/12/2026, planches T-1 et T-2 validées par Gwenaël ; la coche verte
-// remplacée le même jour par la planche T-3 : l'étoile qui a tenu brille ;
+// remplacée par la planche T-3, puis le 24/12 par la case qui se remplit ;
 // « proposer les deux, l'élève choisit »). La vraie page, Kévin connecté par
 // code (serveur simulé), le mardi 15 décembre : 3 étoiles gagnées du premier
 // coup le 1er décembre et retrouvées le 8 (boîte 5 : elles ont tenu une
@@ -12,12 +12,12 @@
 //   Tailles : 360 × 740, 390 × 664 (téléphones), 1440 × 900 (ordinateur).
 //   SORTIE=captures/ … : les captures.
 //
-//   la carte     les 3 étoiles qui ont tenu brillent, et seulement elles ;
+//   la carte     les 3 étoiles qui ont tenu ont le fond, et seulement elles ;
 //                le panneau : « Elle a tenu : tu l'as retrouvée une
 //                semaine après. » au-dessus de la date du retour ;
 //   le bilan     les calculs du jour joués vite et justes : « 8 ont tenu une
 //                semaine ou plus ! », « a tenu 1 semaine / revient dans
-//                2 semaines », l’étoile qui brille ; « Séance terminée »
+//                2 semaines », l’étoile dans sa case ; « Séance terminée »
 //                comptera 8 étoiles qui ont tenu ;
 //   la pause     joués lentement (un geste par minute) : à la moitié de la
 //                séance, entre deux étoiles, « La moitié de ta séance est
@@ -137,21 +137,20 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
   const nav = process.env.NAVIGATEUR === "webkit" ? await playwright.webkit.launch() : await playwright.chromium.launch();
   for (const [largeur, hauteur, appareil] of [[360, 740, "petit-tel"], [390, 664, "tel"], [1440, 900, "ordi"]]) {
     console.log(`${appareil} (${largeur} × ${hauteur})`);
-    await cas("la carte : les étoiles qui ont tenu brillent, et la phrase du panneau", async () => {
+    await cas("la carte : le fond des étoiles qui ont tenu, et la phrase du panneau", async () => {
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
-      const cases = await p.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-case[data-cle]")].map(c => ({cle: c.dataset.cle, coche: Boolean(c.querySelector(".ck-etoile-tenue")), mois: c.classList.contains("mois"), revient: Boolean(c.querySelector(".ck-revient")), aria: c.getAttribute("aria-label")})));
-      assert.deepEqual(cases.filter(c => c.coche).map(c => c.cle).sort(), TENUES.slice().sort(), "les 3 qui ont tenu brillent, seulement");
-      for (const c of cases.filter(c => c.coche)) { assert.match(c.aria, /: gagnée, a tenu une semaine(, dans tes calculs du jour)?$/); assert.equal(c.mois, false, "une semaine : pas encore orange"); }
-      for (const c of cases.filter(c => DUES.includes(c.cle))) assert.equal(c.revient && !c.coche, true, `${c.cle} revient aujourd'hui, sans rayons`);
+      const cases = await p.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-case[data-cle]")].map(c => ({cle: c.dataset.cle, coche: c.classList.contains("a-tenu"), fond: getComputedStyle(c).backgroundColor, mois: c.classList.contains("mois"), revient: Boolean(c.querySelector(".ck-revient")), aria: c.getAttribute("aria-label")})));
+      assert.deepEqual(cases.filter(c => c.coche).map(c => c.cle).sort(), TENUES.slice().sort(), "les 3 qui ont tenu ont le fond, seulement");
+      for (const c of cases.filter(c => c.coche)) { assert.match(c.aria, /: gagnée, a tenu une semaine(, dans tes calculs du jour)?$/); assert.equal(c.mois, false, "une semaine : pas encore la bordure"); assert.equal(c.fond, "rgb(255, 237, 176)"); }
+      for (const c of cases.filter(c => DUES.includes(c.cle))) assert.equal(c.revient && !c.coche, true, `${c.cle} revient aujourd'hui, sans le fond`);
       // (La flèche : toute étoile qui a au moins un calcul aujourd'hui — les
       // 8 qui reviennent, et les 3 qui ont tenu, pour leurs autres calculs.)
       assert.deepEqual(cases.filter(c => c.revient).map(c => c.cle).sort(), DUES.concat(TENUES).filter(cle => cases.some(c => c.cle === cle)).sort(), "une flèche sur chaque étoile des calculs du jour");
       assert.match(await texte(p, "#carte-reviennent"), /^\d+ calculs du jour, sur 11 étoiles$/);
-      const dans = await p.evaluate(cle => { const c = document.querySelector(`.ck-case[data-cle="${cle}"]`); const a = c.getBoundingClientRect(); const b = c.querySelector(".ck-etoile-tenue").getBoundingClientRect(); return b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom; }, TENUES[0]);
-      assert.ok(dans, "les rayons tiennent dans la case");
       await photo(p, `carte-${appareil}`);
       await p.click(`.ck-case[data-cle="${TENUES[0]}"]`); await pause(p, 600);
       const panneau = await texte(p, "#carte-panneau");
+      assert.equal(await p.evaluate(() => Boolean(document.querySelector("#panneau-titre > .ck-petite-case.a-tenu:not(.mois) svg.ck-etoile"))), true, "l'étoile du panneau, dans sa case");
       assert.match(panneau, /Elle a tenu : tu l’as retrouvée une semaine après\. Elle revient mardi 22 décembre, dans tes calculs du jour\./);
       await photo(p, `panneau-${appareil}`);
       assert.deepEqual(erreurs, []);
@@ -172,8 +171,10 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
       // (Les 3 étoiles qui ont tenu le 8 reviennent aussi, par leurs autres
       // sortes : elles « tiennent », sans « a tenu » — leur retour n'était pas dû.)
       assert.match(bilan, /Tes étoiles du jour · (\d+) gardées sur \1 8 ont tenu une semaine ou plus !/);
-      const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => ({coche: Boolean(l.querySelector(".ck-etoile-tenue")), quand: l.querySelector(":scope > span:last-child").innerText.replace(/\s+/g, " ").trim()})));
+      const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => ({coche: Boolean(l.querySelector("span.tenu")), petite: l.firstElementChild.className, quand: l.querySelector(":scope > span:last-child").innerText.replace(/\s+/g, " ").trim()})));
       const tenues = lignes.filter(l => l.coche);
+      // (Les 3 du 8 décembre gardent, au bilan, la case qu'elles ont sur la carte.)
+      for (const l of lignes) assert.equal(l.petite, "ck-petite-case a-tenu", l.quand);
       assert.equal(tenues.length, 8);
       for (const l of tenues) assert.equal(l.quand.replace(/\u00a0/g, " "), "a tenu 1 semaine revient dans 2 semaines");
       for (const l of lignes.filter(l => !l.coche)) assert.match(l.quand.replace(/\u00a0/g, " "), /^tient : revient dans 1 semaine$/);
