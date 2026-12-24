@@ -416,6 +416,7 @@
       const RETENIR = window.MATHSGO_DEFI_CALCUL_RETENIR;
       const FICHE = window.MATHSGO_DEFI_CALCUL_FICHE;
       const TYPES = window.MATHSGO_DEFI_CALCUL_TYPES;
+      const RAPPELS = window.MATHSGO_DEFI_CALCUL_RAPPELS;
       const ANIMATIONS = window.MATHSGO_DEFI_CALCUL_ANIMATIONS;
       if (!AIDES) throw new Error("Les aides de Défi calcul sont indisponibles.");
       // L'ordre, les paliers, ce qui est construit : la carte que le moteur
@@ -8317,10 +8318,15 @@
       // avec l'aide, après une erreur ou s'il la demande. Au CP, une phrase
       // très courte, seulement après une erreur.
       // `erreur` : "sans aide" (« Pas encore. »), "avec l'aide", ou rien.
+      const imageDeLAide = (calcul, aide) => (aide.etape.type === "facon" ? CORE.imageDeFacon(calcul, aide.etape.facon) : aide.etape.type === "image" ? CORE.imageDe(calcul) : null);
       function phraseDAide(calcul, erreur = null, aide = null) {
         // (L'outil nommé seulement si c'est une autre façon de dessiner.)
         const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : aide && aide.etape && aide.etape.manipulation ? (aide.etape.manipulation.pieces ? "pieces" : aide.etape.manipulation.outil === "jetons" ? "jetons" : null) : null;
-        const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
+        // (Celle de l'onglet affiché d'abord, validée le 24/12/2026 ; au CP,
+        // seulement après une erreur, comme les autres.)
+        const cle = cleDe(calcul.module, calcul.niveau), habituelle = CORE.rappelDe(calcul, outil);
+        const deLOnglet = aide && !(calcul.px && calcul.px.rappel) && (erreur || !CORE.carte().lignes.some(l => l.etage === 1 && l.cles.includes(cle))) ? RAPPELS.phraseOnglet(cle, calcul.texte, aide.nom, imageDeLAide(calcul, aide), habituelle) : null;
+        const phrase = (deLOnglet && deLOnglet.replace(/ ([+−]) (?=\d)/g, "\u00a0$1\u00a0")) || habituelle || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
         // (« 18, c'est le produit. La somme est le résultat… » : le mot confondu.)
         const confondu = erreur ? CORE.motConfondu(calcul, state.answer ? CORE.lireReponseDe(calcul, state.answer) : NaN) : "";
         return lier(erreur === "sans aide" ? `Pas encore. ${confondu ? `${confondu} ` : ""}${phrase || "Cherche avec l’aide."}` : phrase);
