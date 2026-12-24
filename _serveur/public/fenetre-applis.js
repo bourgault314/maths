@@ -230,16 +230,19 @@
   // jamais relire le site (Gwenaël, 24/12/2026 : l'ancienne version, deux heures
   // après la mise en ligne). Au retour, si elle a plus d'une heure, elle se
   // recharge : le code de l'élève reste, et les règles sont celles d'une
-  // ouverture. Jamais sous une appli, ni sans réseau, ni après un geste.
+  // ouverture. Jamais sans réseau, ni après un geste ; ni quand quelque chose
+  // est en route (Codex) : une appli ouverte, demandée ou qui finit de se
+  // fermer, une déconnexion que mathsgo.re n'a pas encore reçue.
+  const calme = () => !ouverte && !sortie && !aRefaire && !document.querySelector("iframe, [data-en-cours]");
   const AGE_MS = 3600000;
   const chargee = Date.now();
   let geste = 0;
   ["pointerdown", "keydown"].forEach(type => window.addEventListener(type, () => { geste += 1; }, true));
   document.addEventListener("visibilitychange", async () => {
-    if (document.visibilityState !== "visible" || Date.now() - chargee < AGE_MS) return;
+    if (document.visibilityState !== "visible" || Date.now() - chargee < AGE_MS || !calme()) return;
     const avant = geste;
     const enLigne = await fetch(window.location.pathname, {method: "HEAD", cache: "no-store"}).then(r => r.ok, () => false);
-    if (enLigne && geste === avant && !ouverte && !sortie && document.visibilityState === "visible") window.location.reload();
+    if (enLigne && geste === avant && calme() && document.visibilityState === "visible") window.location.reload();
   });
 
   window.MATHSGO_FENETRE = {assign, replace, ouverte: () => ouverte !== null};

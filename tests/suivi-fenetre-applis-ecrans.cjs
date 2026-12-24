@@ -185,14 +185,34 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await (await appliDe(p)).waitForLoadState("load");
       ok(!(await revenir(2)) && await p.isVisible(".fenetre-appli"), "sous une appli : rien ne se recharge");
       await p.goBack();
-      await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      await p.waitForSelector("iframe", {state: "detached"});
       const coupe = route => (route.request().method() === "HEAD" ? route.abort() : route.fallback());
       await p.route("**/*", coupe);
       ok(!(await revenir(2)), "sans réseau : la page reste");
       await p.unroute("**/*", coupe);
+      // Une appli qui finit de se fermer (deux secondes).
+      await p.click(".porte[data-cle='flash-anzan']");
+      await (await appliDe(p)).waitForLoadState("load");
+      await p.goBack();
+      ok(!(await revenir(2)), "une appli finit de se fermer : la page reste");
+      await p.waitForSelector("iframe", {state: "detached"});
+      // Une porte touchée, son billet pas encore là.
+      let attente = 3000;
+      await p.route("**/api/eleve.php*", async route => { const ms = attente; attente = 0; await new Promise(r => setTimeout(r, ms)); return route.fallback(); });
+      await p.click(".porte[data-cle='flash-anzan']");
+      ok(!(await revenir(2)), "une porte touchée : la page reste");
+      await (await appliDe(p)).waitForLoadState("load");
+      ok(true, "une porte touchée : l'appli s'ouvre");
+      await p.goBack();
+      await p.waitForSelector("iframe", {state: "detached"});
       ok(await revenir(2, true), "deux heures : la page se recharge");
       await p.waitForSelector("#applis li a");
       ok(await p.evaluate(() => sessionStorage.getItem("mathsgo-suivi-code")) === "ABC234", "rechargée : l'élève est toujours là");
+      // Une déconnexion que mathsgo.re n'a pas reçue (huit secondes sans réponse) : elle reste à refaire.
+      await p.route("**/*sortie=1*", () => {});
+      await p.click("#changer");
+      await p.waitForTimeout(8600);
+      ok(!(await p.$("iframe")) && !(await revenir(2)), "une déconnexion à refaire : la page reste");
       await p.context().close();
     });
     // Trois touchers rapides, Anzan, Coffres, Anzan : Anzan s'ouvre.
