@@ -684,12 +684,16 @@
         return reglagesDeLEleve;
       }
       const palierRegle = () => reglagesSeance().palier;
+      // Le code et le jour de la dernière lecture des réglages au serveur (lot
+      // « finir la séance »).
+      let reglagesLus = "";
       // Le réglage reçu vaut tout de suite, même si l'onglet ne peut pas le
       // ranger (stockage plein ou refusé : relecture de Codex, lot F1). Une
       // réponse sans « reglages » ne touche à rien.
       function noterReglages(code, reglages) {
         if (!reglages || typeof reglages !== "object" || Array.isArray(reglages)) return;
         reglagesDeLEleve = PARCOURS.reglagesDeSeance(reglages);
+        reglagesLus = `${code} ${jourCourant()}`;
         PARCOURS.sauverReglagesOnglet(stockageSession(), code, reglages);
         noterPointDeLaClasse(code, reglages);
       }
@@ -3145,15 +3149,16 @@
       function fermerSeanceFinie() {
         if (MODE_PROF || suiviAttendu || pageAncienne) return;
         const s = etatDuJour();
-        if (s.aFermer || s.tempsEcoule) {
-          // (« Je m'entraîne » ouvert puis quitté, le jour déjà compté : rien.)
-          if (s.vide && s.finies) return;
-          parcours = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true})).parcours;
-        } else {
-          const jour = PARCOURS.compterJourSansRien(parcours, CARTE, {aujourdhui: jourCourant(), palier: palierRegle()});
-          if (!jour.compte) return;
-          parcours = jour.parcours;
-        }
+        // (Rien ne se compte tout seul tant que « C'est toujours toi ? » attend,
+        // ni avant les réglages du jour : la ceinture permise a pu changer.)
+        const sur = !envoisRetenus();
+        const jour = sur && (!codeSuivi || suiviHorsLigne || reglagesLus === `${codeSuivi} ${jourCourant()}`)
+          ? PARCOURS.compterJourSansRien(parcours, CARTE, {aujourdhui: jourCourant(), palier: palierRegle()}) : null;
+        if (jour && jour.compte) parcours = jour.parcours;
+        // (« Je m'entraîne » ouvert puis quitté, sans rien faire : rien.)
+        else if (s.vide && (s.finies || s.continuer.toutGagne)) return;
+        else if (s.aFermer || (sur && s.tempsEcoule)) parcours = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true})).parcours;
+        else return;
         sauverParcours();
       }
 
@@ -9362,9 +9367,8 @@
         return bouton;
       }
       function suiteDeSeance() {
-        // (Lot « finir la séance » : la séance s'est fermée pendant la série
-        // — l'onglet caché après ses minutes, un autre appareil — : le bilan
-        // garde une sortie, « Séance terminée ».)
+        // (Lot « finir la séance » : la séance s'est fermée pendant la série,
+        // sur un autre appareil : le bilan garde une sortie.)
         if (!PARCOURS.seanceOuverte(parcours, jourCourant())) return !MODE_PROF && enSeance() ? [boutonsDeSuite(["Continuer", "primary", () => renderFinDeSeance()])] : [];
         return [boutonContinuer(), lienDiscret("← Revenir à la carte", quitterSeance)];
       }
@@ -13032,10 +13036,13 @@
       // fermé ne compte pas deux fois : le compteur est déjà à zéro.
       function fermerLaPage() {
         if (verserTempsActif()) sauverParcours();
-        // (Lot « finir la séance » : ses minutes faites, la séance compte
-        // aujourd'hui, même s'il ferme la page sans repasser par la carte. S'il
-        // revient, il continue où il était, dans la séance suivante.)
-        if (enSeance()) fermerSeanceEchueApresPassage();
+        // (Lot « finir la séance » : ses minutes faites, le jour compte, même
+        // s'il ferme la page sans repasser par la carte. S'il revient, il
+        // continue la même séance.)
+        if (seanceCompte() && !pageAncienne && !envoisRetenus()) {
+          const jour = PARCOURS.validerJour(parcours, {aujourdhui: jourCourant()});
+          if (jour.compte) { parcours = jour.parcours; sauverParcours(); }
+        }
         envoyerAvantDeFermer();
       }
       window.addEventListener("pagehide", fermerLaPage);

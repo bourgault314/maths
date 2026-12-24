@@ -53,7 +53,13 @@ test("le jour ne compte pas tout seul s'il reste quelque chose à faire", () => 
   assert.equal(compter(GAGNE, LENDEMAIN, {palier: 2}).compte, false, "des étoiles à gagner");
   assert.equal(compter(GAGNE, SEMAINE).compte, false, "des étoiles reviennent");
   assert.equal(compter(P.creerParcours(), J1).compte, false, "un élève neuf");
-  assert.equal(compter(P.ouvrirSeance(GAGNE, CARTE, opts(LENDEMAIN)), LENDEMAIN).compte, false, "une séance est ouverte");
+  const ouverte = P.ouvrirSeance(GAGNE, CARTE, opts(LENDEMAIN));
+  assert.equal(compter(P.noterTemps(ouverte, 70), LENDEMAIN).compte, false, "une séance où il a travaillé est ouverte");
+  // Cinq secondes, puis la ceinture permise baisse : pas de minute inventée.
+  const vide = compter(P.noterTemps(ouverte, 5), LENDEMAIN);
+  assert.equal(vide.compte, true);
+  assert.equal(vide.parcours.journal.minutes.at(-1), -1);
+  assert.equal(P.seanceOuverte(vide.parcours, LENDEMAIN), false);
 });
 
 test("tout gagné, plus de 30 points : le paquet du jour finit la séance", () => {
@@ -105,6 +111,55 @@ test("ses minutes faites, la séance compte, même sans étoile gagnée et sans 
   // La page le demande en revenant à la carte et en se fermant (joué dans la
   // vraie page, Chrome et Safari : leçon, « Je tente » ratés, paquet entamé).
   const page = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /if \(s\.aFermer \|\| s\.tempsEcoule\) \{[^}]*parcours = PARCOURS\.fermerSeance\(/);
-  assert.match(page, /if \(enSeance\(\)\) fermerSeanceEchueApresPassage\(\);\s+envoyerAvantDeFermer\(\);/);
+  assert.match(page, /s\.aFermer \|\| \(sur && s\.tempsEcoule\)\) parcours = PARCOURS\.fermerSeance\(/);
+  assert.match(page, /PARCOURS\.validerJour\([\s\S]{0,200}envoyerAvantDeFermer\(\);/);
+});
+
+test("caché après ses minutes, puis repris : le jour compte tout de suite, et rien de la suite ne se perd", () => {
+  let p = P.ouvrirSeance(GAGNE, CARTE, opts(SEMAINE, {alea: .5}));
+  p = P.noterTemps(p, 599);
+  assert.equal(P.validerJour(p, {aujourdhui: SEMAINE}).compte, false);
+  p = P.noterTemps(p, 1);
+  const valide = P.validerJour(p, {aujourdhui: SEMAINE});
+  p = valide.parcours;
+  assert.equal(faites(p, SEMAINE), 1);
+  assert.equal(P.seanceOuverte(p, SEMAINE), true, "la séance reste ouverte");
+  assert.equal(P.validerJour(p, {aujourdhui: SEMAINE}).compte, false, "une fois");
+  P.tirerCalculsDuJour(p, CARTE, opts(SEMAINE)).forEach(q => {
+    const appliquer = q.role === "autre" ? P.appliquerAutre : P.appliquerRetour;
+    p = appliquer(p, {module: q.module, niveau: q.niveau, juste: true, ms: 2000, type: "P", sorte: 1, carte: q.carte}, opts(SEMAINE)).parcours;
+  });
+  p = P.noterTemps(p, 120);
+  const fin = P.terminerCalculsDuJour(p, opts(SEMAINE));
+  assert.equal(fin.finie, true);
+  assert.equal(faites(fin.parcours, SEMAINE), 1, "une seule séance, la vraie");
+  assert.ok(fin.parcours.journal.calculs.at(-1) >= 20);
+  assert.equal(fin.parcours.journal.minutes.at(-1), 12);
+  // L'autre appareil n'a que la journée blanche : toujours une seule séance.
+  const reunis = P.fusionner(valide.parcours, fin.parcours, {aujourdhui: SEMAINE});
+  assert.equal(faites(reunis, SEMAINE), 1);
+  assert.equal(P.seanceOuverte(reunis, SEMAINE), false);
+  assert.equal(reunis.journal.minutes.at(-1), 12);
+  // Jamais revenu : le lendemain, la vraie séance prend la place, au bon jour.
+  const demain = P.ajouterJours(SEMAINE, 1);
+  const suite = P.ouvrirSeance(valide.parcours, CARTE, opts(demain));
+  assert.equal(faites(suite, SEMAINE), 1);
+  assert.equal(suite.journal.minutes.at(-1), 10);
+});
+
+test("une vraie séance prend la place de la journée blanche, avant ou après la réunion de deux appareils", () => {
+  const blanc = compter(GAGNE, LENDEMAIN).parcours;
+  const o2 = opts(LENDEMAIN, {palier: 2});
+  let travail = P.noterTemps(P.ouvrirSeance(GAGNE, CARTE, {...o2, alea: .7}), 300);
+  const fermer = p => P.fermerSeance(p, CARTE, {...o2, force: true}).parcours;
+  const avant = fermer(P.fusionner(blanc, travail, {aujourdhui: LENDEMAIN}));
+  const apres = P.fusionner(blanc, fermer(travail), {aujourdhui: LENDEMAIN});
+  const dansLAutreSens = P.fusionner(fermer(travail), blanc, {aujourdhui: LENDEMAIN});
+  [avant, apres, dansLAutreSens].forEach(p => {
+    assert.equal(faites(p, LENDEMAIN), 1);
+    assert.equal(p.journal.minutes.at(-1), 5);
+  });
+  // La ceinture permise monte dans la journée, sur le même appareil.
+  travail = P.noterTemps(P.ouvrirSeance(blanc, CARTE, {...o2, alea: .7}), 300);
+  assert.equal(faites(fermer(travail), LENDEMAIN), 1);
 });

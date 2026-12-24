@@ -3583,7 +3583,11 @@
     poser("seulsJustes", fait[EN_COURS.seulsJustes]);
     poser("tests", fait[EN_COURS.tests]);
     poser("testsRates", fait[EN_COURS.testsRates]);
+    // (Lot « finir la séance » : la vraie séance prend la place de la journée
+    // blanche du même jour — compterJourSansRien, validerJour.)
     const dejaFinies = pairesDe(copie);
+    const blanche = dejaFinies.findIndex(paire => paire.jour === jour && estBlanche(paire.entree));
+    if (blanche >= 0) dejaFinies.splice(blanche, 1);
     const propre = entreePropre(entree);
     propre[I_NUMERO] = numeroNeuf(dejaFinies, jour, propre, identite);
     const rangees = rangerSeances([...dejaFinies, {jour, entree: propre}]);
@@ -3660,16 +3664,36 @@
   // `compte` : vrai quand le jour vient d'être compté.
   function compterJourSansRien(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
-    if (seanceOuverte(copie, aujourdhui) || aujourdhuiFinie(copie, aujourdhui)) return {parcours: copie, compte: false};
+    // (Une séance ouverte où rien n'est fait ne compte pas : elle se referme.)
+    const ouverte = seanceOuverte(copie, aujourdhui);
+    if ((ouverte && seanceAFaitQuelqueChose(copie.seance)) || aujourdhuiFinie(copie, aujourdhui)) return {parcours: copie, compte: false};
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
     const suite = continuerSur(copie, plan, aujourdhui, reglage);
     if (suite.type !== "rien" || !suite.toutGagne || compterDues(copie, plan, aujourdhui, reglage).points) return {parcours: copie, compte: false};
     // (Une séance laissée ouverte un autre jour : elle compte pour son jour.)
-    if (copie.seance.p[PLAN.ouverte] === 1 && seanceAFaitQuelqueChose(copie.seance)) fermer(copie, copie.seance.jour);
-    const rangees = rangerSeances([...pairesDe(copie), {jour: aujourdhui, entree: entreeBlanche()}]);
+    if (!ouverte && copie.seance.p[PLAN.ouverte] === 1 && seanceAFaitQuelqueChose(copie.seance)) fermer(copie, copie.seance.jour);
+    if (ouverte) {
+      copie.seance.p = planVide();
+      marquerSeance(copie);
+    }
+    ajouterJourBlanc(copie, aujourdhui);
+    return {parcours: copie, compte: true};
+  }
+  function ajouterJourBlanc(copie, jour) {
+    const rangees = rangerSeances([...pairesDe(copie), {jour, entree: entreeBlanche()}]);
     copie.seances = rangees.seances;
     copie.journal = rangees.journal;
+  }
+  // Ses minutes sont faites et la page se cache ou se ferme : le jour compte
+  // dès maintenant, et la séance RESTE ouverte — l'élève qui revient la
+  // continue, tout ce qu'il fait y est noté, et elle prend la place de cette
+  // journée blanche en se fermant. (Règle de Gwenaël du 24/12 ; relecture
+  // Codex 2.)
+  function validerJour(parcours, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    if (!tempsPasse(copie, aujourdhui) || aujourdhuiFinie(copie, aujourdhui)) return {parcours: copie, compte: false};
+    ajouterJourBlanc(copie, aujourdhui);
     return {parcours: copie, compte: true};
   }
   // La dernière réponse d'un paquet est donnée : l'étape est faite, même si la
@@ -7141,6 +7165,7 @@
     deuxiemeEnAttente,
     commencerPaquet,
     compterJourSansRien,
+    validerJour,
     noterPaquetFini,
     terminerCalculsDuJour,
     // La séance.

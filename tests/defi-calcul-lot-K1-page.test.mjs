@@ -176,7 +176,7 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   assert.match(corps("renderCarte"), /fermerSeanceFinie\(\);/);
   assert.match(corps("fermerSeanceFinie"), /if \(MODE_PROF \|\| suiviAttendu \|\| pageAncienne\) return;/);
   // (Lot « finir la séance », 24/12/2026 : ses minutes faites, elle compte aussi.)
-  assert.match(corps("fermerSeanceFinie"), /if \(s\.aFermer \|\| s\.tempsEcoule\)/);
+  assert.match(corps("fermerSeanceFinie"), /if \(s\.aFermer \|\| \(sur && s\.tempsEcoule\)\)/);
 });
 
 // ------------------------------------------------------------------ 5.
