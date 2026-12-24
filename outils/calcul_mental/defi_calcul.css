@@ -926,6 +926,19 @@ body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)
 /* Le serveur n'a pas encore dit qui est l'élève (une fraction de seconde au
    chargement) : le cadre attend, puis paraît d'un coup à sa taille. */
 body.accueil-en-attente .shell { visibility: hidden; }
+/* L'écran de chargement (le fond de l'appli et son icône) tient d'un bout
+   à l'autre de l'attente, scripts puis réponse du serveur. L'icône
+   n'arrive qu'au bout de 0,3 s, une ouverture rapide ne montre que le
+   fond. Rien n'attend l'icône, la carte paraît dès qu'elle est prête. */
+#ouverture { display: none; }
+html.js-attente .shell { visibility: hidden; }
+html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; opacity: 0; animation: ouverture-parait .25s ease-out .3s forwards; }
+#ouverture img { display: block; width: 132px; height: 132px; animation: ouverture-respire 1.8s ease-in-out .55s infinite; }
+#ouverture p { margin: 0; font-size: 1.5rem; line-height: 1.1; font-weight: 900; }
+@keyframes ouverture-parait { to { opacity: 1; } }
+@keyframes ouverture-respire { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #ouverture img { animation: none; } }
+@media print { #ouverture { display: none !important; } }
 @media (min-width: 621px) { .etape { min-height: 60px; } .etape strong { font-size: 1.12rem; } }
 @media (max-width: 620px) { .matable-head h1 { font-size: 1.32rem; } }
 @media (max-width: 520px) {

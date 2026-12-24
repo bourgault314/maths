@@ -93,21 +93,6 @@
   </script>
   <link rel="stylesheet" href="./defi_calcul.css?v=20261224-3">
   <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-3">
-  <style>
-    /* L'écran de chargement : le fond de l'appli et son icône, d'un bout à
-       l'autre de l'attente (les scripts, puis la réponse du serveur). L'icône
-       n'arrive qu'au bout de 0,3 s : une ouverture rapide ne montre que le
-       fond. Rien n'attend l'icône : la carte paraît dès qu'elle est prête. */
-    #ouverture { display: none; }
-    html.js-attente .shell { visibility: hidden; }
-    html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; opacity: 0; animation: ouverture-parait .25s ease-out .3s forwards; }
-    #ouverture img { display: block; width: 132px; height: 132px; animation: ouverture-respire 1.8s ease-in-out .55s infinite; }
-    #ouverture p { margin: 0; font-size: 1.5rem; line-height: 1.1; font-weight: 900; }
-    @keyframes ouverture-parait { to { opacity: 1; } }
-    @keyframes ouverture-respire { 50% { transform: scale(1.06); } }
-    @media (prefers-reduced-motion: reduce) { #ouverture img { animation: none; } }
-    @media print { #ouverture { display: none !important; } }
-  </style>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
