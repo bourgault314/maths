@@ -1838,7 +1838,7 @@ const DONNEES = {
    "outil": "tout-parts",
    "exemple": "4 × 27/4 = □",
    "modele": "{n1} fois un {fs(n3)} de {n2}, c’est {n2} entier.",
-   "sansNombres": "Autant de fois que de parts : on retrouve le tout.",
+   "sansNombres": "Une fraction, c’est une division.",
    "large": true
   }
  ],
@@ -2022,7 +2022,7 @@ const DONNEES = {
    "outil": "cube",
    "exemple": "4³ = □",
    "modele": "{n1}{exp(n2)}, c’est {rep(n1,n2)}.",
-   "sansNombres": "La puissance, c’est le nombre multiplié par lui-même.",
+   "sansNombres": "Le cube, c’est trois facteurs pareils.",
    "large": true
   },
   {
@@ -2288,7 +2288,7 @@ const DONNEES = {
    "outil": "fractions-chaine",
    "exemple": "2⁵ = □",
    "modele": "{n1}{exp(n2)}, c’est {rep(n1,n2)}.",
-   "sansNombres": "La puissance, c’est le nombre multiplié par lui-même.",
+   "sansNombres": "L’exposant dit combien il y a de facteurs.",
    "large": false
   }
  ],
@@ -2313,7 +2313,7 @@ const DONNEES = {
    "outil": "tableau-fleches",
    "exemple": "10² = □",
    "modele": "{n1}{exp(n2)}, c’est {rep(n1,n2)}.",
-   "sansNombres": "La puissance, c’est le nombre multiplié par lui-même.",
+   "sansNombres": "L’exposant dit combien il y a de facteurs.",
    "large": false
   }
  ],

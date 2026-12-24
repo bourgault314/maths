@@ -17564,7 +17564,7 @@
     imposes: ["−4 + (−7) = □", "3 + (−11) = □"],
     montre: "5 + (−8) = □", ecris: "11 + (−4) = □",
     consigne: "Un jeton + et un jeton − font 0. Il reste 3 jetons −.",
-    bilan: "Un jeton + et un jeton − font 0 : je fais la différence, et je garde le signe du plus grand nombre. 5 + (−8) = −3. Deux négatifs : je les ajoute, le résultat est négatif. −5 + (−3) = −8."
+    bilan: "Un jeton + et un jeton − font 0 : je fais la différence, et je garde le signe de celui qui est le plus loin de 0. 5 + (−8) = −3. Deux négatifs : je les ajoute, le résultat est négatif. −5 + (−3) = −8."
   }), relNiveau({
     cle: "R2-2", n: 2, titre: "relatifs décimaux, la droite", nom: "Relatifs décimaux", virgule: true,
     parts: [4, 3, 3],
@@ -26523,10 +26523,10 @@
         bL([mT(commun, {orange: true}), mT(`${P1} ${op} `), mT(commun, {orange: true}), mT(P2)]),
         bL([mT("= "), mT(commun, {orange: true}), mT(` × [ ${P1} ${op} ${P2} ]`)]),
         bL([mT(`${P1} ${op} ${P2} = `), mC(f(R[0]), 0), mT(`${X} `), mC(t3bLu(R[1]), 1)], "bleu"),
-        bL([moins ? `Le − devant ${P2} change le signe de chaque terme de cette parenthèse.` : "La même parenthèse deux fois : je la sors."], "gris")
+        bL([moins ? `Le − devant ${P2} change le signe de chaque terme de cette parenthèse.` : "La même parenthèse deux fois : je la mets en facteur."], "gris")
       ];
       etapes = [[`${t3bP(p)} ${op} ${t3bP(r)} = ?`, R[0]], [`${t3bP(q)} ${op} ${t3bP(s)} = ?`, R[1]]];
-      phrase = fr(`Regarde : ${commun} revient deux fois, je la sors : ${commun} × [${P1} ${op} ${P2}] = ${commun}(${t3bPoly([[R[0], X], [R[1], ""]])}).`);
+      phrase = fr(`Regarde : ${commun} revient deux fois, je la mets en facteur : ${commun} × [${P1} ${op} ${P2}] = ${commun}(${t3bPoly([[R[0], X], [R[1], ""]])}).`);
       consigne = `${texte.split(" = ")[0]} = ${commun} × [${P1} ${op} ${P2}]`;
       fausses = {signeFaux: moins ? [p - r, q + s] : [-999, -999]};
     } else {
@@ -27993,7 +27993,7 @@
     imposes: [`15${X}² + 10${X} = 5${X}(${CASE}${X} ${CASE})`, `−(3${X} + 8) = ${CASE}${X} ${CASE}`],
     montre: () => t3bUneCase(t3bDe("L2-9", `6${X}² − 9${X} = 3${X}(${CASE}${X} ${CASE})`), 1), ecris: `(${X} + 3)(${X} + 1) + (${X} + 3)(${X} + 4) = (${X} + 3)(${CASE}${X} ${CASE})`,
     consigne: `Le tableau à l’envers : −9${X} = 3${X} × ?`,
-    bilan: `Le tableau à l’envers : 6${X}² − 9${X}, c’est 3${X} × 2${X} − 3${X} × 3, donc 3${X}(2${X} − 3). La même parenthèse deux fois : je la sors. Un − devant une parenthèse change le signe de chaque terme : −(3${X} + 8) = −3${X} − 8.`
+    bilan: `Le tableau à l’envers : 6${X}² − 9${X}, c’est 3${X} × 2${X} − 3${X} × 3, donc 3${X}(2${X} − 3). La même parenthèse deux fois : je la mets en facteur. Un − devant une parenthèse change le signe de chaque terme : −(3${X} + 8) = −3${X} − 8.`
   }), t3bNiveau({
     cle: "L2-10", fiche: L2, n: 10, nom: "Simplifier un quotient littéral",
     parts: [3, 3, 4],
@@ -29436,7 +29436,7 @@
       Object.freeze({barres: Object.freeze({rangees: Object.freeze([Object.freeze({titre: "Le départ", n}), Object.freeze({titre: `Après la hausse : ${p} part${p > 1 ? "s" : ""} de plus`, n: n + p, orange: Object.freeze(entre(n, n + p - 1))})])})}),
       bL([`Pour revenir, j’enlève ${p} part${p > 1 ? "s" : ""} sur ${n + p}.`], "vert"),
       bL([mT(`${p} part${p > 1 ? "s" : ""} sur ${n + p} = `), mC(f(b), 0), mT(" %")], "bleu"),
-      bL([`Pas ${f(h)} % : on part de ${n + p} parts, plus de ${n}.`], "controle")
+      bL([`Pas ${f(h)} % : on part de ${n + p} parts, pas de ${n}.`], "controle")
     ] : [
       Object.freeze({barres: Object.freeze({rangees: Object.freeze([Object.freeze({titre: "Le départ", n: n + p, hachure: Object.freeze(entre(n, n + p - 1))}), Object.freeze({titre: `Après la baisse : ${n} part${n > 1 ? "s" : ""}`, n})])})}),
       bL([`Pour revenir, j’ajoute ${p} part${p > 1 ? "s" : ""} ${n > 1 ? `aux ${n}` : "à la part qui reste"}.`], "vert"),
@@ -29940,7 +29940,7 @@
     imposes: [`25${X}² − 16 = (${CASE}${X} ${CASE})(${CASE}${X} ${CASE})`, `9${X}² − 12${X} + 4 = (${CASE}${X} ${CASE})²`],
     montre: () => t3bUneCase(s2De("L3-1", `(3${X} − 2)² = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `(4${X} − 3)(4${X} + 3) = ${CASE}${X}² ${CASE}${X} ${CASE}`,
     consigne: "Le tableau à quatre cases : 3𝑥 × (−2), deux fois.",
-    bilan: `Le tableau à quatre cases : (3${X} − 2)² = 9${X}² − 12${X} + 4. À l’envers, les coins sont des carrés : 9${X}² = (3${X})², 4 = 2² ; je vérifie le milieu, 2 × 3${X} × 2 = 12${X}, négatif : (3${X} − 2)². 25${X}² − 16 = (5${X} − 4)(5${X} + 4).`
+    bilan: `Le tableau à quatre cases : (3${X} − 2)² = 9${X}² − 12${X} + 4. Pour factoriser, je cherche deux carrés : 9${X}² = (3${X})², 4 = 2² ; je vérifie le milieu, 2 × 3${X} × 2 = 12${X}, négatif : (3${X} − 2)². 25${X}² − 16 = (5${X} − 4)(5${X} + 4).`
   }), s2Niveau({
     cle: "L3-2", fiche: L3, n: 2, nom: "Réduire avec des fractions",
     parts: [2, 2, 2],
@@ -34318,7 +34318,7 @@
     const blocs = [bL([`Δ = ${t3bP(b)}² − 4 × ${t3bP(a)} × ${t3bP(c)} = ${f(d)} = ${rd}².`], "vert"),
       bF([mT(`(${f(mb)} − ${rd}) ÷ ${t3bP(2 * a)} = `), scK(f(a > 0 ? x1 : x2), a > 0 ? 0 : 1)], "bleu"),
       bF([mT(`(${f(mb)} + ${rd}) ÷ ${t3bP(2 * a)} = `), scK(f(a > 0 ? x2 : x1), a > 0 ? 1 : 0)], "bleu"),
-      bL(["(−b ± √Δ) ÷ 2a ; la plus petite d’abord."], "controle")];
+      bL(["(−b ± √Δ) ÷ (2a) ; la plus petite d’abord."], "controle")];
     const phrase = fr(`Regarde : Δ = ${f(d)} = ${rd}². ${X} = (${f(mb)} − ${rd}) ÷ ${t3bP(2 * a)} = ${f(a > 0 ? x1 : x2)} ou ${X} = (${f(mb)} + ${rd}) ÷ ${t3bP(2 * a)} = ${f(a > 0 ? x2 : x1)}.`);
     const etapes = [[`Δ = ${t3bP(b)}² − 4 × ${t3bP(a)} × ${t3bP(c)} = ?`, d], [`√${f(d)} = ?`, rd],
       [`(${f(mb)} − ${rd}) ÷ ${t3bP(2 * a)} = ?`, a > 0 ? x1 : x2], [`(${f(mb)} + ${rd}) ÷ ${t3bP(2 * a)} = ?`, a > 0 ? x2 : x1]];
@@ -34498,7 +34498,7 @@
     const carre = al * al;
     if (forme === "fc-alpha") {
       const texte = `parabole ${Y} = ${tri} : sommet (${CASE} ; ${CASE})`;
-      const blocs = [bL([`α = −b ÷ 2a = ${f(-b)} ÷ ${t3bP(2 * a)}.`], "vert"),
+      const blocs = [bL([`α = −b ÷ (2a) = ${f(-b)} ÷ ${t3bP(2 * a)}.`], "vert"),
         bL([mT("α = "), scK(f(al), 0)], "bleu"),
         // (β s'écrit avec α : l'aide ne recopie pas α trouvé.)
         bL([mT(`β = α² ${b < 0 ? "−" : "+"} ${f(Math.abs(b))} × α ${t3bLu(c)} = `), scK(f(be), 1)], "bleu"),
@@ -34611,7 +34611,7 @@
         gras: 0
       }),
       Object.freeze({
-        c: 2, nom: "÷ a au lieu de ÷ 2a",
+        c: 2, nom: "÷ a au lieu de ÷ (2a)",
         test: sauf((calcul, reponse) => estS2(calcul) && calcul.module === "Q1" && calcul.niveau === 2 && scMemes(reponse, calcul.donnees.sansDeuxA)),
         retour: () => fr("On divise par 2a, pas par a."),
         gras: 0
@@ -34691,7 +34691,7 @@
     imposes: ["2𝑥² − 𝑥 − 3 = 0 ; 𝑥 = □ ou 𝑥 = □", "−𝑥² + 𝑥 + 6 = 0 ; 𝑥 = □ ou 𝑥 = □"],
     montre: () => t3bUneCase(prDe("Q1-2", "𝑥² − 𝑥 − 6 = 0 ; 𝑥 = □ ou 𝑥 = □"), 1), ecris: "𝑥² − 2𝑥 − 15 = 0 ; 𝑥 = □ ou 𝑥 = □",
     consigne: "Δ = 25 = 5² : (1 − 5) ÷ 2 et (1 + 5) ÷ 2.",
-    bilan: "Δ = b² − 4ac, puis 𝑥 = (−b − √Δ) ÷ 2a ou 𝑥 = (−b + √Δ) ÷ 2a. 𝑥² − 𝑥 − 6 = 0 : Δ = 25, (1 − 5) ÷ 2 = −2 et (1 + 5) ÷ 2 = 3. La plus petite d’abord."
+    bilan: "Δ = b² − 4ac, puis 𝑥 = (−b − √Δ) ÷ (2a) ou 𝑥 = (−b + √Δ) ÷ (2a). 𝑥² − 𝑥 − 6 = 0 : Δ = 25, (1 − 5) ÷ 2 = −2 et (1 + 5) ÷ 2 = 3. La plus petite d’abord."
   }), prNiveau({
     cle: "Q1-3", fiche: Q1, n: 3, nom: "Somme et produit", signe: true, virgule: true,
     parts: [2, 2, 2],

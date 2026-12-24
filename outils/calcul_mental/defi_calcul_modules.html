@@ -93,8 +93,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-8">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-8">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-9">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-9">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261224-3"></script>
 </head>
@@ -424,18 +424,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261224-8"></script>
-  <script src="./defi_calcul_problemes.js?v=20261224-8"></script>
-  <script src="./defi_calcul_core.js?v=20261224-8"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261224-8"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261224-8"></script>
-  <script src="./defi_calcul_aides.js?v=20261224-8"></script>
-  <script src="./defi_calcul_retenir.js?v=20261224-8"></script>
-  <script src="./defi_calcul_rappels.js?v=20261224-8"></script>
-  <script src="./defi_calcul_fiche.js?v=20261224-8"></script>
-  <script src="./defi_calcul_types.js?v=20261224-8"></script>
-  <script src="./defi_calcul_animations.js?v=20261224-8"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261224-8"></script>
+  <script src="./defi_calcul_enonces.js?v=20261224-9"></script>
+  <script src="./defi_calcul_problemes.js?v=20261224-9"></script>
+  <script src="./defi_calcul_core.js?v=20261224-9"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261224-9"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261224-9"></script>
+  <script src="./defi_calcul_aides.js?v=20261224-9"></script>
+  <script src="./defi_calcul_retenir.js?v=20261224-9"></script>
+  <script src="./defi_calcul_rappels.js?v=20261224-9"></script>
+  <script src="./defi_calcul_fiche.js?v=20261224-9"></script>
+  <script src="./defi_calcul_types.js?v=20261224-9"></script>
+  <script src="./defi_calcul_animations.js?v=20261224-9"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261224-9"></script>
   <script>
     (() => {
       "use strict";
@@ -2948,6 +2948,12 @@
         racine.style.removeProperty("--retenir-z");
         racine.style.removeProperty("--retenir-p");
         $("retenir-image").style.removeProperty("--coeur-g");
+        // (Le dessin agrandi de la carte d'avant ne compte pas pour celle-ci.)
+        if (racine.style.getPropertyValue("--retenir-g")) {
+          racine.style.removeProperty("--retenir-g");
+          $("result-retenir").classList.remove("a-cote");
+          ajusterEchelleSeule();
+        }
         const ouvert = !$("result").hidden && !$("result-retenir").hidden;
         // Relecture 2 (08/11/2026) : au téléphone, « À retenir » n'a plus de
         // vide sous ses boutons (les marges du bas de l'écran) ; la place va
@@ -2977,6 +2983,44 @@
           racine.style.setProperty("--retenir-z", z.toFixed(2));
           ajusterCalculRetenir();
         }
+        agrandirDessinRetenir(deborde);
+      }
+      // Un dessin haut (le cercle, une droite, une pile de barres) devenait
+      // illisible sur un petit portable (24/12/2026, choix de Gwenaël). S'il a
+      // un texte trop petit, il prend la place libre sous la carte ; à
+      // l'ordinateur, si ça ne suffit pas, il passe à côté des calculs.
+      const DESSIN_LISIBLE = 11;
+      function agrandirDessinRetenir(deborde) {
+        const racine = document.documentElement;
+        const cadre = $("result-retenir");
+        const plusPetit = () => Math.min(...[...$("retenir-image").querySelectorAll("svg.dc-t3-pile text, svg.dc-numeration text")].filter(texte => texte.textContent.trim())
+          .map(texte => { const m = texte.getScreenCTM(); return m ? parseFloat(getComputedStyle(texte).fontSize) * Math.hypot(m.a, m.b) : Infinity; }));
+        const grossir = () => {
+          let bon = {g: 1, taille: plusPetit()};
+          for (let g = 1.1; g <= 3 && bon.taille < DESSIN_LISIBLE; g += .1) {
+            racine.style.setProperty("--retenir-g", g.toFixed(2));
+            if (deborde()) break;
+            bon = {g, taille: Math.max(bon.taille, plusPetit())};
+          }
+          racine.style.setProperty("--retenir-g", bon.g.toFixed(2));
+          return bon;
+        };
+        if (!(plusPetit() < DESSIN_LISIBLE)) return;
+        const avant = {p: racine.style.getPropertyValue("--retenir-p"), z: racine.style.getPropertyValue("--retenir-z")};
+        const dessous = grossir();
+        if (dessous.taille >= DESSIN_LISIBLE || window.innerWidth < 900 || $("retenir-lignes").hidden) return;
+        racine.style.removeProperty("--retenir-p");
+        racine.style.removeProperty("--retenir-z");
+        racine.style.removeProperty("--retenir-g");
+        cadre.classList.add("a-cote");
+        ajusterEchelleSeule();
+        ajusterCalculRetenir();
+        if (!deborde() && grossir().taille > dessous.taille + .5) return;
+        cadre.classList.remove("a-cote");
+        ajusterEchelleSeule();
+        ["p", "z"].forEach(nom => { if (avant[nom]) racine.style.setProperty(`--retenir-${nom}`, avant[nom]); });
+        racine.style.setProperty("--retenir-g", dessous.g.toFixed(2));
+        ajusterCalculRetenir();
       }
       // Lot « écrans de la séance » (15/12/2026, planche E1) : au
       // téléphone, « Ma carte à apprendre » tenait dans un timbre-poste au
@@ -10064,6 +10108,34 @@
       // au-dessus ; `finDeSeance` : la séance s'est finie avec cette étape,
       // le bouton mène à son bilan. Un niveau « par cœur » (décision 8) : la
       // carte de tous ses calculs à la place du dessin.
+      // Une racine reste collée à ce qui la touche, jusqu'à la première vraie
+      // espace de chaque côté : « (−b + √Δ) ÷ (2a) » ne se coupe pas (Q1-2).
+      function souderRacines(phrase) {
+        [...phrase.children].filter(enfant => enfant.matches(".dc-rac, :has(.dc-rac)")).forEach(racine => {
+          const bloc = document.createElement("span");
+          bloc.style.whiteSpace = "nowrap";
+          const [avant, apres] = [racine.previousSibling, racine.nextSibling];
+          racine.replaceWith(bloc);
+          if (avant && avant.nodeType === Node.TEXT_NODE) bloc.append(avant.splitText(avant.data.lastIndexOf(" ") + 1));
+          bloc.append(racine);
+          if (apres && apres.nodeType === Node.TEXT_NODE) {
+            const fin = apres.data.indexOf(" ");
+            const reste = fin < 0 ? null : apres.splitText(fin);
+            bloc.append(apres);
+            if (reste) bloc.after(reste);
+          }
+        });
+      }
+      // Un problème résolu : le schéma montre le nombre trouvé à la place de la
+      // lettre. « 𝑥 : ce que je cherche » ne reste que si une équation écrite
+      // au-dessus emploie encore cette lettre (O8-1).
+      function sansLegendeSeule(image) {
+        if (!image || !Array.isArray(image.blocs)) return image;
+        const legende = forme => forme.m && forme.m.length === 2 && forme.m[0].bleu && String(forme.m[1].t).trim() === ": ce que je cherche";
+        const lignes = image.blocs.flatMap(bloc => bloc.ligne || []).map(bout => bout.t).join(" ");
+        return {...image, blocs: image.blocs.map(bloc => !bloc.schema || !bloc.schema.formes.some(forme => legende(forme) && !lignes.includes(forme.m[0].t)) ? bloc
+          : {...bloc, schema: {...bloc.schema, h: bloc.schema.h - 22, formes: bloc.schema.formes.filter(forme => !legende(forme))}})};
+      }
       // La carte « À retenir » d'une étoile, dans les cases qu'on lui donne :
       // celles de l'écran de fin, ou celles de la fiche à imprimer (lot
       // « fiches à imprimer », 23/12/2026). Le même code, donc le même cours.
@@ -10129,11 +10201,12 @@
           // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
           const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
+          souderRacines(zone.phrase);
           if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
           else if (enLignes.dessinSeul && !coeur) {
             const image = serie.apprends.image;
             zone.image.innerHTML = AIDES.dessinerImage({...image, blocs: image.blocs.filter(bloc => !bloc.ligne)});
-          }
+          } else if (!coeur) zone.image.innerHTML = AIDES.dessinerImage(sansLegendeSeule(serie.apprends.image));
           enLignes.lignes.forEach(ligne => {
             const el = document.createElement("span");
             el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";
