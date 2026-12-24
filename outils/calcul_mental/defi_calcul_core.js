@@ -32490,16 +32490,6 @@
   const PB_FORMES = Object.freeze(["pb-type1", "pb-type2", "pb-type3", "pb-type4"]);
   const PB_TENTATIVE = 8;
   const PB_CALCULS = new Map();
-  // (Un partage inégal, comme dans Splat : je compare, je regroupe, je calcule.)
-  function pbPartage(partage, compare, regroupe, phrase, vus) {
-    const cache = image => Object.freeze(Object.assign({}, image, {masque: true, trouves: 0}));
-    const suite = `${partage.plus ? ", et ce qui est en orange" : ""}${partage.moins ? ", si j’ajoute ce qui manque" : ""}`;
-    return Object.freeze([
-      {image: cache(compare), phrase: "Je compare : les parts bleues sont pareilles.", vus: 0, net: true},
-      {image: cache(regroupe), phrase: `Je regroupe tout : ${partage.parts} parts pareilles${suite}.`, vus: 0, net: true},
-      {image: regroupe, phrase, vus, net: true}
-    ]);
-  }
   function pbCalcul(e) {
     if (!e) return null;
     if (PB_CALCULS.has(e.court)) return PB_CALCULS.get(e.court);
@@ -32510,8 +32500,10 @@
       get image() {
         const blocs = schemas => t3bPile([e.equation ? bL([e.equation.ligne]) : null, ...schemas.map(schema => Object.freeze({schema}))]);
         const image = blocs(e.schemas);
-        const partage = e.schemas.find(schema => schema.regroupe);
-        return partage ? Object.freeze(Object.assign({}, image, {film: pbPartage(partage, image, blocs(e.schemas.map(schema => schema.regroupe || schema)), px.phrase, e.cases ? e.cases.length : 1)})) : image;
+        // (Les étapes de la correction, une par une : `deroule`.)
+        const film = e.film && Object.freeze(e.film.map((etape, i) => Object.freeze({
+          image: blocs(etape.schemas), phrase: pbCalculsEntiers(moColle(mcNbsp(etape.phrase))), net: true, vus: i < e.film.length - 1 ? 0 : e.cases ? e.cases.length : 1})));
+        return film ? Object.freeze(Object.assign({}, image, {film, deroule: true})) : image;
       },
       etapes: [], consigne: mcNbsp(e.rappel), phrase: pbCalculsEntiers(moColle(mcNbsp(e.correction))), rappel: mcNbsp(e.rappel), probleme: e
     };

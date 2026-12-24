@@ -217,8 +217,8 @@ test("le « ? » du schéma : une seule valeur par énoncé, et elle écrit ce q
       const cherches = schemas.flatMap(s => s.formes).flatMap(f => f.m || []).filter(m => m.cache === 0);
       // (Une question qui met sur la voie, sans nombre : pas de « ? » à remplir.)
       if ([].concat(version.aide).some(a => a.t === "dit")) { assert.equal(cherches.length, 0, e.court); return; }
-      if (partage || [].concat(version.aide).some(a => a.t === "barres")) assert.ok(cherches.length > 0, `${e.court} : pas de « ? »`);
-      else assert.equal(cherches.length, 1, `${e.court} : ${cherches.length} « ? »`);
+      // (Des parts pareilles portent chacune le même « ? ».)
+      assert.equal(new Set(cherches.map(m => m.vu.replace(/[^\d,−h/]/g, ""))).size, 1, `${e.court} : ${cherches.map(m => m.vu)}`);
       cherches.forEach(({frappe, avant = "", vu}) => {
         if (e.oui !== null) { assert.equal(frappe, undefined, e.court); return; }
         if (e.cases || e.unite === "fraction") {
@@ -331,24 +331,90 @@ test("une durée de moins d'une heure se tape en minutes seules, jamais « 0 h �
   assert.ok(vues >= 20, String(vues));
 });
 
-// Gwenaël (24/12) : dans « On te montre » et quand l'élève s'est trompé, toutes
-// les étapes d'un partage ; jamais pendant qu'il cherche.
-test("un partage se déroule : je compare, je regroupe, je calcule, et la réponse ne s'écrit qu'à la fin", () => {
-  let films = 0;
-  TOUS.forEach(({e}) => {
-    const calcul = CORE.calculDuProbleme(e.court);
-    const {film} = calcul.px.image;
-    assert.equal(Boolean(film), e.schemas.some(s => s.regroupe), e.court);
-    if (!film) return;
-    films += 1;
-    assert.equal(film.length, 3, e.court);
-    assert.match(film[0].phrase, /^Je compare/);
-    assert.match(film[1].phrase, /^Je regroupe tout : [2-9]\d? parts pareilles|^Je regroupe tout : 1\d parts pareilles/, e.court);
-    assert.equal(film[2].phrase, CORE.phraseDe(calcul), e.court);
-    assert.deepEqual(film.map(etape => Boolean(etape.image.masque)), [true, true, false], e.court);
-    assert.deepEqual(film.map(etape => etape.vus > 0), [false, false, true], e.court);
+// Gwenaël (24/12) : dans « On te montre » et quand l'élève s'est trompé, les
+// étapes une par une, comme dans les Enquêtes de Splat ; jamais pendant qu'il
+// cherche.
+const morceaux = schemas => schemas.flatMap(s => s.formes).flatMap(f => f.m || []);
+const FILMS = TOUS.filter(({e}) => e.film);
+
+test("la correction se déroule : les étapes, et la réponse à la dernière seulement", () => {
+  assert.ok(FILMS.length > 5500, String(FILMS.length));
+  TOUS.forEach(({h, v, e}) => {
+    const {image} = CORE.calculDuProbleme(e.court).px;
+    assert.equal(Boolean(image.film), Boolean(e.film), e.court);
+    if (e.schemas.some(s => s.regroupe) || [].concat(h.versions[v].aide).some(a => a.t === "egalite")) assert.ok(e.film, `${e.court} : un partage sans ses étapes`);
+    if (!e.film) return;
+    assert.equal(image.film.length, e.film.length, e.court);
+    assert.ok(e.film.length >= 2 && e.film.length <= 8, `${e.court} : ${e.film.length} étapes`);
+    assert.deepEqual(image.film.map(etape => etape.vus > 0), e.film.map((_, i) => i === e.film.length - 1), e.court);
+    const net = t => t.replace(/\s/g, " ");
+    if (e.oui === null) assert.ok(net(e.film[e.film.length - 1].phrase).includes(net(e.lue)), `${e.court} : ${e.film[e.film.length - 1].phrase}`);
+    e.film.forEach(({phrase, schemas}, i) => {
+      assert.ok(phrase.length <= 150, `${e.court} : ${phrase}`);
+      assert.doesNotMatch(phrase + JSON.stringify(schemas), /NaN|undefined|"t":"!/, e.court);
+      if (i < e.film.length - 1) assert.doesNotMatch(phrase, /Je réponds/, e.court);
+    });
+    // Rien ne saute : la même hauteur à toutes les étapes.
+    const hauteurs = e.film.map(({schemas}) => schemas.reduce((n, s) => n + s.h, 0));
+    assert.ok(Math.max(...hauteurs) - Math.min(...hauteurs) < .5, e.court);
   });
-  assert.ok(films > 500);
+});
+
+test("les phrases des étapes : chaque égalité est juste", () => {
+  let egalites = 0;
+  const nombre = s => Number(s.replace(/[\s()]/g, "").replace("−", "-").replace(",", "."));
+  FILMS.forEach(({e}) => e.film.forEach(({phrase}) => {
+    if (/\d\s(?:h|min|s)(?![a-zà-ÿ])|\d\/\d/.test(phrase)) return;
+    for (const m of phrase.matchAll(/((?:\(?−?\d[\d\s]*(?:,\d+)?\)?\s[+−×÷]\s)+\(?−?\d[\d\s]*(?:,\d+)?\)?) = (−?\d[\d\s]*(?:,\d+)?)/g)) {
+      const bouts = m[1].split(/\s([+−×÷])\s/).map((x, i) => (i % 2 ? x : nombre(x)));
+      // (Les × et les ÷ d'abord.)
+      for (let i = 1; i < bouts.length;) if ("×÷".includes(bouts[i])) bouts.splice(i - 1, 3, bouts[i] === "×" ? bouts[i - 1] * bouts[i + 1] : bouts[i - 1] / bouts[i + 1]); else i += 2;
+      const total = bouts.reduce((s, x, i) => (i % 2 || !i ? s : bouts[i - 1] === "+" ? s + x : s - x), bouts[0]);
+      assert.ok(Math.abs(total - nombre(m[2])) < 1e-6, `${e.court} : ${m[0]}`);
+      egalites += 1;
+    }
+  }));
+  assert.ok(egalites > 10000, String(egalites));
+});
+
+// Gwenaël (24/12, 10 h) : « laisse les points d'interrogation dans les cases
+// bleues en bas » ; du CE2 au CM2 le « ? », à partir de la 6e une lettre.
+test("un partage : les cases du bas gardent l'inconnue jusqu'à la réponse", () => {
+  let vus = 0;
+  FILMS.filter(({e}) => e.schemas.some(s => s.regroupe)).forEach(({e}) => {
+    const partage = e.film.findIndex(({phrase}) => /^Je partage en \d+ : /.test(phrase));
+    assert.equal(partage, e.film.length - 2, `${e.court} : partager, puis répondre`);
+    const [schema] = e.film[partage].schemas;
+    const rangs = [...new Set(schema.formes.filter(f => f.r).map(f => f.r[1]))].sort((a, b) => a - b);
+    const dans = y => schema.formes.filter(f => f.t && f.t[1] > y && f.t[1] < y + 44).flatMap(f => f.m).filter(m => m.t);
+    assert.ok(dans(rangs[0]).some(m => m.vert), `${e.court} : le nombre trouvé, en haut`);
+    const bas = dans(rangs[1]);
+    // (Le nombre qu'on vient de retirer reste écrit, hachuré.)
+    const parts = bas.filter(m => m.bleu && /^(\?|𝑥|𝑦|𝑎|𝑛)$/u.test(m.t));
+    assert.equal(parts.length, e.schemas.find(s => s.regroupe).parts, `${e.court} : ${bas.map(m => m.t)}`);
+    assert.ok(!bas.some(m => m.vert), e.court);
+    vus += 1;
+  });
+  assert.ok(vus > 500, String(vus));
+});
+
+test("l'inconnue : « ? » du CE2 au CM2, une lettre expliquée à partir de la 6e", () => {
+  const LETTRE = /𝑥|𝑦|𝑎|𝑛/u;
+  const lettres = new Set();
+  TOUS.forEach(({cle, h, v, e}) => {
+    const textes = morceaux(e.schemas).map(m => m.t);
+    if (/^O[345]/.test(cle)) { assert.ok(!textes.some(t => LETTRE.test(t)), e.court); return; }
+    if ([].concat(h.versions[v].aide).some(a => a.t === "dit")) return;
+    const [lettre] = textes.join(" ").match(LETTRE) || [];
+    assert.ok(lettre, `${e.court} : pas de lettre`);
+    lettres.add(lettre);
+    assert.equal(new Set(textes.join(" ").match(new RegExp(LETTRE, "gu"))).size, 1, `${e.court} : une seule lettre`);
+    assert.match(textes.join(" ").replace(/\s/g, " "), /: (ce que je cherche|une part)/, `${e.court} : la lettre s'explique`);
+  });
+  assert.equal(lettres.size, 4, "elle change d'un problème à l'autre");
+});
+
+test("la page déroule la correction, « Suivant » après « Suivant »", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /if \(etapesDeCorrection\(image\)\) deroulerCorrection\(/);
   assert.match(page, /if \(state\.correctionEnEtapes\) \{ state\.correctionEnEtapes\(\); return; \}/);

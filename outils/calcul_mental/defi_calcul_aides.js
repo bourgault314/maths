@@ -8604,7 +8604,7 @@
         const [couleur, seul] = [chaineCouleur(etat), m.frappe.length === 1];
         span(m.avant || "", couleur, false);
         m.frappe.forEach((suite, i) => {
-          spans += `<tspan class="dc-miroir" data-case="${seul ? "seul" : i}" data-vide="${i ? "" : "?"}"${seul ? "" : ` data-suite="${suite}"`} fill="${couleur}">${i ? "" : "?"}</tspan>`;
+          spans += `<tspan class="dc-miroir" data-case="${seul ? "seul" : i}" data-vide="${i ? "" : m.t}"${seul ? "" : ` data-suite="${suite}"`} fill="${couleur}">${i ? "" : m.t}</tspan>`;
         });
         if (seul) span(m.frappe[0], couleur, false);
         largeur += chaineLargeur("?", taille);
@@ -8613,14 +8613,16 @@
       // (Lot « les derniers ? », 23/12 : le nombre cherché, une case « □ » ;
       // en J'écris, celle qui vaut la réponse de la ligne — `o.remplir` —
       // écrit ce que l'élève tape.)
-      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "□") : (m.vu !== undefined ? m.vu : m.t);
+      // (`attend` : un petit calcul de l'énoncé, « 24 + 12 », tant que
+      // l'élève ne l'a pas fait ; `lettre` : l'inconnue, à partir de la 6e.)
+      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (m.attend || m.lettre ? m.t : t3Ensuite(o, m) || m.vide ? "" : "□") : (m.vu !== undefined ? m.vu : m.t);
       if (etat === "cherche" && texte === "□" && o.remplir !== undefined && (o.remplirCache === undefined || m.cache === o.remplirCache) && t3MemeValeur(m.vu !== undefined ? m.vu : m.t, o.remplir)) {
         spans += `<tspan class="dc-miroir" data-case="seul" data-vide="□"${m.exp ? ` font-size="${petit}"` : ""} fill="${chaineCouleur(etat)}">□</tspan>`;
         largeur += chaineLargeur("□", m.exp ? petit : taille);
         return;
       }
       // (Lot 3e-B : `orange`, ce qui va ensemble — la parenthèse commune.)
-      const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : m.vert ? T3D.vert : encre;
+      const couleur = etat && !(m.attend && etat === "cherche") ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : m.vert ? T3D.vert : encre;
       // (V9 : une case vide qui vaut une case de la réponse — « un
       // positif », « un négatif » — recopie ce que l'élève tape.)
       const miroir = etat === "cherche" && texte === "" && Array.isArray(o.miroirsDe) ? o.miroirsDe.find(x => x.cache === m.cache) : null;
@@ -9890,7 +9892,18 @@
   // posés par le moteur (defi_calcul_core.js, moSchema) dans un cadre.
   // Le nombre cherché ne recopie pas la frappe quand la réponse est un choix
   // (le code 1 à 4 du bouton n'est pas le nombre du schéma).
-  const T3S_FONDS = Object.freeze({bleu: "#dce7f7", orange: "#fdecd9", blanc: "#fff", tirets: "#fff"});
+  const T3S_FONDS = Object.freeze({bleu: "#dce7f7", orange: "#fdecd9", blanc: "#fff", tirets: "#fff", hache: "#f3f5f7"});
+  // (Lot « les petits problèmes » : ce qu'on retire est hachuré, comme dans
+  // les Enquêtes de Splat ; un écart est une flèche à deux pointes.)
+  function t3sHachures(x, y, w, h) {
+    let d = "";
+    for (let c = 9; c < w + h; c += 9) {
+      const [x1, y1] = c <= h ? [0, c] : [c - h, h];
+      const [x2, y2] = c <= w ? [c, 0] : [w, c - w];
+      d += `M${(x + x1).toFixed(1)} ${(y + y1).toFixed(1)} L${(x + x2).toFixed(1)} ${(y + y2).toFixed(1)}`;
+    }
+    return `<path d="${d}" fill="none" stroke="#8fa1b0" stroke-width="1.5"/>`;
+  }
   const t3sAccolade = (x1, x2, y, haut) => {
     const m = (x1 + x2) / 2;
     const s = haut ? -1 : 1;
@@ -9911,7 +9924,7 @@
     // (Un arc : deux montants courbes, plat en haut ; la pointe à l'arrivée.)
     const s = x2 > x1 ? 1 : -1;
     const c = Math.min(26, Math.abs(x2 - x1) / 2);
-    return `<path d="M${x1.toFixed(1)} ${y.toFixed(1)} C${x1.toFixed(1)} ${haut.toFixed(1)} ${(x1 + s * 4).toFixed(1)} ${haut.toFixed(1)} ${(x1 + s * c).toFixed(1)} ${haut.toFixed(1)} L${(x2 - s * c).toFixed(1)} ${haut.toFixed(1)} C${(x2 - s * 4).toFixed(1)} ${haut.toFixed(1)} ${x2.toFixed(1)} ${haut.toFixed(1)} ${x2.toFixed(1)} ${(y - 6).toFixed(1)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>${t3sPointe(x2, y, 90, T3D.orange)}`;
+    return `<path d="M${x1.toFixed(1)} ${y.toFixed(1)} C${x1.toFixed(1)} ${haut.toFixed(1)} ${(x1 + s * 4).toFixed(1)} ${haut.toFixed(1)} ${(x1 + s * c).toFixed(1)} ${haut.toFixed(1)} L${(x2 - s * c).toFixed(1)} ${haut.toFixed(1)} C${(x2 - s * 4).toFixed(1)} ${haut.toFixed(1)} ${x2.toFixed(1)} ${haut.toFixed(1)} ${x2.toFixed(1)} ${(haut > y ? y + 6 : y - 6).toFixed(1)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>${t3sPointe(x2, y, haut > y ? -90 : 90, T3D.orange)}`;
   }
   function t3sFraction(o, m, x, y, taille) {
     const etat = chaineEtat(o, m.cache);
@@ -9920,12 +9933,12 @@
     if (m.frappe === "fraction" && etat === "cherche") {
       const [petit, encre] = [Math.min(17, taille * .85), chaineCouleur(etat)];
       const place = (rang, vide, bas) => `<text class="dc-miroir" data-case="${rang}" data-vide="${vide}" x="${x.toFixed(1)}" y="${bas.toFixed(1)}" text-anchor="middle" font-size="${petit}" font-weight="800" fill="${encre}">${vide}</text>`;
-      return `${place(0, "?", y - 10)}<line x1="${(x - 13).toFixed(1)}" y1="${(y - 6).toFixed(1)}" x2="${(x + 13).toFixed(1)}" y2="${(y - 6).toFixed(1)}" stroke="${encre}" stroke-width="2"/>${place(1, "", y + 9)}`;
+      return `${place(0, m.t, y - 10)}<line x1="${(x - 13).toFixed(1)}" y1="${(y - 6).toFixed(1)}" x2="${(x + 13).toFixed(1)}" y2="${(y - 6).toFixed(1)}" stroke="${encre}" stroke-width="2"/>${place(1, "", y + 9)}`;
     }
-    const lu = /^(−?)(\d+)\/(\d+)$/.exec(etat === "cherche" ? "" : String(m.cache !== undefined && m.vu !== undefined ? m.vu : m.t));
+    const lu = /^(−?)(\d+)\/(\d+)$/.exec(etat === "cherche" ? (m.attend ? m.t : "") : String(m.cache !== undefined && m.vu !== undefined ? m.vu : m.t));
     if (!lu) return "";
     const petit = Math.min(17, taille * .85);
-    const encre = etat ? chaineCouleur(etat) : T3D.encre;
+    const encre = etat && !m.attend ? chaineCouleur(etat) : m.vert ? T3D.vert : T3D.encre;
     const w = Math.max(chaineLargeur(lu[2], petit), chaineLargeur(lu[3], petit)) + 6;
     return `${lu[1] ? t3Texte(x - w / 2 - 8, y - 2, "−", {taille: petit, encre}) : ""}${t3Texte(x, y - 10, lu[2], {taille: petit, encre})}<line x1="${(x - w / 2).toFixed(1)}" y1="${(y - 6).toFixed(1)}" x2="${(x + w / 2).toFixed(1)}" y2="${(y - 6).toFixed(1)}" stroke="${encre}" stroke-width="2"/>${t3Texte(x, y + 9, lu[3], {taille: petit, encre})}`;
   }
@@ -9935,7 +9948,8 @@
     return {w: sch.w, h: sch.h + 6, draw: (cx, y0) => {
       const x0 = cx - sch.w / 2;
       return sch.formes.map(z => {
-        if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.rond ? ` rx="${Math.min(9, z.r[3] / 3).toFixed(1)}"` : ""}${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>`;
+        if (z.d) return `<line x1="${(x0 + z.d[0] + 5).toFixed(1)}" y1="${(y0 + z.d[1]).toFixed(1)}" x2="${(x0 + z.d[2] - 5).toFixed(1)}" y2="${(y0 + z.d[1]).toFixed(1)}" stroke="${T3D.orange}" stroke-width="2.4"/>${t3sPointe(x0 + z.d[2], y0 + z.d[1], 0, T3D.orange)}${t3sPointe(x0 + z.d[0], y0 + z.d[1], 180, T3D.orange)}`;
+        if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.rond ? ` rx="${Math.min(9, z.r[3] / 3).toFixed(1)}"` : ""}${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>${z.fond === "hache" ? t3sHachures(x0 + z.r[0], y0 + z.r[1], z.r[2], z.r[3]) : ""}`;
         // (Lot « aides concrètes » : `fl`, une flèche d'une case à l'autre.)
         // (`coupe`, une barre coupée : elle est bien plus longue que ça.)
         if (z.coupe) {
@@ -9959,6 +9973,7 @@
         if (z.p) return t3sPont(x0 + z.p[0], x0 + z.p[1], y0 + z.p[2], y0 + z.p[3]);
         const fraction = z.t && z.m.length === 1 ? t3sFraction(q, z.m[0], x0 + z.t[0], y0 + z.t[1], z.taille || 20) : "";
         if (fraction) return fraction;
+        if (z.t && z.halo) return t3Morceaux(q, z.m, x0 + z.t[0], y0 + z.t[1], {taille: z.taille || 20}).s.replace("<text ", '<text paint-order="stroke" stroke="#f3f5f7" stroke-width="7" stroke-linejoin="round" ');
         if (z.t) return t3Morceaux(q, z.m, x0 + z.t[0], y0 + z.t[1], {taille: z.taille || 20}).s.replace('text-anchor="middle"', `text-anchor="${z.ancre || "middle"}"`);
         const cherche = z.m.some(m => chaineEtat(o, m.cache) === "cherche");
         const w = Math.max(56, t3Morceaux(Object.assign({}, q, {masque: false}), z.m, 0, 0, {taille: 19}).largeur + 26);
