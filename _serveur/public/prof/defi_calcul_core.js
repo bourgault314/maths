@@ -38973,7 +38973,27 @@
     }
     return false;
   }
-  function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null} = {}) {
+  // (24/12/2026, choix de Gwenaël : « Je tente » prend d'abord ce que l'élève
+  // n'a pas eu dans ses deux dernières séries — `deja`, leurs empreintes, la
+  // plus récente d'abord, gardées par la page. Une préférence, pas une
+  // interdiction : les sortes, les cas et la longueur passent avant, et une
+  // étoile de peu de questions reprend les plus anciennes. Par cœur : rien ne
+  // change, tous les faits tombent.)
+  const DEJA_VUES = Object.freeze({series: 2, cout: 700});
+  // L'empreinte d'une question : « 8 et 10 » et « 10 et 8 » ont la même.
+  function empreinteDeQuestion(calcul) {
+    const texte = String(calcul.texte).replace(/[\s\u00a0\u202f]/g, "");
+    const nombres = (texte.match(/\d+(?:,\d+)?/g) || []).sort();
+    return graineDe(`${texte.replace(/\d+(?:,\d+)?/g, "n")}|${nombres.join()}|${JSON.stringify(calcul.reponse)}`).toString(36);
+  }
+  // Pour un calcul du jour : l'ensemble des questions vues, ou null (par cœur,
+  // un fait doit pouvoir revenir ; un problème a son paquet).
+  function dejaVuesDuRetour(cleNiveau, deja) {
+    if (!Array.isArray(deja) || FAITS_TENTATIVE[cleNiveau] || niveauDe(cleNiveau).niveau.type === "F") return null;
+    const vues = new Set(deja.flat().filter(e => typeof e === "string"));
+    return vues.size ? vues : null;
+  }
+  function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null, deja = []} = {}) {
     if (PB.estCle(cleNiveau)) return pbTentative(cleNiveau, graine);
     const trouve = niveauDe(cleNiveau);
     if (!trouve || !trouve.module.construit || typeof trouve.niveau.composer !== "function") return [];
@@ -39099,6 +39119,10 @@
       tournants.forEach(n => { const i = restants.indexOf(n); if (i >= 0) restants.splice(i, 1); });
       return restants;
     };
+    // Les questions des deux dernières séries : le rang de la plus récente.
+    const dejaVues = new Map();
+    if (!lireFait && Array.isArray(deja)) deja.slice(0, DEJA_VUES.series).forEach((serie, i) => (Array.isArray(serie) ? serie : []).forEach(e => { if (!dejaVues.has(e)) dejaVues.set(e, i + 1); }));
+    if (dejaVues.size) vivier.forEach(c => { c.vue = dejaVues.get(empreinteDeQuestion(c.calcul)) || 0; });
     // Un choix, calcul après calcul : d'abord ce qui apporte des cas qui
     // manquent (les plus rares d'abord), puis la variété.
     const avecVoulue = Boolean(regle) && vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue);
@@ -39231,6 +39255,7 @@
           if (!lireFait && (enPlusieursCases(c.calcul) && c.calcul.attendus[0] > 1 && p.nombres.includes(c.calcul.attendus[0])
             || enPlusieursCases(p.calcul) && p.calcul.attendus[0] > 1 && c.nombres.includes(p.calcul.attendus[0]))) points -= 120;
         });
+        if (c.vue) points -= DEJA_VUES.cout / c.vue;
         c.doux = doux;
         return points;
       };
@@ -39271,6 +39296,9 @@
       if (autre.manquants < meilleur.manquants || (autre.manquants === meilleur.manquants && autre.reprises < meilleur.reprises)) meilleur = autre;
     }
     const pris = meilleur.pris;
+    // (Jamais une série plus courte pour éviter une question : « Revenir au
+    // départ » n'a que six paires.)
+    if (dejaVues.size && pris.length < aChoisir) return genererTentative(cleNiveau, {graine, essai, base});
     const choisis = pris.map(({calcul}) => calcul);
     if (piege) {
       // Le piège : un calcul tiré parmi ceux qui en ont un, puis un de ses
@@ -39562,9 +39590,13 @@
   // RETOUR d'une étoile (le lendemain du gain) a 3 calculs de sortes
   // différentes, à la suite ; par cœur, 3 faits différents. Pris dans un
   // « Je tente » tiré (tout y tombe, rien de devinable), les sortes d'abord.
-  function premierRetour(cleNiveau, graine, {nombre = 3, sauf = []} = {}) {
+  function premierRetour(cleNiveau, graine, {nombre = 3, sauf = [], deja = []} = {}) {
     if (PB.estCle(cleNiveau)) return pbRetours(cleNiveau, graine, nombre, sauf);
-    const tirage = genererTentative(cleNiveau, {graine});
+    // (24/12/2026 : pas les questions vues les jours d'avant, quand la sorte
+    // en a d'autres.)
+    const vues = dejaVuesDuRetour(cleNiveau, deja);
+    const avant = vues ? [[...vues]] : [];
+    const tirage = genererTentative(cleNiveau, {graine, deja: avant});
     if (!tirage.length) return [];
     const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
     const genreDe = calcul => (lireFait ? lireFait(calcul)[0] : numeroDeSorte(calcul) || calcul.forme);
@@ -39575,13 +39607,13 @@
     // (2e relecture de Codex, point 8 : une sorte de plus cherchée dans
     // d'autres tirages de la même graine avant d'en répéter une.)
     for (let tour = 1; tour <= 12 && pris.length < nombre; tour += 1) {
-      genererTentative(cleNiveau, {graine: (graine + tour * 7919) >>> 0}).forEach(prendre);
+      genererTentative(cleNiveau, {graine: (graine + tour * 7919) >>> 0, deja: avant}).forEach(prendre);
     }
     tirage.forEach(calcul => { if (pris.length < nombre && !pris.includes(calcul)) pris.push(calcul); });
     return pris;
   }
 
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null, pasCeuxLa = null, sauf = []} = {}) {
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null, pasCeuxLa = null, sauf = [], deja = []} = {}) {
     if (PB.estCle(cleNiveau) && (autreQue || Number.isInteger(tour))) return pbUn(cleNiveau, graine, {tour, autreQue, memeSorte, sorte, paquet, sauf});
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
@@ -39645,6 +39677,10 @@
         || serie.find(calcul => calcul.forme !== autreQue.forme)
         || serie.find(calcul => calcul.texte !== autreQue.texte) || serie[0];
     }
+    const vues = dejaVuesDuRetour(cleNiveau, deja);
+    // (D'abord une question pas vue ; sinon, la même recherche qu'avant.)
+    const fouiller = (ou, convient) => (vues ? ou(cleNiveau, graine, calcul => convient(calcul) && !vues.has(empreinteDeQuestion(calcul))) : null) || ou(cleNiveau, graine, convient);
+    const deLaGraine = (cle, g, convient) => chercherDansLaGraine(cle, g, serie, convient);
     const paire = Number.isInteger(sorte) && sorte > 0 ? sortesNumerotees(cleNiveau)[sorte - 1] : null;
     if (paire) {
       // (Lot V1 : la sorte demandée, avec le cas ou le nombre du jour — le
@@ -39653,14 +39689,14 @@
       if (tournant) {
         const valeurs = tournant.valeurs;
         const voulue = valeurs[choix("valeur", valeurs.length, tour)].valeur;
-        const duJour = chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme && tournant.de(calcul) === voulue);
+        const duJour = fouiller(deLaGraine, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme && tournant.de(calcul) === voulue);
         if (duJour) return duJour;
       }
       // (Lot « Continuer reste là » : la paire cherchée aussi dans les
       // longues séries — A3-4, « − 10 » — avant une autre écriture.)
       const exacte = calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme;
-      const trouve = chercherDansLaGraine(cleNiveau, graine, serie, exacte) || chercherDansLesLongues(cleNiveau, graine, exacte)
-        || chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte);
+      const trouve = fouiller(deLaGraine, exacte) || fouiller(chercherDansLesLongues, exacte)
+        || fouiller(deLaGraine, calcul => sorteDe(calcul) === paire.sorte);
       if (trouve) return trouve;
     }
     // Lot V2c (calculDeRetour) : le tour de rôle se fait sur les PAIRES
@@ -39689,13 +39725,13 @@
         // avant : le même calcul — un fait par cœur n'a qu'un calcul.)
         const libre = pasCeuxLa && pasCeuxLa.size ? calcul => !pasCeuxLa.has(calcul.texte) : null;
         const choisir = filtre => {
-          const chercher = convient => chercherDansLaGraine(cleNiveau, graine, serie, calcul => filtre(calcul) && convient(calcul));
+          const chercher = convient => fouiller(deLaGraine, calcul => filtre(calcul) && convient(calcul));
           // (Même lot, 3e défaut de la simulation : une paire qui ne vient
           // que dans les longues séries — « Milliers dans les grands
           // nombres », « − 10 » : jamais dans une série de 10, le Je tente
           // n'y met que « + 10 » — se cherche aussi dans des séries de 60,
           // tirées de la même graine. Avant, elle ne revenait jamais.)
-          const dansLongues = convient => chercherDansLesLongues(cleNiveau, graine, calcul => filtre(calcul) && convient(calcul));
+          const dansLongues = convient => fouiller(chercherDansLesLongues, calcul => filtre(calcul) && convient(calcul));
           const parCas = RETOUR_PAR_CAS.has(cleNiveau) && aLui ? chercher(aLui) : null;
           if (parCas) return parCas;
           return (aLui ? chercher(calcul => dansPaire(calcul) && aLui(calcul)) : null)
@@ -39753,6 +39789,11 @@
   //  - `sorte` : la sorte gardée dans `x` (ratée la fois d'avant), d'abord.
   // Deux appareils du même élève, le même jour et la même progression,
   // posent le même calcul.
+  //  - `deja` (24/12/2026, demande de Gwenaël : « il répète bêtement ») : les
+  // questions vues les jours d'avant, gardées par la page (empreinteDeQuestion).
+  // La sorte et le cas du jour ne changent pas : les nombres seulement, et
+  // s'il n'y a rien d'autre, la même question revient. (Un autre appareil
+  // n'a pas cette mémoire : la même sorte, parfois d'autres nombres.)
   function empreinteDeRetours(code) {
     return graineDe(`defi-calcul:retours:${String(code == null ? "" : code)}`);
   }
@@ -39795,7 +39836,7 @@
     PAIRES_RETOUR.set(cleNiveau, paires);
     return paires;
   }
-  function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0, sauf = []} = {}) {
+  function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0, sauf = [], deja = []} = {}) {
     const graine = graineDe(`${jour}:${empreinte >>> 0}:${cleNiveau}`);
     const cran = Number.isInteger(compteur) && compteur > 0 ? compteur : 0;
     if (PB.estCle(cleNiveau)) return pbUn(cleNiveau, graine, {tour: cran, sorte, paquet: paquetDeRetours(empreinte, cleNiveau), sauf});
@@ -39803,8 +39844,8 @@
     // cœur, la sorte gardée d'un retour raté est le FAIT — numeroDeRetour.)
     const fait = Number.isInteger(sorte) && sorte > 0 && parFaits(cleNiveau) ? calculDuFait(cleNiveau, graine, sorte) : null;
     if (fait) return fait;
-    const pasCeuxLa = Number.isInteger(sorte) && sorte > 0 ? null : textesDuTour(cleNiveau, jour, empreinte, cran);
-    return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau), pasCeuxLa});
+    const pasCeuxLa = Number.isInteger(sorte) && sorte > 0 ? null : textesDuTour(cleNiveau, jour, empreinte, cran, deja);
+    return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau), pasCeuxLa, deja});
   }
   // Lot « pas deux fois le même calcul le même jour » (17/12/2026, simulation
   // d'élèves sur 16 semaines : 52 étoiles sur 316 posaient deux fois le même
@@ -39814,14 +39855,16 @@
   // cet élève (toujours les mêmes : deux appareils posent le même calcul).
   // Gardés en mémoire, pour ne tirer chaque carte qu'une fois.
   const TEXTES_DU_TOUR = new Map();
-  function textesDuTour(cleNiveau, jour, empreinte, cran) {
+  function textesDuTour(cleNiveau, jour, empreinte, cran, deja = []) {
     const T = tourDeRetour(cleNiveau);
     if (!(T > 1) || cran % T === 0) return null;
+    const vues = dejaVuesDuRetour(cleNiveau, deja);
+    const memoire = vues ? `:${[...vues].join()}` : "";
     const textes = new Set();
     for (let carte = cran - (cran % T); carte < cran; carte += 1) {
-      const cle = `${jour}:${empreinte >>> 0}:${cleNiveau}:${carte}`;
+      const cle = `${jour}:${empreinte >>> 0}:${cleNiveau}:${carte}${memoire}`;
       if (!TEXTES_DU_TOUR.has(cle)) {
-        const calcul = calculDeRetour(cleNiveau, {jour, empreinte, compteur: carte, sorte: 0});
+        const calcul = calculDeRetour(cleNiveau, {jour, empreinte, compteur: carte, sorte: 0, deja});
         if (TEXTES_DU_TOUR.size > 4000) TEXTES_DU_TOUR.clear();
         TEXTES_DU_TOUR.set(cle, calcul ? calcul.texte : null);
       }
@@ -44355,7 +44398,7 @@
     // Lot V2b : l'ordre d'un « Je tente » (mélangé, entrelacé).
     ORDRE_TENTATIVE,
     ordonnerTentative,
-    genererTentative,
+    genererTentative, empreinteDeQuestion, DEJA_VUES,
     casDApprendre,
     premierRetour,
     genererUn,
