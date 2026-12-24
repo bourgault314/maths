@@ -1052,6 +1052,10 @@ html.suivi-attente #wlist::before{content:"Chargement…";visibility:visible;pos
 #hometot .suivi-repere.detache .puce{display:none;}
 @media(max-width:620px){#hometot .suivi-repere{font-size:.8rem;}}
 @media(max-width:359px){#hometot .suivi-repere{font-size:.67rem;}}
+/* téléphone (Gwenael, 24/12/2026) : « ● Léa · 405 · Se déconnecter ». Le mot « Suivi » reste lu par les lecteurs d'écran ;
+   la classe ne se coupe jamais : entière, ou absente (suivi.js, ajusterClasse). */
+@media(max-width:620px){#hometot .suivi-repere .repere-mot{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
+#hometot .suivi-repere.sans-classe .repere-fin{display:none;}
 #lien-retour{display:none;}
 /* sans code, deux étages aussi : les mots, et leurs nombres dessous, dans la couleur du jeu. La pastille a la hauteur de la flèche et du sous-marin
    (Gwenael, 23/12/2026 : « ça fait bizarre, le truc au milieu plus petit que le reste »). */
@@ -1067,16 +1071,31 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
   background:#1a1438;border:1.5px solid #ffc94d55;color:#ffe3c2;box-shadow:0 6px 18px #0007;}
 #lien-retour svg,#retour-site svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;}
 #lien-retour:focus-visible,#retour-site:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
-/* L'écran de jeu, où la place manque : la pastille « ● Léa » au bout du compteur de fruits.
-   La barre reste sur UNE ligne en portrait (le nom du niveau se resserre) ; le plateau n'est
-   jamais réduit. Un prénom long se coupe par « … ». */
-.suivi-pastille{display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;max-width:7.5em;padding:3px 9px;
-  border-radius:999px;background:#1a1438;border:1.5px solid #ffc94d55;color:#fff;font-size:12px;font-weight:800;line-height:1.25;white-space:nowrap;}
-.suivi-pastille .nom{min-width:0;overflow:hidden;text-overflow:ellipsis;}
-.suivi-pastille i{width:8px;height:8px;border-radius:50%;background:#5fe3a1;flex:0 0 auto;}
+/* L'écran de jeu : un point vert devant « Le lagon · niveau 11 », le prénom entier quand on le
+   touche (Gwenael, 24/12/2026). Le bouton est transparent et couvre tout le titre (44 px de haut) ;
+   si l'envoi ne marche plus, sa phrase prend la place du sous-titre. Rien ne change de taille. */
+#topbar{position:relative;}
+.suivi-titre{position:relative;flex:1;min-width:120px;} /* comme #topbar .name */
+@media (orientation:portrait){.suivi-titre{min-width:0;}}
+.suivi-titre .name small{padding-left:13px;}
+.suivi-titre.alerte .name small{visibility:hidden;}
+.suivi-pastille{position:absolute;left:0;right:0;bottom:0;height:max(100%,16px);display:flex;align-items:flex-end;gap:5px;
+  margin:0;padding:0;border:0;background:none;color:#ffd2a1;font:inherit;font-size:11px;font-weight:700;line-height:1.25;
+  text-align:left;white-space:nowrap;cursor:pointer;}
+.suivi-pastille::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%);}
+.suivi-pastille:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px;}
+.suivi-pastille i{width:8px;height:8px;margin-bottom:3px;border-radius:50%;background:#5fe3a1;flex:0 0 auto;}
+/* ce qui ne tient pas passe à la ligne, donc disparaît (« , gardé ici » d'abord, puis la phrase : le
+   point orange reste, et la bulle dit tout) : jamais de phrase coupée */
+.suivi-pastille .mot{min-width:0;height:1.25em;overflow:hidden;white-space:normal;}
+.suivi-pastille .mot::before{content:"";display:inline-block;width:0;}
+.suivi-pastille .mot .base,.suivi-pastille .mot .suite{display:inline-block;white-space:nowrap;}
 .suivi-pastille.hors-ligne i{background:#ff9d3c;}
-.suivi-pastille.detache{color:#c4bdd8;}
+.suivi-pastille.detache{color:#d6d0e6;}
 .suivi-pastille.detache i{background:#8a83a3;}
+.suivi-bulle{position:absolute;z-index:9;box-sizing:border-box;max-width:100%;padding:7px 11px;border-radius:10px;
+  background:#1c2848;border:1px solid #ffffff55;color:#fff;font-size:13px;font-weight:700;line-height:1.35;
+  overflow-wrap:anywhere;box-shadow:0 6px 20px #0008;pointer-events:none;}
 /* La question de l'import, une seule fois par code : « Ce téléphone a déjà N niveaux réussis.
    Sont-ils à toi ? » — une petite fenêtre du jeu, comme « D'où vient Solèy ? ». */
 #suivi-import{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:#10182eb8;}
@@ -1105,23 +1124,20 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
 #suivi-ferme .perte[hidden]{display:none;}
 #suivi-ferme .oui{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:11px;
   font-size:15px;font-weight:800;text-decoration:none;background:var(--gold);color:#4a2b10;}
-/* L'enveloppe des fruits et de la pastille (suivi.js) : sans boîte à elle, sauf en portrait. */
-.suivi-fruits{display:contents;}
-/* téléphone debout : la pastille se fait petite et passe SOUS les fruits (la barre reste
-   sur une ligne, le titre garde sa largeur) */
-@media (orientation:portrait){
-  #topbar .suivi-fruits{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;min-width:0;}
-  .suivi-pastille{gap:4px;max-width:5.5em;padding:1px 7px;font-size:11.5px;}
-}
-/* téléphone couché : la pastille rejoint le titre et les fruits sur la première ligne (le titre
-   se resserre) ; un saut de ligne de 5 px (l'écart d'avant) garde les quatre boutons ensemble
-   sur la seconde : la barre ne prend pas une ligne de plus */
+/* téléphone couché : pas de sous-titre, le point passe devant le titre ; la phrase d'alerte, après lui */
 @media (orientation:landscape) and (max-height:520px){
-  #topbar .suivi-pastille{order:-1;max-width:5.2em;padding:2px 7px;font-size:11.5px;}
-  html.suivi-eleve #topbar,html.suivi-eleve body.immersive #topbar{row-gap:0;}
-  html.suivi-eleve #topbar .name,html.suivi-eleve body.immersive #topbar .name{flex-basis:0;}
-  html.suivi-eleve #topbar::after{content:"";order:-1;flex:0 0 100%;height:5px;}
+  .suivi-titre,body.immersive .suivi-titre{flex:1 1 calc(100% - 80px);order:-2;min-width:0;}
+  /* 13 px au lieu de 13,5 : les 12 px du point ne coupent aucun titre */
+  #topbar .suivi-titre .name{padding-left:12px;font-size:13px;}
+  .suivi-pastille i{margin-bottom:5px;}
+  .suivi-pastille::after{top:-5px;height:auto;bottom:-3px;transform:none;}
+  .suivi-titre.alerte{display:flex;align-items:center;gap:10px;}
+  #topbar .suivi-titre.alerte .name{flex:0 1 auto;padding-left:0;}
+  .suivi-titre.alerte .suivi-pastille{position:relative;flex:0 99999 auto;min-width:min-content;height:auto;align-items:center;}
+  .suivi-titre.alerte .suivi-pastille i{margin-bottom:0;}
 }
+@media (orientation:landscape) and (max-height:520px) and (max-width:700px){#topbar .suivi-titre .name{padding-left:11px;font-size:12.5px;}}
+@media (orientation:landscape) and (min-height:521px){body.immersive .suivi-titre{flex:1 1 100%;order:-1;min-width:0;}}
 /* LE MONDE SOUS-MARIN DES ÉLÈVES (23/12/2026, sous-marin.js) : le médaillon en bas de la carte,
    le petit sous-marin de la bulle du haut, puis la page sous l'eau */
 #abysse{position:relative;height:134px;background:#0a3558;}
