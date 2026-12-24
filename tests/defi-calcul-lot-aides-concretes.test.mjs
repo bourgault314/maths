@@ -129,3 +129,26 @@ test("une addition part du plus grand nombre : dessin, perles, jetons, étapes (
     assert.ok(vus > 1, `${cle} : ${vus}`);
   });
 });
+
+// Trois aides au plus sur un même calcul (choix de Gwenaël, 24/12/2026).
+test("les aides en double sont enlevées, jamais la seule qui dessine", () => {
+  const page = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
+  const morceau = (debut, fin) => page.slice(page.indexOf(debut), page.indexOf(fin, page.indexOf(debut)));
+  const TYPES = require("../outils/calcul_mental/defi_calcul_types.js");
+  const aidesDuCalcul = new Function("CORE", "TYPES", `${morceau("function outilRendu(calcul) {", "const dessineAutrement")}
+    ${morceau("function aidesDuCalcul(cle, calcul) {", "function ongletsDuType")} return aidesDuCalcul;`)(CORE, TYPES);
+  const vus = {};
+  for (const cle of CORE.carte().ordre) for (const calcul of [1, 2, 3].flatMap(graine => CORE.casDApprendre(cle, {graine})).flatMap(c => c.calculs)) {
+    const noms = aidesDuCalcul(cle, calcul).map(a => a.nom);
+    assert.ok(noms.length <= 3, `${cle} ${calcul.texte} : ${noms}`);
+    (vus[cle] ||= {})[calcul.texte.replace(/\s/g, "")] = noms;
+  }
+  const dans = (cle, nom) => Object.entries(vus[cle]).filter(([, noms]) => noms.includes(nom));
+  for (const cle of ["D1-1", "D1-2"]) {
+    assert.ok(dans(cle, "Carré").length && dans(cle, "Carré").every(([texte, noms]) => /=□\/10/.test(texte) && !noms.includes("Colorier")), cle);
+    assert.ok(dans(cle, "Colorier").length, cle);
+  }
+  assert.ok(dans("F1-2", "Carré").length && dans("F1-2", "Carré").every(([, noms]) => noms.length === 1));
+  assert.ok(dans("A5-1", "Jetons").length && dans("A5-1", "Jetons").every(([, noms]) => !noms.includes("Perles")));
+  assert.ok(dans("A4-2", "Jetons").some(([, noms]) => noms.includes("Perles")));
+});
