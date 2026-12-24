@@ -262,6 +262,10 @@ export const RECETTES = [
   // effacer (PHP absent : rien n'est joué).
   { fichier: "tests/defi-calcul-lot-evaluation-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php", "_serveur/public/api/prof.php"] },
+  // Évaluation de Défi calcul, « Se déconnecter » alors que des réponses attendent encore (24/12/2026) : le message,
+  // la file gardée sans le code, l'élève suivant sur le même appareil, le retour (PHP absent : rien n'est joué).
+  { fichier: "tests/defi-calcul-evaluation-deconnexion-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php"] },
   { fichier: "tests/defi-calcul-lot-petites-reparations-prof-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php"] },
   { fichier: "tests/defi-calcul-lot-outil-unique.cjs", appli: "suivi", besoin: ["playwright"],
