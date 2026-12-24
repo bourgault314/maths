@@ -4588,8 +4588,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   // Ce qu'il faut faire pour que la pastille s'éteigne.
   const JOUR_FAIT = {
-    "defi-tables": "Ses calculs du jour", "defi-calcul": "Ses calculs du jour",
-    "defi-conversions": "Ses conversions du jour", "soley": "Un niveau gagné",
+    "defi-tables": "Sa séance", "defi-calcul": "Sa séance",
+    "defi-conversions": "10 minutes de travail", "soley": "Un niveau gagné",
     "splat": "Une série", "coffres": "Une clé gagnée", "flash-anzan": "Une séance"
   };
 
@@ -4651,7 +4651,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       image.alt = "";
       const textes = el("span");
       textes.append(el("b", "", nomPourLEleve(cle)),
-        el("small", "", ouverte ? `${JOUR_FAIT[cle] || "Une séance"}${part ? ` · ouverte à ${texteDeLaPart(part)}` : ""}` : `Pas ouverte à la ${classe.libelle}`));
+        el("small", "", ouverte ? `${cle === "defi-calcul" ? `Sa séance de ${minutesValable(((classe.reglages || {})["defi-calcul"] || {}).minutes)}\u00a0minutes` : JOUR_FAIT[cle] || "Une séance"}${part ? ` · ouverte à ${texteDeLaPart(part)}` : ""}` : `Pas ouverte à la ${classe.libelle}`));
       label.append(coche, image, textes);
       ligne.append(label);
       choix.append(ligne);

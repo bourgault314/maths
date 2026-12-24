@@ -1839,28 +1839,30 @@ try {
     return "";
   }
 
-  // Le travail du jour d'une appli est-il fait ? (24/12/2026) Trois applis ont
-  // leur paquet du jour, et c'est leur moteur qui le dit : « Mes calculs du
-  // jour » (Défi tables, Défi calcul), « Mes conversions du jour » — le
-  // premier paquet seulement, le reste est au choix de l'élève. Rien à revoir
-  // ce jour-là, et pour les autres applis : le jour vert de « Ma semaine »
-  // (Solèy : un niveau gagné).
+  // Le travail du jour d'une appli est-il fait ? (24/12/2026, choix de
+  // Gwenaël.) Défi calcul et Défi tables : une séance FINIE aujourd'hui (la
+  // liste `seances`, celle qui ouvre Solèy « après le travail »). Défi
+  // conversions ne note pas la fin : ses 10 minutes de travail. Un élève qui
+  // n'a plus rien à y faire ce jour-là a fini aussi, sinon sa pastille
+  // resterait allumée. Les autres : le jour vert de « Ma semaine » (Solèy : un
+  // niveau gagné).
   function faitDuJour(cle, P, brut, reglages, aujourdhui) {
-    const jour = P.resumeSuivi(brut, {aujourdhui}).jours.find(j => j.jour === aujourdhui);
     if (cle === "defi-tables") {
       const parcours = P.normaliserParcours(brut);
-      return parcours.calculsDuJour === aujourdhui || (Boolean(jour) && !P.mesCalculsAFaire(parcours, aujourdhui));
+      return P.bilanSeances(parcours, aujourdhui).aujourdhui > 0
+        || !P.etapeDeSeance(parcours, P.ouvrirSeance(parcours, {aujourdhui}), aujourdhui);
     }
     if (cle === "defi-calcul") {
-      const palier = P.reglagesDeSeance(reglages).palier;
-      return Boolean(jour) && !P.etatSeance(brut, window.MATHSGO_DEFI_CALCUL_CORE.carte(), {aujourdhui, palier}).obligatoire;
+      const {minutes, palier} = P.reglagesDeSeance(reglages);
+      const seance = P.etatSeance(brut, window.MATHSGO_DEFI_CALCUL_CORE.carte(), {aujourdhui, minutes, palier});
+      return seance.finies > 0 || (!seance.ouverte && seance.continuer.type === "rien");
     }
     if (cle === "defi-conversions") {
-      // (Un paquet : dix étoiles, donc dix questions au moins.)
-      const posees = (jour ? jour.lignes : []).reduce((n, l) => n + l.retours, 0);
-      return Boolean(jour) && (!P.paquetDuJour(brut, aujourdhui).total || posees >= P.SEUILS.paquet);
+      const carte = P.carteEleve(brut, window.MATHSGO_CONVERSIONS_CARTE);
+      return P.secondesDuJour(brut, aujourdhui) >= P.SEUILS.minutes * 60
+        || (!P.paquetDuJour(brut, aujourdhui).total && carte.ceintures.every(c => c.tenues >= c.total));
     }
-    return Boolean(jour);
+    return P.resumeSuivi(brut, {aujourdhui}).jours.some(j => j.jour === aujourdhui);
   }
 
   // Le gain d'une appli cette semaine, en mots (vide : rien de gagné).
