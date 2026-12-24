@@ -91,8 +91,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-6">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-7">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-7">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261224-1"></script>
 </head>
@@ -422,18 +422,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261224-6"></script>
-  <script src="./defi_calcul_problemes.js?v=20261224-6"></script>
-  <script src="./defi_calcul_core.js?v=20261224-6"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261224-6"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261224-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261224-6"></script>
-  <script src="./defi_calcul_retenir.js?v=20261224-6"></script>
-  <script src="./defi_calcul_rappels.js?v=20261224-6"></script>
-  <script src="./defi_calcul_fiche.js?v=20261224-6"></script>
-  <script src="./defi_calcul_types.js?v=20261224-6"></script>
-  <script src="./defi_calcul_animations.js?v=20261224-6"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261224-6"></script>
+  <script src="./defi_calcul_enonces.js?v=20261224-7"></script>
+  <script src="./defi_calcul_problemes.js?v=20261224-7"></script>
+  <script src="./defi_calcul_core.js?v=20261224-7"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261224-7"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261224-7"></script>
+  <script src="./defi_calcul_aides.js?v=20261224-7"></script>
+  <script src="./defi_calcul_retenir.js?v=20261224-7"></script>
+  <script src="./defi_calcul_rappels.js?v=20261224-7"></script>
+  <script src="./defi_calcul_fiche.js?v=20261224-7"></script>
+  <script src="./defi_calcul_types.js?v=20261224-7"></script>
+  <script src="./defi_calcul_animations.js?v=20261224-7"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261224-7"></script>
   <script>
     (() => {
       "use strict";
@@ -4919,7 +4919,7 @@
             const nom = noeud("span", "ev-exemple");
             ecrireAvecFractions(nom, nomCompetence(r.calcul.module, r.calcul.niveau));
             const pose = noeud("b", "");
-            AIDES.ecrireTexte(pose, r.calcul.texte);
+            ecrireEnonce(pose, r.calcul.texte);
             const dit = noeud("span", "ev-exemple ev-corrige");
             const bon = noeud("b", "ev-bon");
             AIDES.ecrireTexte(bon, attenduEvaluation(r.calcul));
@@ -5460,7 +5460,7 @@
             const nom = document.createElement("b");
             ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
             const petit = elementEvaluation("span", "ev-exemple");
-            AIDES.ecrireTexte(petit, exempleDErreur(calcul.texte));
+            ecrireEnonce(petit, exempleDErreur(calcul.texte), estHistoire(calcul.texte));
             texte.append(nom, petit);
             ligne.append(dessinEtoile("gagnee", 22), texte, elementEvaluation("span", "ev-lien", "Je m’entraîne"));
             ligne.addEventListener("click", () => { state.bilanEvaluation = null; ouvrirEtoileDeLaListe(x); });
@@ -5544,7 +5544,7 @@
           const nom = document.createElement("b");
           ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
           const pose = elementEvaluation("span", "ev-exemple");
-          AIDES.ecrireTexte(pose, r.texte);
+          ecrireEnonce(pose, r.texte);
           const dit = elementEvaluation("span", "ev-exemple ev-corrige");
           const tape = elementEvaluation("span", "ev-faux");
           if (r.reponse) AIDES.ecrireTexte(tape, r.reponse);
@@ -6107,7 +6107,7 @@
               const nom = document.createElement("b");
               ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
               const petit = elementEvaluation("span", "ev-exemple");
-              AIDES.ecrireTexte(petit, exempleDErreur(calcul.texte));
+              ecrireEnonce(petit, exempleDErreur(calcul.texte), estHistoire(calcul.texte));
               texte.append(nom, petit);
               ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
               ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
@@ -6211,7 +6211,7 @@
         if (exemple) {
           const boite = document.createElement("div");
           boite.className = "ck-exemple";
-          AIDES.ecrireTexte(boite, exemple);
+          ecrireEnonce(boite, exemple);
           corps.push(boite);
         }
         const s = etatDuJour();
@@ -6982,6 +6982,12 @@
       // (« La somme de 14 et du quotient de 36 par 9 = 18 », dans une liste.)
       const estUnePhrase = texte => estHistoire(texte) || /^L[ae] (somme|différence|produit|quotient) (de|entre) /u.test(String(texte).replace(/\u00a0/g, " ")) && String(texte).length > 30;
       // Un problème cité dans une liste : la question, sans la case d'après.
+      // Un énoncé montré ailleurs qu'en jeu (le panneau d'une étoile, une liste
+      // d'erreurs) : un problème ne se coupe ni à un trait d'union
+      // (« après-midi »), ni entre un nombre ou la case et ce qui le suit.
+      const ecrireEnonce = (element, texte, histoire = estHistoire(texte)) => histoire
+        ? AIDES.ecrireTexte(element, String(texte).replace(/□ /g, "□\u00a0"), {insecable: insecablePhrase})
+        : AIDES.ecrireTexte(element, texte);
       const exempleDErreur = texte => CORE.problemeLu(texte) ? phrasesDeLEnonce(texte).join(" ") : CORE.moLire(texte) ? String(texte).replace(/\s*□$/, "") : texte;
       function noeudsChoix(texte) {
         const t = String(texte);
@@ -9815,11 +9821,13 @@
       function secondPasPose(calcul, questions) {
         const dejaPoses = new Set(questions.map(q => q.calcul.texte));
         const graine = nouvelleGraine();
+        const dejaVue = questionDejaVue(calcul);
         let secours = null;
         for (let i = 0; i < 16; i += 1) {
           const c = CORE.genererUn(cleDe(calcul.module, calcul.niveau), (graine + i * 7919) >>> 0, {autreQue: calcul, memeSorte: true, autreFait: true, sauf: [...dejaPoses]});
-          if (c && !dejaPoses.has(c.texte)) return c;
-          secours = secours || c;
+          // (24/12/2026 : ni une question vue les jours d'avant, si possible.)
+          if (c && !dejaPoses.has(c.texte) && !dejaVue(c)) return c;
+          if (!secours || (c && dejaPoses.has(secours.texte) && !dejaPoses.has(c.texte))) secours = c;
         }
         return secours;
       }
@@ -10369,12 +10377,59 @@
         }
         const memoire = essaisDeTentative.get(cle) || {essai: 0, base: nouvelleGraine() % 1000003};
         essaisDeTentative.set(cle, {essai: memoire.essai + 1, base: memoire.base});
-        const calculs = CORE.genererTentative(cle, {graine: nouvelleGraine(), essai: memoire.essai, base: memoire.base});
+        const deja = questionsVues(cle);
+        const calculs = CORE.genererTentative(cle, {graine: nouvelleGraine(), essai: memoire.essai, base: memoire.base, deja});
         if (!calculs.length) return;
         assurerSeance();
         marquerEtape("tente", id, n);
-        demarrerSerie({genre: "tente", module: id, niveau: n, total: calculs.length,
+        demarrerSerie({genre: "tente", module: id, niveau: n, total: calculs.length, deja,
           questions: calculs.map(calcul => ({calcul, retour: false}))}, "seance");
+      }
+
+      // (24/12/2026, choix de Gwenaël : « Je tente » évite les questions des
+      // deux dernières séries de l'étoile, et un calcul du jour celles des
+      // jours d'avant — la même sorte, d'autres nombres. Elles sont gardées SUR
+      // L'APPAREIL, par élève, en empreintes, pour les trente dernières étoiles
+      // jouées : `t`, les séries de « Je tente » ; `r`, les derniers calculs
+      // du jour, avec leur jour. Rien n'est envoyé au serveur. Sur un autre
+      // appareil, ou sans mémoire, le hasard seul, comme avant. Seules les
+      // questions répondues comptent.)
+      const CLE_VUES = "mathsgo-defi-calcul-vues";
+      const VUES = Object.freeze({etoiles: 30, eleves: 40, retours: 8});
+      function vuesDe(cle) {
+        const ici = MODE_PROF ? null : lireAppareil(CLE_VUES)[codeDuStockage()];
+        const lu = ici && typeof ici === "object" ? ici[cle] : null;
+        const liste = (champ, bon) => (lu && Array.isArray(lu[champ]) ? lu[champ].filter(bon) : []);
+        return {t: liste("t", Array.isArray).slice(0, CORE.DEJA_VUES.series), r: liste("r", x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string"))};
+      }
+      const questionsVues = cle => vuesDe(cle).t;
+      // Avant ce jour-là : ce qui est joué dans la journée ne change pas les
+      // calculs de la journée (la page rechargée retrouve les mêmes).
+      const vuesAvant = (cle, jour) => {
+        const {t, r} = vuesDe(cle);
+        return [r.filter(([j]) => j < jour).map(([, e]) => e), ...t];
+      };
+      // Dans l'étoile de ce calcul, une question que l'élève a déjà eue ?
+      // (Par cœur : jamais comptée, un fait doit pouvoir revenir.)
+      function questionDejaVue(calcul) {
+        const {t, r} = vuesDe(cleDe(calcul.module, calcul.niveau));
+        const vues = new Set([...t.flat(), ...r.map(([, e]) => e)]);
+        return c => vues.size > 0 && vues.has(CORE.empreinteDeQuestion(c));
+      }
+      function noterQuestionVue(serie, calcul) {
+        const cle = serie.genre === "tente" ? cleDe(serie.module, serie.niveau) : cleDe(calcul.module, calcul.niveau);
+        // (Par cœur, tous les faits tombent ; les problèmes ont leur paquet.)
+        if (MODE_PROF || serie.perimee || !["tente", "jour"].includes(serie.genre) || CORE.niveauDe(cle).niveau.type === "F" || CORE.estProblemes(cle)) return;
+        const tout = lireAppareil(CLE_VUES);
+        const code = codeDuStockage();
+        const vues = vuesDe(cle);
+        if (serie.genre === "tente") vues.t = [serie.reponses.map(r => CORE.empreinteDeQuestion(r.calcul)), ...(serie.deja || [])].slice(0, CORE.DEJA_VUES.series);
+        else vues.r = [...vues.r, [jourCourant(), CORE.empreinteDeQuestion(calcul)]].slice(-VUES.retours);
+        // (La plus récente à la fin : les plus anciennes partent d'abord.)
+        const {[code]: brut, ...autres} = tout;
+        const {[cle]: _avant, ...reste} = brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {};
+        ecrireAppareil(CLE_VUES, Object.fromEntries([...Object.entries(autres).slice(1 - VUES.eleves),
+          [code, Object.fromEntries([...Object.entries(reste).slice(1 - VUES.etoiles), [cle, vues]])]]));
       }
 
       // Lot V2c « retours et J'apprends » (01/12/2026, règle 22) : l'empreinte
@@ -10507,7 +10562,7 @@
         // (Deux problèmes du même paquet : jamais la même histoire.)
         const problemesPoses = [];
         const premierCalcul = (tire, jour, compteur) => CORE.calculDeRetour(cleDe(tire.module, tire.niveau),
-          {jour, empreinte, compteur, sorte: tire.sorte || 0, sauf: problemesPoses});
+          {jour, empreinte, compteur, sorte: tire.sorte || 0, sauf: problemesPoses, deja: vuesAvant(cleDe(tire.module, tire.niveau), jour)});
         // (Lot V2c : un retour raté AVANT le lot — son premier calcul venait
         // du jour, du code et du rang de l'étoile.)
         const premierAvantV2c = (tire, jour) => {
@@ -10528,7 +10583,7 @@
           const cle = cleDe(tire.module, tire.niveau);
           const compteur = compteurDEtoile(tire.module, tire.niveau);
           const calculs = CORE.premierRetour(cle, CORE.graineDe(`${aujourdhui}:${empreinte}:${cle}:${compteur}`),
-            {nombre: PARCOURS.SEUILS.retour.premierCalculs});
+            {nombre: PARCOURS.SEUILS.retour.premierCalculs, deja: vuesAvant(cle, aujourdhui)});
           if (calculs.length < 2) return null;
           // (Déjà joué dans cet onglet, la page rechargée : on reprend après.)
           const garde = premiersGardes().cles[cle];
@@ -10543,7 +10598,7 @@
           // qu'elle aura quand elle sera posée). Elle ne fait jamais monter
           // l'étoile ; ratée, la même règle (un autre pareil, tout de suite).
           if (tire.role === "autre") {
-            const calcul = CORE.calculDeRetour(cleDe(tire.module, tire.niveau), {jour: aujourdhui, empreinte, compteur: tire.carte, sorte: 0, sauf: problemesPoses});
+            const calcul = CORE.calculDeRetour(cleDe(tire.module, tire.niveau), {jour: aujourdhui, empreinte, compteur: tire.carte, sorte: 0, sauf: problemesPoses, deja: vuesAvant(cleDe(tire.module, tire.niveau), aujourdhui)});
             if (calcul) problemesPoses.push(calcul.texte);
             return calcul ? {calcul, retour: false, autre: true, carte: tire.carte} : null;
           }
@@ -10555,9 +10610,21 @@
           // posé un cran de compteur plus tôt — le faux l'a fait monter —, et
           // le 2e n'a jamais la même réponse que lui.)
           const compteur = compteurDEtoile(tire.module, tire.niveau);
+          const second = () => {
+            const premier = premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1);
+            const autreQue = [premier, premierAvantV2c(tire, tire.premierLe || aujourdhui)].filter(Boolean);
+            const dejaVue = premier ? questionDejaVue(premier) : () => false;
+            const graine = nouvelleGraine();
+            let secours = null;
+            for (let i = 0; i < 8; i += 1) {
+              const c = CORE.genererUn(cleDe(tire.module, tire.niveau), (graine + i * 7919) >>> 0, {memeSorte: true, autreFait: true, autreQue});
+              if (c && !dejaVue(c)) return c;
+              secours = secours || c;
+            }
+            return secours;
+          };
           const calcul = tire.second
-            ? CORE.genererUn(cleDe(tire.module, tire.niveau), nouvelleGraine(), {memeSorte: true, autreFait: true,
-              autreQue: [premierCalcul(tire, tire.premierLe || aujourdhui, compteur - 1), premierAvantV2c(tire, tire.premierLe || aujourdhui)].filter(Boolean)})
+            ? second()
             : premierCalcul(tire, aujourdhui, compteur);
           if (calcul) problemesPoses.push(calcul.texte);
           // (Relecture Codex, point 2 : le 2e calcul dit la sorte qui
@@ -12449,6 +12516,7 @@
             question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {},
             Number.isInteger(question.cas) ? {cas: question.cas, role: question.role} : {}));
           compterCalculDeSeance();
+          noterQuestionVue(serie, question.calcul);
           // (L'évaluation personnalisée : la réponse part au serveur.)
           if (serie.genre === "evaluation") noterReponseEvaluation(serie, question, juste, passe, ms);
           if (serie.genre === "jour" && !serie.perimee && question.premier) {

@@ -23344,8 +23344,12 @@
     // (Relecture Codex du 06/12 : jamais 10 % à trouver — l'aide écrit
     // « 1 case = 10 % ».)
     const taux = [5, 15, 20, 30, 35, 40, 45, 60, 65, 70, 80, 90];
-    taux.forEach(t => [40, 60, 70, 80, 90, 120, 140, 160, 180, 240, 260].forEach(N => { if (Number.isInteger(t * N / 100)) ajouter(b2Cherche("ch-case", t, N)); }));
-    taux.forEach(t => [300, 400, 600, 800, 1200, 1500, 2000, 2400].forEach(N => { if (Number.isInteger(t * N / 100)) ajouter(b2Cherche("ch-grand", t, N)); }));
+    // (La règle de P3-1 : 65 % jusqu'à 100, 35 et 45 % jusqu'à 200 — « 117 =
+    // □ % de 180 » demandait trop ; ni 35, 45 et 65 % de 1 500 ou 2 400,
+    // 24/12/2026.)
+    const jusqua = t => (t === 65 ? 100 : t === 35 || t === 45 ? 200 : 260);
+    taux.forEach(t => [20, 30, 40, 50, 60, 70, 80, 90, 110, 120, 140, 160, 180, 240, 260].forEach(N => { if (N <= jusqua(t) && Number.isInteger(t * N / 100)) ajouter(b2Cherche("ch-case", t, N)); }));
+    taux.forEach(t => [300, 400, 600, 800, 1200, 1500, 2000, 2400].forEach(N => { if (!([35, 45, 65].includes(t) && (N === 1500 || N === 2400)) && Number.isInteger(t * N / 100)) ajouter(b2Cherche("ch-grand", t, N)); }));
     taux.forEach(t => [200, 300, 500, 600, 1000, 1200].forEach(N => { if (Number.isInteger(t * N / 100)) ajouter(b2Cherche("ch-prog", t, N)); }));
     return b2Vivier(v);
   }
@@ -26656,8 +26660,11 @@
   // ------------------------------------------------- P4-4 : retrouver le taux d'évolution
   // Trois sortes (conception n° 17) : une hausse de 20 ou 25 % ; une baisse
   // de 20 ou 25 % ; un autre taux (5, 10, 15, 30, 40, 50, 60, 75 %), hausse
-  // ou baisse. Départ de 20 à 400, jamais 100 ; jamais l'écart égal au taux
-  // (il se recopierait). L'aide : les gabarits de la 4e (livret PCT-09) — le
+  // ou baisse. Départ de 20 à 400, jamais 100. Pour « un autre taux », une
+  // dizaine ; et pour 15, 30, 40, 60 et 75 %, une dizaine jusqu'à 200 (sauf
+  // 170 et 190, dont le dixième est 17 ou 19) ou une centaine — « De 390 à
+  // 624 » se pose, 24/12/2026. Jamais l'écart égal au taux (il se
+  // recopierait). L'aide : les gabarits de la 4e (livret PCT-09) — le
   // départ, c'est 100 %, en cases égales ; l'arrivée a des cases de plus (ou
   // de moins, hachurées) ; « Je divise par le départ, jamais par
   // l'arrivée. »
@@ -26705,7 +26712,7 @@
         pousse(teCalcul("te-baisse", d, t, false, `${t} %`));
       });
       [5, 10, 15, 30, 40, 50, 60, 75].forEach(t => {
-        if (d % (100 / pgcd(t, 100)) || (d + t) % 3) return;
+        if (d % 10 || d % (100 / pgcd(t, 100)) || ![5, 10, 50].includes(t) && (d > 200 ? d % 100 : d === 170 || d === 190)) return;
         pousse(teCalcul("te-autre", d, t, true, "une hausse"));
         pousse(teCalcul("te-autre", d, t, false, "une baisse"));
       });
@@ -30707,9 +30714,15 @@
       if (x1 === x2 || x1 % x2 === 0 || x2 % x1 === 0 || (x1 + x2 + u) % 2 || x1 * u > 100) return;
       pousse(mcProportionT(2, "pu-entier", [[x1, x1 * u], [x2, x2 * u]], "y", {modele: x2 > x1 ? "vers un plus grand" : "vers un plus petit"}));
     })));
+    // (Partir de 2, 4 ou 5, ou un prix simple pour 1 : « 8 m → 11,2 kg »
+    // demandait 11,2 ÷ 8, puis 1,4 × 7, 24/12/2026.)
     entre(2, 9).forEach(x1 => entre(2, 9).forEach(x2 => [1.5, 2.5, 0.5, 1.2, 3.5, 4.5, 1.4, 0.8, 2.4].forEach(u => {
       const y1 = t3N(x1 * u);
-      if (x1 === x2 || x1 % x2 === 0 || x2 % x1 === 0 || (x1 + x2) % 3 || Number.isInteger(y1) && Number.isInteger(t3N(x2 * u))) return;
+      if (![2, 4, 5, 10].includes(x1) && ![0.5, 1.5, 2.5].includes(u)) return;
+      // (Un nombre de départ entier, de 2, 4 ou 5 : laissés, deux sur
+      // trois, au « coefficient décimal ».)
+      if ([2, 4, 5].includes(x1) && Number.isInteger(y1) && (x1 + x2) % 3) return;
+      if (x1 === x2 || x1 % x2 === 0 || x2 % x1 === 0 || Number.isInteger(y1) && Number.isInteger(t3N(x2 * u))) return;
       if (Math.abs(y1 * 10 - Math.round(y1 * 10)) > 1e-9) return;
       pousse(mcProportionT(2, "pu-decimal", [[x1, y1], [x2, t3N(x2 * u)]], "y", {modele: x2 > x1 ? "vers un plus grand" : "vers un plus petit"}));
     })));
@@ -30881,8 +30894,10 @@
   function mcMultipleVivier() {
     const v = {"mc-petits": [], "mc-premiers": [], "mc-commun": [], "mc-dix": []};
     const pousse = c => { if (!/69/.test(c.texte) && c.reponse <= 60) v[c.forme].push(c); };
-    entre(2, 15).forEach(a => entre(2, 15).forEach(b => {
-      if (a === b || a % b === 0 || b % a === 0) return;
+    // (25 aussi, avec 10 : « avec 10 » n'avait que cinq paires, 24/12/2026.)
+    const nombres = [...entre(2, 15), 25];
+    nombres.forEach(a => nombres.forEach(b => {
+      if (a === b || a % b === 0 || b % a === 0 || (a === 25 && b !== 10) || (b === 25 && a !== 10)) return;
       const D = ppcm(a, b);
       // (Pas plus de 10 multiples sur une ligne : 3 et 11, onze cases, non.)
       if (D > 60 || D / Math.min(a, b) > 10) return;
@@ -31178,8 +31193,11 @@
       if ((i + j + p + 2 * q + 40) % 5 || i === j || i * j > 36) return;
       pousse(mcEstimer("es-prod", 10 * i + p, 10 * j + q, {modele: p > 0 === q > 0 ? "du même côté" : "un de chaque côté"}));
     }))));
-    entre(2, 18).forEach(i => [2, 3, 4, 5].forEach(k => pres.forEach(p => {
-      if (i * 100 % (k * 10) || i / k < 0.5 || (i + k + p + 40) % 2) return;
+    // (24/12/2026 : un quotient des tables, 1 203 ÷ 3 ≈ 400, comme l'exemple
+    // du programme, 597 ÷ 2 ≈ 300 ; ou la moitié de 300, 500, 700, 900.
+    // Plus de 1 795 ÷ 5 ≈ 360, qui se pose.)
+    entre(2, 45).forEach(i => [2, 3, 4, 5].forEach(k => pres.forEach(p => {
+      if (i > 9 * k || (i % k && (k !== 2 || i > 9) && !(10 * i % k === 0 && 10 * i / k <= 9)) || (i + k + p + 40) % 2) return;
       const a = 100 * i + p;
       if (a % k && a % 2 && k === 2) { pousse(mcEstimer("es-quot", a, k, {modele: "par 2"})); return; }
       if (a % k === 0) pousse(mcEstimer("es-quot", a, k, {modele: k === 2 ? "par 2" : "par 3, 4 ou 5"}));
@@ -33621,6 +33639,8 @@
     return mcVivier(scVarie(v), 120, 441, ["u⃗(2;−1),v⃗(1;2);3u⃗−v⃗:(□;□)", "u⃗(1;−2),v⃗(3;1);det(u⃗,v⃗)=□", "u⃗(2;3),v⃗(4;k)colinéaires:k=□", "u⃗(2;−3),v⃗(−6;8);u⃗+v⃗:(□;□)"]);
   }
   // G1-3 : la distance.
+  // (Les trois grands — 15, 17 et 20 — un seul par « Je tente » au plus,
+  // PLAFONDS_TENTATIVE : sans eux, la réponse serait toujours 5, 10 ou 13.)
   const SC_TRIPLETS = Object.freeze([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]]);
   function scDsCalcul(forme, xa, ya, xb, yb, {modele = forme} = {}) {
     const dx = xb - xa;
@@ -33669,7 +33689,9 @@
       else if (!t && h === 0 && Math.abs(dx) <= 6 && Math.abs(dy) <= 6 && d2 <= 72 && d2 >= 5) pousse(scDsCalcul("ds-carre", xa, ya, xb, yb, {modele: [xa, ya, xb, yb].some(n => n < 0) ? "des négatifs" : "positifs"}));
       else if (!t && h === 1 && Math.abs(dx) <= 4 && Math.abs(dy) <= 4 && d2 >= 5 && !Number.isInteger(Math.sqrt(d2))) pousse(scDsCalcul("ds-racine", xa, ya, xb, yb, {modele: "une racine"}));
     }))));
-    SC_TRIPLETS.forEach(([p, q]) => [[p, q], [q, p]].forEach(([x, y]) => [1, -1].forEach(sx => [1, -1].forEach(sy => pousse(scDsCalcul("ds-norme", 0, 0, sx * x, sy * y, {modele: sx * sy > 0 ? "même signe" : "signes contraires"}))))));
+    // (Des dizaines en plus, 30² + 40² = 2 500 : d'autres réponses, de tête,
+    // 24/12/2026.)
+    [...SC_TRIPLETS, [30, 40, 50], [60, 80, 100]].forEach(([p, q]) => [[p, q], [q, p]].forEach(([x, y]) => [1, -1].forEach(sx => [1, -1].forEach(sy => pousse(scDsCalcul("ds-norme", 0, 0, sx * x, sy * y, {modele: sx * sy > 0 ? "même signe" : "signes contraires"}))))));
     return mcVivier(scVarie(v), 150, 451, ["A(1;2),B(4;6);AB=□", "A(−1;3),B(5;−5);AB=□", "A(1;2),B(3;5);AB²=□", "u⃗(−6;8);‖u⃗‖=□"]);
   }
   // G1-4 : la pente, l'ordonnée à l'origine, l'équation.
@@ -35912,7 +35934,9 @@
     const dejaTe = textes(teVivier());
     entre(12, 160).forEach(d => {
       [25, 50, 75, 100].forEach(t => {
-        if (d % 5 === 0 || d % (100 / pgcd(t, 100))) return;
+        // (25 et 75 % : des départs jusqu'à 100 ; 96 sur 128, ce sont les trois
+        // quarts, mais qui le voit ? 24/12/2026.)
+        if (d % 5 === 0 || d % (100 / pgcd(t, 100)) || (t % 50 && d > 100)) return;
         [true, false].forEach(hausse => {
           if (t === 100 && !hausse) return;
           const c = teCalcul(hausse ? "te-hausse" : "te-baisse", d, t, hausse, hausse ? "une hausse" : "une baisse");
@@ -38035,7 +38059,13 @@
   // tourne aussi — π/3 un « Je tente » sur deux, 2π/3 l'autre ; avant,
   // toujours 2π/3.)
   const w12Angle = c => (c.forme === "sa-angle" && c.donnees && c.donnees.modele === "cos = 1/2 ou −1/2" ? (/2π\/3/.test(c.texte) ? "2π/3" : "π/3") : null);
-  const CAS_TOURNANTS = Object.freeze({"R5-2": Object.freeze({valeurs: Object.freeze(["dividende négatif", "diviseur négatif", "deux négatifs"]), de: r52SigneDecimal,
+  // (24/12/2026 : « avec 10 », dans « Le plus petit multiple commun » — les six
+  // paires deux par deux, à tour de rôle ; avant, 8 et 10 revenait deux « Je
+  // tente » sur trois.)
+  const MC_PAIRES_DIX = Object.freeze({25: "10 et 25", 6: "10 et 25", 8: "8 et 10", 15: "8 et 10", 12: "10 et 12", 3: "10 et 12"});
+  const m15Paires = c => (c.forme === "mc-dix" ? MC_PAIRES_DIX[c.px.a === 10 ? c.px.b : c.px.a] || null : null);
+  const CAS_TOURNANTS = Object.freeze({"M15-1": Object.freeze({valeurs: Object.freeze(["10 et 25", "8 et 10", "10 et 12"]), de: m15Paires, axes: () => [], auMoins: 4}),
+    "R5-2": Object.freeze({valeurs: Object.freeze(["dividende négatif", "diviseur négatif", "deux négatifs"]), de: r52SigneDecimal,
     axes: c => { const v = r52SigneDecimal(c); return v && v !== "deux négatifs" ? [`cas ${v}`] : []; }}),
     "W1-2": Object.freeze({valeurs: Object.freeze(["π/3", "2π/3"]), de: w12Angle, axes: () => []})});
   const REGLES_TOURNANTES = Object.freeze({"D10-2": Object.freeze({fait: "n × 1/n = 1", valeurs: Object.freeze([10, 100, 1000]), de: c => d10Regle(c)})});
@@ -38325,7 +38355,11 @@
   // exposants 1 au plus par « Je tente ».)
   // (« Exposants négatifs », LE-HASARD règle 4 : un 1 ou un −1 au plus —
   // a⁰ = 1 est toujours là, « 0,1 = 10^□ » n'y vient pas.)
-  const PLAFONDS_TENTATIVE = Object.freeze({"M14-1": Object.freeze([[t3Rare("unExp"), 3]]),
+  const PLAFONDS_TENTATIVE = Object.freeze({
+    // (« Distance dans un repère » : une longueur de 15, 17 ou 20 — 8² + 15²
+    // = 289 — une fois au plus ; avant, deux en moyenne, 24/12/2026.)
+    "G1-3": Object.freeze([[c => (c.forme === "ds-triplet" || c.forme === "ds-norme") && [15, 17, 20].includes(c.reponse), 1]]),
+    "M14-1": Object.freeze([[t3Rare("unExp"), 3]]),
     // (Lot « ajouts de la 3e » : avec les écritures « un chiffre devant »,
     // « 0,1 = 10^□ » prenait parfois la place de a⁰ — 17 « Je tente » sur
     // 2 000 sans l'exposant 0 ; le −1 n'y vient plus du tout.)
@@ -38939,7 +38973,29 @@
     }
     return false;
   }
-  function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null} = {}) {
+  // (24/12/2026, choix de Gwenaël : « Je tente » prend d'abord ce que l'élève
+  // n'a pas eu dans ses deux dernières séries — `deja`, leurs empreintes, la
+  // plus récente d'abord, gardées par la page. Une préférence, pas une
+  // interdiction : les sortes, les cas et la longueur passent avant, et une
+  // étoile de peu de questions reprend les plus anciennes. Par cœur : rien ne
+  // change, tous les faits tombent.)
+  const DEJA_VUES = Object.freeze({series: 2, cout: 700});
+  // L'empreinte d'une question : « 8 et 10 » et « 10 et 8 » ont la même,
+  // « □/6 = 2/3 » et « 2/3 = □/6 » aussi.
+  function empreinteDeQuestion(calcul) {
+    const texte = String(calcul.texte).replace(/[\s\u00a0\u202f]/g, "");
+    const nombres = (texte.match(/\d+(?:,\d+)?/g) || []).sort();
+    const forme = texte.replace(/\d+(?:,\d+)?/g, "n").split("=").sort().join("=");
+    return graineDe(`${forme}|${nombres.join()}|${JSON.stringify(calcul.reponse)}`).toString(36);
+  }
+  // Pour un calcul du jour : l'ensemble des questions vues, ou null (par cœur,
+  // un fait doit pouvoir revenir ; un problème a son paquet).
+  function dejaVuesDuRetour(cleNiveau, deja) {
+    if (!Array.isArray(deja) || FAITS_TENTATIVE[cleNiveau] || niveauDe(cleNiveau).niveau.type === "F") return null;
+    const vues = new Set(deja.flat().filter(e => typeof e === "string"));
+    return vues.size ? vues : null;
+  }
+  function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null, deja = [], reprise = 0} = {}) {
     if (PB.estCle(cleNiveau)) return pbTentative(cleNiveau, graine);
     const trouve = niveauDe(cleNiveau);
     if (!trouve || !trouve.module.construit || typeof trouve.niveau.composer !== "function") return [];
@@ -38974,7 +39030,9 @@
     const r32Court = () => Boolean(r32Liste) && r32Liste.some(g => vivier.filter(c => g.sortes.includes(sorteBrute(cleNiveau, c.calcul))).length < (g.rare ? 1 : (REGLE_32[cleNiveau].max || [])[g.n] || Math.max((REGLE_32[cleNiveau].fois || [])[g.n] || 0, compteRegle32(cleNiveau).plafond)));
     const manque = () => cible.axes.some(a => !presents.has(a) && !aPart.has(a)) || (cible.faits && cible.faits.some(f => !faitsVus.has(f)))
       || (regle && !vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue))
-      || (tournant && !vivier.some(c => tournant.de(c.calcul) === signeVoulu)) || r32Court();
+      // (24/12/2026, `auMoins` : les deux paires du tour, dans les deux
+      // ordres — sinon une série sur mille n'avait qu'un ordre « avec 10 ».)
+      || (tournant && vivier.filter(c => tournant.de(c.calcul) === signeVoulu).length < (tournant.auMoins || 1)) || r32Court();
     // (Des tirages de 40 : un niveau tire ses cas rares en nombre fixe par
     // tirage — 0,05 × 10, deux par tirage.)
     const presences = new Map();
@@ -39065,6 +39123,10 @@
       tournants.forEach(n => { const i = restants.indexOf(n); if (i >= 0) restants.splice(i, 1); });
       return restants;
     };
+    // Les questions des deux dernières séries : le rang de la plus récente.
+    const dejaVues = new Map();
+    if (!lireFait && Array.isArray(deja)) deja.slice(0, DEJA_VUES.series).forEach((serie, i) => (Array.isArray(serie) ? serie : []).forEach(e => { if (!dejaVues.has(e)) dejaVues.set(e, i + 1); }));
+    if (dejaVues.size) vivier.forEach(c => { c.vue = dejaVues.get(empreinteDeQuestion(c.calcul)) || 0; });
     // Un choix, calcul après calcul : d'abord ce qui apporte des cas qui
     // manquent (les plus rares d'abord), puis la variété.
     const avecVoulue = Boolean(regle) && vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue);
@@ -39197,6 +39259,7 @@
           if (!lireFait && (enPlusieursCases(c.calcul) && c.calcul.attendus[0] > 1 && p.nombres.includes(c.calcul.attendus[0])
             || enPlusieursCases(p.calcul) && p.calcul.attendus[0] > 1 && c.nombres.includes(p.calcul.attendus[0]))) points -= 120;
         });
+        if (c.vue) points -= DEJA_VUES.cout / c.vue;
         c.doux = doux;
         return points;
       };
@@ -39237,6 +39300,9 @@
       if (autre.manquants < meilleur.manquants || (autre.manquants === meilleur.manquants && autre.reprises < meilleur.reprises)) meilleur = autre;
     }
     const pris = meilleur.pris;
+    // (Jamais une série plus courte pour éviter une question : « Revenir au
+    // départ » n'a que six paires.)
+    if (dejaVues.size && pris.length < aChoisir) return genererTentative(cleNiveau, {graine, essai, base});
     const choisis = pris.map(({calcul}) => calcul);
     if (piege) {
       // Le piège : un calcul tiré parmi ceux qui en ont un, puis un de ses
@@ -39257,6 +39323,14 @@
       const croise = e => famille(e.forme) !== famille(choisis.find(c => c.texte === e.donnees.piege).forme);
       const echo = echos.find(e => croise(e) && libre(e)) || echos.find(libre) || echos[0];
       if (echo) choisis.push(echo);
+    }
+    // (24/12/2026 : une étoile d'une douzaine de questions — jamais une des
+    // deux dernières séries telle quelle, même dans un autre ordre.)
+    if (dejaVues.size && reprise < 12) {
+      const serie = choisis.map(empreinteDeQuestion);
+      if (deja.some(avant => Array.isArray(avant) && avant.length === serie.length && serie.every(e => avant.includes(e)))) {
+        return genererTentative(cleNiveau, {graine: (graine + 104729) >>> 0, essai, base, deja, reprise: reprise + 1});
+      }
     }
     // (Lot V2b : plus de rangement du plus simple au plus dur — un ordre
     // tiré, puis entrelacé.)
@@ -39458,7 +39532,7 @@
     // pour connaître son cas.)
     const manquants = new Set([...textesRates].filter(t => ![...groupes.values()].some(g => g.calculs.some(c => net(c.texte) === t))));
     const rngRates = mulberry32((graine ^ 0x68e31da4) >>> 0);
-    for (let tour = 0; tour < 20 && manquants.size; tour += 1) {
+    for (let tour = 0; tour < 60 && manquants.size; tour += 1) {
       trouve.niveau.composer(rngRates, 40, []).forEach(calcul => {
         if (!manquants.has(net(calcul.texte))) return;
         manquants.delete(net(calcul.texte));
@@ -39528,9 +39602,13 @@
   // RETOUR d'une étoile (le lendemain du gain) a 3 calculs de sortes
   // différentes, à la suite ; par cœur, 3 faits différents. Pris dans un
   // « Je tente » tiré (tout y tombe, rien de devinable), les sortes d'abord.
-  function premierRetour(cleNiveau, graine, {nombre = 3, sauf = []} = {}) {
+  function premierRetour(cleNiveau, graine, {nombre = 3, sauf = [], deja = []} = {}) {
     if (PB.estCle(cleNiveau)) return pbRetours(cleNiveau, graine, nombre, sauf);
-    const tirage = genererTentative(cleNiveau, {graine});
+    // (24/12/2026 : pas les questions vues les jours d'avant, quand la sorte
+    // en a d'autres.)
+    const vues = dejaVuesDuRetour(cleNiveau, deja);
+    const avant = vues ? [[...vues]] : [];
+    const tirage = genererTentative(cleNiveau, {graine, deja: avant});
     if (!tirage.length) return [];
     const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
     const genreDe = calcul => (lireFait ? lireFait(calcul)[0] : numeroDeSorte(calcul) || calcul.forme);
@@ -39541,13 +39619,13 @@
     // (2e relecture de Codex, point 8 : une sorte de plus cherchée dans
     // d'autres tirages de la même graine avant d'en répéter une.)
     for (let tour = 1; tour <= 12 && pris.length < nombre; tour += 1) {
-      genererTentative(cleNiveau, {graine: (graine + tour * 7919) >>> 0}).forEach(prendre);
+      genererTentative(cleNiveau, {graine: (graine + tour * 7919) >>> 0, deja: avant}).forEach(prendre);
     }
     tirage.forEach(calcul => { if (pris.length < nombre && !pris.includes(calcul)) pris.push(calcul); });
     return pris;
   }
 
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null, pasCeuxLa = null, sauf = []} = {}) {
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null, pasCeuxLa = null, sauf = [], deja = []} = {}) {
     if (PB.estCle(cleNiveau) && (autreQue || Number.isInteger(tour))) return pbUn(cleNiveau, graine, {tour, autreQue, memeSorte, sorte, paquet, sauf});
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
@@ -39611,6 +39689,10 @@
         || serie.find(calcul => calcul.forme !== autreQue.forme)
         || serie.find(calcul => calcul.texte !== autreQue.texte) || serie[0];
     }
+    const vues = dejaVuesDuRetour(cleNiveau, deja);
+    // (D'abord une question pas vue ; sinon, la même recherche qu'avant.)
+    const fouiller = (ou, convient) => (vues ? ou(cleNiveau, graine, calcul => convient(calcul) && !vues.has(empreinteDeQuestion(calcul))) : null) || ou(cleNiveau, graine, convient);
+    const deLaGraine = (cle, g, convient) => chercherDansLaGraine(cle, g, serie, convient);
     const paire = Number.isInteger(sorte) && sorte > 0 ? sortesNumerotees(cleNiveau)[sorte - 1] : null;
     if (paire) {
       // (Lot V1 : la sorte demandée, avec le cas ou le nombre du jour — le
@@ -39619,14 +39701,14 @@
       if (tournant) {
         const valeurs = tournant.valeurs;
         const voulue = valeurs[choix("valeur", valeurs.length, tour)].valeur;
-        const duJour = chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme && tournant.de(calcul) === voulue);
+        const duJour = fouiller(deLaGraine, calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme && tournant.de(calcul) === voulue);
         if (duJour) return duJour;
       }
       // (Lot « Continuer reste là » : la paire cherchée aussi dans les
       // longues séries — A3-4, « − 10 » — avant une autre écriture.)
       const exacte = calcul => sorteDe(calcul) === paire.sorte && calcul.forme === paire.forme;
-      const trouve = chercherDansLaGraine(cleNiveau, graine, serie, exacte) || chercherDansLesLongues(cleNiveau, graine, exacte)
-        || chercherDansLaGraine(cleNiveau, graine, serie, calcul => sorteDe(calcul) === paire.sorte);
+      const trouve = fouiller(deLaGraine, exacte) || fouiller(chercherDansLesLongues, exacte)
+        || fouiller(deLaGraine, calcul => sorteDe(calcul) === paire.sorte);
       if (trouve) return trouve;
     }
     // Lot V2c (calculDeRetour) : le tour de rôle se fait sur les PAIRES
@@ -39655,13 +39737,13 @@
         // avant : le même calcul — un fait par cœur n'a qu'un calcul.)
         const libre = pasCeuxLa && pasCeuxLa.size ? calcul => !pasCeuxLa.has(calcul.texte) : null;
         const choisir = filtre => {
-          const chercher = convient => chercherDansLaGraine(cleNiveau, graine, serie, calcul => filtre(calcul) && convient(calcul));
+          const chercher = convient => fouiller(deLaGraine, calcul => filtre(calcul) && convient(calcul));
           // (Même lot, 3e défaut de la simulation : une paire qui ne vient
           // que dans les longues séries — « Milliers dans les grands
           // nombres », « − 10 » : jamais dans une série de 10, le Je tente
           // n'y met que « + 10 » — se cherche aussi dans des séries de 60,
           // tirées de la même graine. Avant, elle ne revenait jamais.)
-          const dansLongues = convient => chercherDansLesLongues(cleNiveau, graine, calcul => filtre(calcul) && convient(calcul));
+          const dansLongues = convient => fouiller(chercherDansLesLongues, calcul => filtre(calcul) && convient(calcul));
           const parCas = RETOUR_PAR_CAS.has(cleNiveau) && aLui ? chercher(aLui) : null;
           if (parCas) return parCas;
           return (aLui ? chercher(calcul => dansPaire(calcul) && aLui(calcul)) : null)
@@ -39719,6 +39801,11 @@
   //  - `sorte` : la sorte gardée dans `x` (ratée la fois d'avant), d'abord.
   // Deux appareils du même élève, le même jour et la même progression,
   // posent le même calcul.
+  //  - `deja` (24/12/2026, demande de Gwenaël : « il répète bêtement ») : les
+  // questions vues les jours d'avant, gardées par la page (empreinteDeQuestion).
+  // La sorte et le cas du jour ne changent pas : les nombres seulement, et
+  // s'il n'y a rien d'autre, la même question revient. (Un autre appareil
+  // n'a pas cette mémoire : la même sorte, parfois d'autres nombres.)
   function empreinteDeRetours(code) {
     return graineDe(`defi-calcul:retours:${String(code == null ? "" : code)}`);
   }
@@ -39761,7 +39848,7 @@
     PAIRES_RETOUR.set(cleNiveau, paires);
     return paires;
   }
-  function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0, sauf = []} = {}) {
+  function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0, sauf = [], deja = []} = {}) {
     const graine = graineDe(`${jour}:${empreinte >>> 0}:${cleNiveau}`);
     const cran = Number.isInteger(compteur) && compteur > 0 ? compteur : 0;
     if (PB.estCle(cleNiveau)) return pbUn(cleNiveau, graine, {tour: cran, sorte, paquet: paquetDeRetours(empreinte, cleNiveau), sauf});
@@ -39769,8 +39856,8 @@
     // cœur, la sorte gardée d'un retour raté est le FAIT — numeroDeRetour.)
     const fait = Number.isInteger(sorte) && sorte > 0 && parFaits(cleNiveau) ? calculDuFait(cleNiveau, graine, sorte) : null;
     if (fait) return fait;
-    const pasCeuxLa = Number.isInteger(sorte) && sorte > 0 ? null : textesDuTour(cleNiveau, jour, empreinte, cran);
-    return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau), pasCeuxLa});
+    const pasCeuxLa = Number.isInteger(sorte) && sorte > 0 ? null : textesDuTour(cleNiveau, jour, empreinte, cran, deja);
+    return genererUn(cleNiveau, graine, {tour: cran, sorte: Number.isInteger(sorte) ? sorte : 0, paquet: paquetDeRetours(empreinte, cleNiveau), pasCeuxLa, deja});
   }
   // Lot « pas deux fois le même calcul le même jour » (17/12/2026, simulation
   // d'élèves sur 16 semaines : 52 étoiles sur 316 posaient deux fois le même
@@ -39780,14 +39867,16 @@
   // cet élève (toujours les mêmes : deux appareils posent le même calcul).
   // Gardés en mémoire, pour ne tirer chaque carte qu'une fois.
   const TEXTES_DU_TOUR = new Map();
-  function textesDuTour(cleNiveau, jour, empreinte, cran) {
+  function textesDuTour(cleNiveau, jour, empreinte, cran, deja = []) {
     const T = tourDeRetour(cleNiveau);
     if (!(T > 1) || cran % T === 0) return null;
+    const vues = dejaVuesDuRetour(cleNiveau, deja);
+    const memoire = vues ? `:${[...vues].join()}` : "";
     const textes = new Set();
     for (let carte = cran - (cran % T); carte < cran; carte += 1) {
-      const cle = `${jour}:${empreinte >>> 0}:${cleNiveau}:${carte}`;
+      const cle = `${jour}:${empreinte >>> 0}:${cleNiveau}:${carte}${memoire}`;
       if (!TEXTES_DU_TOUR.has(cle)) {
-        const calcul = calculDeRetour(cleNiveau, {jour, empreinte, compteur: carte, sorte: 0});
+        const calcul = calculDeRetour(cleNiveau, {jour, empreinte, compteur: carte, sorte: 0, deja});
         if (TEXTES_DU_TOUR.size > 4000) TEXTES_DU_TOUR.clear();
         TEXTES_DU_TOUR.set(cle, calcul ? calcul.texte : null);
       }
@@ -44321,7 +44410,7 @@
     // Lot V2b : l'ordre d'un « Je tente » (mélangé, entrelacé).
     ORDRE_TENTATIVE,
     ordonnerTentative,
-    genererTentative,
+    genererTentative, empreinteDeQuestion, DEJA_VUES,
     casDApprendre,
     premierRetour,
     genererUn,

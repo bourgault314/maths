@@ -146,8 +146,8 @@
     if (u === "s") return ecrireSecondes(r);
     if (u === "fraction") return ecrireFraction(r);
     if (u === "€") return `${prixEcrit(r)}${NB}€`;
-    // (« 6e étage » : le « e » colle au nombre.)
-    return u ? `${ecrire(r)}${/^e /.test(u) ? "" : NB}${u}` : ecrire(r);
+    // (« 6e étage », « 50° » : collés au nombre.)
+    return u ? `${ecrire(r)}${/^(e |°$)/.test(u) ? "" : NB}${u}` : ecrire(r);
   }
 
   // ------------------------------------------------- la phrase de la correction
@@ -1932,7 +1932,7 @@
     if (version.ouiNon === "oui" || version.ouiNon === "non") oui = version.ouiNon === "oui";
     else if (version.ouiNon) { const [g, op, d] = lireCondition(version.ouiNon); const o = Object.assign({}, nombres, {r}); oui = COMPARER[op](evalue(g, o), evalue(d, o)); }
     const aRemplir = oui !== null ? CASE : u === "h" || u === "heure" ? `${CASE} h ${CASE} min` : u === "s" ? `${CASE} min ${CASE} s`
-      : u === "s seules" ? `${CASE} s` : u === "fraction" ? `${CASE}/${CASE}` : u ? `${CASE} ${u}` : CASE;
+      : u === "s seules" ? `${CASE} s` : u === "fraction" ? `${CASE}/${CASE}` : u ? `${CASE}${u === "°" ? "" : " "}${u}` : CASE;
     const pret = {
       n, v, j, cle, type, phrases, aRemplir, texte: `${phrases.join(" ")} ${aRemplir}`.replace(/ /g, " "),
       court: `P${n};${v + 1};${j + 1}`, unite: u === "s seules" ? "s" : u, resultat: r, oui,

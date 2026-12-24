@@ -161,7 +161,7 @@ test("lot V2b : le sens des faits par cœur part d'une base tirée à chaque vis
   assert.deepEqual(sans, avecDefaut);
   // La page tire la base à la première visite d'une étoile, et la garde en mémoire.
   assert.match(PAGE, /const memoire = essaisDeTentative\.get\(cle\) \|\| \{essai: 0, base: nouvelleGraine\(\) % 1000003\};/);
-  assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base\}\)/);
+  assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base, deja[^}]*\}\)/);
 });
 
 // Les faits-règles : un fait par cœur toujours écrit pareil, ou dont la
@@ -511,7 +511,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261224-6/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261224-6/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261224-6/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261224-7/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261224-7/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261224-7/);
 });

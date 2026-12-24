@@ -13,7 +13,7 @@ const PAGE = lire("outils/calcul_mental/defi_calcul_modules.html");
 const debut = PAGE.indexOf("      function secondPasPose(");
 const source = PAGE.slice(debut, PAGE.indexOf("\n      }\n", debut) + 9);
 const secondPasPose = (graine, calcul, questions) =>
-  new Function("CORE", "cleDe", "nouvelleGraine", `${source}; return secondPasPose;`)(CORE, (m, n) => `${m}-${n}`, () => graine)(calcul, questions);
+  new Function("CORE", "cleDe", "nouvelleGraine", "questionDejaVue", `${source}; return secondPasPose;`)(CORE, (m, n) => `${m}-${n}`, () => graine, () => () => false)(calcul, questions);
 
 test("Mes calculs du jour : le 2e calcul, après un faux, n'est pas un calcul déjà posé dans le paquet", () => {
   assert.ok(debut > 0);
