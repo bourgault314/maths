@@ -703,18 +703,16 @@ function soleilRang(pleins,total=3,taille=13){
    livre était vide et après le livre est plein … c'est bizarre que dans tous les autres
    niveaux il n'y ait pas ça »). Un seul dessin, dans tous les mondes, sur tout niveau qui
    apporte un cours : pages vides et pâles tant que le cours n'est pas gagné, livre en
-   couleurs (celui de « Mes cours » dans l'espace élève) dès qu'on peut le relire. Il
-   remplace le badge « découverte » et l'ancien logo rond. */
+   or, le même or que les petits soleils, dès qu'on peut le relire (un premier livre bleu et
+   blanc « n'allait pas avec le thème »). Il remplace le badge « découverte » et l'ancien logo rond. */
 function coursIco(plein=true,taille=28){
-  const g='M16 5.6C12.800 3.100 8 2.500 3.600 3.300V20.300C8 19.500 12.800 20.100 16 22.600Z',
-    d='M16 5.6C19.200 3.100 24 2.500 28.400 3.300V20.300C24 19.500 19.200 20.100 16 22.600Z';
+  const g='M16 6C12.8 3.4 7.6 2.7 3.4 3.6V19.6C7.6 18.7 12.8 19.4 16 22Z',
+    d='M16 6C19.200 3.4 24.400 2.7 28.600 3.6V19.6C24.400 18.7 19.200 19.4 16 22Z';
   const cadre=`<svg class="coursico ${plein?'plein':'vide'}" width="${taille}" height="${(taille*.8125).toFixed(1)}" viewBox="0 0 32 26" aria-hidden="true">`;
-  if(!plein)return cadre+`<path d="${g}${d}" fill="#ffffff14" stroke="#ffffff8c" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
-  return cadre+`<path d="M1.200 5.200H30.800V23.600H18.200Q16 25.600 13.800 23.600H1.200Z" fill="#2f7be0" stroke="#0f2a63" stroke-width="1.200" stroke-linejoin="round"/>
-    <path d="${g}" fill="#fffaf0"/><path d="${d}" fill="#f1e8d8"/>
-    <path d="M6.200 7.800Q10 7.300 13.200 9M6.200 11.600Q10 11.100 13.200 12.800M6.200 15.400Q10 14.900 13.200 16.600" fill="none" stroke="#7d93b8" stroke-width="1.500" stroke-linecap="round"/>
-    <circle cx="22.300" cy="11.700" r="4.300" fill="#ffc94d"/><path d="M22.300 11.700V7.400A4.300 4.300 0 0 1 26.600 11.700Z" fill="#f0643c"/>
-    <path d="M16 5.600V22.600" stroke="#b9a98f" stroke-width="1.100"/></svg>`;
+  if(!plein)return cadre+`<path d="${g}${d}" fill="#ffc94d12" stroke="#ffe4c9a6" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+  return cadre+`<path d="M3.400 22.600C7.600 21.700 12.800 22.400 16 25C19.200 22.400 24.400 21.700 28.600 22.600" fill="none" stroke="#ffc94d" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${g}" fill="#ffc94d"/><path d="${d}" fill="#ffb347"/><path d="${g}${d}" fill="none" stroke="#ffc94d" stroke-width="1.200" stroke-linejoin="round"/>
+    <path d="M16 6V22" stroke="#4a2358" stroke-width="1.500"/><path d="M6.800 8.500Q10 8.100 12.800 9.400M6.800 12Q10 11.600 12.800 12.900M6.800 15.500Q10 15.100 12.800 16.400M25.200 8.500Q22 8.100 19.200 9.400M25.200 12Q22 11.600 19.200 12.900M25.200 15.500Q22 15.100 19.200 16.400" fill="none" stroke="#4a2358" stroke-width="1.500" stroke-linecap="round"/></svg>`;
 }
 /* Espacement revu le 14/08 (œil de Gwenael) : la barre touchait le dénominateur —
    numérateur remonté, barre remontée et affinée, dénominateur descendu, sans
