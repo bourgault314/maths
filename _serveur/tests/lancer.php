@@ -12066,7 +12066,7 @@ verifier("defi-conversions — correctif après Codex du lot F : une réponse fa
     $sale->rates->{'94'} = $mauvaise;
     $mauvaise = $une; $mauvaise[4] = 5;                              // une activité qui n'existe pas
     $sale->rates->{'95'} = $mauvaise;
-    $mauvaise = $une; $mauvaise[2] = 64;                             // une 64e étoile
+    $mauvaise = $une; $mauvaise[2] = 65;                             // une 65e étoile
     $sale->rates->{'96'} = $mauvaise;
     $sale->rates->{'97'} = (object)['a' => 1];                       // un objet
     $mauvaise = $une; array_splice($mauvaise, 6, 0, ['x']);          // 22 valeurs dont un texte (2e relecture
