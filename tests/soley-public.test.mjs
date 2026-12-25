@@ -375,10 +375,10 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
   assert.equal(r.maitrise, 3);
   assert.equal(r.tropDePieces, 2);
   /* 24/12/2026 : on dit ce qui manque, jamais « réussis » quand les trois soleils sont gagnés */
-  assert.equal(r.ditPieces, "3e soleil : 3 pièces au plus, avec ou sans le fruit.");
+  assert.equal(r.ditPieces, "3e soleil : ramasse le fruit avec 3 pièces au plus.");
   assert.equal(r.ditFini, "");
   assert.equal(r.sansFruits, 2);
-  assert.match(js.engine, /save\.pieces\[lvId\(cur\)\]=Math\.min/);
+  assert.match(js.engine, /if\(sim\.fruits\.size>=LV\[cur\]\.fruits\.length\)\s+save\.pieces\[lvId\(cur\)\]=Math\.min/);
   assert.match(js.ui, /classList\.contains\('locked'\)/);
   /* retouches du 13/08 : les étoiles sont dessinées en petits soleils, partout */
   assert.match(js.render, /function soleilIco/);
@@ -1243,12 +1243,12 @@ test("sauvegarde entre onglets : fusion, meilleurs scores, effacement définitif
   const id = i => vm.runInContext(`lvId(${i})`, A);
   const zig = ix("Zigzag dans le corail");
   /* sans aucun événement, la fusion AVANT écriture suffit pour deux écritures successives */
-  vm.runInContext(`save.done[lvId(${zig})]=true;save.fruits[lvId(${zig})]=0;save.pieces[lvId(${zig})]=9;persist();`, A);
+  vm.runInContext(`save.done[lvId(${zig})]=true;save.fruits[lvId(${zig})]=0;persist();`, A);
   vm.runInContext(`save.done[lvId(0)]=true;save.pieces[lvId(0)]=1;save.done[lvId(${zig})]=true;save.fruits[lvId(${zig})]=1;save.pieces[lvId(${zig})]=12;persist();`, B);
   let d = JSON.parse(disque.get(CLE));
   assert.equal(d.done[id(0)], true);
   assert.equal(d.fruits[id(zig)], 1, "le plus de fruits");
-  assert.equal(d.pieces[id(zig)], 9, "le moins de pièces");
+  assert.equal(d.pieces[id(zig)], 12, "le moins de pièces");
   /* un événement qui n'apprend rien ne provoque aucune écriture (pas de boucle) */
   ecritures = 0;
   prevenir(B, { key: CLE, newValue: disque.get(CLE) });
@@ -1320,6 +1320,27 @@ test("niveau refondu avec moins de fruits : l'ancien score est ramené, aucun so
     assert.equal(vm.runInContext(`etoiles(${i})`, c), 3, `${nom} garde ses 3 soleils`);
 
   }
+});
+
+test("3e soleil : tous les fruits ET le minimum, dans la même partie (Gwenael, 25/12/2026)", () => {
+  const k = "canne:Premier coup de sabre";   /* 5 pièces avec le fruit, 3 sans */
+  const ctx = donnees => {
+    const c = vm.createContext({ localStorage: { getItem: () => JSON.stringify(donnees), setItem() {} } });
+    vm.runInContext(js.levels, c); vm.runInContext(js.engine, c);
+    return c;
+  };
+  const lire = (f, p) => {
+    const c = ctx({ done: { [k]: true }, fruits: { [k]: f }, pieces: p ? { [k]: p } : {} });
+    return JSON.parse(vm.runInContext(`(()=>{const i=LV.findIndex(l=>lvId(LV.indexOf(l))===${JSON.stringify(k)});
+      return JSON.stringify([etoiles(i),save.pieces[lvId(i)]??null,soleilSuivant(i),soleilSuivant(i,true)]);})()`, c));
+  };
+  /* ancienne sauvegarde : 3 pièces sans le fruit → oubliées, sinon le fruit pris plus tard donnerait le 3e soleil */
+  assert.deepEqual(lire(0, 3), [1, null, "2e soleil : ramasse le fruit.",
+    "2e soleil : ramasse le fruit. 3e soleil : avec 5 pièces au plus."]);
+  const six = "3e soleil : ramasse le fruit avec 5 pièces au plus.";
+  assert.deepEqual(lire(1, 6), [2, 6, six, six]);
+  assert.deepEqual(lire(1, 5), [3, 5, "", ""]);
+  assert.deepEqual(lire(1, 3), [3, 3, "", ""], "un 3e soleil déjà gagné n'est pas repris");
 });
 
 test("l'atelier du professeur n'entend pas la progression des autres onglets (contre-avis Codex)", () => {

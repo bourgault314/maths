@@ -2373,7 +2373,7 @@ function openWorld(wid){
   document.getElementById('lvwname').textContent=`${w.label} · ${w.pal}`;
   document.getElementById('lvwblurb').textContent=w.blurb;
   document.getElementById('stlegende').innerHTML=
-    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} nombre de pièces minimal</span>`
+    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} tous les fruits, avec le moins de pièces</span>`
     +(idxMonde(wid).some(apporteCours)?`<span>${coursIco(false,20)} cours à découvrir <i></i>${coursIco(true,20)} à relire</span>`:'');
   const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
   const ftype=FRW[wid];

@@ -41,13 +41,15 @@ fichiers modifiés → tests → reste à vérifier.
   + le calcul typographié en fractions empilées (avec mise au même dénominateur).
 - Sauvegarde locale par clé stable `monde:nom-du-niveau` (survit aux ajouts de niveaux).
   Repli silencieux en mémoire si localStorage indisponible.
-  Champs : `done` (réussi), `fruits` (meilleur ramassage), `pieces` (meilleur nombre de pièces).
+  Champs : `done` (réussi), `fruits` (meilleur ramassage), `pieces` (le moins de pièces en prenant TOUS les fruits).
 - Progression (chantier 1 du vrai jeu, 13/08) : les mondes se MÉRITENT — un monde s'ouvre
   quand on a réussi ⌈5/8 des niveaux du monde précédent⌉ (jamais 100 %) ; condition affichée
   sur la carte du monde fermé, avec cadenas. Récompenses par niveau : les PETITS SOLEILS
   (pictogramme doré à rayons dessiné maison — jamais le caractère ★) : 1 = réussi ·
-  2 = + tous les fruits (acquis d'office si le niveau n'en a pas) · 3 = + réussir avec au plus
-  autant de pièces que la solution de référence. `soleilSuivant` (engine.js) dit seulement
+  2 = + tous les fruits (acquis d'office si le niveau n'en a pas) · 3 = tous les fruits avec au plus
+  autant de pièces que la solution de référence, DANS LA MÊME PARTIE (25/12/2026, Gwenael :
+  « on garde le minimum avec fruit » ; sans le fruit, 78 niveaux se gagnent en moins de pièces).
+  `soleilSuivant` (engine.js) dit seulement
   ce qui manque, à la victoire et en rejouant ; rien quand les trois sont gagnés
   (24/12/2026 : l'expression « défi de maîtrise » a disparu de l'écran). Mini-légende des trois soleils sur l'écran des
   niveaux d'un monde. Mode classe pour le professeur : `soley.html?classe` déverrouille
@@ -472,7 +474,7 @@ La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et rel
   ou app de bureau Flashpoint Archive ; vidéos walkthrough sur YouTube pour captures.
 - Progression (13/08, Gwenaël) : seuil de déblocage = ⌈5/8 des niveaux du monde précédent⌉,
   jamais 100 % ; à terme s'y ajouteront les niveaux-découverte (DESIGN-SOLEY.md pilier 1).
-- Étoiles calculées sur les MEILLEURS scores enregistrés (fruits maxi, pièces mini), pas sur
+- (Remplacé le 25/12/2026 : fruits et minimum se font dans la même partie.) Étoiles calculées sur les MEILLEURS scores enregistrés (fruits maxi, pièces mini), pas sur
   une seule partie parfaite — choix assumé, plus doux pour les élèves.
 - Défi de maîtrise (★★★) : « au plus autant de pièces que la solution de référence » —
   le par d'un niveau = la taille de son `sol`. Sans fruits dans un niveau, ★★ vient avec ★.
