@@ -247,8 +247,9 @@ export function demarrerAppli({entree = {}, local, session, reseau, running = fa
   const horloge = temps ? {now: () => temps.maintenant} : Date;
   const window = {
     MATHSGO_ENTREE: {billet: "", vue: "", ouvrir: "", ...entree},
-    location: {hash: "", pathname: "/outils/calcul_mental/defi_tables.html", search: "", assign(url) { window.allees.push(url); }},
+    location: {hash: "", pathname: "/outils/calcul_mental/defi_tables.html", search: "", assign(url) { window.allees.push(url); }, replace(url) { window.allees.push(url); }},
     allees: [],
+    historique: [],
     setTimeout: temps ? (fn, ms) => temps.setTimeout(fn, ms) : (fn) => { fn(); return 1; },
     clearTimeout: temps ? id => temps.clearTimeout(id) : () => {},
     // Lot E2 : le chrono de l'évaluation (un intervalle qui ne bat pas ici) et le défilement.
@@ -270,6 +271,9 @@ export function demarrerAppli({entree = {}, local, session, reseau, running = fa
     "state", "renderParcours", "Date", "$", "renderRecords", "renderAccueil", "show", "launchFromParcours", "rafraichirRecords",
     "CORE", "stopTimer", "quitterSeance", "renderFilSeance", "majSortieJeu", "renderQuestion", "ajusterEchelle", "backToModes",
     "clearAnswerError", "showAnswerError", "horlogeSerie", "formatTime", "TOTAL", "DURATION", "updateTimer", `${stockageReel ? SOURCE_STOCKAGE : ""}
+    // (Le retour du navigateur vit plus bas dans la page : ici, l'entrée posée au départ.)
+    let departEnCours = null;
+    const ecranCourant = "intro", suivreHistorique = nom => window.historique.push([nom, Boolean(departEnCours)]);
     ${SOURCE_SUIVI}
     return {
       get evalEtat() { return evalEtat; }, get evalSerie() { return evalSerie; }, get TOTAL() { return TOTAL; }, get DURATION() { return DURATION; },
@@ -299,6 +303,7 @@ export function demarrerAppli({entree = {}, local, session, reseau, running = fa
     () => {}, () => rendus.push("erreur de saisie"), () => horloge.now(), s => String(s), TOTAL, DURATION, () => {});
   return {api, local, session, reseau, window, document, state, rendus, balises, temps,
     declencher: type => (ecouteurs[type] || []).forEach(fn => fn()),
+    toucher: evenement => (ecouteurs.click || []).forEach(fn => fn(evenement)),
     repere: () => document.getElementById("suivi-repere"),
     garde: () => document.getElementById("suivi-garde"),
     champGarde: () => document.getElementById("suivi-garde-code"),

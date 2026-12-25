@@ -90,9 +90,18 @@ async function repondre(p, icone, {enJeu = false} = {}) {
   for (const motif of APPLI === "defi-calcul" ? ["^Commencer"] : ["^Non, je commence", "conseillée", "^Je passe le test", "^C.est parti"]) { await toucher(motif); await p.waitForTimeout(700); }
   const passer = async () => {
     await ici.waitForFunction(() => { const b = document.getElementById("skip"); return b && b.getClientRects().length && !b.disabled; }, null, {timeout: 15000});
-    // (Défi tables : « Passer » ne note rien, une réponse tapée oui.)
+    // (Défi tables : « Passer » ne note rien, une réponse juste oui.)
     if (APPLI === "defi-tables") {
-      await ici.evaluate(() => { [...document.querySelectorAll("button")].find(b => b.getClientRects().length && b.innerText.trim() === "1").click(); document.getElementById("validate").click(); });
+      await ici.evaluate(() => {
+        // (La case à trouver n'a pas de chiffre : « 3 × ? = 6 ».)
+        // (« 2 × 4 = ? », « 2 × ? = 8 », et aussi « 8 = 2 × ? » : la case à trouver n'a pas de chiffre.)
+        const ecrit = document.getElementById("question-card").innerText.split(/\n\s*1\n\s*2\n/)[0].replace(/[^\d×÷=]/g, "");
+        const [gauche, droite] = ecrit.split("="), calcul = /[×÷]/.test(gauche) ? gauche : droite, c = calcul === gauche ? droite : gauche;
+        const signe = calcul.includes("×") ? "×" : "÷", [a, b] = calcul.split(signe);
+        const juste = signe === "×" ? (!a ? c / b : !b ? c / a : a * b) : (!a ? c * b : !b ? a / c : a / b);
+        String(juste).split("").forEach(x => [...document.querySelectorAll("button")].find(y => y.getClientRects().length && y.innerText.trim() === x).click());
+        document.getElementById("validate").click();
+      });
       return;
     }
     await ici.evaluate(() => document.getElementById("skip").click());
