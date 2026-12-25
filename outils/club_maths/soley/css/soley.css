@@ -487,6 +487,9 @@
   @keyframes mt-pl-fond1{0%,28%{opacity:0;transform:translate(0,-14px)}33%{opacity:1;transform:translate(8px,2px)}46%{opacity:1;transform:translate(30px,10px)}56%{opacity:1;transform:translate(20px,3px)}65%{opacity:1;transform:translate(4px,-3px)}69%,100%{opacity:0;transform:translate(-4px,-14px)}}
   .anim.mt-pl-tetes{animation-name:mt-pl-tetes;} @keyframes mt-pl-tetes{0%,68%{opacity:0;transform:translateY(4px)}70%{opacity:1;transform:translateY(0)}73%{opacity:1;transform:translateY(1px)}76%{opacity:1;transform:translateY(0)}79%,100%{opacity:0;transform:translateY(-1px)}}
   .anim.mt-bulle{animation-name:mt-bulle;animation-timing-function:ease-out;} @keyframes mt-bulle{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translate(3px,-17px)}}
+  /* les nuages qu'on devine (25/12/2026) */
+  .anim.mt-nd{animation-name:mt-nd;} @keyframes mt-nd{0%,14%{transform:translate(var(--dx),var(--dy)) scale(1.35,1.25)}46%,72%{transform:none}94%,100%{transform:translate(var(--dx),var(--dy)) scale(1.35,1.25)}}
+  .anim.mt-nd-va{animation-name:mt-nd-va;animation-timing-function:linear;} @keyframes mt-nd-va{0%{opacity:0;transform:translateX(-16px)}10%{opacity:1;transform:translateX(-13px)}90%{opacity:1;transform:translateX(13px)}100%{opacity:0;transform:translateX(16px)}}
   /* les scènes tirées au sort (`HASARD`, ui.js) : au repos, aucune animation, donc aucun calque.
      Une scène ' cache' est invisible au repos ; animations coupées ou monde fermé, chacune montre
      son dessin immobile (les grimpeurs dans la paroi) ou rien (opacité 0). */
