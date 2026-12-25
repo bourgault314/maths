@@ -147,7 +147,7 @@
   // ---- Le tirage ----
 
   // La même question reconnue d'un essai à l'autre : le nombre ; pour comparer, les deux ; pour un problème, sa sorte aussi.
-  const cle = (activite, { m, k, x }) => (activite === COMPARER ? [...x].sort((a, b) => a - b).join() : activite === PROBLEMES ? `${m} ${k}` : String(k));
+  const cle = (activite, { m, k, x }) => (activite === COMPARER ? [...(x || [])].sort((a, b) => a - b).join() : activite === PROBLEMES ? `${m} ${k}` : String(k));
   const cleDe = (s) => cle(s.activite, { m: s.porte, k: s.tire, x: s.paire });
   const histoireDe = (s) => (s.activite === PROBLEMES ? `${s.facon} ${s.histoire}` : "");
   const sorte = (m) => m.replace("-tete", "");
@@ -293,7 +293,7 @@
   // La question telle qu'elle s'écrit : « 8+5 », « 34 ? 43 » ; vide quand le nombre suffit.
   function ecrite(evaluation, q) {
     const activite = activiteDe(evaluation);
-    if ([SIGNES, RANGER, COMPARER].includes(activite)) return q.x.join(" ? ");
+    if ([SIGNES, RANGER, COMPARER].includes(activite)) return (q.x || []).join(" ? ");
     return activite === PROBLEMES ? "" : M.ecriture(M.question(evaluation.p, activite, q.m, q.k));
   }
   const note = (evaluation) => evaluation.q.filter((q) => q.r === null).length;

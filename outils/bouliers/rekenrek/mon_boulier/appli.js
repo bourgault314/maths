@@ -1683,7 +1683,7 @@
   // Le professeur arrive de Ma classe sur un exercice précis ; une adresse qui ne dit rien de connu laisse l'appli au début.
   function allerVoir() {
     const { c, p, a, m = "", d = "" } = memoire.voir();
-    if (!M.CLASSES[c]?.paliers.includes(Number(p))) return;
+    if (!/^\d$/.test(c) || !M.CLASSES[c]?.paliers.includes(Number(p))) return;
     classeChoisie = true;
     Object.assign(etat, { classe: Number(c), palier: Number(p), ecran: "activites" });
     const activite = Number(a);

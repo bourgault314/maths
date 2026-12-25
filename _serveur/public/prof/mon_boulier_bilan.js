@@ -50,6 +50,13 @@
   };
   const CALCULS = { petits: "jusqu’à 10", cinq: "avec 5", dix: "avec 10", passage: "je passe la dizaine", presque: "presque doubles", neuf: "avec 8 ou 9", dixneuf: "avec 9, 19 ou 29",
     trou: "le nombre caché", unites: "des unités", dizaines: "des dizaines", suivante: "jusqu’à la dizaine", deux: "deux grands nombres", tout: "tout mélangé", melange: "tout mélangé", toutes: "toutes les tables" };
+  // Les évaluations d'une activité, et celle d'une façon de jouer : longues à établir, les mêmes pour toute la classe.
+  function retenir(calculer) {
+    const connus = new Map();
+    return (...x) => { const cle = x.join("|"); if (!connus.has(cle)) connus.set(cle, calculer(...x)); return connus.get(cle); };
+  }
+  const evaluationsDe = retenir((c, p, a) => E.pour(c, p, a));
+  const evaluationDe = retenir((c, p, a, m) => E.evaluationDe(c, p, a, m)?.id ?? "");
   const base = (m) => m.replace(/-(tete|cache)$/, "");
   function nomDeFacon(a, m) {
     const b = base(m);
@@ -74,12 +81,12 @@
     const b = base(m);
     if (a === SIGNES) return x ? enListe(x) : "";
     if (a === PARITE) return k ? String(k) : "";
-    if (a === COMPARER) return `${b === "plus" ? "le plus grand" : "le plus petit"} de ${enListe(x || [n])}`;
+    if (a === COMPARER) return `${b === "plus" ? "le plus grand" : "le plus petit"}${x ? ` de ${enListe(x)}` : ""}`;
     if (a === RANGER) return x ? `ranger ${enListe(x)}` : "";
     if (a === VOISIN) return b === "apres" ? `juste après ${n - 1}` : `juste avant ${n + 1}`;
     if (a === SUITE) return b === "rebours" ? `après ${n + 1}, à l’envers` : b === "deux" ? `après ${n - 2}, de deux en deux` : b === "dizaines" ? `après ${n - 10}, de dix en dix` : `après ${n - 1}`;
     if (a === CACHEES) return `compléter ${p - n} jusqu’à ${p}`;
-    if (a === DIZAINES && b === "dedans") return k ? `les ${n === Math.floor(k / 10) ? "dizaines" : "unités"} de ${k}` : "";
+    if (a === DIZAINES && b === "dedans") return !k ? "" : Math.floor(k / 10) === k % 10 ? `combien dans ${k}` : `les ${n === Math.floor(k / 10) ? "dizaines" : "unités"} de ${k}`;
     if (a === DROITE && b === "entre") return k ? `la dizaine avant ${k}` : "";
     if (a === MOITIES) return o ? `la moitié de ${parseInt(o, 10)}` : `la moitié de ${2 * n}`;
     if (a === PROBLEMES) return "";
@@ -93,6 +100,7 @@
   const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1);
   const ecrireErreur = (e) => {
     if (e.a === PROBLEMES) return `${nomDeFacon(e.a, e.m)} : ${reponse(e, true)}`;
+    if (e.a === COMPARER && !e.x) return `${question(e)} : ${reponse(e, true)}`; // l'entraînement ne garde pas les deux nombres
     const quoi = e.a === RANG ? "" : question(e);
     return quoi ? `${quoi}, ${reponse(e)}` : reponse(e, true);
   };
@@ -107,7 +115,7 @@
     erreurs.forEach((e) => { const t = ecrireErreur(e); fois.set(t, (fois.get(t) || 0) + 1); });
     const [texte, combien] = [...fois].reverse().sort((x, y) => y[1] - x[1])[0] || [];
     if (!texte) return { texte: "", dite: null };
-    const quoi = /^(\d|compléter|ranger|l[ae]s? )/.test(texte) ? `Pour ${texte}` : majuscule(texte);
+    const quoi = !texte.includes(" : ") && /^(\d|compléter|ranger|l[ae]s? )/.test(texte) ? `Pour ${texte}` : majuscule(texte);
     return { texte: `${quoi}${combien > 1 ? `, ${combien} fois` : ""}.`, dite: erreurs.find((e) => ecrireErreur(e) === texte) };
   }
 
@@ -117,14 +125,16 @@
     const b = base(m);
     if (b === "claps") return "Frapper lentement, compter ensemble à voix haute, puis dire combien.";
     const n = dite && dite.n > 10 && dite.n < 20 ? dite.n : 0;
+    const petit = p <= 5 || Boolean(dite && dite.n <= 5); // pas encore de groupe de cinq à voir
     switch (a) {
       case CONSTRUIRE:
+        if (petit) return "Pousser les billes une par une en comptant, puis redire le nombre.";
         if (p <= 10) return "Pousser 5 billes d’un coup, puis compléter.";
         if (p === 20 || n) return n ? `Dire « ${M.enLettres(n, "fr")}, dix et ${M.enLettres(n - 10, "fr")} » en poussant les billes.` : "Pousser la rangée de 10 d’un coup, puis compléter.";
         return "Pousser les dizaines d’abord, rangée par rangée, puis les unités.";
       case LIRE: case ECRIRE:
-        return p <= 10 ? "Montrer d’abord les 5 billes rouges, puis ce qui dépasse." : p <= 20 ? "Nommer la rangée de 10, puis lire ce qui dépasse." : "Compter les rangées pleines, puis les billes qui restent.";
-      case FLASH: return `Laisser plus de temps et faire dire ${p <= 10 ? "le groupe de 5" : "la rangée de 10"}, puis le reste.`;
+        return petit ? "Compter les billes ensemble, puis redire le nombre." : p <= 10 ? "Montrer d’abord les 5 billes rouges, puis ce qui dépasse." : p <= 20 ? "Nommer la rangée de 10, puis lire ce qui dépasse." : "Compter les rangées pleines, puis les billes qui restent.";
+      case FLASH: return petit ? "Laisser plus de temps, puis compter ensemble pour vérifier." : `Laisser plus de temps et faire dire ${p <= 10 ? "le groupe de 5" : "la rangée de 10"}, puis le reste.`;
       case VOISIN: return `${b === "apres" ? "Ajouter" : "Enlever"} une seule bille, et dire le nouveau nombre.`;
       case COMPARER: return "Mettre les deux nombres l’un sous l’autre avec les billes.";
       case CACHEES: return "Montrer les billes, en cacher une partie, et chercher ensemble ce qui manque.";
@@ -149,7 +159,7 @@
       case PARITE: return p > 20 ? "Regarder seulement le chiffre des unités." : "Mettre les billes deux par deux.";
       case MONTRER: return p <= 5 || b === "de" ? "Dire le nombre d’un coup d’œil, puis vérifier en comptant." : "Montrer une main entière, dire « cinq », puis compter les autres doigts.";
       case COLONNES:
-        if (dite && dite.r !== null && dite.n > dite.r && (dite.n - dite.r) % 10 === 0) return "Montrer que 10 unités font 1 dizaine, et écrire la retenue tout de suite.";
+        if (dite && dite.n > dite.r && (dite.n - dite.r) % 10 === 0 && (dite.o || "").split("+").reduce((t, x) => t + (Number(x) % 10), 0) >= 10) return "Montrer que 10 unités font 1 dizaine, et écrire la retenue tout de suite.";
         return b === "aposer" ? "Poser les unités sous les unités, puis commencer par elles." : "Calculer les unités d’abord, écrire la retenue, puis les dizaines.";
       case MANUSCRIT: return "Refaire le geste dans « Je trace », puis écrire le nombre avec les billes.";
       default: return "";
@@ -168,7 +178,9 @@
     const calcul = /^(\d+)([+−×])(\d+)$/.exec(l.o || "");
     const trois = /^(\d+)\+(\d)\+(\d+)$/.exec(l.o || "");
     if (trois && l.a === COLONNES) return 1000 * Number(trois[1]) + 10 * Number(trois[3]) + Number(trois[2]);
-    return calcul && [AJOUTER, ENLEVER, COLONNES].includes(l.a) ? 1000 * Number(calcul[1]) + Number(calcul[3]) : null;
+    const trou = /^(\d+)([+×])\?=(\d+)$/.exec(l.o || "");
+    if (trou) return 1000 * Number(trou[1]) + (trou[2] === "+" ? Number(trou[3]) - Number(trou[1]) : Number(trou[3]) / Number(trou[1]));
+    return calcul && [AJOUTER, ENLEVER, COLONNES, TABLES].includes(l.a) ? 1000 * Number(calcul[1]) + Number(calcul[3]) : null;
   }
 
   // Une ligne du tableau : une évaluation et son entraînement, ou une activité sans évaluation (e : null).
@@ -181,9 +193,9 @@
     const prete = Boolean(e) && !gagnee && E.prete(depuis, e);
 
     let bloque = null;
+    const parFacon = new Map();
+    lignes.forEach((l) => { if (!parFacon.has(l.m)) parFacon.set(l.m, []); parFacon.get(l.m).push(l); });
     if (!gagnee && !prete) {
-      const parFacon = new Map();
-      lignes.forEach((l) => parFacon.set(l.m, (parFacon.get(l.m) || []).concat(l)));
       const faibles = [...parFacon].map(([m, l]) => ({ m, vues: l.slice(-REGLES.regardees) }))
         .filter(({ vues }) => vues.length >= REGLES.minimum && 2 * combien(vues) <= vues.length)
         .sort((x, y) => combien(x.vues) / x.vues.length - combien(y.vues) / y.vues.length);
@@ -207,7 +219,8 @@
     return {
       id: e ? e.id : null, activite: a, c, p, nom: e ? nomDeLEvaluation(e) : P.ACTIVITES[a],
       etat: gagnee ? "reussie" : prete ? "prete" : derniere ? "refaire" : bloque ? "bloque" : "encours",
-      dernieres: dernieres.map(reussie),
+      jugee: Boolean(derniere) || [...parFacon.values()].some((l) => l.length >= REGLES.minimum),
+      dernieres: dernieres.map(reussie), aidees: dernieres.map((l) => !l.e.length && Boolean(l.h)),
       note: gagnee || derniere ? { justes: E.note(gagnee || derniere), sur: (gagnee || derniere).q.length } : null,
       bloque: bloque && { ...bloque, nom: joindre(bloque.evaluation && e ? nomDeLEvaluation(e) : nomDuJeu(a, m), jusqua(p)) },
       progres: progres ? { avant: combien(avant), apres: combien(dernieres) } : null,
@@ -226,28 +239,23 @@
 
   // Un niveau : ses groupes, ses évaluations, ce qui est commencé.
   function niveau(c, p, journal, evaluations) {
-    const liees = new Map(); // de la façon de jouer à son évaluation
-    const evaluationDe = (l) => {
-      const cle = `${l.a}|${l.m}`;
-      if (!liees.has(cle)) liees.set(cle, E.evaluationDe(c, p, l.a, l.m)?.id ?? "");
-      return liees.get(cle);
-    };
+    const liee = (l) => evaluationDe(c, p, l.a, l.m);
     const groupes = M.groupes(p, c).map((menu) => {
       const rangees = [];
       const pastilles = [];
       const pasCommence = [];
       for (const a of M.activites(p, menu, c)) {
         const siennes = journal.filter((l) => l.a === a && a !== COMPTER && a !== TRACER);
-        const possibles = E.pour(c, p, a);
+        const possibles = evaluationsDe(c, p, a);
         let vues = 0;
         for (const e of possibles) {
-          const lignes = siennes.filter((l) => evaluationDe(l) === e.id);
+          const lignes = siennes.filter((l) => liee(l) === e.id);
           const passees = evaluations.filter((x) => x.e === e.id);
           const r = lignes.length || passees.length ? rangee(e, a, lignes, passees) : null;
           if (r) { rangees.push(r); vues += 1; }
           pastilles.push(r && ["reussie", "prete", "refaire"].includes(r.etat) ? r.etat : "non");
         }
-        const autres = siennes.filter((l) => !evaluationDe(l));
+        const autres = siennes.filter((l) => !liee(l));
         if (autres.length) { rangees.push(rangee(null, a, autres, [])); vues += 1; }
         if (!vues && a !== COMPTER && a !== TRACER) pasCommence.push(P.ACTIVITES[a]);
       }
@@ -266,7 +274,7 @@
     const cases = Array.from({ length: Math.ceil(max / 10) * 10 }, (_, i) => {
       const siennes = vues.filter((v) => v.n === i + 1).slice(-REGLES.nombreVues);
       const rates = siennes.filter((v) => v.r !== null).length; // demander l'aide n'est pas se tromper
-      const etat = rates >= 2 && 2 * rates >= siennes.length ? "rate"
+      const etat = siennes.length >= REGLES.nombreMinimum && 2 * rates >= siennes.length ? "rate"
         : siennes.length >= REGLES.nombreMinimum && siennes.at(-1).juste && 4 * siennes.filter((v) => !v.juste).length <= siennes.length ? "reussi"
           : siennes.some((v) => !v.juste) ? "revoir" : "non";
       return { n: i + 1, etat, max: i + 1 <= max };
@@ -293,7 +301,7 @@
       seances.set(cle, s);
     });
     return [...seances.values()].concat(evaluations.map((x) => {
-      const e = E.pour(x.c, x.p, E.activiteDe(x)).find((y) => y.id === x.e);
+      const e = evaluationsDe(x.c, x.p, E.activiteDe(x)).find((y) => y.id === x.e);
       return { jour: P.jourDe(x.t), nom: e ? nomDeLEvaluation(e) : P.ACTIVITES[E.activiteDe(x)], evaluation: true, justes: E.note(x), sur: x.q.length, reussie: E.reussie(x), t: x.t };
     })).sort((x, y) => y.t - x.t);
   }
@@ -318,7 +326,7 @@
     return {
       derniere: seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
       reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length,
-      juge: rangees.some((r) => r.note || r.dernieres.length >= REGLES.minimum),
+      juge: rangees.some((r) => r.jugee),
       prets: rangees.filter((r) => r.etat === "prete").map((r) => ({ nom: r.nom, p: r.p })),
       progres: rangees.filter((r) => r.progres && !r.bloque).slice(0, REGLES.prets).map((r) => ({ nom: r.nom, ...r.progres })),
       niveaux, nombres: lesNombres(recent ? recent.p : 10, journal, evaluations), seances,

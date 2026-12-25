@@ -126,3 +126,58 @@ test("l'addition posée : deux ou trois nombres reviennent entiers, et la retenu
   const ratee = page([], [evaluer(1, 100, M.COLONNES, "pose", [0, 1, 2], jour(26), hasard(5))]).reprendre[0];
   assert.ok(ratee.evaluation && ratee.justes === 7 && ratee.precis, JSON.stringify(ratee));
 });
+
+// ---- La seconde relecture (25/12/2026) ----
+
+test("« Faire ensemble » sur un calcul raté commence par ce calcul, à trou ou en table aussi", () => {
+  const h = hasard(12);
+  let vues = 0;
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of [M.AJOUTER, M.ENLEVER, M.TABLES, M.COLONNES]) {
+    if (!Object.keys(M.MENUS).some((g) => M.activites(p, g, c).includes(a))) continue;
+    for (const m of M.portes(c, a, p)) {
+      const serie = M.nouvelleSerie(p, h, { activite: a, porte: m, classe: c });
+      const o = M.ecriture(serie);
+      const lignes = Array.from({ length: 5 }, (_, i) => ({ t: jour(26, i), c, a, p, m, n: serie.attendu, e: [serie.attendu + 1], o }));
+      assert.match(page(lignes).reprendre[0].lien, new RegExp(`&d=${serie.tire}$`), `${o} ${m}`);
+      vues += 1;
+    }
+  }
+  assert.ok(vues > 40);
+});
+
+test("trop peu de réponses par façon de jouer, ou par nombre : on ne juge pas ; l'aide se voit à part", () => {
+  const b = page([...suite(M.VOISIN, "avant", 25, 0, 3), ...suite(M.VOISIN, "apres", 26, 0, 2)]);
+  assert.deepEqual([b.juge, b.reprendre], [false, []]);
+  const deux = [1, 2].map((i) => l(M.LIRE, "chiffres", 7, jour(26, i), { e: [6] }));
+  assert.equal(page(deux).nombres.cases[6].etat, "revoir");
+  assert.equal(page([...deux, l(M.LIRE, "chiffres", 7, jour(26, 3), { e: [6] })]).nombres.cases[6].etat, "rate");
+  assert.deepEqual(rangee(page([l(M.LIRE, "chiffres", 7, jour(26), { h: 1 }), ...deux]), "lis-chiffres").aidees, [true, false, false]);
+});
+
+test("les conseils et les phrases suivent l'erreur", () => {
+  assert.doesNotMatch(B.conseiller(M.CONSTRUIRE, "oreille", 10, { n: 2, r: 3 }), /5 billes/);
+  assert.match(B.conseiller(M.COLONNES, "posee", 100, { n: 83, r: 73, o: "28+55" }), /retenue/);
+  assert.doesNotMatch(B.conseiller(M.COLONNES, "aposer", 100, { n: 45, r: 35, o: "23+22" }), /retenue/);
+  assert.equal(B.ecrireErreur({ a: M.COMPARER, m: "plus", p: 20, n: 8, r: 7 }), "le plus grand : a répondu 7 au lieu de 8");
+  assert.equal(B.ecrireErreur({ a: M.DIZAINES, m: "dedans", p: 100, n: 2, r: 22, k: 22 }), "combien dans 22, a répondu 22");
+});
+
+test("une évaluation réussie ne se perd pas, même après des centaines d'essais", () => {
+  const h = hasard(8);
+  const sortes = M.CLASSES.flatMap(({ paliers }, c) => paliers.flatMap((p) => [...new Set(Object.keys(M.MENUS).flatMap((g) => M.activites(p, g, c)))].flatMap((a) => E.pour(c, p, a).map((e) => [c, p, a, e.id]))));
+  let parcours = P.creer();
+  const gagnees = sortes.slice(0, 100);
+  gagnees.forEach(([c, p, a, id], i) => { parcours = P.noterEvaluation(parcours, evaluer(c, p, a, id, [], jour(1, i), h)); });
+  sortes.forEach(([c, p, a, id], i) => { parcours = P.noterEvaluation(parcours, evaluer(c, p, a, id, [0, 1, 2, 3], jour(2, i), h)); });
+  const restent = P.evaluations(parcours);
+  assert.equal(restent.length, P.EVALUATIONS_MAX);
+  assert.equal(restent.filter(E.reussie).length, 100);
+});
+
+test("une évaluation dont les nombres sont effacés ne casse pas la page", () => {
+  const abimee = evaluer(1, 20, M.COMPARER, "compare", [0, 1, 2], jour(26), hasard(2));
+  abimee.q.forEach((q) => { delete q.x; });
+  assert.equal(rangee(page([], [abimee]), "compare").etat, "refaire");
+  const e = E.pour(1, 20, M.COMPARER)[0];
+  assert.equal(E.tirer(e, abimee.q, hasard(3)).length, 10);
+});

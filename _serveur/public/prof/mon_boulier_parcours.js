@@ -219,16 +219,14 @@
   const noteDe = (rangee) => groupes(rangee.slice(4), 5).slice(0, rangee[3] % 21).filter((q) => q[2] === 0).length;
   const evaluationReussie = (rangee) => noteDe(rangee) >= Math.floor(rangee[3] / 21);
 
-  // Dans l'ordre du temps, chacune une fois. Trop : la dernière et la dernière réussie de chaque sorte d'abord, puis les plus récentes.
+  // Dans l'ordre du temps, chacune une fois. Trop : la dernière réussie de chaque sorte d'abord (une réussite ne se perd pas), puis la dernière, puis les plus récentes.
   function rangerEvaluations(liste) {
     const parCle = new Map();
     for (const r of [...liste].sort(comparer)) parCle.set(r.slice(0, 3).join(","), r);
     const triees = [...parCle.values()];
     if (triees.length <= EVALUATIONS_MAX) return triees;
-    const gardees = new Map();
-    for (const r of triees) { gardees.set(r[2], r); if (evaluationReussie(r)) gardees.set(`r${r[2]}`, r); }
-    const dabord = new Set(gardees.values());
-    return [...[...dabord].sort(comparer).reverse(), ...triees.filter((r) => !dabord.has(r)).reverse()].slice(0, EVALUATIONS_MAX).sort(comparer);
+    const parSorte = (liste) => [...new Map(liste.map((r) => [r[2], r])).values()].sort(comparer).reverse();
+    return [...new Set([...parSorte(triees.filter(evaluationReussie)), ...parSorte(triees), ...triees.reverse()])].slice(0, EVALUATIONS_MAX).sort(comparer);
   }
 
   // ------------------------------------------------------------- le format

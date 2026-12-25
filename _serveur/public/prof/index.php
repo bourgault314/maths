@@ -754,6 +754,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .mb-reponses i { box-sizing: border-box; width: 13px; height: 13px; border-radius: 4px; background: #e8edf3; }
   .mb-reponses .juste { background: #2c8a57; }
   .mb-reponses .ratee { background: #fff; border: 2px solid #d0433a; }
+  .mb-reponses .aidee { background: #fff; border: 2px solid #e0a12e; }
   .mb-note { justify-self: start; color: var(--muted); font-size: .94rem; white-space: nowrap; }
   .mb-note.reussie { color: #146c3e; font-weight: 700; }
   .mb-note.refaire, .mb-note.bloque { color: var(--rouge); font-weight: 700; }
@@ -8683,7 +8684,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const pastilles = el("span", "mb-pastilles");
       const compte = g.reussies ? `${pluriel(g.reussies, "réussie")} sur ${g.total}` : g.rangees.length ? "en entraînement" : "pas commencé";
       pastilles.setAttribute("role", "img");
-      pastilles.setAttribute("aria-label", `Évaluations : ${Object.keys(ETATS).map(x => [x, g.pastilles.filter(y => y === x).length]).filter(([, n]) => n).map(([x, n]) => `${n} ${ETATS[x]}`).join(", ")}`);
+      pastilles.setAttribute("aria-label", `Évaluations : ${Object.keys(ETATS).map(x => [x, g.pastilles.filter(y => y === x).length]).filter(([, n]) => n).map(([x, n]) => `${ETATS[x]} ${n}`).join(", ")}`);
       g.pastilles.forEach(etat => pastilles.append(el("i", etat)));
       tete.append(el("span", "", g.nom), pastilles, el("em", "", compte));
       bloc.append(tete);
@@ -8699,9 +8700,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const reponses = el("span", "mb-reponses");
       if (r.dernieres.length) {
         reponses.setAttribute("role", "img");
-        reponses.setAttribute("aria-label", `${pluriel(r.dernieres.filter(Boolean).length, "réussite")} sur les ${r.dernieres.length} dernières réponses`);
+        reponses.setAttribute("aria-label", `${pluriel(r.dernieres.filter(Boolean).length, "réussite")} sur ${pluriel(r.dernieres.length, "réponse")}${r.aidees.some(Boolean) ? `, ${r.aidees.filter(Boolean).length} avec l’aide` : ""}`);
+        if (r.aidees.some(Boolean)) reponses.title = "Vert : du premier coup. Orange : avec l’aide. Rouge : raté.";
       }
-      for (let i = 0; i < 10; i += 1) reponses.append(el("i", i < r.dernieres.length ? (r.dernieres[i] ? "juste" : "ratee") : ""));
+      for (let i = 0; i < 10; i += 1) reponses.append(el("i", i < r.dernieres.length ? (r.dernieres[i] ? "juste" : r.aidees[i] ? "aidee" : "ratee") : ""));
       const note = r.etat === "reussie" ? `✓ ${sur(r.note.justes, r.note.sur)}` : r.etat === "refaire" ? `✗ ${sur(r.note.justes, r.note.sur)}` : r.etat === "prete" ? "Prêt à évaluer" : r.etat === "bloque" ? "À reprendre" : "";
       ligne.append(bouton, reponses, el("span", `mb-note ${r.etat}`, note), lienMonBoulier(r.lien, "Ouvrir", r.nom));
       const plus = el("dl", "mb-plus");
@@ -8806,7 +8808,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     };
     // Une ligne par activité et par nombre le plus grand (« jusqu'à 20 »).
     const activites = new Map();
-    lu.bilan.activites.forEach(x => {
+    lu.bilan.activites.filter(x => x.a !== BOULIER_CORE.COMPTER).forEach(x => { // « Je compte » n'est pas une question
       const cle = `${x.a}|${x.p}`;
       const deja = activites.get(cle) || {a: x.a, p: x.p, total: 0, justes: 0, aidees: 0};
       deja.total += x.total;
