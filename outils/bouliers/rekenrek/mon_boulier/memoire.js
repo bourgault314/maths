@@ -7,8 +7,10 @@
   "use strict";
 
   const M = window.MonBoulier;
+  const E = window.MonBoulierEvaluations;
   const REGLAGES = "mathsgo-mon-boulier";
   const JOURNAL = "mathsgo-mon-boulier-journal";
+  const EVALUATIONS = "mathsgo-mon-boulier-evaluations";
 
   function lire(cle) {
     try { return window.localStorage.getItem(cle); } catch { return null; }
@@ -18,6 +20,7 @@
   }
 
   let journal = M.relireJournal(lire(JOURNAL));
+  let evaluations = E.relire(lire(EVALUATIONS));
 
   function rangerJournal() {
     // Appareil plein : on laisse partir la moitié la plus ancienne. Sans mémoire du tout, le bilan dure le temps de la visite.
@@ -31,6 +34,8 @@
     noterReponse(serie, contexte, valeur) { M.noter(journal, serie, contexte, valeur, Date.now()); rangerJournal(); },
     noterAide(serie, contexte) { M.noterAide(journal, serie, contexte, Date.now()); rangerJournal(); },
     noterCompte(classe, palier) { M.noterCompte(journal, classe, palier, Date.now()); rangerJournal(); },
-    toutEffacer() { journal = []; rangerJournal(); },
+    evaluations: () => evaluations,
+    noterEvaluation(evaluation) { evaluations.push(evaluation); ecrire(EVALUATIONS, E.ecrire(evaluations)); },
+    toutEffacer() { journal = []; evaluations = []; rangerJournal(); ecrire(EVALUATIONS, "[]"); },
   };
 })();

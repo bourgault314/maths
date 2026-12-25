@@ -7,8 +7,10 @@
   "use strict";
 
   const M = window.MonBoulier;
+  const E = window.MonBoulierEvaluations;
   const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES } = M;
+  const { de: unDe, main: uneMain } = window.MonBoulierMains;
   const memoire = window.MonBoulierMemoire;
 
   const TEXTES = {
@@ -18,9 +20,11 @@
       billes: "Couleur des billes", blanc: "Blanc", bleu: "Bleu", voix: "Lire les consignes", toujours: "Automatique", son: "Son de réussite", avecSon: "Oui", sansSon: "Non", aToi: "À toi !", avecAide: "Avec l’aide",
       defi: (c) => (c === 1 ? "En une seule poussée ?" : `En ${c} poussées ?`), defiDit: (c) => `Tu peux le faire en ${c === 1 ? "une seule poussée" : `${c} poussées`} ?`, defiFais: (n, c) => `Pousse ${n} en ${c === 1 ? "une seule fois" : `${c} fois`}`, defiRate: "Presque ! Essaie encore", defiGagne: (c) => (c === 1 ? "En une seule poussée" : `En ${c} poussées`),
       auBouton: "À la demande", quoi: "Que veux-tu faire ?", classesDites: ["Grande section", "Cé pé", "Cé euh un, et plus"], bille: "Bille ", comment: "Comment veux-tu jouer ?", vitesse: "À quelle vitesse ?",
-      activites: ["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris"],
+      activites: ["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition"],
+      pose: (c) => `Pose ${c}`, colonne: { u: "Calcule les unités", d: "Calcule les dizaines" }, aidePose: { place: "Les unités vont sous les unités", retenue: "10 unités, c’est 1 dizaine", retenues: "20 unités, c’est 2 dizaines", d: "N’oublie pas la retenue" }, uneRangee: (n) => (n === 1 ? "1 dizaine" : `${n} dizaines`), cases: { u: "Unités du résultat", r: "Retenue", d: "Dizaines du résultat" }, caseDe: (i, u) => `Nombre ${i}, ${u ? "unités" : "dizaines"}`,
       menus: { compte: "Je compte", ecrit: "Je lis et j’écris", compare: "Je compare", cherche: "Je cherche", calcule: "Je calcule" },
-      portes: { cinq: "À partir de 5", dix: "À partir de 10", dizaines: "De dix en dix", ecoute: "J’écoute la comptine", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux", gauche: "Je touche le canard", droite: "Dans l’autre sens", place: "Quelle est sa place ?", bille: "Jusqu’à vingtième", ajoute: "On ajoute", enleve: "On enlève", partage: "On partage", cherche: "Qu’est-ce qui a changé ?", ecart: "Combien de plus ?", fois: "Plusieurs fois", deplus: "De plus, de moins", piste: "Avance, recule", nombre: "Quel est ce nombre ?", dedans: "Combien dedans ?", croissant: "Du plus petit au plus grand", decroissant: "Du plus grand au plus petit", lire: "Quel nombre ?", placer: "Je le place", entre: "Entre deux dizaines", petits: "Jusqu’à 10", passage: "Je passe la dizaine", presque: "Presque doubles", unites: "Des unités", desDizaines: "Des dizaines", suivante: "Jusqu’à la dizaine", tout: "Tout mélangé", melange: "Tout mélangé", toutes: "Toutes les tables", trou: "Le nombre caché", oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", apres: "Juste après", avant: "Juste avant", plus: "Le plus", moins: "Le moins", billes: "Avec le boulier" }, tete: "Sans le boulier", vitesses: ["Doucement", "Vite", "Très vite"],
+      ecouteClaps: { pousse: "Écoute les claquements, puis pousse autant de billes", touche: "Écoute les claquements, puis touche le bon nombre" }, reecouter: "Réécouter",
+      portes: { claps: "Les claquements", posee: "Déjà posée", aposer: "Je la pose", trois: "Trois nombres", cinq: "À partir de 5", dix: "À partir de 10", dizaines: "De dix en dix", ecoute: "J’écoute la comptine", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux", gauche: "Je touche le canard", droite: "Dans l’autre sens", place: "Quelle est sa place ?", bille: "Jusqu’à vingtième", ajoute: "On ajoute", enleve: "On enlève", partage: "On partage", cherche: "Qu’est-ce qui a changé ?", ecart: "Combien de plus ?", fois: "Plusieurs fois", deplus: "De plus, de moins", piste: "Avance, recule", nombre: "Quel est ce nombre ?", dedans: "Combien dedans ?", croissant: "Du plus petit au plus grand", decroissant: "Du plus grand au plus petit", lire: "Quel nombre ?", placer: "Je le place", entre: "Entre deux dizaines", petits: "Jusqu’à 10", passage: "Je passe la dizaine", presque: "Presque doubles", unites: "Des unités", desDizaines: "Des dizaines", suivante: "Jusqu’à la dizaine", tout: "Tout mélangé", melange: "Tout mélangé", toutes: "Toutes les tables", trou: "Le nombre caché", de: "Les dés", doigts: "Les doigts", oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", apres: "Juste après", avant: "Juste avant", plus: "Le plus", moins: "Le moins", billes: "Avec le boulier" }, tete: "Sans le boulier", vitesses: ["Doucement", "Vite", "Très vite"],
       seconde: (s) => `${String(s).replace(".", ",")} s`,
       compter: (n) => `Pousse les billes une par une, jusqu’à ${n}`, compterDix: (n) => `Pousse les rangées de dix, jusqu’à ${n}`,
       consignes: [null, "Pousse le bon nombre de billes", "Quel est le nombre ?", "Trouve ce nombre", "Combien de billes as-tu vues ?"],
@@ -37,44 +41,12 @@
       combienDedans: { dizaines: (n) => `Dans ${n}, combien de dizaines entières ?`, unites: (n) => `Dans ${n}, quel est le chiffre des unités ?` },
       graduation: "Trait", dePlus: (n) => `Il y en a ${n} de plus`, portesFois: "fois", caFait: ", ça fait ", dire: { "+": "plus", "−": "moins", "×": "fois", "=": "égale" }, combienTrou: "combien",
       etFait: (a, b) => `${a} et ${b}, ça fait`, parTas: "À partir des dizaines", cache: "Sans les revoir", continuerJusqua: (base, n) => `Il y en a déjà ${base}. Continue jusqu’à ${n}`,
-      ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}`, double: "Combien de billes en tout ?",
+      ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["centaines", "dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}`, de: "Combien de points ?", doigts: "Combien de doigts sont levés ?", double: "Combien de billes en tout ?",
       canard: (r) => `Touche le ${r} canard en partant de la mare`, canardDe: "Quelle est la place du canard entouré ?", canardNo: "Canard ", billeRang: (r) => `Touche la ${r} bille`, laBille: (r) => `C’est la ${r} bille`, estLe: (r) => `C’est le ${r}`,
       reste: (t, b, r) => `${t}, on enlève ${b}, il reste ${r}`, chacun: (t, k) => `${t} partagé en deux, ça fait ${k} chacun`,
-      histoires: {
-        ajoute: [
-          (a, b) => `Tu as ${a} bille${a > 1 ? "s" : ""}. On t’en donne ${b === 1 ? "une" : b}. Combien en as-tu maintenant ?`,
-          (a, b) => `Il y a ${a} oiseau${a > 1 ? "x" : ""} sur la branche. ${b === 1 ? "Un autre arrive" : `${b} autres arrivent`}. Combien y en a-t-il maintenant ?`,
-          (a, b) => `Dans le panier, il y a ${a} mangue${a > 1 ? "s" : ""} et ${b} banane${b > 1 ? "s" : ""}. Combien de fruits en tout ?`],
-        enleve: [
-          (t, b) => `Tu as ${t} billes. Tu en perds ${b === 1 ? "une" : b}. Combien t’en reste-t-il ?`,
-          (t, b) => `Il y a ${t} oiseaux sur la branche. ${b === 1 ? "Un oiseau s’envole" : `${b} oiseaux s’envolent`}. Combien en reste-t-il ?`,
-          (t, b) => `Il y a ${t} gâteaux. On en mange ${b === 1 ? "un" : b}. Combien en reste-t-il ?`],
-        partage: [
-          (t) => `Deux enfants se partagent ${t} billes. Ils en ont autant l’un que l’autre. Combien chacun en a-t-il ?`,
-          (t) => `On range ${t} gâteaux dans deux assiettes, autant dans chacune. Combien de gâteaux par assiette ?`,
-          (t) => `${t} oiseaux se posent sur deux branches, autant sur chacune. Combien d’oiseaux par branche ?`],
-        cherche: [
-          (a, n) => `Tu avais ${a} bille${a > 1 ? "s" : ""}. On t’en donne. Maintenant tu en as ${n}. Combien t’en a-t-on donné ?`,
-          (a, n) => `Il y avait ${a} oiseau${a > 1 ? "x" : ""} sur la branche. D’autres arrivent. Maintenant il y en a ${n}. Combien sont arrivés ?`,
-          (a, n) => `Tu as ${a} image${a > 1 ? "s" : ""}. Tu en veux ${n}. Combien t’en manque-t-il ?`],
-        ecart: [
-          (a, n) => `Léo a ${n} billes. Mina a ${a} bille${a > 1 ? "s" : ""}. Combien de billes Léo a-t-il de plus que Mina ?`,
-          (a, n) => `Il y a ${n} mangues et ${a} banane${a > 1 ? "s" : ""}. Combien de mangues de plus que de bananes ?`,
-          (a, n) => `Il y a ${n} enfants et ${a} chaise${a > 1 ? "s" : ""}. Combien d’enfants n’auront pas de chaise ?`],
-        deplus: [
-          (a, b) => `Léo a ${a} bille${a > 1 ? "s" : ""}. Mina en a ${b} de plus que Léo. Combien de billes a Mina ?`,
-          (a, b) => `Tu as ${a} image${a > 1 ? "s" : ""}. Ta sœur en a ${b} de plus que toi. Combien d’images a-t-elle ?`,
-          (a, b) => `Léo a ${a} bille${a > 1 ? "s" : ""}. Il en a ${b} de moins que Mina. Combien de billes a Mina ?`],
-        piste: [
-          (a, b) => `Ton pion est sur la case ${a}. Tu avances de ${b}. Sur quelle case arrives-tu ?`,
-          (a, b) => `Tu es sur la case ${a}. Tu tires la carte ${b} : tu avances. Où arrives-tu ?`,
-          (a, b) => `Ton pion est sur la case ${a}. Tu recules de ${b}. Sur quelle case arrives-tu ?`],
-        fois: [
-          (a, b) => `Il y a ${a} sacs. Dans chaque sac, il y a ${b} billes. Combien de billes en tout ?`,
-          (a, b) => `Tu achètes ${a} paquets de ${b} gâteaux. Combien de gâteaux as-tu ?`,
-          (a, b) => `On plante ${a} rangées de ${b} fleurs. Combien de fleurs en tout ?`],
-      },
       combien: "Combien de billes ?", montrer: "Montrer", revoir: "Revoir",
+      evaluation: "Évaluation", enUnEssai: (n) => `${n} questions, un seul essai`, ilFaut: (n) => `Il faut ${n} bonnes réponses`, commencer: "Commencer", moitieFaite: (n) => `Encore ${n} questions`, evaluationDe: "Évaluation : que veux-tu montrer ?", nomsEvaluation: { ligne: "Je lis et je place", tables: "Toutes les tables" }, entrainer: "Je m’entraîne",
+      valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Essai", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
       verifier: "Vérifier", suivant: "Suivant",
       oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", changer: "Changer d’activité",
@@ -94,9 +66,11 @@
       billes: "Bead colour", blanc: "White", bleu: "Blue", voix: "Read instructions aloud", toujours: "Automatically", son: "Success sound", avecSon: "On", sansSon: "Off", aToi: "Your turn!", avecAide: "With help",
       defi: (c) => (c === 1 ? "In just one push?" : `In ${c} pushes?`), defiDit: (c) => `Can you do it in ${c === 1 ? "just one push" : `${c} pushes`}?`, defiFais: (n, c) => `Push ${n} in ${c === 1 ? "one go" : `${c} goes`}`, defiRate: "Nearly! Try again", defiGagne: (c) => (c === 1 ? "In just one push" : `In ${c} pushes`),
       auBouton: "On demand", quoi: "What do you want to do?", classesDites: ["Reception", "Year 1", "Year 2 and up"], bille: "Bead ", comment: "How do you want to play?", vitesse: "How fast?",
-      activites: ["I count", "I build", "I read", "I find the number", "Flash", "Neighbours", "I compare", "Hidden beads", "I count on", "Counting song", "In the line", "Little problems", "I trace", "Doubles", "Tens and ones", "Less or more", "I put in order", "The number line", "I add", "I take away", "Halves", "Times tables", "Even or odd", "I write"],
+      activites: ["I count", "I build", "I read", "I find the number", "Flash", "Neighbours", "I compare", "Hidden beads", "I count on", "Counting song", "In the line", "Little problems", "I trace", "Doubles", "Tens and ones", "Less or more", "I put in order", "The number line", "I add", "I take away", "Halves", "Times tables", "Even or odd", "I write", "Fingers and dice", "I add in columns"],
+      pose: (c) => `Set out ${c}`, colonne: { u: "Add the ones", d: "Add the tens" }, aidePose: { place: "Ones go under ones", retenue: "10 ones make 1 ten", retenues: "20 ones make 2 tens", d: "Don’t forget what you carried" }, uneRangee: (n) => (n === 1 ? "1 ten" : `${n} tens`), cases: { u: "Ones of the answer", r: "Carried", d: "Tens of the answer" }, caseDe: (i, u) => `Number ${i}, ${u ? "ones" : "tens"}`,
       menus: { compte: "I count", ecrit: "I read and write", compare: "I compare", cherche: "I work it out", calcule: "I calculate" },
-      portes: { cinq: "Starting from 5", dix: "Starting from 10", dizaines: "In tens", ecoute: "I listen to the counting", suite: "What comes next?", rebours: "Backwards", deux: "In twos", gauche: "I touch the duck", droite: "From the other side", place: "Which place is it in?", bille: "Up to twentieth", ajoute: "Adding", enleve: "Taking away", partage: "Sharing", cherche: "What changed?", ecart: "How many more?", fois: "Several times", deplus: "More than, less than", piste: "Forwards, backwards", nombre: "What is this number?", dedans: "How many inside?", croissant: "Smallest to greatest", decroissant: "Greatest to smallest", lire: "Which number?", placer: "I place it", entre: "Between two tens", petits: "Up to 10", passage: "Crossing ten", presque: "Near doubles", unites: "Ones", desDizaines: "Tens", suivante: "Up to the next ten", tout: "All mixed", melange: "All mixed", toutes: "All the tables", trou: "The hidden number", oreille: "I listen", chiffres: "In digits", lettres: "In words", apres: "Just after", avant: "Just before", plus: "The most", moins: "The fewest", billes: "With the rekenrek" }, tete: "Without the rekenrek", vitesses: ["Slowly", "Fast", "Very fast"],
+      ecouteClaps: { pousse: "Listen to the claps, then push that many beads", touche: "Listen to the claps, then touch the right number" }, reecouter: "Listen again",
+      portes: { claps: "Claps", posee: "Already set out", aposer: "I set it out", trois: "Three numbers", cinq: "Starting from 5", dix: "Starting from 10", dizaines: "In tens", ecoute: "I listen to the counting", suite: "What comes next?", rebours: "Backwards", deux: "In twos", gauche: "I touch the duck", droite: "From the other side", place: "Which place is it in?", bille: "Up to twentieth", ajoute: "Adding", enleve: "Taking away", partage: "Sharing", cherche: "What changed?", ecart: "How many more?", fois: "Several times", deplus: "More than, less than", piste: "Forwards, backwards", nombre: "What is this number?", dedans: "How many inside?", croissant: "Smallest to greatest", decroissant: "Greatest to smallest", lire: "Which number?", placer: "I place it", entre: "Between two tens", petits: "Up to 10", passage: "Crossing ten", presque: "Near doubles", unites: "Ones", desDizaines: "Tens", suivante: "Up to the next ten", tout: "All mixed", melange: "All mixed", toutes: "All the tables", trou: "The hidden number", de: "Dice", doigts: "Fingers", oreille: "I listen", chiffres: "In digits", lettres: "In words", apres: "Just after", avant: "Just before", plus: "The most", moins: "The fewest", billes: "With the rekenrek" }, tete: "Without the rekenrek", vitesses: ["Slowly", "Fast", "Very fast"],
       seconde: (s) => `${s} s`,
       compter: (n) => `Push the beads one by one, up to ${n}`, compterDix: (n) => `Push the rows of ten, up to ${n}`,
       consignes: [null, "Push the right number of beads", "What is the number?", "Find this number", "How many beads did you see?"],
@@ -113,44 +87,12 @@
       combienDedans: { dizaines: (n) => `How many whole tens are there in ${n}?`, unites: (n) => `Which digit is in the ones place in ${n}?` },
       graduation: "Mark", dePlus: (n) => `There ${n === 1 || n === "one" ? "is" : "are"} ${n} more`, portesFois: "times", caFait: " makes ", dire: { "+": "plus", "−": "minus", "×": "times", "=": "equals" }, combienTrou: "what",
       etFait: (a, b) => `${a} and ${b} make`, parTas: "Starting from tens", cache: "Without seeing them again", continuerJusqua: (base, n) => `There are already ${base}. Count on to ${n}`,
-      ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}`, double: "How many beads in all?",
+      ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["hundreds", "tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}`, de: "How many dots?", doigts: "How many fingers are up?", double: "How many beads in all?",
       canard: (r) => `Touch the ${r} duck, starting from the pond`, canardDe: "Which place is the circled duck in?", canardNo: "Duck ", billeRang: (r) => `Touch the ${r} bead`, laBille: (r) => `It is the ${r} bead`, estLe: (r) => `It is the ${r}`,
       reste: (t, b, r) => `${t} take away ${b} leaves ${r}`, chacun: (t, k) => `${t} shared by two makes ${k} each`,
-      histoires: {
-        ajoute: [
-          (a, b) => `You have ${a} marble${a > 1 ? "s" : ""}. You are given ${b} more. How many do you have now?`,
-          (a, b) => `There ${a > 1 ? `are ${a} birds` : "is 1 bird"} on the branch. ${b} more ${b > 1 ? "arrive" : "arrives"}. How many are there now?`,
-          (a, b) => `In the basket there ${a > 1 ? `are ${a} mangoes` : "is 1 mango"} and ${b} banana${b > 1 ? "s" : ""}. How many fruits in all?`],
-        enleve: [
-          (t, b) => `You have ${t} marbles. You lose ${b}. How many are left?`,
-          (t, b) => `There are ${t} birds on the branch. ${b} ${b > 1 ? "fly" : "flies"} away. How many are left?`,
-          (t, b) => `There are ${t} cakes. We eat ${b}. How many are left?`],
-        partage: [
-          (t) => `Two children share ${t} marbles equally. How many does each one get?`,
-          (t) => `We put ${t} cakes on two plates, the same number on each. How many cakes on each plate?`,
-          (t) => `${t} birds land on two branches, the same number on each. How many birds on each branch?`],
-        cherche: [
-          (a, n) => `You had ${a} marble${a > 1 ? "s" : ""}. You are given some more. Now you have ${n}. How many were you given?`,
-          (a, n) => `There ${a > 1 ? `were ${a} birds` : "was 1 bird"} on the branch. More arrive. Now there are ${n}. How many arrived?`,
-          (a, n) => `You have ${a} sticker${a > 1 ? "s" : ""}. You want ${n}. How many are missing?`],
-        ecart: [
-          (a, n) => `Leo has ${n} marbles. Mina has ${a} marble${a > 1 ? "s" : ""}. How many more marbles does Leo have than Mina?`,
-          (a, n) => `There are ${n} mangoes and ${a} banana${a > 1 ? "s" : ""}. How many more mangoes than bananas?`,
-          (a, n) => `There are ${n} children and ${a} chair${a > 1 ? "s" : ""}. How many children will have no chair?`],
-        deplus: [
-          (a, b) => `Leo has ${a} marble${a > 1 ? "s" : ""}. Mina has ${b} more than Leo. How many marbles does Mina have?`,
-          (a, b) => `You have ${a} sticker${a > 1 ? "s" : ""}. Your sister has ${b} more than you. How many stickers does she have?`,
-          (a, b) => `Leo has ${a} marble${a > 1 ? "s" : ""}. He has ${b} fewer than Mina. How many marbles does Mina have?`],
-        piste: [
-          (a, b) => `Your counter is on square ${a}. You move forward ${b}. Which square do you land on?`,
-          (a, b) => `You are on square ${a}. You draw card ${b}: move forward. Where do you land?`,
-          (a, b) => `Your counter is on square ${a}. You move back ${b}. Which square do you land on?`],
-        fois: [
-          (a, b) => `There are ${a} bags. Each bag has ${b} marbles. How many marbles in all?`,
-          (a, b) => `You buy ${a} packs of ${b} cakes. How many cakes do you have?`,
-          (a, b) => `We plant ${a} rows of ${b} flowers. How many flowers in all?`],
-      },
       combien: "How many beads?", montrer: "Show me", revoir: "See again",
+      evaluation: "Test", enUnEssai: (n) => `${n} questions, one try each`, ilFaut: (n) => `You need ${n} correct answers`, commencer: "Start", moitieFaite: (n) => `${n} more questions`, evaluationDe: "Test: what do you want to show?", nomsEvaluation: { ligne: "I read and I place", tables: "All the tables" }, entrainer: "I practise",
+      valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Attempt", "Score", "Mistakes"], reussies: "Tests passed",
       verifier: "Check", suivant: "Next",
       oui: "Yes!", encore: "Try again", montre: "Look: it is ", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", changer: "Change activity",
@@ -178,23 +120,24 @@
   const rond = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d63a3a" stroke="#9c1f1f" stroke-width="1.2"/>`;
   // Les canards ont les couleurs du boulier : cinq rouges, puis cinq de l'autre couleur.
   const CANARD = (couleur) => `<path d="M9 27c0 9 8 13 18 13 11 0 16-7 16-18-4 3-9 4-13 3-4-2-6-3-7-6z" fill="${couleur}" stroke="#16304f" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="15" r="10" fill="${couleur}" stroke="#16304f" stroke-width="2"/><path d="M10 21c2 4 9 6 14 4l-2-5z" fill="${couleur}"/><path d="M7 13c-3 0-6 2-7 4 2 2 6 2 8 1z" fill="#f58220" stroke="#16304f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14" cy="12.5" r="2" fill="#16304f"/><path d="M22 30c3 4 10 4 13-1" fill="none" stroke="#16304f" stroke-width="2" stroke-linecap="round"/>`;
-  // Une rangée de n petites billes, cinq rouges puis cinq blanches.
-  const rangeeBilles = (n, x, y, pas) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * pas}" cy="${y}" r="${pas / 2 - 0.2}" fill="${i < 5 ? "#d63a3a" : "#fff"}" stroke="${i < 5 ? "#9c1f1f" : "#7d8c9b"}" stroke-width=".7"/>`).join("");
+  // Une vraie tige : dix billes, n à gauche, les autres à droite.
+  const vraieRangee = (n, y, pas, large) => `<path d="M0 ${y}h${large}" stroke="#7d8c9b" stroke-width="${pas / 7}"/>${Array.from({ length: 10 }, (_, k) => `<circle cx="${k < n ? (k + 0.5) * pas : large - (9.5 - k) * pas}" cy="${y}" r="${pas / 2 - 0.2}" fill="${k < 5 ? "#d63a3a" : "#fff"}" stroke="${k < 5 ? "#9c1f1f" : "#7d8c9b"}" stroke-width=".7"/>`).join("")}`;
+  // Une tige a toujours dix billes ; quand un dessin n'en montre que quelques-unes, elles n'ont pas de tige.
   const DESSINS = [
-    `<path d="M3 24h42"/>${rond(9, 24)}${rond(20, 24)}${rond(38, 24)}`,
-    `<path d="M3 24h42"/>${rond(8, 24)}${rond(18, 24)}${rond(28, 24)}<path d="M43 36H31M35 31l-5 5 5 5"/>`,
-    `<path d="M3 15h42"/>${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}<path d="M20 31l4-3v14M20 42h8" opacity="0"/><text x="24" y="44" text-anchor="middle" font-size="20" font-weight="700" fill="#16304f" stroke="none">3</text>`,
+    `${rond(9, 24)}${rond(20, 24)}${rond(38, 24)}`,
+    `${rond(8, 24)}${rond(18, 24)}${rond(28, 24)}<path d="M43 36H31M35 31l-5 5 5 5"/>`,
+    `${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}<path d="M20 31l4-3v14M20 42h8" opacity="0"/><text x="24" y="44" text-anchor="middle" font-size="20" font-weight="700" fill="#16304f" stroke="none">3</text>`,
     '<path d="M31 31l12 12" stroke-width="6"/><circle cx="20" cy="20" r="15.5" fill="#fff"/><text x="20" y="27.5" text-anchor="middle" font-size="21" font-weight="700" fill="#16304f" stroke="none">7</text>',
     '<path d="M27 4L12 27h11l-3 17 16-24H25z" fill="#f9c23c"/>',
-    `<path d="M3 30h42"/>${rond(9, 30)}${rond(19, 30)}${rond(38, 30)}<path d="M19 20c3-8 14-8 17 0M37 13l-1 7-7-1"/>`,
+    `${rond(9, 30)}${rond(19, 30)}${rond(38, 30)}<path d="M19 20c3-8 14-8 17 0M37 13l-1 7-7-1"/>`,
     `${rond(8, 16)}${rond(18, 16)}${rond(28, 16)}${rond(38, 16)}${rond(8, 34)}${rond(18, 34)}`,
-    `<path d="M3 24h42"/>${rond(8, 24)}${rond(18, 24)}<path d="M25 11h20v26H25z" fill="#16304f"/><path d="M32 21c0-5 7-5 7-1 0 3-3.5 3-3.5 6M35.5 31v.2" stroke="#fff"/>`,
-    `<path d="M1 16h46M1 31h46" stroke-width="1.6"/>${rangeeBilles(10, 3.8, 16, 4.5)}${rangeeBilles(3, 3.8, 31, 4.5)}<path d="M36 31H22M26 26.5L21.5 31l4.5 4.5" stroke="#f58220" stroke-width="3"/>`,
+    `${rond(8, 24)}${rond(18, 24)}<path d="M25 11h20v26H25z" fill="#16304f"/><path d="M32 21c0-5 7-5 7-1 0 3-3.5 3-3.5 6M35.5 31v.2" stroke="#fff"/>`,
+    `${vraieRangee(10, 13, 4.1, 48)}${vraieRangee(3, 25, 4.1, 48)}<path d="M34 38H18M23 33l-5.500 5 5.500 5" stroke="#f58220" stroke-width="3.4"/>`,
     '<g font-size="15" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="8" y="29">1</text><text x="19" y="29">2</text><text x="30" y="29">3</text></g><path d="M37 24h8M41.5 20l4 4-4 4" stroke="#f58220"/>',
     `<g transform="translate(1.5 11) scale(.47)">${CANARD("#e25a5a")}</g><g transform="translate(24.5 11) scale(.47)">${CANARD("#e25a5a")}</g><path d="M4 36c3.5-4 6.5-4 10 0s6.5 4 10 0 6.5-4 10 0 6.5 4 10 0" stroke="#2f7fc4" stroke-width="3"/>`,
     `<path d="M6 8h36v24H24l-8 9v-9H6z" fill="#fff"/>${rond(15, 20, 4)}${rond(24.500, 20, 4)}<text x="34" y="25.5" text-anchor="middle" font-size="15" font-weight="700" fill="#16304f" stroke="none">?</text>`,
     '<path d="M16 40C10 24 20 8 30 10c9 2 6 16-14 30h20" stroke="#a9c6dc" stroke-width="7"/><path d="M18 17c4-7 9-8 12-7" stroke="#0a8f8a" stroke-width="5"/><circle cx="18" cy="17" r="4.500" fill="#f58220" stroke="none"/>',
-    `<path d="M3 15h42M3 33h42"/>${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}${rond(9, 33)}${rond(19, 33)}${rond(29, 33)}`,
+    `${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}${rond(9, 33)}${rond(19, 33)}${rond(29, 33)}`,
     `<rect x="4" y="8" width="9" height="32" rx="4" fill="#d63a3a" stroke="#9c1f1f"/><rect x="17" y="8" width="9" height="32" rx="4" fill="#d63a3a" stroke="#9c1f1f"/>${rond(37, 14)}${rond(37, 27)}`,
     '<path d="M18 12L5 24l13 12M30 12l13 12-13 12"/>',
     '<path d="M7 40V31h8v9zM20 40V21h8v19zM33 40V9h8v31z" fill="#f9c23c"/>',
@@ -205,18 +148,24 @@
     `${[12, 24, 36].map((y) => [7, 16, 25].map((x) => rond(x, y, 4)).join("")).join("")}<path d="M34 19l10 10M44 19L34 29" stroke="#0a8f8a" stroke-width="4"/>`,
     `${[8, 20, 32].map((x) => rond(x, 16) + rond(x, 32)).join("")}${rond(43, 16)}`,
     '<rect x="3" y="6" width="28" height="36" rx="6" fill="#fff"/><path d="M10 17c3-6 13-5 13 1 0 7-9 11-13 17h14" stroke="#0a8f8a" stroke-width="4"/><path d="M27 39l2-8 12-14 5 4-12 15z" fill="#f9c23c"/>',
+    `<svg x="0" y="1" width="27" height="33" stroke="none">${uneMain({ doigts: [1, 2] }).replace("<svg", '<svg width="27" height="33"')}</svg><svg x="25" y="24" width="22" height="22" stroke="none">${unDe({ points: 5 }).replace("<svg", '<svg width="22" height="22"')}</svg>`,
+    '<g font-size="17" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="24" y="17">2</text><text x="37" y="17">8</text><text x="24" y="32">3</text><text x="37" y="32">5</text><text x="9" y="32">+</text></g><path d="M5 37h38"/><path d="M20 43h8M33 43h8" stroke="#f58220" stroke-width="3.4"/>',
   ];
 
   const dessin = (a) => `<svg viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DESSINS[a]}</svg>`;
   // Un grand dessin par groupe, qui se reconnaît sans savoir lire.
   const grandCadre = (d) => `<svg viewBox="0 0 64 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const DESSINS_GROUPES = {
-    compte: grandCadre(`<path d="M2 15h60M2 33h60"/>${[8, 19, 30, 41].map((x) => rond(x, 15)).join("")}${[8, 19].map((x) => rond(x, 33)).join("")}<path d="M52 33H40M44 28l-5 5 5 5" stroke="#f58220" stroke-width="3.4"/>`),
+    compte: grandCadre(`${[8, 19, 30, 41].map((x) => rond(x, 15)).join("")}${[8, 19].map((x) => rond(x, 33)).join("")}<path d="M52 33H40M44 28l-5 5 5 5" stroke="#f58220" stroke-width="3.4"/>`),
     ecrit: grandCadre('<text x="19" y="40" text-anchor="middle" font-size="42" font-weight="700" fill="#16304f" stroke="none">3</text><path d="M35 39l3-10L55 9l7 6-17 20z" fill="#f9c23c"/><path d="M50 15l7 6M35 39l3-10 7 6z" fill="#fff"/>'),
     compare: grandCadre(`${[44, 34, 24].map((y) => rond(14, y - 3, 4.6)).join("")}${[44, 34, 24, 14].map((y) => rond(50, y - 3, 4.6)).join("")}<path d="M24 26h16M29 21l-5 5 5 5M35 21l5 5-5 5" stroke="#f58220" stroke-width="3.4"/>`),
     cherche: grandCadre(`${rond(9, 24)}${rond(20, 24)}<rect x="30" y="7" width="31" height="34" rx="6" fill="#16304f"/><text x="45.5" y="34" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" stroke="none">?</text>`),
     calcule: grandCadre('<path d="M17 10v24M5 22h24" stroke="#d63a3a" stroke-width="6.5"/><path d="M38 26h22" stroke="#0b5c8f" stroke-width="6.5"/>'),
   };
+  // L'évaluation : une feuille cochée, la même partout.
+  const FEUILLE = '<rect x="9" y="7" width="30" height="37" rx="4" fill="#fff"/><path d="M18 4h12v7H18z" fill="#f9c23c"/><path d="M15 20l3 3 5-6M15 33l3 3 5-6" stroke="#0a8f8a" stroke-width="3.4"/><path d="M28 21h6M28 34h6"/>';
+  const grandeFeuille = `<svg style="width:14rem;height:14rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FEUILLE}</svg>`;
+  const petiteFeuille = `<svg style="width:5rem;height:5rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FEUILLE}</svg>`;
   const MAISON = '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5h4v5"/>';
 
   const racine = document.getElementById("appli");
@@ -226,7 +175,7 @@
     langue: garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr"),
     classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix, son: garde.son,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
-    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", defi: null, flash: "", // flash : « pret » → « attente » → « montre » → « cache »
+    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", epreuve: null, defi: null, pose: null, flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     fete: false, periode: 2, effacement: false,
   };
   let minuterie = 0;
@@ -246,6 +195,7 @@
 
   synthese?.getVoices(); // certains navigateurs ne préparent la liste qu'à la première demande
   function taire() {
+    arreterClaps();
     paroles = [];
     if (synthese) synthese.cancel();
     racine.querySelectorAll(".lu").forEach((e) => e.classList.remove("lu"));
@@ -281,14 +231,20 @@
   const voixSeule = () => etat.voix ?? M.CLASSES[etat.classe].voix;
   const direSeul = (...phrases) => { if (voixSeule()) dire(...phrases); else taire(); };
   const mot = (n) => M.enLettres(n, etat.langue);
+  // « ? » et « : » restent avec le mot d'avant quand la ligne est courte.
+  const lier = (texte) => texte.replace(/ ([?!:])/g, "\u00a0$1");
 
   // Deux notes douces pour une bonne réponse. Rien pour une erreur.
   let audio = null;
+  // Le son ne démarre qu'après un geste : on le prépare dès que l'enfant touche une case.
+  function preparerSon() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+  }
   function sonner() {
     if (!etat.son) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      audio.resume();
+      preparerSon();
       [[659, 0], [988, 0.11]].forEach(([frequence, quand]) => {
         const debut = audio.currentTime + quand;
         const note = audio.createOscillator();
@@ -305,6 +261,52 @@
     } catch { /* pas de son : la réussite se voit */ }
   }
 
+  // ---- Les claquements de mains ----
+  const ECART_CLAPS = 750; // en millisecondes : le temps de dire « un », « deux »…
+  let attentes = [];
+  let bruit = null;
+  function arreterClaps() {
+    attentes.forEach((a) => window.clearTimeout(a));
+    attentes = [];
+  }
+  // Un claquement : un souffle très court. Les mains bougent en même temps, si le son de l'appareil est coupé.
+  function claquer() {
+    const mains = racine.querySelector(".claps");
+    if (mains) { mains.classList.remove("bat"); void mains.offsetWidth; mains.classList.add("bat"); }
+    try {
+      if (!bruit) {
+        bruit = audio.createBuffer(1, Math.round(audio.sampleRate * 0.12), audio.sampleRate);
+        const points = bruit.getChannelData(0);
+        for (let i = 0; i < points.length; i += 1) points[i] = (2 * Math.random() - 1) * Math.exp(-i / (audio.sampleRate * 0.018));
+      }
+      const source = audio.createBufferSource();
+      const filtre = audio.createBiquadFilter();
+      const volume = audio.createGain();
+      source.buffer = bruit;
+      filtre.type = "bandpass";
+      filtre.frequency.value = 1300;
+      filtre.Q.value = 0.7;
+      volume.gain.value = 1.6;
+      source.connect(filtre).connect(volume).connect(audio.destination);
+      source.start();
+    } catch { /* pas de son : les mains bougent */ }
+  }
+  function jouerClaps() {
+    arreterClaps();
+    attentes = Array.from({ length: etat.serie.nombre }, (_, i) => window.setTimeout(claquer, 500 + i * ECART_CLAPS));
+  }
+  // La voix finit d'abord sa phrase ; si elle ne dit jamais qu'elle a fini, on n'attend pas plus de huit secondes.
+  function lancerClaps() {
+    if (etat.porte !== "claps" || etat.ecran !== "jeu") return;
+    try { preparerSon(); } catch { /* pas de son : les mains bougent */ }
+    const derniere = paroles.at(-1);
+    if (!derniere) { jouerClaps(); return; }
+    const suite = () => { if (paroles.at(-1) === derniere) { paroles = []; jouerClaps(); } };
+    derniere.addEventListener("end", suite);
+    derniere.addEventListener("error", suite);
+    attentes.push(window.setTimeout(suite, 8000));
+  }
+
   // ---- Ce que demande l'activité en cours ----
 
   const grand = () => etat.palier > 20 && !(seulement(MANUSCRIT) && etat.porte !== "billes") && ![SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE].includes(etat.activite);
@@ -316,19 +318,32 @@
   // Écouter la comptine, comme « Je compte », n'a pas de question.
   const ecoute = () => seulement(SUITE) && etat.porte === "ecoute";
   const rangBille = () => seulement(RANG) && etat.porte === "bille";
-  const avecBoulier = () => rangBille() || (seulement(MANUSCRIT) ? etat.porte === "billes" : (seulement(PARITE) ? etat.palier <= 20 : ![COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE].includes(etat.activite)));
+  // Un boulier dessiné existe en vrai : dix billes par tige. Jusqu'à 5, les billes cachées sont donc sur une table.
+  const surTable = () => seulement(CACHEES) && etat.palier === 5;
+  // L'addition posée : ce qui est écrit dans les cases, et celle où ira le prochain chiffre.
+  const poseVide = () => ({ lignes: etat.serie.termes.map((n) => (etat.serie.etape === "place" ? ["", ""] : [n > 9 ? String(Math.floor(n / 10)) : "", String(n % 10)])), u: "", r: "", d: "", ici: etat.serie.etape === "place" ? "" : "u" });
+  const calculPose = (nombre, signe = "+") => etat.serie.termes.map(nombre).join(` ${signe} `);
+  const retenueDe = () => Math.floor(etat.serie.termes.reduce((s, n) => s + (n % 10), 0) / 10);
+  const avecBoulier = () => rangBille() || (!surTable() && (seulement(MANUSCRIT) ? etat.porte === "billes" : (seulement(PARITE) ? etat.palier <= 20 : ![COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER].includes(etat.activite))));
   const operation = () => [AJOUTER, ENLEVER, TABLES].includes(etat.activite);
   // « Cacher le boulier » : le même calcul, de tête. Le détail pour l'adulte garde la différence.
   const seCache = () => M.SANS_BOULIER.includes(etat.activite);
+  // Pendant une évaluation, rien n'est dit juste ou faux ; à la fin, chaque erreur se revoit (« vue » : laquelle).
+  const evalue = () => etat.epreuve !== null && etat.epreuve.vue === null;
+  const valide = (a) => E.activiteValide(memoire.evaluations(), etat.classe, etat.palier, a);
+  const evaluations = () => E.pour(etat.classe, etat.palier, etat.activite);
+  const coche = (fait) => (fait ? `<i class="valide" role="img" aria-label="${T.valide}">${trait(COCHE, 26, 4.5)}</i>` : "");
   const cacheBase = () => seulement(CONTINUER) && etat.porte.endsWith("-cache") && !fini();
   const parDix = () => seulement(COMPTER) && grand();
-  const pousse = () => etat.defi?.etat === "cherche" || (seulement(COMPTER) && M.somme(etat.rangees) < etat.palier) || (([CONSTRUIRE, CONTINUER, PROBLEMES, AJOUTER, ENLEVER, MOITIES].includes(etat.activite) || (seulement(DIZAINES) && etat.porte === "nombre")) && !fini() && !deTete());
+  const pousse = () => etat.defi?.etat === "cherche" || (seulement(COMPTER) && M.somme(etat.rangees) < etat.palier) || (([CONSTRUIRE, CONTINUER, PROBLEMES, AJOUTER, ENLEVER, MOITIES, COLONNES].includes(etat.activite) || (seulement(DIZAINES) && etat.porte === "nombre")) && !fini() && !deTete());
   // Une touche par nombre pour les petits ; dès qu'il faut deux chiffres pour écrire, un clavier.
   function clavier() {
+    if (seulement(COLONNES)) return "chiffres";
     if (seulement(LIRE) && etat.porte === "lettres") return "mots";
     if (seulement(ECRIRE)) return etat.palier <= 10 ? "nombres" : "chiffres";
     if (seulement(SUITE)) return ecoute() ? "" : "choix";
     if (seulement(RANG)) return etat.porte === "place" ? "nombres" : "";
+    if (seulement(MONTRER)) return "nombres";
     if (seulement(DROITE)) return { lire: "choix", entre: "choix" }[etat.porte] || "";
     if ([SIGNES, RANGER, PARITE].includes(etat.activite)) return "";
     if (seulement(DIZAINES)) return etat.porte === "dedans" ? "dix" : "chiffres";
@@ -337,6 +352,8 @@
     return "";
   }
   function consigne() {
+    if (etat.porte === "claps") return T.ecouteClaps[seulement(CONSTRUIRE) ? "pousse" : "touche"];
+    if (seulement(COLONNES)) return etat.serie.etape === "place" ? T.pose(calculPose((n) => n)) : T.colonne[etat.serie.etape];
     if (seulement(COMPTER)) return (parDix() ? T.compterDix : T.compter)(etat.palier);
     if (seulement(VOISIN)) return T[sorte()];
     if (seulement(COMPARER)) return deTete() ? { plus: T.plusGrand, moins: T.plusPetit }[sorte()] : T[sorte()];
@@ -346,6 +363,7 @@
     if (seulement(TRACER)) return T.tracer;
     if (seulement(MANUSCRIT)) return T.ecris[etat.porte];
     if (seulement(DOUBLES)) return T.double;
+    if (seulement(MONTRER)) return T[etat.porte];
     if (operation()) return T.calcule;
     if (seulement(SIGNES)) return T.signes;
     if (seulement(RANGER)) return T[etat.porte];
@@ -356,7 +374,7 @@
   }
 
   // Ici la consigne change à chaque question : elle se lit donc en entier à chaque fois.
-  const enonceSeul = () => [CONTINUER, RANG, PROBLEMES, MOITIES, PARITE].includes(etat.activite) || (seulement(DROITE) && etat.porte !== "lire") || (seulement(DIZAINES) && etat.porte === "dedans");
+  const enonceSeul = () => [COLONNES, CONTINUER, RANG, PROBLEMES, MOITIES, PARITE].includes(etat.activite) || (seulement(DROITE) && etat.porte !== "lire") || (seulement(DIZAINES) && etat.porte === "dedans");
   // La réponse était dans la consigne : inutile de la répéter quand c'est bon.
   const dejaEntendu = () => etat.porte === "oreille" || [CONTINUER, RANGER].includes(etat.activite) || (seulement(RANG) && etat.porte !== "place") || (seulement(DROITE) && etat.porte === "placer");
   function phraseEnonce(nombre, rang) {
@@ -368,7 +386,7 @@
     if (seulement(PARITE)) return T.parite(nombre(serie.nombre));
     if (seulement(DROITE)) return T[etat.porte](nombre(serie.nombre));
     if (seulement(DIZAINES)) return T.combienDedans[serie.cherche](nombre(serie.nombre));
-    return T.histoires[etat.porte][serie.histoire](...serie.termes);
+    return window.MonBoulierHistoires[etat.langue][serie.facon][serie.histoire](...serie.termes);
   }
   // « 3 dizaines et 4 unités », ou dans l'autre ordre.
   function dizainesEtUnites(serie, dit = false) {
@@ -386,21 +404,23 @@
   function conclusion(nombre, rang) {
     const { nombre: n, montre, attendu, termes } = etat.serie;
     if (seulement(CACHEES)) return T.font(nombre(montre), nombre(attendu), nombre(etat.palier));
+    if (seulement(MONTRER)) return etat.serie.parts.length > 1 ? T.font(...etat.serie.parts.map(nombre), nombre(attendu)) : "";
     if (seulement(DOUBLES)) return T.font(nombre(n), nombre(n), nombre(attendu));
     if (seulement(RANG)) return (rangBille() ? T.laBille : T.estLe)(rang(attendu));
     if (seulement(MOITIES)) return T.laMoitie(nombre(n), nombre(attendu));
+    if (seulement(COLONNES)) return `${calculPose(nombre, nombre === mot ? T.dire["+"] : "+")} ${nombre === mot ? T.dire["="] : "="} ${nombre(attendu)}`;
     if (operation()) return nombre === mot ? calculDit(mot(attendu)) : calcul().map((x) => x ?? attendu).join(" ");
     if (seulement(SIGNES)) return nombre === mot ? `${mot(termes[0])} ${T.dits[attendu]} ${mot(termes[1])}` : `${termes[0]} ${T.dits[attendu]} ${termes[1]}`;
     if (seulement(PARITE)) return T.estPair(nombre(n), attendu, nombre(Math.floor(n / 2)));
     if (seulement(RANGER)) return T.bienRange;
     if (seulement(DROITE) && etat.porte === "entre") return T.estEntre(nombre(n), nombre(attendu), nombre(attendu + 10));
     if (!seulement(PROBLEMES)) return "";
-    if (etat.porte === "cherche") return T.font(nombre(termes[0]), nombre(attendu), nombre(termes[1]));
-    if (etat.porte === "piste") return T.arrive(nombre(attendu));
-    if (etat.porte === "ecart") return T.dePlus(nombre(attendu));
-    if (etat.porte === "fois") return `${nombre(termes[0])} ${T.portesFois} ${nombre(termes[1])}${T.caFait}${nombre(attendu)}`;
-    if (etat.porte === "partage") return T.chacun(nombre(termes[0]), nombre(attendu));
-    return (etat.porte === "enleve" ? T.reste : T.font)(nombre(termes[0]), nombre(termes[1]), nombre(attendu));
+    if (etat.serie.facon === "cherche") return T.font(nombre(termes[0]), nombre(attendu), nombre(termes[1]));
+    if (etat.serie.facon === "piste") return T.arrive(nombre(attendu));
+    if (etat.serie.facon === "ecart") return T.dePlus(nombre(attendu));
+    if (etat.serie.facon === "fois") return `${nombre(termes[0])} ${T.portesFois} ${nombre(termes[1])}${T.caFait}${nombre(attendu)}`;
+    if (etat.serie.facon === "partage") return T.chacun(nombre(termes[0]), nombre(attendu));
+    return (etat.serie.facon === "enleve" ? T.reste : T.font)(nombre(termes[0]), nombre(termes[1]), nombre(attendu));
   }
 
   // ---- Les écrans de choix, lus bouton après bouton ----
@@ -417,21 +437,26 @@
     if (activite === AJOUTER || activite === ENLEVER) return T.avec(base === "neuf" && grand() ? "neufSeul" : base, activite === AJOUTER) || T.portes[base === "dizaines" ? "desDizaines" : base];
     return T.portes[base] ?? "";
   }
+  // Ces activités n'ont qu'une façon de jouer, sans nom : le choix est entre s'entraîner et l'évaluation.
+  const SEULES = ["seul", "grandes"];
   // Le nom d'une porte, en une ou deux parties : « Juste après » + « sans le boulier ».
   function nomDePorte(p) {
     const [base, sans] = p.split("-");
-    const nom = p.startsWith("table-") ? T.table(sans) : titreDePorte(base, etat.activite);
+    if (SEULES.includes(base)) return [T.entrainer];
+    if (p.startsWith("table-")) return [T.table(sans), ...(p.endsWith("-tete") ? [T.tete] : [])];
+    const nom = titreDePorte(base, etat.activite);
     if (sans === "tete") return [CACHEES, DOUBLES].includes(etat.activite) ? [T.tete] : [nom, T.tete];
     return sans === "cache" ? [nom, T.cache] : [nom];
   }
+  const nomDit = (p) => { const [nom, sans] = nomDePorte(p); return sans ? `${nom}, ${sans.toLowerCase()}` : nom; };
+  const nomEvaluation = (e) => T.nomsEvaluation[e.id] ?? nomDit(e.portes[0]);
   function lecturePortes() {
-    if (seulement(FLASH)) return [T.vitesse, ...portes().map((p, i) => [T.vitesses[i], cible("porte", p)])];
-    return [T.comment, ...portes().map((p) => {
-      const [nom, sans] = nomDePorte(p);
-      return [sans ? `${nom}, ${sans.toLowerCase()}` : nom, cible("porte", p)];
-    })];
+    const choix = etat.ecran === "evaluations";
+    if (seulement(FLASH)) return [T.vitesse, ...portes().map((p, i) => [T.vitesses[i], cible("porte", p)]), ...(evaluations().length ? [[T.evaluation, cible("evaluations")]] : [])];
+    if (choix) return [T.evaluationDe, ...evaluations().map((e) => [nomEvaluation(e), cible("annoncer", e.id)])];
+    return [T.comment, ...portes().map((p) => [nomDit(p), cible("porte", p)]), ...(evaluations().length ? [[T.evaluation, cible("evaluations")]] : [])];
   }
-  const lectureFete = () => [[T.changer, cible("changer")], [T.continuer, cible("continuer")]];
+  const lectureFete = () => { const { nom, faire } = grosBouton(); return faire === "continuer" ? [[T.changer, cible("changer")], [nom, cible(faire)]] : [[nom, cible(faire)]]; };
 
   // ---- Les changements d'écran ----
 
@@ -439,31 +464,159 @@
     window.clearTimeout(minuterie);
     etat.ecran = ecran;
     etat.serie = null;
+    if (ecran !== "resultat" && ecran !== "annonce") etat.epreuve = null;
     etat.fete = false;
     etat.effacement = false;
     taire();
     dessiner();
   }
+  const choixAFaire = () => portes().length > 1 || evaluations().length > 0;
   function ouvrir(activite) {
     etat.activite = activite;
-    if (portes().length === 1) { commencer(portes()[0]); return; }
+    if (!choixAFaire()) { commencer(portes()[0]); return; }
     aller("portes");
     direSeul(...lecturePortes());
   }
-  function commencer(porte) {
+  // « dabord » : les nombres ratés à une évaluation, par lesquels l'entraînement commence.
+  function commencer(porte, dabord = []) {
     window.clearTimeout(minuterie);
     etat.ecran = "jeu";
+    etat.epreuve = null;
     etat.porte = porte;
-    const ici = [etat.activite, porte, etat.palier].join();
-    etat.serie = seulement(COMPTER) || ecoute() ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte, avant: dernieres[ici] });
+    const ici = [etat.classe, etat.activite, porte, etat.palier].join();
+    etat.serie = seulement(COMPTER) || ecoute() ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte, classe: etat.classe, avant: dernieres[ici], dabord, pieges: E.pieges(etat.classe, etat.palier, etat.activite, porte) });
     if (etat.serie) dernieres[ici] = etat.serie;
     preparer();
-    if (porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
+    lireLaQuestion();
+  }
+  function lireLaQuestion() {
+    if (etat.porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
     else direSeul(...toutLEnonce());
+    lancerClaps();
+  }
+
+  // ---- L'évaluation ----
+
+  const enPause = {}; // les évaluations arrêtées à la pause, pour les reprendre tant que l'appli reste ouverte
+  const ouEnEst = (e) => [e.id, e.classe, e.palier].join();
+
+  function choisirEvaluation() {
+    if (evaluations().length === 1) { annoncer(evaluations()[0].id); return; }
+    aller("evaluations");
+    direSeul(...lecturePortes());
+  }
+  // La règle se dit avant de commencer : dix questions, un seul essai, huit bonnes réponses.
+  function annoncer(id) {
+    const e = evaluations().find((x) => x.id === id);
+    const epreuve = enPause[ouEnEst(e)] || { e, questions: E.tirer(e, E.derniere(memoire.evaluations(), e)?.q), faites: [], vue: null, revue: false, depuis: 0 };
+    etat.epreuve = epreuve;
+    aller("annonce");
+    direSeul(...lectureAnnonce());
+  }
+  const lectureAnnonce = () => {
+    const { questions, faites } = etat.epreuve;
+    return [...(faites.length ? [T.moitieFaite(mot(questions.length - faites.length))] : [T.evaluation, T.enUnEssai(mot(questions.length)), T.ilFaut(mot(E.REGLE.valide))]), [faites.length ? T.continuer : T.commencer, cible("poserQuestion")]];
+  };
+  function ecranAnnonce() {
+    const { e, questions, faites } = etat.epreuve;
+    const reste = questions.length - faites.length;
+    const [titre, regle] = faites.length ? [T.moitieFaite(reste), ""] : [T.activites[e.activite] + (evaluations().length > 1 ? ` : ${nomEvaluation(e)}` : ""), `<p>${T.enUnEssai(questions.length)}. ${T.ilFaut(E.REGLE.valide)}.</p>`];
+    return `<main class="ecran resultat annonce"><div class="titre"><h1>${titre}</h1>${boutonVoix("direAnnonce")}</div>
+      <span class="image">${grandeFeuille}</span><div class="notes">${questions.map((_, i) => `<i class="${i < faites.length ? "fait" : ""}"></i>`).join("")}</div>${regle}
+      <div class="choix"><button class="action suivant" data-faire="poserQuestion">${faites.length ? T.continuer : T.commencer}${trait(FLECHE_SUITE, 30, 3.5)}</button></div></main>`;
+  }
+  function poserQuestion() {
+    const { questions, faites } = etat.epreuve;
+    const avant = etat.ecran === "jeu" ? etat.porte : "";
+    etat.ecran = "jeu";
+    etat.serie = questions[faites.length];
+    etat.porte = etat.serie.porte;
+    etat.sansBoulier = seCache();
+    etat.epreuve.depuis = Date.now();
+    preparer();
+    // La consigne entière quand elle change ; sinon seulement la question.
+    if (avant !== etat.porte) lireLaQuestion();
+    else if (etat.porte === "oreille") dire(...enonce());
+    else { direSeul(...enonce()); lancerClaps(); }
+  }
+  function repondreEvaluation(valeur) {
+    const { serie, epreuve } = etat;
+    if (Date.now() - epreuve.depuis < 500) return; // un double toucher ne répond pas à la question d'après
+    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, valeur);
+    if (resultat === "suite") { direSeul(mot(valeur)); dessiner(); return; }
+    epreuve.faites.push({ serie, ligne: E.ligne(serie, resultat === "juste" ? null : valeur) });
+    const { e, faites, questions } = epreuve;
+    delete enPause[ouEnEst(e)];
+    if (faites.length === e.pause) { enPause[ouEnEst(e)] = epreuve; annoncer(e.id); return; }
+    if (faites.length < questions.length) { poserQuestion(); return; }
+    epreuve.bilan = { t: Date.now(), c: e.classe, p: e.palier, e: e.id, s: E.REGLE.valide, q: faites.map((f) => f.ligne) };
+    memoire.noterEvaluation(epreuve.bilan);
+    aller("resultat");
+    if (E.reussie(epreuve.bilan)) sonner();
+    direSeul(...lectureResultat());
+  }
+  const erreurs = () => etat.epreuve.faites.filter((f) => f.ligne.r !== null);
+  // Réussie : la suite. Ratée : d'abord revoir ses erreurs, puis s'entraîner en commençant par elles.
+  function boutonsResultat() {
+    const voir = { nom: T.voirErreurs, faire: "erreurs" };
+    if (E.reussie(etat.epreuve.bilan)) return [{ nom: T.suivant, faire: "apresEvaluation", fleche: true }, ...(erreurs().length ? [voir] : [])];
+    const entrainer = { nom: T.entrainer, faire: "revoirErreurs", fleche: true };
+    return etat.epreuve.revue ? [entrainer, voir] : [voir, entrainer];
+  }
+  function lectureResultat() {
+    const { bilan } = etat.epreuve;
+    const [gros] = boutonsResultat();
+    return [E.reussie(bilan) ? T.valide : T.pasEncore, T.sur(mot(E.note(bilan)), mot(bilan.q.length)), [gros.nom, cible(gros.faire)]];
+  }
+  // Une erreur se revoit avec la bonne réponse sur le boulier, comme à l'entraînement.
+  function revoir(i) {
+    const { serie, ligne } = erreurs()[i];
+    etat.ecran = "jeu";
+    etat.epreuve.vue = i;
+    etat.serie = serie;
+    etat.porte = serie.porte;
+    serie.etat = "montre";
+    if (seulement(RANGER)) serie.poses = serie.ordre.length;
+    preparer();
+    etat.flash = "";
+    etat.ratees = [ligne.r];
+    etat.rangees = M.plateau(serie, true);
+    dessiner();
+    direSeul(conclusion(mot, (n) => M.rang(n, etat.langue)) || T.montre + mot(serie.attendu));
+  }
+  function revoirSuivante() {
+    if (etat.epreuve.vue + 1 < erreurs().length) { revoir(etat.epreuve.vue + 1); return; }
+    etat.epreuve.revue = true;
+    quitterRevoir();
+  }
+  function quitterRevoir() {
+    etat.epreuve.vue = null;
+    aller("resultat");
+    if (etat.epreuve.revue) { const [gros] = boutonsResultat(); direSeul([gros.nom, cible(gros.faire)]); }
+  }
+  function revoirErreurs() {
+    const { porte, dabord } = E.aRevoir(etat.epreuve.bilan);
+    commencer(porte, dabord);
+  }
+  // Une évaluation réussie mène à la façon de jouer d'après, sinon à l'activité d'après.
+  function suivreEvaluation(e) {
+    const porte = E.porteApres(memoire.evaluations(), e);
+    etat.sansBoulier = false;
+    if (porte) commencer(porte); else FAIRE.changer();
+  }
+  function ecranResultat() {
+    const { faites, bilan } = etat.epreuve;
+    const reussi = E.reussie(bilan);
+    // Un nombre raté se montre ; un calcul aussi. Pour comparer ou ranger, la case reste vide : tout est dans « Voir mes erreurs ».
+    const rate = ({ ligne }) => (E.ecrite(bilan, ligne) ? ([AJOUTER, ENLEVER, TABLES, MOITIES, DOUBLES, COLONNES].includes(etat.activite) ? `<small>${E.ecrite(bilan, ligne)}</small>` : "") : seulement(PARITE) ? ligne.k : seulement(PROBLEMES) ? "" : ligne.n);
+    return `<main class="ecran resultat"><div class="titre">${reussi ? `<span class="grande-coche">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${reussi ? T.valide : T.pasEncore}</h1>${boutonVoix("direResultat")}</div>
+      <div class="notes">${faites.map((f) => (f.ligne.r === null ? `<i class="oui">${trait(COCHE, 34, 4.5)}</i>` : `<i class="non">${rate(f)}</i>`)).join("")}</div><p class="note-sur">${T.sur(`<b>${E.note(bilan)}</b>`, faites.length)}</p>
+      <div class="choix">${boutonsResultat().map((b, i) => `<button class="action ${i ? "clair" : "suivant"}" data-faire="${b.faire}">${b.nom}${b.fleche && !i ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>`).join("")}</div></main>`;
   }
   const toutLEnonce = () => [...(enonceSeul() ? [] : [consigne()]), ...enonce()];
   // Ce qui se dit à chaque question, en plus de la consigne du début.
   function enonce() {
+    if (seulement(COLONNES)) { const dit = calculPose(mot, T.dire["+"]); return etat.serie.etape === "place" ? [T.pose(dit)] : [dit, T.colonne[etat.serie.etape]]; }
     if (enonceSeul()) return [phraseEnonce(seulement(PROBLEMES) ? (n) => n : mot, (n) => M.rang(n, etat.langue))];
     if (seulement(SUITE)) return ecoute() ? [] : etat.serie.bande.map((n) => [mot(n), cible("dansBande", n)]);
     if (seulement(TRACER)) return [mot(etat.serie.nombre)];
@@ -478,6 +631,7 @@
   function preparer() {
     window.clearTimeout(minuterie);
     etat.tape = "";
+    etat.pose = seulement(COLONNES) ? poseVide() : null;
     etat.ratees = [];
     etat.encre = seulement(MANUSCRIT) ? [...String(etat.serie.nombre)].map(() => []) : [];
     etat.doutes = 0;
@@ -493,6 +647,7 @@
     preparer();
     if (etat.porte === "oreille") dire(...enonce());
     else direSeul(...enonce());
+    lancerClaps();
     if (seulement(FLASH)) montrerFlash();
   }
   function montrerFlash() {
@@ -514,8 +669,11 @@
   const contexte = () => ({ c: etat.classe, a: etat.activite, m: etat.porte + (seCache() && etat.sansBoulier ? "-tete" : "") });
   function repondre(valeur) {
     if (!etat.serie || fini() || (etat.flash && etat.flash !== "cache")) return;
+    if (evalue()) { repondreEvaluation(valeur); return; }
     const { serie } = etat;
-    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, valeur);
+    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : seulement(COLONNES) ? M.verifierColonne(serie, etat.pose) : M.repondre(serie, valeur);
+    if (resultat === "suite" && seulement(COLONNES)) { colonneSuivante(); return; }
+    if (resultat === "encore" && serie.essais === 0) { effacerColonne(); direSeul(T.encore, aidePose()); dessiner(); return; } // mal recopié
     if (resultat === "suite") { etat.ratees = []; direSeul(mot(valeur)); dessiner(); return; }
     if (!serie.aide) memoire.noterReponse(serie, contexte(), valeur);
     etat.tape = "";
@@ -523,7 +681,13 @@
     if (resultat === "encore") {
       etat.ratees.push(valeur);
       // Ce que l'appli a lu s'entend toujours : l'enfant qui écrit ne lit pas forcément.
-      if (seulement(MANUSCRIT)) dire(etat.avis, T.encore); else direSeul(T.encore);
+      if (seulement(COLONNES)) {
+        // Le boulier montre le regroupement : dix unités remplissent une rangée.
+        if (serie.etape === "u") etat.rangees = M.plateauPose(serie, true);
+        effacerColonne();
+      }
+      if (seulement(MANUSCRIT)) dire(etat.avis, T.encore); else direSeul(T.encore, ...(aidePose() ? [aidePose()] : []));
+      lancerClaps(); // on ne peut pas recompter un son : il rejoue
     } else {
       etat.rangees = M.plateau(serie, true);
       etat.flash = "";
@@ -596,17 +760,108 @@
   }
   const messageDefi = () => (etat.defi.etat === "gagne" ? reussite(T.defiGagne(etat.defi.mini)) : `<div class="message${etat.defi.etat === "rate" ? " encore" : ""}">${etat.defi.etat === "rate" ? T.defiRate : T.defiFais(etat.serie.nombre, etat.defi.mini)}</div>`);
 
+  // ---- L'addition posée ----
+  const lireCase = (c) => (/^\d/.test(c) ? etat.pose.lignes[c[0]][c[1]] : etat.pose[c]);
+  const ecrireCase = (c, x) => { if (/^\d/.test(c)) etat.pose.lignes[c[0]][c[1]] = x; else etat.pose[c] = x; };
+  // Les cases où l'on écrit à cette étape. Pendant une évaluation, on peut encore corriger les précédentes.
+  function casesOuvertes() {
+    const { etape, termes } = etat.serie;
+    const places = termes.flatMap((_, i) => [`${i}0`, `${i}1`]);
+    const avant = evalue() ? [...(sorte() === "aposer" ? places : []), "u", "r"] : [];
+    return fini() ? [] : etape === "place" ? places : etape === "u" ? [...(evalue() && sorte() === "aposer" ? places : []), "u", "r"] : [...avant, "d"];
+  }
+  // Après un chiffre, la case d'après : la dizaine puis l'unité d'un nombre ; l'unité du résultat puis la retenue.
+  function ecrireChiffre(x) {
+    const { ici } = etat.pose;
+    if (!casesOuvertes().includes(ici)) return;
+    if (etat.serie.etat === "encore") etat.serie.etat = "cherche";
+    ecrireCase(ici, x);
+    if (x === "") return;
+    if (/^\d0$/.test(ici)) etat.pose.ici = `${ici[0]}1`;
+    else if (/^\d1$/.test(ici)) etat.pose.ici = etat.serie.etape === "place" ? "" : etat.serie.etape;
+    else if (ici === "u") etat.pose.ici = "r";
+  }
+  function effacerColonne() {
+    const { etape } = etat.serie;
+    if (etape === "place") etat.pose.lignes = etat.pose.lignes.map(() => ["", ""]);
+    else if (etape === "u") etat.pose.u = etat.pose.r = "";
+    else etat.pose.d = "";
+    etat.pose.ici = etape === "place" ? "" : etape;
+  }
+  function colonneSuivante() {
+    const { serie, pose } = etat;
+    if (pose.r === "0") pose.r = "";
+    pose.ici = serie.etape;
+    etat.rangees = M.plateauPose(serie);
+    direSeul(T.colonne[serie.etape]);
+    dessiner();
+  }
+  function aidePose() {
+    if (!seulement(COLONNES)) return "";
+    const { etape } = etat.serie;
+    return etape === "place" ? T.aidePose.place : !retenueDe() ? "" : etape === "d" ? T.aidePose.d : retenueDe() === 1 ? T.aidePose.retenue : T.aidePose.retenues;
+  }
+  function validerColonne() {
+    const { serie, pose } = etat;
+    if (fini() || (serie.etape === "place" ? pose.lignes.some((l) => l.join("") === "") : pose[serie.etape] === "")) return;
+    if (!evalue()) { repondre(M.valeurPosee(serie, pose)); return; }
+    // Pendant l'évaluation, rien n'est dit juste ou faux : on passe à la colonne d'après, et seul le résultat compte.
+    if (serie.etape === "d") { if (pose.u !== "") repondre(M.valeurPosee(serie, pose)); else viser("u"); return; }
+    serie.etape = serie.etape === "place" ? "u" : "d";
+    colonneSuivante();
+  }
+  const viser = (c) => { if (casesOuvertes().includes(c)) { etat.pose.ici = c; dessiner(); } };
+  // Comme dans l'outil « Addition posée » du site : la colonne du moment en jaune, la retenue en violet, le résultat en orange.
+  function posee() {
+    const { serie, pose } = etat;
+    const { etape, termes, attendu } = serie;
+    const ouvertes = casesOuvertes();
+    const unCase = (c, classe, nom, bon) => {
+      const x = fini() ? bon : lireCase(c);
+      const la = { u: "u", r: "d", d: "d" }[c] ?? (c[1] === "1" ? "u" : "d");
+      const colonne = etape !== "place" && !fini() && la === etape && !["u", "d"].includes(c) && (c !== "r" || x !== "") ? " active" : "";
+      if (!ouvertes.includes(c)) return `<span class="chiffre ${classe}${colonne}${fini() && ["u", "d"].includes(c) ? " juste" : ""}">${x}</span>`;
+      return `<button class="chiffre ouvert ${classe}${colonne}${pose.ici === c ? " ici" : ""}" data-faire="viser" data-valeur="${c}" aria-label="${nom}${x === "" ? "" : ` : ${x}`}">${x}</button>`;
+    };
+    const lignes = termes.map((n, i) => `<span class="plus">${i === termes.length - 1 ? "+" : ""}</span>${[0, 1].map((k) => unCase(`${i}${k}`, `terme t${i}`, T.caseDe(i + 1, k), k ? n % 10 : Math.floor(n / 10) || "")).join("")}`).join("");
+    const retenue = `<span></span>${unCase("r", "retenue", T.cases.r, retenueDe() || "")}<span></span>`;
+    const resultat = `<span></span>${unCase("d", "resultat-pose", T.cases.d, Math.floor(attendu / 10))}${unCase("u", "resultat-pose", T.cases.u, attendu % 10)}`;
+    return `<div class="posee${termes.length > 2 ? " trois" : ""}">${retenue}${lignes}<span class="barre"></span>${resultat}</div>`;
+  }
+  // Sur le boulier, un cadre entoure les rangées qu'on est en train de compter ; la rangée pleine de la retenue porte son nom.
+  function cadres() {
+    const { serie, pose, rangees } = etat;
+    const zone = racine.querySelector(".zone");
+    const gagnee = racine.querySelector(".gagnee");
+    const m = mesures();
+    const dizaines = serie.termes.reduce((s, n) => s + Math.floor(n / 10), 0);
+    const placer = (e, r, n) => { e.hidden = n === 0 || deTete(); e.style.top = `${0.8 + r * m.pas}rem`; e.style.height = `${n * m.pas}rem`; };
+    const [debut, combien] = fini() || serie.etape === "place" ? [0, 0] : serie.etape === "u" ? [dizaines, serie.termes.length] : [0, dizaines + retenueDe()];
+    placer(zone, debut, combien);
+    // La retenue se nomme une fois trouvée, ou après une erreur : jamais avant.
+    const visible = !fini() && (serie.etape === "d" || (serie.etape === "u" && serie.essais > 0 && rangees[dizaines] === 10 && pose.u === ""));
+    placer(gagnee, dizaines, visible ? retenueDe() : 0);
+    gagnee.querySelector("span").textContent = T.uneRangee(retenueDe());
+  }
+
   function taper(chiffre) {
     if (fini() || (etat.flash && etat.flash !== "cache")) return;
+    if (seulement(COLONNES)) { ecrireChiffre(chiffre); dessiner(); return; }
     if (etat.serie.etat === "encore") etat.serie.etat = "cherche";
     if (etat.tape.length < 3) etat.tape += chiffre;
     dessiner();
   }
-  function effacer() { etat.tape = etat.tape.slice(0, -1); dessiner(); }
-  function validerTape() { if (etat.tape !== "") repondre(Number(etat.tape)); }
+  function effacer() { if (seulement(COLONNES)) { ecrireChiffre(""); dessiner(); return; } etat.tape = etat.tape.slice(0, -1); dessiner(); }
+  function validerTape() { if (seulement(COLONNES)) validerColonne(); else if (etat.tape !== "") repondre(Number(etat.tape)); }
 
   // Le gros bouton du bas : un seul à la fois.
   function action() {
+    if (etat.epreuve?.vue >= 0 && etat.epreuve.vue !== null) return { nom: T.suivant, faire: revoirSuivante, suivant: true };
+    if (evalue()) {
+      const posees = M.somme(etat.rangees);
+      if ([CONSTRUIRE, CONTINUER].includes(etat.activite) && posees > M.somme(M.plateau(etat.serie))) return { nom: T.suivant, faire: () => repondre(posees), suivant: true };
+      return seulement(FLASH) && etat.flash === "pret" ? { nom: T.montrer, faire: montrerFlash } : null;
+    }
     if (!etat.serie || M.estBravo(etat.serie)) return null;
     if (etat.serie.aide && etat.serie.etat === "montre") return { nom: T.aToi, faire: refaire };
     if (defiAFaire()) return null;
@@ -626,9 +881,12 @@
     const accueil = etat.ecran === "classe";
     const maison = !accueil && etat.ecran !== "activites" && !(etat.ecran === "bilan" && !classeChoisie);
     const retour = !accueil && !(etat.ecran === "bilan" && maison);
-    const titre = accueil ? T.appli : etat.ecran === "activites" ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : T.activites[etat.activite];
+    const titre = accueil ? T.appli : etat.ecran === "activites" ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : etat.epreuve || etat.ecran === "evaluations" ? T.evaluation : T.activites[etat.activite];
     let milieu = "";
-    if (etat.ecran === "jeu" && etat.serie) {
+    if (etat.ecran === "jeu" && etat.epreuve) {
+      const { faites, questions, vue } = etat.epreuve;
+      milieu = vue === null ? questions.map((_, i) => `<span class="point${i < faites.length ? " fait" : i === faites.length ? " ici" : ""}"></span>`).join("") + `<span class="compte neutre">${faites.length + 1} / ${questions.length}</span>` : "";
+    } else if (etat.ecran === "jeu" && etat.serie) {
       const { bonnes } = etat.serie;
       const pleins = M.estBravo(etat.serie) ? 10 : bonnes % 10;
       milieu = Array.from({ length: 10 }, (_, i) => `<span class="point${i < pleins ? " plein" : ""}"></span>`).join("")
@@ -662,13 +920,13 @@
 
   function ecranActivites() {
     const onglets = M.CLASSES[etat.classe].paliers.map((p) => `<button data-faire="palier" data-valeur="${p}" aria-pressed="${p === etat.palier}">${T.jusqua}${p}</button>`).join("");
-    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}"><span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
+    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}">${coche(E.groupeValide(memoire.evaluations(), etat.classe, etat.palier, m))}<span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
     return `<main class="ecran menu"><div class="onglets">${boutonVoix("direActivites")}${onglets}</div><div class="cartes groupes">${cartes}</div></main>`;
   }
 
   function ecranGroupe() {
     const cartes = activites().map((a, i) => `<button class="carte" data-faire="activite" data-valeur="${a}"><span class="numero">${i + 1}</span>
-      ${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
+      ${coche(valide(a))}${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
     return `<main class="ecran"><div class="titre"><h1>${T.menus[etat.menu]}</h1>${boutonVoix("direGroupe")}</div><div class="cartes petites groupe">${cartes}</div></main>`;
   }
 
@@ -686,18 +944,21 @@
   function depart(n, cache) {
     const lignes = Math.floor(n / 10);
     const y = (r) => 6 + 11 * r;
-    const tiges = Array.from({ length: lignes + 1 }, (_, r) => `<path d="M0 ${y(r)}h104" stroke="#7d8c9b" stroke-width="1.4"/>`).join("");
-    const base = Array.from({ length: lignes }, (_, r) => rangeeBilles(10, 6, y(r), 10)).join("");
+    const base = Array.from({ length: lignes }, (_, r) => vraieRangee(10, y(r), 9, 104)).join("");
     const haut = Math.max(1, lignes) * 11;
-    const store = cache ? `<rect x="0" y="0" width="${n < 10 ? 51 : 104}" height="${haut + 0.5}" rx="3" fill="#16304f"/><text x="${n < 10 ? 25.5 : 52}" y="${haut / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${n}</text>` : "";
-    return `<svg class="depart" viewBox="0 0 104 ${y(lignes) + 6}" aria-hidden="true">${tiges}${base}${rangeeBilles((n % 10) + 3, 6, y(lignes), 10)}${store}</svg>`;
+    const store = cache ? `<rect x="0" y="0" width="${n < 10 ? 45.5 : 104}" height="${haut + 0.5}" rx="3" fill="#16304f"/><text x="${n < 10 ? 22.75 : 52}" y="${haut / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${n}</text>` : "";
+    return `<svg class="depart" viewBox="0 0 104 ${y(lignes) + 6}" aria-hidden="true">${base}${vraieRangee((n % 10) + 3, y(lignes), 9, 104)}${store}</svg>`;
   }
   const canard = (versDroite, rang = 1) => `<svg viewBox="-2 2 44 44" aria-hidden="true"${versDroite ? ' style="transform:scaleX(-1)"' : ""}>${CANARD(rang <= 5 ? "#e25a5a" : etat.bleu ? "#5fa3dd" : "#fff")}</svg>`;
   const MARE = '<svg class="mare" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="30" rx="19" ry="12" fill="#2f7fc4"/><path d="M8 28c3-3 5-3 8 0s5 3 8 0 5-3 8 0M10 35c3-3 5-3 8 0s5 3 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
   const file = (genre) => `<span class="petite-file">${genre === 2 ? "" : MARE}${[0, 1].map((i) => `<span class="${genre === 3 && i === 1 ? "entoure" : ""}">${canard(genre === 2)}</span>`).join("")}${genre === 2 ? MARE : ""}</span>`;
 
+  const MAINS_QUI_CLAQUENT = `<span class="deux-mains" aria-hidden="true">${uneMain({ doigts: [0, 1, 2, 3, 4], miroir: true })}${uneMain({ doigts: [0, 1, 2, 3, 4] })}</span>`;
   function ecranPortes() {
-    const cartes = portes().map((p, i) => {
+    const choix = etat.ecran === "evaluations";
+    const montrees = choix ? evaluations().map((e) => e.portes[0]) : portes();
+    const ouverte = !choix && evaluations().length > 0;
+    const cartes = montrees.map((p, i) => {
       let image, nom;
       if (etat.activite === FLASH) {
         const eclair = `<svg style="width:5.4rem;height:5.4rem" viewBox="0 0 48 48" fill="#f9c23c" stroke="#16304f" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M27 4L12 27h11l-3 17 16-24H25z"/></svg>`;
@@ -711,18 +972,23 @@
         const exemples = ajoute
           ? { petits: "3 + 4", cinq: grand() || etat.palier === 20 ? "6 + 7" : "5 + 3", dix: "10 + 4", passage: grand() ? "38 + 5" : "8 + 5", presque: "6 + 7", neuf: grand() ? "34 + 9" : "6 + 9", unites: "34 + 5", dizaines: "34 + 20", dixneuf: "34 + 19", trou: etat.palier === 10 ? "3 + ? = 8" : "4 + ? = 12", suivante: "34 + ? = 40", deux: "34 + 25", tout: "? + ?" }
           : { petits: "7 − 3", cinq: "8 − 5", dix: "14 − 10", passage: grand() ? "43 − 5" : "13 − 5", neuf: grand() ? "34 − 9" : "15 − 9", unites: "38 − 5", dizaines: "54 − 20", deux: "54 − 23", tout: "? − ?", melange: "? − ?" };
-        const face = (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, ecart: comparaison(0), fois: grandDessin(TABLES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
+        const mini = (haut, bas, vides = "") => `<svg style="width:15rem;height:11rem" viewBox="0 0 60 44" aria-hidden="true"><g font-size="14" font-weight="700" text-anchor="middle">${haut.map((n, i) => [...String(n).padStart(2)].map((x, k) => `<text x="${30 + 13 * k}" y="${(bas ? 12 : 16) + 13 * i}" fill="${["#0b5c8f", "#08706c", "#a94c00"][i]}">${x}</text>`).join("")).join("")}<text x="15" y="${(bas ? 12 : 16) + 13 * (haut.length - 1)}" fill="#16304f">+</text></g><path d="M10 ${bas ? 42 : 34}h42" stroke="#16304f" stroke-width="2.4" stroke-linecap="round"/>${vides}</svg>`;
+        const facePose = { posee: mini([28, 35]), aposer: "28 + 6", trois: mini([28, 8, 56], true) };
+        const face = seulement(MONTRER) ? `<span class="petite-main">${p === "de" ? unDe({ points: 5 }) : uneMain({ doigts: [1, 2, 3] })}</span>` : seulement(COLONNES) ? facePose[base] : SEULES.includes(base) ? grandDessin(etat.activite) : (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, ecart: comparaison(0), fois: grandDessin(TABLES), tout: grandDessin(PROBLEMES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", claps: MAINS_QUI_CLAQUENT, oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
           plus: tete ? "7 &gt; 4" : comparaison(0), moins: tete ? "4 &lt; 7" : comparaison(1), billes: seulement(DOUBLES) ? (tete ? "3 + 3" : grandDessin(DOUBLES)) : tete ? "7 + ?" : grandDessin(seulement(MANUSCRIT) ? COMPTER : CACHEES),
           cinq: depart(5, sans), dix: depart(10, sans), dizaines: dizaines ? depart(dizaines, sans) : "10 20 ?",
           ecoute: `<span class="un30">1 2 3… 30</span>`, suite: "4 5 ?", rebours: "6 5 ?", deux: "2 4 ?",
           bille: `<svg style="width:17rem;height:9rem" viewBox="0 0 74 36" aria-hidden="true">${[6, 16, 26, 36, 46, 56, 66].map((x) => rond(x, 10) + (x < 40 ? rond(x, 26) : "")).join("")}<circle cx="36" cy="26" r="7.5" fill="none" stroke="#f58220" stroke-width="2.6"/></svg>`, gauche: file(1), droite: file(2), place: file(3), ajoute: mouvement(true), enleve: mouvement(false), partage: `<span style="display:flex;gap:2rem">${[0, 1].map(() => `<svg style="width:7rem;height:9rem" viewBox="0 0 24 30" aria-hidden="true">${rond(7, 8)}${rond(17, 8)}${rond(12, 18)}<path d="M2 26h20" stroke="#16304f" stroke-width="2.4" stroke-linecap="round"/></svg>`).join("")}</span>` }[base];
         image = `<span class="image ${{ oreille: "oreille", chiffres: "chiffre" }[p] || (typeof face === "string" && !face.includes("<") && face.length > 4 ? "long" : "")}">${face}</span>`;
         const [titre, detail] = nomDePorte(p);
-        nom = titre + (detail ? `<small>${detail}</small>` : "");
+        nom = lier(titre) + (detail ? `<small>${detail}</small>` : "");
       }
-      return `<button class="carte" data-faire="porte" data-valeur="${p}">${image}<b>${nom}</b></button>`;
-    }).join("");
-    return `<main class="ecran"><div class="titre"><h1>${etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${portes().length > 4 ? " petites portes" : portes().length > 3 ? " quatre" : ""}">${cartes}</div></main>`;
+      if (!choix) return `<button class="carte" data-faire="porte" data-valeur="${p}">${image}<b>${nom}</b></button>`;
+      const e = evaluations()[i];
+      return `<button class="carte evaluation" data-faire="annoncer" data-valeur="${e.id}">${coche(E.valide(memoire.evaluations(), e))}${image}<b>${T.nomsEvaluation[e.id] ?? nom}</b></button>`;
+    }).join("") + (ouverte ? `<button class="carte evaluation" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image">${grandeFeuille}</span><b>${T.evaluation}</b></button>` : "");
+    const nombreDeCartes = montrees.length + (ouverte ? 1 : 0);
+    return `<main class="ecran"><div class="titre"><h1>${choix ? T.evaluationDe : etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${nombreDeCartes > 4 ? " petites portes" : nombreDeCartes > 3 ? " quatre" : ""}">${cartes}</div></main>`;
   }
 
   // La taille du boulier selon l'écran, en rem. Les proportions sont celles des outils du site
@@ -731,20 +997,19 @@
   function mesures() {
     const forme = document.documentElement.dataset.forme;
     if (seulement(COMPARER)) return { petite: { bille: 2.7, pas: 4, large: 35 }, haute: { bille: 4, pas: 5.9, large: 60 }, large: { bille: 4.7, pas: 6.9, large: 88 } }[forme];
+    if (seulement(COLONNES)) return { petite: { bille: 2.8, pas: 3, large: 41 }, haute: { bille: 3.5, pas: 3.7, large: 66 }, large: { bille: 3.9, pas: 5.6, large: 56 } }[forme];
     if (grand()) return { petite: { bille: 2.9, pas: 3.8, large: 43 }, haute: { bille: 4, pas: 5, large: 73 }, large: { bille: 3.9, pas: 5.6, large: 70 } }[forme];
     return { petite: { bille: 3, pas: 4.6, large: 43 }, haute: { bille: 4.4, pas: 6.5, large: 73 }, large: { bille: 5, pas: 7.4, large: 104 } }[forme];
   }
-  // Billes cachées jusqu'à 5 : une tige de cinq billes, sinon les cinq autres feraient douter du total.
-  const parTige = () => (seulement(CACHEES) && etat.palier === 5 ? 5 : 10);
-  const gaucheBille = (m, i, n) => (i < n ? i * m.bille : m.large - (parTige() - i) * m.bille);
+  const gaucheBille = (m, i, n) => (i < n ? i * m.bille : m.large - (10 - i) * m.bille);
 
   function boulier(rangees = etat.rangees) {
     const m = mesures();
     const billes = rangees.map((n, r) => {
       const y = 0.8 + (r + 0.5) * m.pas;
-      return `<div class="tige" style="top:${y}rem"></div>` + Array.from({ length: parTige() }, (_, i) => `<button class="bille${estRouge(r, i) ? " r" : ""}" data-r="${r}" data-i="${i}" ${rangBille() ? `data-faire="repondre" data-valeur="${10 * r + i + 1}"` : pousse() ? "" : "tabindex=\"-1\""} aria-label="${T.bille}${10 * r + i + 1}"
+      return `<div class="tige" style="top:${y}rem"></div>` + Array.from({ length: 10 }, (_, i) => `<button class="bille${estRouge(r, i) ? " r" : ""}" data-r="${r}" data-i="${i}" ${rangBille() ? `data-faire="repondre" data-valeur="${10 * r + i + 1}"` : pousse() ? "" : "tabindex=\"-1\""} aria-label="${T.bille}${10 * r + i + 1}"
         style="left:${gaucheBille(m, i, n)}rem;top:${y - m.bille / 2}rem;width:${m.bille}rem;height:${m.bille}rem"></button>`).join("") + (seulement(CACHEES) ? `<div class="store" data-r="${r}" style="top:${y - m.pas / 2}rem;height:${m.pas}rem"></div>` : "");
-    }).join("") + (seulement(CONTINUER) && etat.porte.endsWith("-cache") ? masque(m) : "");
+    }).join("") + (seulement(CONTINUER) && etat.porte.endsWith("-cache") ? masque(m) : "") + (seulement(COLONNES) ? `<div class="zone" hidden></div><div class="gagnee" hidden><span></span></div>` : "");
     return `<div class="boulier" style="width:${m.large}rem;height:${rangees.length * m.pas + 1.6}rem">${billes}<div class="rideau" hidden></div></div>`;
   }
 
@@ -772,6 +1037,7 @@
       store.textContent = fini() || n === 10 ? "" : "?";
       store.hidden = n === 10;
     });
+    if (seulement(COLONNES)) cadres();
     const cachette = racine.querySelector(".masque");
     if (cachette) {
       const base = etat.serie.montre;
@@ -824,17 +1090,19 @@
       const ok = '<button class="ok" data-faire="valider">OK</button>';
       const chiffre = (c) => `<button data-faire="chiffre" data-valeur="${c}">${c}</button>`;
       const enLigne = !grand();
+      const deuxLignes = seulement(COLONNES) && large;
       boutons = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(chiffre).join("") + (enLigne ? chiffre(0) + efface + ok : efface + chiffre(0) + ok);
-      colonnes = enLigne ? (large ? 12 : 6) : petite || !large ? 6 : 3;
+      const aCote = seulement(COLONNES) && !large;
+      colonnes = enLigne ? (large ? 12 : 6) : aCote ? 3 : petite || !large || deuxLignes ? 6 : 3;
       if (!enLigne && colonnes === 6) boutons = [1, 2, 3, 4, 5].map(chiffre).join("") + efface + [6, 7, 8, 9, 0].map(chiffre).join("") + ok;
-      largeur = petite ? 6.4 : enLigne ? (large ? 8 : 10) : large ? 11 : 10;
+      largeur = aCote ? (petite ? 6 : 9) : petite ? 6.4 : enLigne ? (large ? 8 : 10) : deuxLignes ? 7 : large ? 11 : 10;
     }
     return `<div class="touches" style="grid-template-columns:repeat(${colonnes},${largeur}rem)">${boutons}</div>`;
   }
 
   function rangeeNombre() {
     if (seulement(COMPTER)) return `<div class="nombre" aria-live="polite">${M.somme(etat.rangees)}</div><span class="but" aria-hidden="true">${trait(DRAPEAU, 44, 2.4)}${etat.palier}</span>`;
-    if ([COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE].includes(etat.activite)) return "";
+    if ([COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER, COLONNES].includes(etat.activite)) return "";
     if (seulement(PROBLEMES)) return grand() ? `<div class="nombre${fini() ? " juste" : " trou"}" aria-live="polite">${fini() ? etat.serie.attendu : etat.tape || "?"}</div>` : "";
     if (operation()) {
       return calcul().map((x) => (x === null ? `<div class="nombre${fini() ? " juste" : " trou"}" aria-live="polite">${fini() ? etat.serie.attendu : etat.tape || "?"}</div>` : `<span class="signe">${x}</span>`)).join("");
@@ -852,6 +1120,7 @@
     if (seulement(DOUBLES)) return `<span class="signe">${etat.classe === 0 ? T.etFait(nombre, nombre) : `${nombre} + ${nombre} =`}</span><div class="nombre${fini() ? " juste" : " trou"}" aria-live="polite">${fini() ? attendu : etat.tape || "?"}</div>`;
     let html = "";
     if (etat.porte === "oreille") html += `<button class="ecouter" data-faire="direNombre">${trait(HAUT_PARLEUR, 48, 2.4)}${T.ecouter}</button>`;
+    if (etat.porte === "claps") html += `<button class="ecouter claps" data-faire="ecouterClaps">${MAINS_QUI_CLAQUENT}${T.reecouter}</button>`;
     if (seulement(CONSTRUIRE) && etat.porte === "chiffres") html += `<div class="nombre${fini() ? " juste" : ""}">${nombre}</div>`;
     if ((seulement(CONSTRUIRE) || seulement(ECRIRE) || seulement(MANUSCRIT)) && etat.porte === "lettres") html += `<div class="nombre mot">${mot(nombre)}</div>`;
     if (seulement(CONSTRUIRE) && fini() && etat.porte !== "chiffres") html += `<div class="nombre juste">${nombre}</div>`;
@@ -881,7 +1150,7 @@
   // La file : les canards vont vers la mare, le premier est celui qui en est le plus près.
   function laFile() {
     const { serie } = etat;
-    const total = serie.nombres.length;
+    const total = Math.min(10, etat.palier);
     const aDroite = etat.porte === "droite";
     const montrer = etat.porte === "place";
     const rangs = Array.from({ length: total }, (_, i) => (aDroite ? total - i : i + 1));
@@ -892,6 +1161,18 @@
     }).join("");
     return `<div class="file">${aDroite ? "" : MARE}${canards}${aDroite ? MARE : ""}</div>`;
   }
+
+  // Cinq billes sur une table ; un tissu, toujours de la même taille, en cache quelques-unes. La réponse le soulève.
+  const PLACES = [[[11, 13], [25, 25], [37, 11], [47, 26]], [[66, 14], [92, 26], [79, 12], [70, 28], [93, 11]]];
+  function laTable() {
+    const { montre, nombre } = etat.serie;
+    const billes = (places, n) => places.slice(0, n).map(([x, y]) => rond(x, y, 5)).join("");
+    const tissu = '<path d="M59 7c4-4 8 0 12-2s8 1 12-1 8 1 12-1 7 2 7 6c-2 4 2 7 0 11s2 7-1 11c-4 3-8-1-12 1s-8-1-12 1-8-1-12 1-7-2-7-6c2-4-2-7 0-11s-2-7 1-10z" fill="#2f7fc4" stroke="#16304f" stroke-width="1"/><text x="80" y="25" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">?</text>';
+    return `<svg class="table" viewBox="0 0 106 40" aria-hidden="true"><rect x="1" y="1" width="104" height="38" rx="7" fill="#f3dcb8" stroke="#a9814e" stroke-width="1.4"/>${billes(PLACES[0], montre)}${fini() ? `<rect x="59" y="4" width="43" height="32" rx="6" fill="#2f7fc4" opacity=".18"/>${billes(PLACES[1], nombre)}` : tissu}</svg>`;
+  }
+
+  // Doigts et dés : une ou deux images ; après la réponse, chaque partie dit combien elle en a.
+  const lesMains = () => `<div class="mains ${etat.porte}">${etat.serie.images.map((x, i) => `<span>${etat.porte === "de" ? unDe(x) : uneMain(x)}<small>${fini() && etat.serie.parts.length > 1 ? etat.serie.parts[i] : ""}</small></span>`).join("")}</div>`;
 
   // Plus petit, plus grand : la pointe va vers le plus petit nombre.
   function lesSignes() {
@@ -955,10 +1236,10 @@
   function feuilles() {
     const chiffres = [...String(etat.serie.nombre)];
     const montre = etat.serie.etat === "montre";
-    return `<div class="feuilles">${chiffres.map((c, i) => `<div class="feuille${fini() && !montre ? " juste" : ""}">
-      <svg data-case="${i}" viewBox="0 0 100 140" role="img" aria-label="${fini() ? c : chiffres.length > 1 ? T.places[i] : T.activites[MANUSCRIT]}">
+    return `<div class="feuilles${chiffres.length > 2 ? " trois" : ""}">${chiffres.map((c, i) => `<div class="feuille${fini() && !montre ? " juste" : ""}">
+      <svg data-case="${i}" viewBox="0 0 100 140" role="img" aria-label="${fini() ? c : chiffres.length > 1 ? T.places.at(i - chiffres.length) : T.activites[MANUSCRIT]}">
       ${montre ? TRACES[c].map((d) => `<path d="${d}"/>`).join("") : etat.encre[i].map((t) => `<polyline points="${lignePoints(t)}"/>`).join("")}</svg>
-      ${chiffres.length > 1 && etat.classe > 0 ? `<small>${T.places[i]}</small>` : ""}
+      ${chiffres.length > 1 && etat.classe > 0 ? `<small>${T.places.at(i - chiffres.length)}</small>` : ""}
       ${!fini() && etat.encre[i].length ? `<button class="gomme" data-faire="gommer" data-valeur="${i}" aria-label="${T.gommer}">${trait(CROIX, 26, 3.5)}</button>` : ""}</div>`).join("")}</div>`;
   }
   // Un chiffre illisible ou à l'envers se réécrit sans compter d'erreur ; au troisième, on montre le modèle, et il le refait.
@@ -988,18 +1269,20 @@
 
   function message() {
     if (seulement(COMPTER)) return M.somme(etat.rangees) === etat.palier ? reussite("") : "";
-    if (ecoute()) return "";
+    if (ecoute() || evalue()) return "";
     const { serie } = etat;
     if (etat.flash === "montre" || etat.flash === "attente") return "";
     // Après une erreur, une façon de couper le calcul ; avec la réponse, la même, pour la retenir.
-    const chemin = M.chemin(serie);
+    const chemin = M.chemin(serie) || (serie.etat === "encore" ? aidePose() : "");
     if (etat.avis) return `<div class="message encore">${etat.avis}${serie.etat === "encore" ? `. ${T.encore}` : ""}</div>`;
     if (etat.defi) return messageDefi();
-    if (serie.etat === "encore") return `<div class="message encore">${T.encore}${chemin ? ` : ${chemin}` : ""}</div>`;
+    if (serie.etat === "encore") return `<div class="message encore">${seulement(COLONNES) && chemin ? chemin : `${T.encore}${chemin ? ` : ${chemin}` : ""}`}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
     if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
     if (fin) return `<div class="message encore">${conclut}</div>`;
+    // Une erreur d'évaluation : ce que l'enfant avait répondu, barré, puis la bonne réponse.
+    if (serie.etat === "montre" && etat.epreuve) return `<div class="message encore"><s>${etat.ratees[0]}</s> ${T.montre}${serie.attendu}</div>`;
     if (serie.etat === "montre") return `<div class="message encore">${T.montre}${serie.attendu}</div>`;
     return reussi() ? reussite("") : "";
   }
@@ -1007,34 +1290,55 @@
   function panneau() {
     const a = action();
     const rangee = rangeeNombre();
-    return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${consigne()}</h1></div>
-      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [RANGER]: rangement, [DROITE]: ligne }[etat.activite]?.() ?? ""}${touches()}
-      ${seCache() && !fini() ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
+    // Sur un écran en hauteur, le clavier de l'addition posée se met à côté : tout tient sans faire défiler.
+    const cote = seulement(COLONNES) && document.documentElement.dataset.forme !== "large";
+    return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${lier(consigne())}</h1></div>
+      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${seulement(COLONNES) && sorte() === "aposer" && etat.serie.etape !== "place" ? `<div class="en-ligne">${calculPose((n) => n)}</div>` : ""}${cote ? '<div class="cote">' : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne, [COLONNES]: posee }[etat.activite]?.() ?? ""}${touches()}${cote ? "</div>" : ""}
+      ${seCache() && !fini() && !etat.epreuve ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
       <div class="bas"><div aria-live="polite">${message()}</div>${etat.serie && defiPossible() ? `<button class="action defi" data-faire="essayerDefi">${T.defi(M.pousseesMini(etat.serie.nombre))}</button>` : ""}${a ? `<button class="action${a.suivant ? " suivant" : ""}" data-faire="action">${a.nom}${a.suivant && etat.serie ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>` : ""}</div>`;
   }
 
   // « Changer d'activité » mène à la suivante du même menu ; après la dernière, on revient au menu.
   const activiteSuivante = () => activites()[activites().indexOf(etat.activite) + 1] ?? null;
 
-  // Dix bonnes réponses : l'enfant choisit de continuer ou d'aller vers l'activité suivante.
+  // Le gros bouton de la fin : huit bonnes sur les dix dernières mènent à l'évaluation, ou à la façon de jouer
+  // qu'elle demande encore ; déjà réussie, à la suite. Sinon, on continue.
+  function grosBouton() {
+    const suite = seulement(COMPTER) ? null : E.ensuite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m);
+    if (suite?.evaluer) return { nom: T.evaluation, faire: "annoncer", valeur: suite.evaluer.id };
+    if (suite?.porte) return { nom: seulement(FLASH) ? T.vitesses[portes().indexOf(suite.porte)] : suite.porte === `${etat.porte}-tete` ? T.tete : nomDit(suite.porte), faire: "versPorte", valeur: suite.porte };
+    if (suite?.apres && (E.porteApres(memoire.evaluations(), suite.apres) || activiteSuivante() !== null)) return { nom: T.suivant, faire: "versSuite" };
+    return { nom: T.continuer, faire: "continuer" };
+  }
+
+  // Dix bonnes réponses : la suite conseillée en gros ; l'enfant peut toujours continuer ou changer d'activité.
   function fete() {
     const suivante = activiteSuivante();
+    const gros = grosBouton();
     const boules = Array.from({ length: 10 }, (_, i) => `<i class="${i < 5 ? "r" : ""}"></i>`).join("");
     const phrase = seulement(COMPTER) ? T.jusquIci + etat.palier : etat.serie.bonnes + T.bonnes;
+    const changer = `<button class="action clair" data-faire="changer">${suivante === null ? trait(GRILLE, 34, 2.6) : dessin(suivante)}${T.changer}</button>`;
+    const principal = `<button class="action suivant principal" data-faire="${gros.faire}"${gros.valeur ? ` data-valeur="${gros.valeur}"` : ""}>${gros.faire === "annoncer" ? petiteFeuille : ""}${gros.nom}${trait(FLECHE_SUITE, 30, 3.5)}</button>`;
     return `<div class="fete" role="dialog" aria-modal="true" aria-label="${T.bravo}"><div class="carton">
       <div class="titre"><h1>${T.bravo}</h1>${boutonVoix("direFete")}</div><div class="boules">${boules}</div><p>${phrase}</p>
-      <div class="choix"><button class="action clair" data-faire="changer">${suivante === null ? trait(GRILLE, 34, 2.6) : dessin(suivante)}${T.changer}</button>
-      <button class="action suivant" data-faire="continuer">${T.continuer}${trait(FLECHE_SUITE, 30, 3.5)}</button></div></div></div>`;
+      ${gros.faire === "continuer" ? `<div class="choix">${changer}${principal}</div>` : `<div class="choix">${principal}</div><div class="choix">${changer}<button class="action clair" data-faire="continuer">${T.continuer}</button></div>`}</div></div>`;
   }
 
   // ---- Le bilan ----
 
   const MARQUES = { connu: COCHE, revoir: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/>', encours: "" };
 
+  function evaluationsReussies() {
+    const toutes = memoire.evaluations();
+    const faites = toutes.map((x) => ({ a: E.activiteDe(x), c: x.c, p: x.p })).filter((x) => E.activiteValide(toutes, x.c, x.p, x.a));
+    const uniques = [...new Map(faites.map((e) => [`${e.a}|${e.p}`, e])).values()];
+    return uniques.length ? `<div class="reussies"><b>${T.reussies}</b>${uniques.map((e) => `<span>${dessin(e.a)}${trait(COCHE, 26, 4.5)}<small>${T.jusqua}${e.p}</small></span>`).join("")}</div>` : "";
+  }
+
   function ecranBilan() {
     const b = M.bilan(memoire.reponses());
     const detail = `<button class="lien" data-faire="detail">${T.detail}</button>`;
-    if (b.nombres.length === 0) return `<main class="ecran"><div class="titre"><h1>${T.bilanVide}</h1>${boutonVoix("direBilan")}</div>${detail}</main>`;
+    if (b.nombres.length === 0) return `<main class="ecran"><div class="titre"><h1>${T.bilanVide}</h1>${boutonVoix("direBilan")}</div>${evaluationsReussies()}${detail}</main>`;
     const plusGrand = Math.max(...memoire.reponses().filter((l) => l.a !== COMPTER && (l.a <= FLASH || l.a === MANUSCRIT)).map((l) => l.p));
     const jusque = plusGrand <= 10 ? 10 : plusGrand <= 20 ? 20 : Math.ceil(plusGrand / 10) * 10;
     const etats = new Map(b.nombres.map((x) => [x.n, x.etat]));
@@ -1044,7 +1348,7 @@
     }).join("");
     const legende = [["connu", T.connus], ["encours", T.encours], ["revoir", T.revoirs]].map(([e, nom]) => `<span><i class="${e}">${MARQUES[e] ? trait(MARQUES[e], 18, 4) : ""}</i>${nom}</span>`).join("");
     return `<main class="ecran bilan"><div class="titre"><h1>${T.trouve(b.justes)}</h1>${boutonVoix("direBilan")}</div>
-      <div class="grille${jusque > 20 ? " cent" : ""}">${cases}</div><div class="legende">${legende}</div>${detail}</main>`;
+      <div class="grille${jusque > 20 ? " cent" : ""}">${cases}</div><div class="legende">${legende}</div>${evaluationsReussies()}${detail}</main>`;
   }
 
   function depuis(periode) {
@@ -1069,10 +1373,20 @@
       ${b.aides.length ? `<h2>${T.avecAide}</h2><p>${b.aides.map(([c, fois]) => `<b>${c}</b>${fois > 1 ? ` (${fois})` : ""}`).join(", ")}</p>` : ""}
       <h2>${T.nombresConnus}</h2><p>${parEtat("connu").map((x) => x.n).join(", ") || T.aucun}</p></section>
       <section><h2>${T.confusions}</h2>${liste(b.confusions.slice(0, 40).map((c) => T.confusion(c, c.activites.map((a) => T.activites[a]).join(", "))))}</section></div>`;
+    const dites = (a, x) => (a === SIGNES ? ["<", "=", ">"][x] : a === PARITE ? T.pair[x] : x);
+    const toutes = memoire.evaluations();
+    const uneErreur = (x, q) => {
+      const a = E.activiteDe(x);
+      const quoi = E.ecrite(x, q) || (a === PARITE ? q.k : E.EVALUATIONS.find((e) => e.id === x.e).portes.length > 1 || a === PROBLEMES ? nomPorte(q.m, a) : "");
+      return `${quoi ? `${quoi} : ` : ""}<b>${dites(a, q.n)}</b> → ${dites(a, q.r)}`;
+    };
+    const nomDe = (x) => { const a = E.activiteDe(x); const plusieurs = E.pour(x.c, x.p, a).length > 1; return `${T.activites[a]}${plusieurs ? ` <small>${(T.nomsEvaluation[x.e] ?? nomPorte(x.q[0].m, a)).toLowerCase()}</small>` : ""}`; };
+    const recentes = toutes.filter((x) => x.t >= depuis(etat.periode)).reverse();
+    const tableEvaluations = recentes.length ? `<section><h2>${T.evaluations}</h2><table class="table-evaluations"><thead><tr>${T.colonnesEvaluation.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${recentes.map((x) => `<tr class="${E.reussie(x) ? "reussie" : ""}"><td>${new Date(x.t).toLocaleDateString(etat.langue)}</td><th>${nomDe(x)}</th><td>${T.jusqua}${x.p}</td><td>${E.essai(toutes, x)}</td><td>${E.note(x)} / ${x.q.length}</td><td>${x.q.filter((q) => q.r !== null).map((q) => uneErreur(x, q)).join(", ")}</td></tr>`).join("")}</tbody></table></section>` : "";
     const vider = etat.effacement
       ? `<button class="danger" data-faire="viderSur">${T.viderSur}</button><button class="lien" data-faire="annuler">${T.annuler}</button>`
       : `<button class="lien" data-faire="vider">${T.vider}</button>`;
-    return `<main class="detail">${onglets}${corps}<p class="note">${T.note}</p>${memoire.reponses().length ? `<div class="titre">${vider}</div>` : ""}</main>`;
+    return `<main class="detail">${onglets}${tableEvaluations}${corps}<p class="note">${T.note}</p>${memoire.reponses().length + memoire.evaluations().length ? `<div class="titre">${vider}</div>` : ""}</main>`;
   }
 
   function dessiner() {
@@ -1086,8 +1400,8 @@
       racine.querySelector(".haut").outerHTML = haut();
       racine.querySelector(".panneau").innerHTML = panneau();
     } else {
-      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, portes: ecranPortes, bilan: ecranBilan, detail: ecranDetail }[etat.ecran];
-      racine.innerHTML = haut() + (corps ? corps() : `<main class="jeu${grand() ? " grand" : ""}">${avecBoulier() ? boulier() : ""}<div class="panneau">${panneau()}</div></main>`);
+      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, portes: ecranPortes, evaluations: ecranPortes, annonce: ecranAnnonce, resultat: ecranResultat, bilan: ecranBilan, detail: ecranDetail }[etat.ecran];
+      racine.innerHTML = haut() + (corps ? corps() : `<main class="jeu${grand() ? " grand" : ""}${seulement(COLONNES) ? " colonnes" : ""}">${avecBoulier() ? boulier() : ""}<div class="panneau">${panneau()}</div></main>`);
       racine.dataset.signature = signature;
       window.scrollTo(0, 0);
     }
@@ -1096,7 +1410,7 @@
     racine.querySelector(".fete")?.remove();
     if (etat.fete) {
       racine.insertAdjacentHTML("beforeend", fete());
-      racine.querySelector('[data-faire="continuer"]').focus({ preventScroll: true });
+      racine.querySelector(".fete .principal").focus({ preventScroll: true });
     }
     if (focus && !etat.fete) racine.querySelector(focus)?.focus({ preventScroll: true });
   }
@@ -1105,8 +1419,11 @@
 
   const FAIRE = {
     retour: () => {
-      if (etat.ecran === "jeu") aller(portes().length > 1 ? "portes" : "groupe");
-      else aller({ portes: "groupe", groupe: "activites", detail: "bilan" }[etat.ecran] || "classe");
+      const choix = evaluations().length > 1 ? "evaluations" : "portes";
+      if (etat.ecran === "jeu" && etat.epreuve && !evalue()) quitterRevoir();
+      else if (etat.ecran === "jeu" && etat.epreuve) aller(choix);
+      else if (etat.ecran === "jeu") aller(choixAFaire() ? "portes" : "groupe");
+      else aller({ resultat: choix, annonce: choix, evaluations: "portes", portes: "groupe", groupe: "activites", detail: "bilan" }[etat.ecran] || "classe");
     },
     langue: () => { etat.langue = etat.langue === "fr" ? "en" : "fr"; garder(); dessiner(); },
     billes: (v) => { etat.bleu = v === "bleu"; garder(); dessiner(); },
@@ -1122,8 +1439,15 @@
     dansBande: (v) => dire(...Array.from({ length: ecoute() ? 31 - Number(v) : 1 }, (_, i) => [mot(Number(v) + i), cible("dansBande", Number(v) + i)])),
     activite: (v) => { etat.sansBoulier = false; ouvrir(Number(v)); },
     porte: (v) => commencer(v),
+    evaluations: choisirEvaluation, annoncer, poserQuestion, revoirErreurs, erreurs: () => revoir(0),
+    apresEvaluation: () => suivreEvaluation(etat.epreuve.e),
+    versSuite: () => suivreEvaluation(E.ensuite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m).apres),
+    // « -tete » : pour les calculs, la même façon de jouer, boulier caché.
+    versPorte: (v) => { etat.sansBoulier = seCache() && v.endsWith("-tete"); commencer(etat.sansBoulier ? v.replace("-tete", "") : v); },
+    direAnnonce: () => dire(...lectureAnnonce()),
+    direResultat: () => dire(...lectureResultat()),
     continuer: () => { if (seulement(COMPTER)) { preparer(); direSeul(consigne()); } else questionSuivante(); },
-    changer: () => { const a = activiteSuivante(); if (a === null) aller("activites"); else ouvrir(a); },
+    changer: () => { etat.sansBoulier = false; const a = activiteSuivante(); if (a === null) aller("activites"); else ouvrir(a); },
     maison: () => aller("activites"),
     bilan: () => aller("bilan"),
     detail: () => aller("detail"),
@@ -1137,13 +1461,14 @@
     repondre: (v) => repondre(Number(v)),
     chiffre: (v) => taper(v),
     gommer: (v) => { etat.encre[v] = []; etat.avis = ""; dessiner(); },
-    effacer, valider: validerTape,
+    effacer, valider: validerTape, viser,
     direClasse: () => dire(...lectureClasse()),
     direActivites: () => dire(...lectureActivites()),
     direGroupe: () => dire(...lectureGroupe()),
     direPortes: () => dire(...lecturePortes()),
     direFete: () => dire(T.bravo, ...lectureFete()),
-    direConsigne: () => dire(...toutLEnonce()),
+    direConsigne: () => { dire(...toutLEnonce()); if (!fini()) lancerClaps(); },
+    ecouterClaps: () => { taire(); lancerClaps(); },
     direNombre: () => dire(mot(etat.serie.nombre)),
   };
   racine.addEventListener("click", (e) => {
@@ -1167,7 +1492,7 @@
     etat.rangees[r] = g.reste;
     if (etat.serie?.etat === "encore") etat.serie.etat = "cherche";
     if (etat.defi) suivreDefi();
-    else if (seulement(CONSTRUIRE)) etat.serie.poussees += 1;
+    else if (seulement(CONSTRUIRE) && etat.porte !== "claps") etat.serie.poussees += 1; // une bille par claquement : c'est permis
     if (seulement(COMPTER)) {
       const n = M.somme(etat.rangees);
       if (n === etat.palier) {
@@ -1311,7 +1636,7 @@
     const genre = clavier();
     if (/^\d$/.test(e.key) && ["chiffres", "nombres", "dix"].includes(genre)) { taper(e.key); e.preventDefault(); }
     else if (e.key === "Backspace" && genre) { effacer(); e.preventDefault(); }
-    else if (e.key === "Enter" && etat.tape !== "" && !fini()) { validerTape(); e.preventDefault(); }
+    else if (e.key === "Enter" && (etat.tape !== "" || seulement(COLONNES)) && !fini()) { validerTape(); e.preventDefault(); }
     else if (e.key === "Enter" && document.activeElement?.tagName !== "BUTTON") { action()?.faire(); e.preventDefault(); }
   });
 

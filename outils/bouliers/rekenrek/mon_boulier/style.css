@@ -131,6 +131,33 @@ svg { display: block; flex: none; }
 
 .image .depart { width: 88%; height: auto; max-width: none; max-height: 88%; }
 
+/* L'évaluation */
+.carte { position: relative; }
+.carte.evaluation { background: #f3fbf5; box-shadow: 0 .6rem 0 #a9d9c4; }
+.carte.evaluation .image:not(.oreille) { background: #dff3e6; }
+.valide { position: absolute; right: 1.2rem; top: 1.2rem; z-index: 1; width: 4.8rem; height: 4.8rem; border-radius: 50%; background: var(--vert); color: #fff; display: grid; place-items: center; }
+.point.fait { background: var(--bleu); border-color: var(--bleu); }
+.point.ici { border-color: var(--orange); }
+.compte.neutre { color: var(--encre); }
+.resultat { gap: 3.4rem; }
+.grande-coche { width: 9.6rem; height: 9.6rem; border-radius: 50%; background: var(--vert); color: #fff; display: grid; place-items: center; }
+.notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem; }
+.notes i { width: 6.4rem; height: 6.4rem; border-radius: 50%; background: #fff; border: .5rem solid var(--orange); display: grid; place-items: center; font-style: normal; font-size: 3rem; font-weight: 700; }
+.resultat .action.clair { background: #fff; }
+.message s { margin-right: 1.6rem; color: #7d8c9b; }
+.notes .oui { background: var(--vert); border-color: var(--vert); color: #fff; }
+.notes .fait { background: var(--bleu); border-color: var(--bleu); }
+.notes small { font-size: 2rem; }
+.portes .evaluation .image svg { max-width: 100%; max-height: 100%; }
+.annonce { gap: 2.6rem; }
+.annonce p { margin: 0; font-size: 2.8rem; text-align: center; }
+.annonce .image svg { width: 11rem !important; height: 11rem !important; }
+.note-sur { font-size: 3.4rem; }
+.note-sur b { font-size: 5.4rem; }
+.reussies { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.4rem; font-size: 2.4rem; }
+.reussies span { display: flex; align-items: center; gap: .6rem; padding: .6rem 1.6rem; border-radius: 2rem; background: #fff; color: var(--vert); }
+.reussies svg:first-child { width: 5rem; height: 5rem; }
+
 /* Je compare */
 .paire { display: flex; flex-direction: column; gap: 1.6rem; }
 .choix-boulier { display: flex; align-items: center; gap: 1.2rem; padding: .7rem; border: .5rem solid transparent; border-radius: 2rem; background: #fff; box-shadow: 0 .4rem 0 #b4cde0; }
@@ -153,6 +180,19 @@ svg { display: block; flex: none; }
 .trente { display: grid; grid-template-columns: repeat(10, 9.4rem); gap: 1rem; }
 .trente .case { min-width: 0; height: 9.4rem; padding: 0; border-radius: 1.8rem; font-size: 4rem; }
 .un30 { font-size: 3.4rem; }
+
+/* Billes cachées sur une table */
+.table { width: 74rem; height: auto; }
+[data-forme="haute"] .table { width: 66rem; }
+
+/* Doigts et dés */
+.mains { display: flex; justify-content: center; gap: 3rem; }
+.mains span { width: 22rem; display: flex; flex-direction: column; align-items: center; }
+.mains.de span { width: 20rem; }
+.mains svg { width: 100%; height: auto; }
+.mains small { min-height: 4.4rem; font-size: 3.4rem; font-weight: 700; }
+.petite-main { width: 12rem; }
+.petite-main svg { display: block; width: 100%; height: auto; }
 
 /* La file */
 .bille.choisie { box-shadow: 0 0 0 .6rem var(--orange); z-index: 1; }
@@ -275,6 +315,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="large"] .jeu.grand .panneau { width: 38rem; }
 [data-forme="large"] .jeu.grand .bas { flex-direction: column; gap: 1.2rem; min-height: 5rem; justify-content: flex-start; }
 .jeu.grand .bas { min-height: 5rem; }
+.jeu.grand .cacher + .bas { min-height: 4rem; }
 [data-forme="large"] .jeu.grand .panneau { gap: 1.2rem; }
 .jeu.grand .touches button { min-height: 6.2rem; }
 [data-forme="large"] .jeu.grand .rangee:has(.signe) .nombre { min-width: 9rem; padding: .4rem 1rem; }
@@ -324,6 +365,8 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .portes.petites:has(> :nth-child(9)) .carte { flex-basis: 14rem; }
 [data-forme="petite"] .portes.petites .carte b { font-size: 1.9rem; }
 [data-forme="petite"] .portes .image { width: 100%; height: 6rem; font-size: 3rem; border-radius: 1.4rem; }
+[data-forme="petite"] .portes:has(> :nth-child(10)) .image { height: 5rem; }
+[data-forme="petite"] .portes.petites:has(> :nth-child(10)) .carte { min-height: 10rem; }
 [data-forme="petite"] .portes .image.long { font-size: 2.4rem; }
 [data-forme="petite"] .portes:has(> :nth-child(9)) .image.long { font-size: 1.9rem; }
 [data-forme="petite"] .image.long { font-size: 2.2rem; }
@@ -340,7 +383,20 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="large"] .jeu.grand .feuille svg[data-case] { width: 17rem; height: 23.8rem; }
 [data-forme="petite"] .jeu .feuille svg[data-case] { width: 15rem; height: 21rem; }
 [data-forme="petite"] .jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 20rem; height: 28rem; }
+.feuilles.trois { gap: 1.2rem; }
+.jeu .feuilles.trois .feuille svg[data-case] { width: 14rem; height: 19.6rem; }
+[data-forme="large"] .jeu.grand .feuilles.trois { gap: 1rem; }
+[data-forme="large"] .jeu.grand .feuilles.trois .feuille svg[data-case] { width: 10.8rem; height: 15.1rem; }
+.jeu:not(:has(.boulier)) .feuilles.trois .feuille svg[data-case] { width: 21rem; height: 29.4rem; }
+[data-forme="petite"] .jeu .feuilles.trois .feuille svg[data-case] { width: 12rem; height: 16.8rem; }
+[data-forme="petite"] .jeu:not(:has(.boulier)) .feuilles.trois .feuille svg[data-case] { width: 12.4rem; height: 17.4rem; }
 [data-forme="petite"] .cacher { height: 4.4rem; font-size: 1.9rem; }
+[data-forme="petite"] .table { width: 36rem; }
+[data-forme="petite"] .mains { gap: 1.4rem; }
+[data-forme="petite"] .mains span { width: 14rem; }
+[data-forme="petite"] .mains.de span { width: 12rem; }
+[data-forme="petite"] .mains small { min-height: 3.2rem; font-size: 2.4rem; }
+[data-forme="petite"] .petite-main { width: 7rem; }
 [data-forme="petite"] .canard { width: 4.1rem; padding: .6rem 0 .2rem; border-width: .2rem; border-radius: 1rem; }
 [data-forme="petite"] .canard small { font-size: 2.2rem; min-height: 3.2rem; }
 [data-forme="petite"] .mare { width: 4.6rem; height: 5.4rem; margin: 0 .1rem 3rem; }
@@ -351,6 +407,9 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .un30 { font-size: 2.4rem; }
 [data-forme="petite"] .image > span > svg { max-width: 5rem; }
 [data-forme="petite"] .point { display: none; }
+[data-forme="petite"] .valide { right: .8rem; top: .8rem; width: 3.6rem; height: 3.6rem; }
+[data-forme="petite"] .notes { max-width: 31rem; gap: .8rem; }
+[data-forme="petite"] .notes i { width: 5rem; height: 5rem; }
 [data-forme="petite"] .ecran { padding: 2rem 1.6rem; gap: 2rem; }
 [data-forme="petite"] .ecran h1 { font-size: 2.8rem; }
 [data-forme="petite"] .cartes { flex-wrap: wrap; gap: 1.4rem; }
@@ -408,3 +467,50 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .reussite b { font-size: 2.1rem; }
 
 @media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite { animation: none; } }
+
+/* L'addition posée : les couleurs de l'outil du site */
+.posee { display: grid; grid-template-columns: 5rem 8.4rem 8.4rem; gap: .5rem .6rem; align-items: center; justify-items: center; padding: 1rem 2.4rem 1.2rem 1rem; border-radius: 2.4rem; background: #fff; }
+.posee .chiffre { width: 100%; height: 6.6rem; border: .3rem solid transparent; border-radius: 1.4rem; display: grid; place-items: center; font-size: 5.2rem; font-weight: 700; line-height: 1; }
+.posee .t0 { color: var(--bleu); }
+.posee .t1 { color: var(--vert); }
+.posee .t2 { color: var(--brun); }
+.plus { font-size: 5rem; font-weight: 700; line-height: 1; }
+.barre { grid-column: 1 / -1; width: 100%; height: .5rem; border-radius: .3rem; background: var(--encre); }
+.posee .chiffre.active { background: #fff3cf; border-color: #efd28a; }
+.posee .chiffre.retenue { width: 5.4rem; height: 5.4rem; font-size: 3.8rem; color: #6b2fa0; }
+.posee .chiffre.ouvert { border: .3rem dashed #a9bfd3; }
+.posee .chiffre.ouvert.retenue { border-color: #b79bd3; }
+.posee .chiffre.ouvert.ici { border: .5rem solid var(--orange); background: #fff8f1; }
+.posee .chiffre.ouvert.retenue.ici { border-color: #7a3db0; background: #f8f1fd; }
+.posee .resultat-pose.juste { color: var(--vert); }
+.en-ligne { text-align: center; line-height: 1; font-size: 3rem; font-weight: 700; color: var(--gris); }
+.zone, .gagnee { position: absolute; left: -.5rem; right: -.5rem; border: .5rem solid #efb73a; border-radius: 1.4rem; pointer-events: none; transition: top .25s, height .25s; }
+.gagnee { border-color: #7a3db0; }
+.gagnee span { position: absolute; left: 86%; top: 50%; transform: translate(-50%, -50%); padding: .2rem 1.2rem; border-radius: 2rem; background: #7a3db0; color: #fff; font-size: 2.2rem; font-weight: 700; white-space: nowrap; }
+.zone[hidden], .gagnee[hidden] { display: none; }
+[data-forme="large"] .jeu.grand.colonnes .panneau { width: 48rem; }
+.colonnes .message { font-size: 2.6rem; text-align: center; }
+.colonnes .reussite b { font-size: 2.6rem; }
+[data-forme="haute"] .posee .chiffre { height: 5.6rem; font-size: 4.6rem; }
+[data-forme="haute"] .colonnes, [data-forme="petite"] .colonnes, .colonnes .panneau { gap: 1rem; }
+[data-forme="petite"] .posee .chiffre { height: 4.8rem; font-size: 4rem; }
+[data-forme="petite"] .posee { gap: .3rem .6rem; padding-block: .6rem .8rem; }
+.colonnes .cote { display: flex; align-items: center; justify-content: center; gap: 2.4rem; }
+[data-forme="petite"] .colonnes .cote { gap: 1rem; }
+[data-forme="large"] .posee.trois .chiffre { height: 5.4rem; font-size: 4.6rem; }
+[data-forme="large"] .posee.trois { gap: .3rem .6rem; padding-block: .6rem .8rem; }
+[data-forme="petite"] .colonnes .touches { gap: .7rem; }
+[data-forme="petite"] .colonnes .touches button { min-height: 6rem; }
+[data-forme="petite"] .posee .chiffre.retenue, [data-forme="petite"] .posee.trois .chiffre.retenue { width: 4.6rem; height: 4.4rem; font-size: 3.2rem; }
+[data-forme="petite"] .gagnee span { left: 72%; font-size: 1.9rem; }
+
+/* Les claquements de mains */
+.deux-mains { display: flex; }
+.deux-mains svg { width: 7rem; height: auto; }
+.deux-mains svg:first-child { rotate: 14deg; }
+.deux-mains svg:last-child { rotate: -14deg; }
+.ecouter .deux-mains svg { width: 4.6rem; }
+.claps.bat .deux-mains svg:first-child { animation: clap-gauche .3s ease-out; }
+.claps.bat .deux-mains svg:last-child { animation: clap-droite .3s ease-out; }
+@keyframes clap-gauche { 30% { translate: 1.4rem 0; } }
+@keyframes clap-droite { 30% { translate: -1.4rem 0; } }
