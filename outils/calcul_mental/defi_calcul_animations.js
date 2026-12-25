@@ -244,7 +244,7 @@
     }
     if (image.trouSaut) return pasAPas(image, [
       `De ${virgule(depart)} à ${virgule(arrivee)} : quel saut ?`, ...sauts.map(vers),
-      image.retire ? `Le saut est ${avecSigne(arrivee - depart)}. Retirer ${virgule(total)} fait le même saut.` : `En tout, le saut est ${avecSigne(total)}.`
+      image.retire ? `Le saut est ${avecSigne(arrivee - depart)}. Soustraire ${virgule(total)} fait le même saut.` : `En tout, le saut est ${avecSigne(total)}.`
     ]);
     const aZero = sauts.length === 2 && sauts[0][1] === 0;
     return pasAPas(image, [
@@ -509,7 +509,7 @@
       const {a, b} = im;
       if (im.retire) {
         const [r, e] = [im.rond, im.enleve];
-        return devoile(im, [`${b}, c’est ${r} − ${e}.`, `Je calcule avec ${r} : ${a} × ${r} = ${virgule(a * r)}.`, e === 1 ? `C’est une fois ${a} de trop : je retire ${a}.` : `C’est ${e} fois ${a} de trop : je retire ${virgule(a * e)}.`, `${virgule(a * r)} − ${virgule(a * e)} = ${virgule(a * b)}.`],
+        return devoile(im, [`${b}, c’est ${r} − ${e}.`, `Je calcule avec ${r} : ${a} × ${r} = ${virgule(a * r)}.`, e === 1 ? `C’est une fois ${a} de trop : je soustrais ${a}.` : `C’est ${e} fois ${a} de trop : je soustrais ${virgule(a * e)}.`, `${virgule(a * r)} − ${virgule(a * e)} = ${virgule(a * b)}.`],
           chaque(x => (x.y > 170 ? 3 : x.type === "text" && x.y < 50 && x.x < 432 ? 0 : x.x > 432 ? 2 : x.y1 > 60 && x.x2 - x.x1 < 140 && x.x1 > 72 && x.x2 - x.x1 > 8 ? 1 : 0)));
       }
       const m = im.morceaux;
@@ -548,7 +548,7 @@
         const nombreDit = `${virgule(haut)} ${nom(haut)}`;
         return devoile(im, [`J’écris ${im.lignes[0].label} dans le tableau : ${nombreDit}.`, `${nombreDit} ${fois[1]} ${fois[2]} = ${virgule(total)} ${nom(total)}.`], chaque(b => (b.y < 98 ? 0 : 1)));
       }
-      return devoile(im, [`J’écris ${net(im.lignes[0].label)} dans le tableau.`, `${moins ? "J’enlève" : "J’ajoute"} ${virgule(bas)} ${nom(bas)}.`, `${virgule(haut)} ${moins ? "−" : "+"} ${virgule(bas)} = ${im.res.cells[j].t}. Les autres chiffres ne changent pas.`], chaque(b => (b.y < 98 ? 0 : b.y < 166 ? 1 : 2)));
+      return devoile(im, [`J’écris ${net(im.lignes[0].label)} dans le tableau.`, `${moins ? "Je soustrais" : "J’ajoute"} ${virgule(bas)} ${nom(bas)}.`, `${virgule(haut)} ${moins ? "−" : "+"} ${virgule(bas)} = ${im.res.cells[j].t}. Les autres chiffres ne changent pas.`], chaque(b => (b.y < 98 ? 0 : b.y < 166 ? 1 : 2)));
     },
     "carre-quadrille"(im) {
       const {n} = im;

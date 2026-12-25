@@ -2499,7 +2499,8 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 @keyframes dc-fl-trace { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .dc-fl-trace { animation: none; stroke-dashoffset: 0; }
-  .dc-fl-bout, .dc-vient { animation: none; opacity: 1; }
+  .dc-fl-bout { animation: none; opacity: 1; }
+  .dc-vient { animation: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dc-chaine .dc-barre-neuve { animation: none; stroke-dashoffset: 0; }
