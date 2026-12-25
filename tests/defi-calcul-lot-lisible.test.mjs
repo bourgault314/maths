@@ -43,7 +43,7 @@ test("le calcul se coupe avant que l'échelle se cherche, au téléphone", () =>
 test("Safari : la hauteur du cadre n'est pas divisée par l'échelle", () => {
   assert.match(page, /document\.documentElement\.style\.setProperty\("--echelle-vh", "1"\)/);
   assert.doesNotMatch(css, /vh(?: - var\(--bas-cadre, 0px\)\))? \/ var\(--echelle, 1\)\)/);
-  assert.equal((css.match(/var\(--echelle-vh, var\(--echelle, 1\)\)/g) || []).length, 5);
+  assert.equal((css.match(/var\(--echelle-vh, var\((?:--echelle-cadre, var\()?--echelle, 1\)\)/g) || []).length, 5);
 });
 
 test("l'écran de fin au petit téléphone", () => {

@@ -33,11 +33,13 @@ const SOLEY_NIVEAUX_PAR_PROF = 300;
 // Ce que ce serveur accepte, dit à l'atelier : 2 = plateaux jusqu'à 10 × 9, 14 pièces,
 // 3 soleils, pièces scellées, écritures « 0,5 » et « 50 % ». Sans cette annonce, l'atelier
 // retient les niveaux qui ne tenaient pas dans le format d'avant (ancienFormat).
-const SOLEY_NIVEAU_FORMAT = 2;
+// 3 = aussi les huit univers inventés (UNIVERS_LIEN de partage-niveau.js).
+const SOLEY_NIVEAU_FORMAT = 3;
 const SOLEY_NIVEAU_OCTETS = 2250;      // 3 000 caractères une fois dans un lien
 const SOLEY_REFUS_GARDES_JOURS = 90;
 
-const SOLEY_NIVEAU_MONDES = ['lagon', 'canne', 'pitons', 'foret', 'volcan', 'soleils', 'marche', 'tunnels', 'mafate'];
+const SOLEY_NIVEAU_MONDES = ['lagon', 'canne', 'pitons', 'foret', 'volcan', 'soleils', 'marche', 'tunnels', 'mafate',
+    'espace', 'pyramides', 'dinosaures', 'banquise', 'pirates', 'retro', 'dragons', 'chats'];
 const SOLEY_NIVEAU_NOMS = [
     ['Le lagon', 0], ['Le volcan', 0], ['Le piton', 0], ['Le sentier', 0], ['Le rempart', 0],
     ['Le jardin', 0], ['Le marché', 0], ['Le cirque', 0], ['Le bassin', 0], ['Le récif', 0],
@@ -543,6 +545,9 @@ function soley_niveaux_du_prof(PDO $pdo, int $profId, bool $admin): array
 // ni prénom, ni parcours d'un élève, ni date ; rien ne relie deux niveaux. Les
 // essais et le temps (l'élève du milieu) ne partent qu'à partir de trois élèves
 // mesurés. Le moteur (mesuresDesNiveaux) y joint les noms et donne les avis.
+// « apres » : la suite de la réussite, par nombre de fruits (le moteur sait
+// combien le niveau en porte) : ceux qui n'y ont pas rejoué (directs), ceux qui y
+// sont revenus, et ce que ce retour a coûté.
 const SOLEY_MESURES_MIN = 3;
 const SOLEY_LAISSE_JOURS = 7;
 function soley_milieu(array $nombres): int|float|null
@@ -568,7 +573,7 @@ function soley_mesures_du_prof(PDO $pdo, int $profId, string $jour): array
         $eleves++;
         foreach ($n as $id => $v) {
             if (!is_array($v)) continue;
-            $brut[$id] ??= ['eleves' => 0, 'reussis' => 0, 'aide' => 0, 'laisses' => 0, 'fruits' => [], 'pieces' => [], 'e' => [], 't' => []];
+            $brut[$id] ??= ['eleves' => 0, 'reussis' => 0, 'aide' => 0, 'laisses' => 0, 'fruits' => [], 'pieces' => [], 'e' => [], 't' => [], 'suite' => []];
             $l = &$brut[$id];
             $l['eleves']++;
             if (($v['i'] ?? false) === true) $l['aide']++;
@@ -580,6 +585,7 @@ function soley_mesures_du_prof(PDO $pdo, int $profId, string $jour): array
                     $l['t'][] = $v['t'];
                     $l['e'][] = (int)($v['e'] ?? 0);
                 }
+                if (is_int($v['s'] ?? null)) $l['suite'][(int)($v['f'] ?? 0)][] = [(int)($v['g'] ?? 0), $v['s']];
             } elseif (is_string($v['d'] ?? null) && $v['d'] < $ancien) {
                 $l['laisses']++;
             }
@@ -590,8 +596,14 @@ function soley_mesures_du_prof(PDO $pdo, int $profId, string $jour): array
     foreach ($brut as $id => $l) {
         sort($l['fruits']);
         sort($l['pieces']);
-        $niveaux[$id] = ['mesures' => count($l['t']), 'poses' => soley_milieu($l['e']), 'secondes' => soley_milieu($l['t'])]
-            + array_diff_key($l, ['e' => 1, 't' => 1]);
+        $apres = [];
+        foreach ($l['suite'] as $fruits => $suite) {
+            $revenus = array_values(array_filter($suite, fn(array $x): bool => $x !== [0, 0]));
+            $apres[$fruits] = ['directs' => count($suite) - count($revenus), 'revenus' => count($revenus),
+                'poses' => soley_milieu(array_column($revenus, 0)), 'secondes' => soley_milieu(array_column($revenus, 1))];
+        }
+        $niveaux[$id] = ['apres' => (object)$apres, 'mesures' => count($l['t']), 'poses' => soley_milieu($l['e']), 'secondes' => soley_milieu($l['t'])]
+            + array_diff_key($l, ['e' => 1, 't' => 1, 'suite' => 1]);
     }
     return ['eleves' => $eleves, 'niveaux' => (object)$niveaux];
 }

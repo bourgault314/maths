@@ -5,7 +5,7 @@ import {createRequire} from "node:module";
 
 // Défi conversions, lot B de l'audit du 12/12/2026 : la fiche d'un élève dans
 // Ma classe (Où ça bloque + « À faire », comment il travaille, ses étoiles,
-// ses 14 derniers jours puis toute l'année repliée). Aucune donnée nouvelle :
+// son année et ses semaines ; refaite par période le 24/12/2026). Aucune donnée nouvelle :
 // les séances sont celles que le parcours v3 garde déjà (150 au plus). Ici,
 // les règles de la page (recopiées telles quelles de
 // _serveur/public/prof/index.php) ; la page, au navigateur :
@@ -22,11 +22,11 @@ const morceau = (debut, fin) => {
   assert.ok(a > 0 && b > a, `trouvé : ${debut}`);
   return page.slice(a, b);
 };
-const code = morceau("  const A_FAIRE_CONV = Object.freeze(", "  // Le tableau des séances, jour par jour");
+const code = morceau("  const A_FAIRE_CONV = Object.freeze(", "  // Une étoile de « Ses étoiles » : sa case");
 const R = new Function(`const BLOQUE_CONV = {tentes: 2, arrets: 3, perdues: 2};
-  ${code}\nreturn {A_FAIRE_CONV, texteAFaireConv, insecablesConv, dureeConv, joursConv, ceQuIlAFaitConv};`)();
+  ${code}\nreturn {A_FAIRE_CONV, texteAFaireConv, insecablesConv, dureeConv, joursConv};`)();
 
-test("une phrase « À faire » pour chacune des 63 étoiles, et rien d'autre", () => {
+test("une phrase « À faire » pour chacune des 64 étoiles, et rien d'autre", () => {
   assert.deepEqual(Object.keys(R.A_FAIRE_CONV).sort(), CONV.CODES.slice().sort());
   Object.entries(R.A_FAIRE_CONV).forEach(([c, t]) => {
     assert.match(t, /^[a-zé]/, `${c} : commence en minuscule (la page met la majuscule)`);
@@ -58,9 +58,6 @@ test("les séances regroupées par jour, du plus récent au plus ancien", () => 
   const jours = R.joursConv({seances: [s("2026-12-01", {posees: 6, justes: 4, secondes: 300}), s("2026-12-03", {tentes: 2, reussis: 1, secondes: 200}),
     s("2026-12-03", {tentes: 1, reussis: 1, gagnees: 1, secondes: 400})]});
   assert.deepEqual(jours.map(j => [j.jour, j.seances, j.minutes]), [["2026-12-03", 2, 10], ["2026-12-01", 1, 5]]);
-  assert.equal(R.ceQuIlAFaitConv(jours[0]).replace(/ /g, " "), "« Je tente » réussi 2 fois sur 3 · +1 étoile");
-  assert.equal(R.ceQuIlAFaitConv(jours[1]).replace(/ /g, " "), "conversions du jour 4/6");
-  assert.equal(R.ceQuIlAFaitConv(Object.assign(jours[1], {posees: 0, tentes: 2, reussis: 0})).replace(/ /g, " "), "« Je tente » raté 2 fois");
 });
 
 test("lireConversions garde toutes les séances de travail (l'année), sans en demander de nouvelles", () => {
@@ -72,7 +69,7 @@ test("lireConversions garde toutes les séances de travail (l'année), sans en d
   assert.doesNotMatch(fiche, /api\(|fetch\(|innerHTML/);
 });
 
-test("relecture Codex : une journée compte au plus 24 h, le total des 14 jours ne cumule pas les arrondis, la coupure lit toutes les séances", () => {
+test("relecture Codex : une journée compte au plus 24 h, le total de la période ne cumule pas les arrondis, la coupure lit toutes les séances", () => {
   const s = (jour, secondes) => ({jour, posees: 1, justes: 1, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, secondes});
   const pleine = R.joursConv({seances: Array.from({length: 150}, () => s("2026-12-01", 7200))});
   assert.equal(pleine[0].minutes, 24 * 60, "150 séances de 2 h le même jour : 24 h, pas 300 h");
@@ -82,8 +79,7 @@ test("relecture Codex : une journée compte au plus 24 h, le total des 14 jours 
   assert.equal(Math.round(trois.reduce((t, j) => t + j.secondes, 0) / 60), 5);
   assert.equal(trois.reduce((t, j) => t + j.minutes, 0), 6, "(l'ancien calcul)");
   const fiche = morceau("  function contenuConversions(eleve) {", "  // « 23 oct. »");
-  assert.match(fiche, /secondes14 \+= j\.secondes/);
-  assert.match(fiche, /dureeConv\(secondes14 \/ 60\)/);
+  assert.match(fiche, /total\("secondes"\) \/ 60 \/ total\("seances"\)/, "par séance : les secondes d'abord, un seul arrondi");
   const lecteur = morceau("  function lireConversions(brut) {", "  // Une étoile de Défi conversions, pour le professeur");
   assert.match(lecteur, /joursGardes = toutes\.map\(s => s\[I\.jour\]\)/, "la coupure : la plus ancienne séance gardée, avec ou sans travail");
 });

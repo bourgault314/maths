@@ -106,7 +106,10 @@ h1[tabindex="-1"]:focus { outline: none; }
    la hauteur. 1 sur un téléphone ou une tablette. Jamais à l'impression :
    la fiche a sa propre mise à l'échelle. */
 @media screen {
-  .shell { zoom: var(--echelle, 1); }
+  .shell { zoom: var(--echelle-cadre, var(--echelle, 1)); }
+  /* Sur la carte, le haut garde sa taille : seul le contenu du cadre se
+     réduit (lot « le haut ne bouge plus », 25/12/2026). */
+  #ecran-carte { zoom: calc(var(--echelle, 1) / var(--echelle-cadre, var(--echelle, 1))); }
 }
 /* Le temps d'une mesure : sans le pied de page ni la hauteur minimale du
    corps, la hauteur de la page est celle du cadre. */
@@ -638,7 +641,7 @@ html.fullscreen-fallback body {
 
 
 body.fullscreen-active .fullscreen-toggle { border-color: #7899ae; background: #fff; }
-body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle-vh, var(--echelle, 1))); padding-bottom: 0; }
+body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)) / var(--echelle-vh, var(--echelle-cadre, var(--echelle, 1)))); padding-bottom: 0; }
 
 /* ---- Le rekenrek de 100 perles (copié de « Je pousse les perles ») ----
    UNE règle de géométrie à tous les écrans : l'intérieur du cadre fait
@@ -914,13 +917,16 @@ body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)
   body:not(.ecran-interne):not(.challenge-playing) .shell,
   body.sur-notice .shell { display: flex; flex-direction: column; }
   body:not(.ecran-interne):not(.challenge-playing):not(.fullscreen-active) .shell,
-  body.sur-notice:not(.fullscreen-active) .shell { box-sizing: border-box; min-height: calc(100svh / var(--echelle-vh, var(--echelle, 1))); }
+  body.sur-notice:not(.fullscreen-active) .shell { box-sizing: border-box; min-height: calc(100svh / var(--echelle-vh, var(--echelle-cadre, var(--echelle, 1)))); }
   body:not(.ecran-interne):not(.challenge-playing) .shell > .panel,
   body.sur-notice .shell > .panel { flex: 1 1 auto; min-height: 0; }
   body:not(.ecran-interne):not(.challenge-playing) .shell > .panel { display: flex; flex-direction: column; }
   /* (Lot « l'accueil, c'est la carte » : la carte, écran d'arrivée, prend
      toute la largeur de sa colonne ; elle reste en haut du cadre.) */
-  body:not(.ecran-interne):not(.challenge-playing) .panel > #ecran-carte { width: 100%; }
+  body:not(.ecran-interne):not(.challenge-playing) .panel > #ecran-carte { width: 100%; max-width: none; }
+  /* (Lot « le haut ne bouge plus » : moins de blanc en haut et en bas du
+     cadre, la carte y gagne la hauteur que le haut ne rend plus.) */
+  body:not(.ecran-interne):not(.challenge-playing) .shell > .panel { padding-top: 22px; padding-bottom: 20px; }
   body.en-tete-cadre:not(.ecran-interne):not(.challenge-playing) .shell > .panel { padding-bottom: 22px; }
 }
 /* Le serveur n'a pas encore dit qui est l'élève (une fraction de seconde au
@@ -1463,6 +1469,8 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
   .place-value-strip-digit, .place-value-fixed-digit { font-size: 2.05rem; }
   .place-value-comma { font-size: 2rem; }
 }
+/* (Le petit téléphone : « Centièmes » entier dans sa colonne.) */
+@media (max-width: 372px) { .place-value-head { font-size: .48rem; } }
 
 /* ---- le tableau à flèches (« je représente » de M2 et D2) : à sa taille
    naturelle, jamais plus large que la place. ---- */
@@ -2715,7 +2723,13 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-onglets { display: none; }
 body.avec-onglets:not(.ecran-interne) .dc-onglets { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .6); box-sizing: border-box; }
 .dc-onglets button { position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; margin: 0; padding: 8px 6px; border: 0; border-radius: 11px; background: none; box-shadow: none; color: var(--muted); font: inherit; font-size: 1rem; font-weight: 900; white-space: nowrap; cursor: pointer; }
-.dc-onglets button.on { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(20, 52, 81, .18); }
+/* L'onglet choisi : bleu plein, comme les autres choix de la page ; le fond
+   glisse de l'un à l'autre (renderOnglets). */
+.dc-onglets { isolation: isolate; }
+.dc-onglets button { transition: color .2s; }
+.dc-onglets button.on { color: #fff; }
+.dc-onglets button.on::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 11px; background: var(--blue); box-shadow: 0 1px 3px rgba(20, 52, 81, .25); }
+@media (prefers-reduced-motion: reduce) { .dc-onglets button { transition: none; } }
 .dc-pastille { position: absolute; top: -4px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; box-sizing: border-box; background: #d92d20; box-shadow: 0 0 0 2px #fff; color: #fff; font-size: .75rem; font-weight: 900; line-height: 20px; text-align: center; }
 .dc-pastille[hidden] { display: none; }
 body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .topbar { flex-wrap: nowrap; justify-content: flex-start; gap: 10px; }
@@ -3109,6 +3123,8 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   /* Le calcul, juste au-dessus du pavé, dans tous les onglets ; la place de
      « ✓ Juste » entre les deux. */
   body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
+  /* (Trois lignes, ou une fraction en bas : le cadre grandit, « Bravo ! » reste dessous.) */
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .expression { min-height: min-content; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
   /* (Le dessin à toucher, sans pavé : au milieu de la carte.) */
   body.jap-jeu.challenge-playing .question.pave-du-type.manip-entraine:not(.est-finie) > .dc-aide { margin-bottom: auto; }

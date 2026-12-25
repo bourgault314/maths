@@ -105,14 +105,14 @@ const PALIERS_ETOILES = {};
 const E = P.E;
 const gagner = (p, code, jour, parTente = false) => P.gagner(p, code, jour, {parTente}).parcours;
 
-test("version 3 : les 63 étoiles, la même liste que la carte ; mêmes données → même JSON", () => {
-  assert.equal(P.VERSION, 4);
+test("version 3 : les 64 étoiles, la même liste que la carte ; mêmes données → même JSON", () => {
+  assert.equal(P.VERSION, 5);
   assert.deepEqual([...P.CODES].sort(), CARTE.ETOILES.map(e => e.code).sort(), "le moteur et la carte ont les mêmes étoiles");
   CARTE.ETOILES.forEach(e => { assert.match(e.code, P.MOTIF_ETOILE); assert.equal(P.RANG[e.code], e.rang, e.code); });
   assert.ok(!P.MOTIF_ETOILE.test("C10") && !P.MOTIF_ETOILE.test("Q12") && !P.MOTIF_ETOILE.test("R1b"));
   assert.deepEqual(LIGNES.flatMap(l => l.codes).sort(), [...P.CODES].sort(), "chaque étoile est dans une ligne, une seule fois");
   const p = P.creer();
-  assert.deepEqual(p, {version: 4, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}, rates: {}});
+  assert.deepEqual(p, {version: 5, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}, rates: {}, gestes: [], carnet: [], types: []});
   assert.equal(P.estVide(p), true);
   const a = gagner(gagner(P.creer(), "R1", J), "C1", J, true);
   const b = gagner(gagner(P.creer(), "C1", J, true), "R1", J);
@@ -139,7 +139,7 @@ test("version 3 : la renormalisation jette ce qui est faux ; une version 1 ou 2 
   // point 4 : un document qu'on ne sait pas lire ne gagne jamais une fusion).
   const v2 = {version: 2, epoque: 3, etapes: {R1: [J, J, J, 2, 0, 0, 0, J, J, 5]}, reperes: {l1: [J, 1]}, seances: {1: [J, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 5, 1]}};
   const depuis2 = P.normaliser(v2);
-  assert.equal(depuis2.version, 4);
+  assert.equal(depuis2.version, P.VERSION);
   assert.equal(depuis2.epoque, 0);
   assert.equal(P.estVide(depuis2), true);
   assert.equal(P.estVide(P.normaliser({version: 1, epoque: 0, etapes: {R1: [J, J, J]}})), true);
@@ -288,7 +288,7 @@ test("les ceintures : toutes les étoiles tenues en même temps ; gagnée, elle 
   const jour = P.ajouterJours(J, 7);
   p = P.noterRetour(P.noterRetour(p, "R1", "attend", jour, 1), "R1", "perdue", jour);
   assert.deepEqual(P.ceintures(p, PALIERS_ETOILES)[0], {n: 1, total: 10, tenues: 9, gagnee: true, jour: J});
-  assert.deepEqual(P.ceintures(p, PALIERS_ETOILES).map(c => c.total), [10, 17, 11, 7, 8, 10], "63 étoiles");
+  assert.deepEqual(P.ceintures(p, PALIERS_ETOILES).map(c => c.total), [10, 17, 11, 8, 8, 10], "64 étoiles");
 });
 
 test("« Je tente » : on va au bout ; une erreur permise, aucune pour une étoile tout en choix", () => {
@@ -428,7 +428,7 @@ test("le pire cas tient dans les bornes du serveur (2 000 clés, 40 000 octets)"
   P.CODES.forEach(c => { p.etoiles[c] = [7, "2026-12-31", "2026-12-01", 9, 9, 2, 9, 999, 60, 1, "2026-12-31"]; });
   for (let k = 1; k <= 150; k += 1) p.seances[String(k)] = ["2026-12-31", 999, 999, 99, 99, 99, 99, 99, 7200, 999000 + k, 999000 + k];
   const n = P.normaliser(p);
-  assert.equal(Object.keys(n.etoiles).length, 63);
+  assert.equal(Object.keys(n.etoiles).length, 64);
   assert.equal(n.etoiles.R1.join(), p.etoiles.R1.join(), "le pire cas est bien gardé tel quel");
   const m = P.mesurer(p);
   assert.ok(m.cles <= 300, `${m.cles} clés (le serveur en accepte 2 000)`);
@@ -663,12 +663,12 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["conversions_carte.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-retouches`), `${f} rechargé`));
+  ["conversions_carte.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261224-prix`), `${f} rechargé`));
   // (Lot C, 12/12/2026 : juste et faux plus clairs, la feuille seule.)
   // (14/12/2026 : le fait dessiné se réduit au petit iPhone, même sans « donc… ».)
-  assert.ok(html.includes("defi_conversions.css?v=20261224-erreurs"), "defi_conversions.css rechargé");
+  assert.ok(html.includes("defi_conversions.css?v=20261224-types"), "defi_conversions.css rechargé");
   // (Lot F, 12/12/2026 : le moteur en version 4, son propre cachet.)
-  assert.ok(html.includes("defi_conversions_parcours.js?v=20261218-codex"), "defi_conversions_parcours.js rechargé (lot F)");
+  assert.ok(html.includes("defi_conversions_parcours.js?v=20261224-journal-prix"), "defi_conversions_parcours.js rechargé (lot F)");
   // (14/12/2026 : l'autre sens une fois dans « Les relations des bases ».)
-  assert.ok(html.includes("conversions_generateurs.js?v=20261224-erreurs"), "conversions_generateurs.js rechargé (sens des relations)");
+  assert.ok(html.includes("conversions_generateurs.js?v=20261225-reunion"), "conversions_generateurs.js rechargé (sens des relations)");
 });

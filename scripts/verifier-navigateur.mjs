@@ -300,6 +300,8 @@ export const RECETTES = [
   // les ceintures sur un rang au téléphone, « Projeter une série » sans compte, la pastille du travail du professeur.
   { fichier: "tests/defi-calcul-lot-onglet-series-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/applis.php"] },
+  // Lot « le haut ne bouge plus » (25/12/2026) : la flèche, les onglets et le cadre au même endroit dans « Mon parcours » et « Séries ».
+  { fichier: "tests/defi-calcul-lot-haut-stable-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-series-gardees-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/series_calcul.php", "_serveur/public/lib/applis.php"] },
   // Lot « balayer les ceintures » (23/12/2026) : un doigt de côté sur la carte change de ceinture ; plus de compte par ligne.
@@ -404,6 +406,8 @@ export const RECETTES = [
     garde: ["outils/evaluations_nationales/"] },
 
   { fichier: "tests/defi-conversions-ecrans.cjs", appli: "defi-conversions", besoin: ["playwright"], garde: DEFI_CONVERSIONS },
+  // « Projeter une série » (24/12/2026), mode professeur : les réglages, le tableau, le corrigé, puis toutes les étoiles à 6 tailles.
+  { fichier: "tests/defi-conversions-projeter-ecrans.cjs", appli: "defi-conversions", besoin: ["playwright"], garde: DEFI_CONVERSIONS },
   // Lot 5 de Défi conversions (06/12/2026) : l'onglet de « Ma classe », la fiche d'un élève, la porte de Mon
   // espace, et l'appli ouverte par le billet (ligne de suivi, « ← Mon espace », un geste parti en version 3)
   // — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).

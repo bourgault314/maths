@@ -57,7 +57,7 @@ test("une phrase courte, la règle seule ; les exemples en lignes (b)", () => {
 test("les clés sont des étoiles de la 5e à la seconde, F10-1, N1-1 et les 28 cours (c, d)", () => {
   Object.keys(RETENIR.CARTES).forEach(cle => {
     assert.ok(CORE.niveauDe(cle), `${cle} doit être une étoile`);
-    assert.ok(etage.get(cle) >= 7 || ["F10-1", "N1-1", ...LES_COURS].includes(cle) || /^(?:O[1-9]|H1)-/.test(cle) || CORE.carte().neuves.includes(cle) /* (lot « les étoiles qui manquent » : leurs cartes) */, `${cle} : du CP à la 6e, seules F10-1, N1-1, les 28 cours et les étoiles « Mots et problèmes » changent`);
+    assert.ok(etage.get(cle) >= 7 || ["F10-1", "N1-1", "M12-1", "D8-2", "D8-3", "D8-4", "D8-5", "D11-1", "D11-2", "D12-1", "D14-1" /* (25/12 : le tableau, enlevé des aides, quitte aussi leur carte) */, ...LES_COURS].includes(cle) || /^(?:O[1-9]|H1)-/.test(cle) || CORE.carte().neuves.includes(cle) /* (lot « les étoiles qui manquent » : leurs cartes) */, `${cle} : du CP à la 6e, seules F10-1, N1-1, les 28 cours et les étoiles « Mots et problèmes » changent`);
   });
   assert.equal(LES_COURS.length, 28);
   LES_COURS.forEach(cle => assert.ok(etage.get(cle) < 7 && RETENIR.carte(cle), `${cle} : son cours en lignes`));
@@ -72,7 +72,7 @@ test("la page charge le fichier et renderRetenir l'écrit (e)", () => {
   const corps = html.slice(debut, html.indexOf("\n      }\n", debut));
   assert.match(corps, /RETENIR\.carte\(`\$\{serie\.module\}-\$\{serie\.niveau\}`\)/);
   assert.match(corps, /ecrireTexte\(zone\.phrase, lisible\(enLignes\.phrase\)\)/);
-  assert.match(corps, /enLignes\.image && !coeur/);
+  assert.match(corps, /else if \(enLignes\.image\) zone\.image\.innerHTML/ /* (25/12 : X1-2, par cœur, a son dessin à elle) */);
   assert.match(corps, /zone\.lignes\.append\(el\)/);
   // (Lot « fiches à imprimer » : la carte se dessine dans les cases qu'on lui donne ; à l'écran, celles de « À retenir ».)
   assert.match(html, /dessinerRetenir\(serie, \{cadre: \$\("result-retenir"\), phrase: \$\("retenir-phrase"\), image: \$\("retenir-image"\), lignes: \$\("retenir-lignes"\), autre: \$\("retenir-autre"\)\}, carte\)/);

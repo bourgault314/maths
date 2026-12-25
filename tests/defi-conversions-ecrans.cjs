@@ -332,7 +332,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, pas encore`);
   await capture(page, taille, "05-pas-encore");
   let s = await stocke(page);
-  assert.equal(s.version, 4);
+  assert.equal(s.version, 5);
   assert.equal(Object.keys(s.rates).length, 2, "lot F : la réponse fausse et « Je ne sais pas » sont gardées");
   assert.equal(s.etoiles.R1[E.boite], 0);
   assert.equal(s.etoiles.R1[E.tentes], 1, "le « Je tente » raté est compté");
@@ -403,6 +403,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   assert.equal(s.etoiles.R1[E.boite], 2, "« Je tente » donne l'étoile, en boîte 2");
   assert.equal(s.etoiles.R1[E.echeance], P.ajouterJours(JOUR, 1));
   assert.equal(s.etoiles.R1[E.gagnee], JOUR);
+  assert.deepEqual(P.gestes(s).filter(g => g.etoile === "R1").map(g => [g.jour, g.quoi]).sort(), [[JOUR, "gagneeTente"], [JOUR, "tenteRate"]], "le journal des étoiles : le « Je tente » raté, puis l'étoile gagnée");
   assert.equal(await page.getByText("Étoile gagnée").count(), 1);
   assert.equal(await page.getByText("Elle revient demain").count(), 1);
   await tientEntier(page, `${ou}, étoile gagnée`);
@@ -617,13 +618,19 @@ async function scenarioCeinture(navigateur, base, taille) {
 // « On te montre » : chaque temps (le premier appui joue le geste), jusqu'à
 // la première question ou au premier exemple de « À toi ».
 async function passerOnTeMontre(page) {
-  for (let k = 0; k < 12 && !(await ici(page)); k += 1) {
+  for (let k = 0; k < 12 && !(await ici(page)) && !(await page.locator(".types").count()); k += 1) {
     await page.locator("#cadre .action").click();
     await page.waitForTimeout(k ? 400 : 3500);
   }
 }
 async function phaseAToi(page) {
   return page.evaluate(() => { const z = document.querySelector("#cadre .zone"); return z.classList.contains("outil") ? "outil" : z.classList.contains("image") ? "image" : "aucun"; });
+}
+// Un type choisi dans la liste (24/12/2026), jusqu'à la liste ou « À retenir ».
+const finDuType = page => page.locator(".types, .retenir").count();
+async function choisirType(page, n) {
+  await page.locator(".type").nth(n - 1).click();
+  await page.waitForTimeout(60);
 }
 // Le retour complet (choix de Gwenaël du 05/12 au soir) : une étoile qui
 // revient après une semaine ou plus pose une question de CHAQUE sorte.
@@ -677,6 +684,10 @@ async function scenarioEssai(navigateur, base, taille) {
   const vrai = P.gagner(P.creer(), "C1", P.ajouterJours(JOUR, -1), {parTente: true}).parcours;
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: vrai});
   const ou = `${taille.nom} essai`;
+  // (La page ordinaire, ouverte d'abord, a rangé la case d'avant dans celle
+  // d'aujourd'hui : le mode essai ne doit plus y toucher.)
+  const rangee = await page.evaluate(cle => localStorage.getItem(cle), CLE);
+  assert.ok(rangee, `${ou} : l'ouverture range ce qui vient de la case d'avant`);
   await page.goto(`${base}${PAGE}?essai=1`);
   await page.waitForSelector(".bessai");
   assert.equal(await page.locator(".ce-case.gagnee").count(), 0, `${ou} : le vrai parcours n'est pas lu`);
@@ -698,7 +709,7 @@ async function scenarioEssai(navigateur, base, taille) {
   // Les onze repères d'abord (leurs noms et la règle le jour d'après), puis les deux questions de R2.
   assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1sur12");
   assert.deepEqual(await stocke(page), JSON.parse(JSON.stringify(P.normaliser(vrai))), `${ou} : le vrai parcours n'est pas touché`);
-  assert.equal(await page.evaluate(cle => localStorage.getItem(cle), CLE), null, `${ou} : le mode essai n'écrit aucune case`);
+  assert.equal(await page.evaluate(cle => localStorage.getItem(cle), CLE), rangee, `${ou} : le mode essai n'écrit aucune case`);
   await page.goto(`${base}${PAGE}?essai=1`);
   await page.waitForSelector(".bessai");
   await page.locator(".bessai").getByText("Recommencer").click();
@@ -793,48 +804,47 @@ async function scenarioParCoeur(navigateur, base, taille) {
 async function scenarioAideParSorte(navigateur, base, taille) {
   let {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true});
   const ou = `${taille.nom} aide par sorte`;
-  // « Une mesure, plusieurs écritures » : 6 sortes, 6 outils, puis 6 sans aide.
+  // « Une mesure, plusieurs écritures » : trois types. Chaque type commence
+  // par son aide, puis continue sans.
   await toucherEtoile(page, "C5");
   await bouton(page, "J'apprends");
   await passerOnTeMontre(page);
-  const suite = [];
-  let photo = false;
-  for (let i = 0; i < 25 && !(await page.locator(".retenir").count()); i += 1) {
-    await passerExemple(page);
-    const q = await ici(page);
-    const phase = await phaseAToi(page);
-    suite.push(`${phase}:${q.sorte}`);
-    await tientEntier(page, `${ou}, question ${i + 1}`);
-    if (q.sorte === "intrus" && phase === "outil" && !photo) { photo = true; await capture(page, taille, "60-a-toi-intrus-avec-outil"); }
-    if (i === 6) await capture(page, taille, "61-a-toi-sans-aide");
-    await repondre(page, true);
+  assert.equal(await page.locator(".type").count(), 3, `${ou} : les trois types de l'étoile`);
+  await tientEntier(page, `${ou}, la liste des types`);
+  await capture(page, taille, "60-liste-des-types");
+  for (const n of [1, 2, 3]) {
+    await choisirType(page, n);
+    const phases = [];
+    for (let i = 0; i < 12 && !(await finDuType(page)); i += 1) {
+      await passerExemple(page);
+      phases.push(await phaseAToi(page));
+      await tientEntier(page, `${ou}, type ${n}, question ${i + 1}`);
+      if (i === 1 && n === 1) await capture(page, taille, "61-a-toi-sans-aide");
+      await repondre(page, true);
+    }
+    assert.equal(phases[0], "outil", `${ou}, type ${n} : l'aide d'abord (${phases.join(" ")})`);
+    assert.ok(phases.length >= 3 && phases.slice(1).every(x => x === "aucun"), `${ou}, type ${n} : puis au moins deux sans aide (${phases.join(" ")})`);
+    if (n < 3) assert.equal(await page.locator(".type.ok").count(), n, `${ou} : ${n} type(s) réussi(s)`);
   }
-  const sortes = [...new Set(suite.map(x => x.split(":")[1]))];
-  assert.equal(sortes.length, 6, `${ou} : les 6 sortes de l'étoile (${suite.join(" ")})`);
-  assert.equal(suite.length, 12, `${ou} : 6 questions avec l'outil, 6 sans aide (${suite.join(" ")})`);
-  assert.deepEqual(suite.slice(0, 6).map(x => x.split(":")[0]), Array(6).fill("outil"), `${ou} : la première question de chaque sorte avec son outil`);
-  assert.equal(new Set(suite.slice(0, 6)).size, 6, `${ou} : un outil par sorte`);
-  assert.deepEqual(suite.slice(6).map(x => x.split(":")[0]), Array(6).fill("aucun"), `${ou} : puis sans aide`);
-  assert.equal(new Set(suite.slice(6)).size, 6, `${ou} : chaque sorte passe sans aide`);
-  assert.ok(photo, `${ou} : « Trouve l'intrus » a eu son outil`);
+  assert.equal(await page.locator(".retenir").count(), 1, `${ou} : tous les types réussis, « À retenir »`);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();
-  // Une erreur sans aide : l'image revient, sur la même sorte.
+  // Une erreur sans aide : une aide revient, sur le même type.
   ({page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true}));
   await toucherEtoile(page, "C1");
   await bouton(page, "J'apprends");
   await passerOnTeMontre(page);
-  const debut = [];
-  for (let i = 0; i < 4; i += 1) { await passerExemple(page); debut.push(await phaseAToi(page)); await repondre(page, true); }
-  assert.deepEqual(debut, ["outil", "outil", "image", "image"], `${ou} : deux sortes, comme avant (outil, outil, image, image)`);
+  await choisirType(page, 1);
+  await passerExemple(page);
+  await repondre(page, true);
   await passerExemple(page);
   assert.equal(await phaseAToi(page), "aucun");
   const ratee = await repondre(page, false);
   if (await page.locator(".zone .etiq.pas-encore").count()) await repondre(page, false);
   await bouton(page, "Suivant");
   await passerExemple(page);
-  assert.equal(await phaseAToi(page), "image", `${ou} : après une erreur, l'image revient`);
-  assert.equal((await ici(page)).sorte, ratee.sorte, `${ou} : l'image revient sur la même sorte`);
+  assert.notEqual(await phaseAToi(page), "aucun", `${ou} : après une erreur, une aide revient`);
+  assert.equal((await ici(page)).sorte, ratee.sorte, `${ou} : l'aide revient sur la même sorte`);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();
   ({page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {prof: true}));
@@ -843,13 +853,18 @@ async function scenarioAideParSorte(navigateur, base, taille) {
   await toucherEtoile(page, "Q9b");
   await bouton(page, "J'apprends");
   await page.waitForTimeout(100);
+  assert.equal(await page.locator(".type").count(), 3, `${ou} : l'étoile coupée ouvre ses trois types`);
+  await choisirType(page, 1);
   const premier = await ici(page);
   assert.ok(premier && premier.exemple, `${ou} : la leçon de l'étoile coupée commence par un exemple de l'étoile`);
   assert.equal(await page.locator(".bseance .chip").getByText("1 / 3").count(), 0, `${ou} : plus de « On te montre » de l'autre moitié`);
   await tientEntier(page, `${ou}, l'exemple de l'étoile coupée`);
   await capture(page, taille, "62-etoile-coupee-un-exemple");
   let exemples = 0;
-  for (let i = 0; i < 25 && !(await page.locator(".retenir").count()); i += 1) { exemples += await passerExemple(page); await repondre(page, true); }
+  for (const n of [1, 2, 3]) {
+    if (n > 1) await choisirType(page, n);
+    for (let i = 0; i < 12 && !(await finDuType(page)); i += 1) { exemples += await passerExemple(page); await repondre(page, true); }
+  }
   assert.equal(exemples, 3, `${ou} : un exemple pour chacune des trois sortes`);
   assert.equal(await page.locator(".retenir").getByText("pouce", {exact: false}).count(), 1, `${ou} : « À retenir » parle de l'étoile`);
   await tientEntier(page, `${ou}, à retenir de l'étoile coupée`);
@@ -894,16 +909,23 @@ async function scenarioBrevet(navigateur, base, taille) {
     await toucherEtoile(page, code);
     await bouton(page, "J'apprends");
     await page.waitForTimeout(100);
+    const combien = await page.locator(".type").count();
+    assert.ok(combien >= 3, `${ou} : la liste des types`);
+    await tientEntier(page, `${ou}, la liste des types`);
+    await choisirType(page, 1);
     const premier = await ici(page);
     assert.ok(premier && premier.exemple, `${ou} : la leçon commence par un exemple déjà fait`);
     await tientEntier(page, `${ou}, l'exemple`);
     await capture(page, taille, `71-brevet-${code}-exemple`);
     let exemples = 0;
-    for (let i = 0; i < 30 && !(await page.locator(".retenir").count()); i += 1) {
-      exemples += await passerExemple(page);
-      await tientEntier(page, `${ou}, à toi ${i + 1}`);
-      if (i === 0) await capture(page, taille, `72-brevet-${code}-a-toi`);
-      await repondre(page, true);
+    for (let n = 1; n <= combien; n += 1) {
+      if (n > 1) await choisirType(page, n);
+      for (let i = 0; i < 12 && !(await finDuType(page)); i += 1) {
+        exemples += await passerExemple(page);
+        await tientEntier(page, `${ou}, type ${n}, à toi ${i + 1}`);
+        if (n === 1 && i === 0) await capture(page, taille, `72-brevet-${code}-a-toi`);
+        await repondre(page, true);
+      }
     }
     assert.equal(exemples, 4, `${ou} : un exemple pour chacune des quatre sortes`);
     assert.equal(await page.locator(".retenir").getByText(mot, {exact: false}).count() > 0, true, `${ou} : « À retenir » parle de l'étoile`);
@@ -1035,11 +1057,19 @@ async function scenarioConcret(navigateur, base, taille) {
   await questionEntiere(page, `${ou}, 1 h 10 min`);
   // À toi des durées : chaque question tient dans sa largeur, rien ne bouge.
   for (const [nom, code] of [["Heures et minutes", "D1"], ["La demi-heure, le quart d'heure", "D2"]]) {
-    await page.locator(".bseance .rond").click();
+    // (Depuis un type, la flèche ramène à la liste, puis à la carte.)
+    for (let k = 0; k < 2 && await page.locator(".bseance .rond").count(); k += 1) await page.locator(".bseance .rond").click();
     await choisir(code);
     await page.locator("#voile").getByText("Aller à").click();
-    const avant = await places(page);
+    let type = 1;
+    await choisirType(page, type);
+    let avant = await places(page);
     for (let i = 0; i < 6; i += 1) {
+      if (await page.locator(".types").count()) {
+        type += 1;
+        await choisirType(page, type);
+        avant = await places(page);
+      }
       // (Lot « cohérence » : l'exemple tient entier, rien ne bouge autour.)
       if ((await ici(page)).exemple) {
         await page.waitForTimeout(600);
@@ -1120,7 +1150,7 @@ async function scenarioEntraine(navigateur, base, taille) {
   await tientEntier(page, `${ou}, la fin`);
   await capture(page, taille, "83-je-m-entraine-fin");
   const apres = await stocke(page);
-  const sansTemps = x => { const c = JSON.parse(typeof x === "string" ? x : JSON.stringify(x)); delete c.seances; delete c.temps; return JSON.stringify([c.etoiles, c.faits, c.ceintures]); };
+  const sansTemps = x => { const c = JSON.parse(typeof x === "string" ? x : JSON.stringify(x)); delete c.seances; delete c.temps; return JSON.stringify([c.etoiles, c.faits, c.ceintures, c.gestes]); };
   assert.equal(sansTemps(apres), sansTemps(avant), `${ou} : rien ne bouge dans les étoiles`);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();

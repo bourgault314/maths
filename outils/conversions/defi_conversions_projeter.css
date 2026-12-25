@@ -1,0 +1,116 @@
+/* Défi conversions — « Projeter une série » (24/12/2026), mode professeur.
+   À part de defi_conversions.css : rien ici ne touche les écrans de l'élève
+   (toutes les classes commencent par « pj- »). */
+
+/* 1. Les réglages, dans le cadre de l'appli. */
+.pj-r-n i { font-style: normal; }
+.pj-reglages h2 { margin: 0; }
+/* Le cadre, le logo et les ceintures ne bougent pas quand on vient de la carte :
+   même largeur, et cette ligne a la hauteur du bandeau « Mode professeur ». */
+.pj-r-tete { display: flex; align-items: center; gap: .75rem; flex: none; min-height: 3.4375rem; }
+.pj-r-tete .petit { margin-left: auto; text-align: right; }
+.pj-r-corps { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1rem; }
+.pj-reglages h3 { margin: .5rem 0 .3rem; font-size: 1rem; }
+.pj-reglages h3 .lien { margin-left: .5rem; font-size: .8125rem; }
+.pj-r-puces, .pj-r-seg { display: flex; flex-wrap: wrap; gap: .3125rem; }
+.pj-r-puces button, .pj-r-seg button { min-height: 2.25rem; border: .09375rem solid #c9dbe7; background: #fff; font-weight: 800; font-size: .875rem; cursor: pointer; }
+.pj-r-puces button { border-radius: 1.2rem; padding: .25rem .75rem; text-align: left; }
+.pj-r-seg button { flex: 1 1 auto; border-radius: .6rem; padding: .25rem .3rem; color: var(--blue); white-space: nowrap; }
+.pj-r-puces .oui { background: #e8f1fd; border-color: var(--blue); color: var(--blue); }
+.pj-r-seg .oui { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pj-r-choix { border-left: .125rem solid #e3edf4; padding: 0 .25rem .25rem 1.25rem; }
+.pj-r-dit { font-weight: 800; margin: .9rem 0 .5rem; }
+.pj-r-dit .lien { font-size: .9375rem; }
+.pj-r-trop { margin: 0 0 .5rem; }
+.pj-r-imp { margin: .6rem 0 0; }
+.pj-r-imp .lien { font-size: inherit; }
+.pj-reglages button:focus-visible, .pj-reglages a:focus-visible, .pj-tableau button:focus-visible { outline: .1875rem solid #f2c94c; outline-offset: .125rem; }
+/* À l'ordinateur, tout tient sans défiler ; sinon les choix restent en vue. */
+@media (min-width: 900px) {
+  .pj-reglages h3 { margin: .3rem 0 .2rem; }
+  .pj-r-etoiles > :first-child h3, .pj-r-choix > h3:first-child { margin-top: 0; }
+  .pj-r-puces { gap: .25rem; }
+  .pj-r-puces button { min-height: 1.9375rem; padding: .125rem .5625rem; font-size: .8125rem; }
+  .pj-r-choix { position: sticky; top: 0; align-self: start; padding-left: 1rem; }
+  .pj-r-choix h3 { margin-top: .7rem; }
+  .pj-r-temps button { flex: 1 0 30%; }
+}
+@media (max-width: 899px) {
+  .pj-r-corps { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .pj-r-choix { border-left: 0; border-top: .125rem solid #e3edf4; padding: .25rem 0; }
+}
+@media (max-width: 599px) {
+  .pj-r-tete .petit, .pj-r-n i { display: none; }
+  .pj-r-n::after { content: "\00a0✓"; }
+}
+
+/* 2. Le tableau. Tailles d'après la hauteur de l'écran : un vidéoprojecteur
+   montre la même chose, qu'il soit en 1024 × 768 ou en 1920 × 1080. */
+dialog.pj-tableau { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; color: var(--ink); overflow: hidden; }
+dialog.pj-tableau::backdrop { background: #fff; }
+dialog.pj-tableau:focus { outline: none; }
+.pj-plein { box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; padding: 2.4vh 3vw 2.2vh; background: #fff; color: var(--ink);
+  font-size: clamp(14px, min(2.5vh, 2vw), 30px); }
+.pj-haut { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1em; color: var(--muted); font-weight: 700; }
+.pj-haut b { font-size: 1.35em; font-weight: 900; color: var(--ink); }
+.pj-haut > .pj-b { justify-self: end; }
+.pj-b { min-height: 2.2em; font: inherit; font-weight: 900; color: var(--blue); background: #fff; border: 2px solid #c9dbe7; border-radius: .6em; padding: .35em .8em; cursor: pointer; white-space: nowrap; }
+.pj-b.plein, .pj-b.ici { background: var(--blue); border-color: var(--blue); color: #fff; }
+.pj-scene { flex: 1 1 0; min-height: 0; margin: 2vh 0; position: relative; overflow: hidden; }
+.pj-scene.deux { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 2vw; }
+.pj-moitie { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.pj-moitie.droite { background: #f3faf5; border: 2px solid #bfe3cb; border-radius: 1em; }
+.pj-temps { flex: none; height: 1.6vh; margin-bottom: 1.6vh; border-radius: 99px; background: #e3edf4; overflow: hidden; }
+.pj-temps i { display: block; height: 100%; background: #f0b429; }
+.pj-bas { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .5em 1em; }
+.pj-gauche { display: flex; flex-direction: column; gap: .5em; }
+.pj-dit { color: var(--muted); font-weight: 800; }
+.pj-gestes { display: flex; flex-wrap: wrap; gap: .5em; margin-left: auto; justify-content: flex-end; }
+.pj-numeros { display: flex; flex-wrap: wrap; gap: .35em; }
+.pj-numeros .pj-b { font-size: .75em; padding: .2em .1em; min-width: 2.2em; }
+
+/* La question : celle de l'appli, agrandie d'un seul tenant. */
+.pj-bloc { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: .75rem; padding: .25rem; }
+.pj-bloc .q.pj-q { height: auto; min-height: 0; flex: none; padding: 0; background: none; overflow: visible; }
+.pj-bloc .q .enonce, .pj-bloc .q .prop { text-align: center; text-wrap: balance; }
+.pj-bloc .q .phrase-t { text-wrap: balance; }
+.pj-bloc .q .consigne2 { font-size: 1.0625rem; }
+/* (Une seule ligne avant et après la réponse : rien ne bouge.) */
+.pj-bloc .q.pj-ranger .consigne2 { white-space: pre; }
+.pj-bloc .q.pj-ordre .consigne2 { color: var(--green); }
+.pj-bloc .q .l1 > .case { padding: 0 .25rem; text-align: center; cursor: default; }
+.pj-bloc .q .l1 > .case:not(.petite):not(.exp) { width: 6.25rem; }
+/* Les dessins, plus grands qu'au téléphone : vus du fond de la classe. */
+.pj-bloc .q .horloge-q .dessin.horloge-heure { width: 8.5rem; height: 8.5rem; flex-basis: 8.5rem; }
+.pj-bloc .q .dessin.d3-lire { width: 8.5rem; }
+.pj-bloc .q .aire-q .dessin.aire, .pj-bloc .q .deux-fig .dessin.aire { height: 7rem; }
+.pj-bloc .q .pb-fig { gap: 1.25rem; }
+.pj-bloc .q .pb-fig .dessin, .pj-bloc .q .pb-fig .dessin.graphe-q { flex: 0 0 56%; width: 56%; height: auto; max-height: 11rem; }
+.pj-bloc .q .pb-fig .l1 > .case:not(.petite):not(.exp) { width: 4.5rem; }
+.pj-choix { display: grid; gap: .5rem; }
+.pj-choix > div { display: flex; align-items: center; gap: .5rem; padding: .375rem .5rem; border: .125rem solid #9fbbd0; border-radius: .75rem; background: #fff; font-size: 1.125rem; font-weight: 900; line-height: 1.15; }
+.pj-choix > div > b { flex: none; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: var(--blue); color: #fff; font-size: .85em; }
+.pj-choix > div > span:last-child { flex: 1; min-width: 0; text-align: center; }
+.pj-choix > .seule { justify-content: center; }
+.pj-choix.objets > div { flex-direction: column; font-size: .95rem; text-align: center; }
+.pj-choix.objets .ill { width: 4rem; height: 4rem; }
+.pj-choix .bon { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.pj-choix .bon > b { background: var(--green); }
+.pj-choix .eteint { opacity: .4; }
+.pj-bloc .zone.pj-zone { position: static; height: auto; min-height: 0; flex: none; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .25rem; border: 0; background: none; overflow: visible; }
+.pj-bloc .zone.pj-zone > .rel.petite { position: static; }
+
+/* Le corrigé de toute la série. */
+.pj-corrige { flex: 1 1 0; min-height: 0; margin: 1.5vh 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rangs), auto); grid-auto-flow: column; gap: 0 3vw;
+  align-content: space-evenly; font-weight: 800; line-height: 1.2; overflow: hidden auto; }
+.pj-corrige button { width: 100%; display: flex; align-items: baseline; gap: .5em; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.pj-corrige .n { flex: none; min-width: 1.7em; color: var(--muted); font-size: .75em; }
+.pj-corrige .v { color: var(--green); }
+@media (max-width: 699px) {
+  .pj-corrige { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
+  .pj-haut { grid-template-columns: minmax(0, 1fr) auto; }
+  .pj-haut > span { display: none; }
+}
+@media (max-width: 699px), (orientation: portrait) {
+  .pj-scene.deux { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, .8fr) minmax(0, 1.2fr); }
+}

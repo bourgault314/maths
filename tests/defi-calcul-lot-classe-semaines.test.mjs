@@ -212,16 +212,17 @@ test("au-delà de deux étoiles, « et N autres » ; un élève sans prénom gar
 test("la page : la carte en haut de l'onglet, la même période que la fiche, rien par innerHTML, aucun mot genré, le téléphone", () => {
   assert.ok(page.indexOf('id="dc-semaines"') > 0 && page.indexOf('id="dc-semaines"') < page.indexOf('id="objectif"'), "au-dessus de « Notre classe, ensemble »");
   assert.match(page, /<strong>Ma classe, semaine par semaine<\/strong>/);
-  const dessin = fonction("dessinerSemainesClasse") + fonction("phraseClasseCalcul") + fonction("ligneClasseCalcul");
+  const dessin = fonction("dessinerSemainesClasse") + fonction("dessinerListeSemaines") + fonction("phraseClasseCalcul") + fonction("ligneClasseCalcul");
   assert.doesNotMatch(dessin, /innerHTML|insertAdjacentHTML/);
   assert.doesNotMatch(dessin, /\bil a\b|\bqu’il\b|\bvenus?\b|\babsents?\b|\bseul\b/);
   assert.doesNotMatch(dessin.replace(/\/\/.*$/gm, ""), /minutes\b|secondes/, "aucun temps dans la liste de la classe");
   // Le même réglage que la fiche : les mêmes boutons, et la fiche redessine la liste.
-  assert.match(fonction("dessinerSemainesClasse"), /boutonsPeriodeCalcul\(aujourdhui, dessinerSemainesClasse\)/);
-  assert.match(fonction("contenuCalcul"), /boutonsPeriodeCalcul\(aujourdhui, \(\) => \{ dessinerFenetreEleve\(\); if \(!\$\("dc-semaines"\)\.hidden\) dessinerSemainesClasse\(\); \}\)/);
+  assert.match(fonction("dessinerSemainesClasse"), /dessinerListeSemaines\(corps, c, aujourdhui, dessinerSemainesClasse\)/);
+  assert.match(fonction("contenuCalcul"), /boutonsPeriodeCalcul\(aujourdhui, redessinerPeriode\)/);
+  assert.match(fonction("redessinerPeriode"), /dessinerFenetreEleve\(\);\s*if \(!\$\("dc-semaines"\)\.hidden\) dessinerSemainesClasse\(\);\s*if \(!\$\("cv-haut"\)\.hidden\) redessinerPeriodeConv\(\);/);
   assert.match(fonction("dessinerTableauCalcul"), /dessinerSemainesClasse\(\);/);
   // Un prénom ouvre la fiche ; « Copier la liste ».
-  assert.match(fonction("dessinerSemainesClasse"), /nom\.append\(lienFiche\(l\.eleve\)\);[\s\S]*boutonCopier\(/);
+  assert.match(fonction("dessinerListeSemaines"), /nom\.append\(lienFiche\(l\.eleve\)\);[\s\S]*boutonCopier\(/);
   // Les anciennes cartes sont parties.
   for (const mort of ["dc-aider-liste", "dc-qui", "dessinerAider", "dessinerQuiSentraine", "aiderCalcul"]) assert.ok(!page.includes(mort), `plus de ${mort}`);
   // La carte est vidée et cachée hors de l'onglet.

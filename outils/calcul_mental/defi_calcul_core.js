@@ -926,7 +926,9 @@
     const trouve = tableauRempli(aide, "trouve");
     const sansEtape = Object.assign({}, aide);
     delete sansEtape.etape;
-    return {dessins: Object.freeze([Object.freeze(sansEtape), trouve, trouve]), revele: tableauRempli(aide, "donne")};
+    // (Le nom de la ligne, « + 80 », est la réponse : il ne s'écrit qu'à la fin.)
+    const pasFini = trouve.lignes && trouve.lignes.some(l => l.trouve) ? Object.freeze(Object.assign({}, trouve, {lignes: Object.freeze(trouve.lignes.map(l => Object.freeze({label: l.label, cells: l.cells})))})) : trouve;
+    return {dessins: Object.freeze([Object.freeze(sansEtape), pasFini, trouve]), revele: tableauRempli(aide, "donne")};
   }
   const signeT = d => (d < 0 ? "−" : "+");
   // + ou − des dizaines (centaines, milliers) entières, compté dans le rang :
@@ -4127,7 +4129,7 @@
       consigne, etapes: etapes.map(([texte, reponse]) => etapeT(texte, reponse)), reponse: m, image: relier.revele, phrase
     }, relier);
   }
-  function a1SommesApprends({manipule, represente, ecris, consigne, bilan}) {
+  function a1SommesApprends({manipule, represente, ecris, retenu = represente, consigne, bilan}) {
     const j = a1SommeEcris(ecris);
     const apprends = plusApprends({
       manipule, represente, ecris,
@@ -4146,7 +4148,7 @@
         dessins: relier.dessins,
         solution: Object.freeze(Object.assign({}, apprends.ecris.solution, {image: relier.revele, phrase: j.phrase}))
       })),
-      image: vu
+      image: retenu === represente ? vu : a1BarresSomme(retenu)
     }));
   }
   // Lot V2 : « Doubles et presque-doubles » — les perles du presque-double
@@ -4242,8 +4244,10 @@
           manipule: ligne("A1", 0, 10, 6),
           represente: ligne("A1", 0, 10, 4),
           ecris: ligne("A1", 0, 7, 10),
+          // (« À retenir » : le dessin de son calcul, 10 + 6.)
+          retenu: ligne("A1", 0, 10, 6),
           consigne: "En bas, 10 et 4. En haut, les deux ensemble.",
-          bilan: "J’ajoute 10, le chiffre des unités ne change pas\u00a0: 10 + 4 = 4 + 10 = 14."
+          bilan: "J’ajoute 10, le chiffre des unités ne change pas\u00a0: 10 + 6 = 6 + 10 = 16."
         })
       },
       {
