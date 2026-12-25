@@ -407,6 +407,17 @@ test("se déconnecter pendant un envoi : la dernière réponse repart avec la bo
   assert.equal(a.window.allees.length, 1);
 });
 
+test("pendant cette attente : une entrée est posée dans l'historique, la page est marquée, un lien touché la fait partir", async () => {
+  const {a, avant} = await deconnexionEnPleinVol({repond: false});
+  assert.equal(avant.allees, 0);
+  assert.deepEqual(a.window.historique, [["intro", true]], "« précédent » restera dans la page");
+  assert.equal(a.session.getItem("mathsgo-suivi-depart"), "1", "rechargée, elle repartira aussitôt");
+  let retenu = 0;
+  const lien = {target: {closest: () => ({})}, preventDefault() { retenu += 1; }};
+  a.toucher(lien);
+  assert.deepEqual([retenu, a.window.allees], [1, ["https://suivi.mathsgo.re/?oublier=1"]]);
+});
+
 test("se déconnecter pendant un envoi, sans rien de nouveau : on part tout de suite", async () => {
   const {avant} = await deconnexionEnPleinVol({reponse: false});
   assert.equal(avant.allees, 1);

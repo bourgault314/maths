@@ -57,6 +57,23 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
+      // Rechargée pendant une déconnexion, ou rouverte par « précédent » juste
+      // après (25/12/2026, retenirLeDepart) : Mon espace a peut-être encore le
+      // code de l'élève parti, on va le lui faire oublier.
+      // Une page ouverte autrement efface la marque, sans rien faire d'autre.
+      // (L'entrée posée dans l'historique perd son étiquette : sinon l'appli
+      // reculerait, et ce départ serait annulé.)
+      try {
+        var depart = window.sessionStorage.getItem("mathsgo-suivi-depart");
+        window.sessionStorage.removeItem("mathsgo-suivi-depart");
+        var arrivee = window.performance.getEntriesByType ? window.performance.getEntriesByType("navigation")[0] : null;
+        var revenue = arrivee ? arrivee.type === "reload" || arrivee.type === "back_forward" : window.performance.navigation.type > 0;
+        if (depart && revenue && !entree.billet && !window.sessionStorage.getItem("mathsgo-suivi-code")) {
+          window.document.documentElement.style.visibility = "hidden";
+          window.history.replaceState(null, "");
+          window.location.replace("https://suivi.mathsgo.re/?oublier=1");
+        }
+      } catch (e) {}
       // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
       // écran n'a pas de barres, la feuille blanche va jusqu'en bas.
       try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
@@ -4396,9 +4413,8 @@
         renderRepere();
         renderGarde();
         renderParcours();
-        const partir = () => { try { window.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {} };
-        if (reste) finirLeVol(reste, partir);
-        else partir();
+        if (reste) finirLeVol(reste, () => { try { window.location.replace(SUIVI_URL + "/?oublier=1"); } catch (_) {} });
+        else { try { window.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {} }
       }
 
       // Lot du 24/12/2026 : se déconnecter à l'instant d'une réponse, alors
@@ -4416,6 +4432,29 @@
         return {code: codeSuivi, parcours, vol: dernierVol.vol, base: dernierVol.base};
       }
 
+      // Repris de Défi calcul (25/12/2026, relecture de Codex). Pendant ces
+      // deux secondes, Mon espace (une autre adresse, une autre mémoire) garde
+      // encore le code : il ne l'oublie qu'à ?oublier=1. Quitter la page
+      // autrement laissait l'espace de l'élève au suivant. Donc, tant qu'elle
+      // n'est pas partie :
+      //  — « précédent » reste dans la page et la fait partir (suivreHistorique) ;
+      //  — un lien touché aussi (déconnecté, la flèche mène au catalogue) ;
+      //  — rechargée ou rouverte, elle repart aussitôt (la marque, lue dans le <head>) ;
+      //  — par l'icône, Mon espace est prévenu tout de suite.
+      function retenirLeDepart(partirVite) {
+        departEnCours = partirVite;
+        suivreHistorique(ecranCourant);
+        try { stockageSession().setItem("mathsgo-suivi-depart", "1"); } catch (_) {}
+        try { window.dispatchEvent(new Event("mathsgo-depart")); } catch (_) {}
+        window.addEventListener("click", event => {
+          if (!event.target || !event.target.closest || !event.target.closest("a[href]")) return;
+          event.preventDefault();
+          partirVite();
+        }, true);
+        // (Revenu ici par le cache du navigateur : même chose que rechargée.)
+        window.addEventListener("pageshow", event => { if (event.persisted) partirVite(); });
+      }
+
       function finirLeVol(reste, partir) {
         let parti = false;
         // Ouverte dans Mon espace (par l'icône), l'appli prévient d'habitude
@@ -4429,6 +4468,8 @@
           partir();
         };
         const limite = window.setTimeout(sortir, ATTENTE_DEPART_MS);
+        // (Déjà parti, mais Mon espace n'a pas encore répondu : on le redemande.)
+        retenirLeDepart(() => { if (parti) partir(); else sortir(); });
         reste.vol.then(({statut, donnees}) => {
           if (parti) return;
           window.clearTimeout(limite);
@@ -6248,6 +6289,8 @@
       const MARQUE_HISTORIQUE = "defiTablesEcran";
       let ecranCourant = "intro";
       let retourHistoriqueAttendu = false;
+      // La page finit une déconnexion (retenirLeDepart) : de quoi partir tout de suite.
+      let departEnCours = null;
 
       function surEntreeInterne() {
         try { return Boolean(window.history.state && window.history.state[MARQUE_HISTORIQUE]); } catch (_) { return false; }
@@ -6262,7 +6305,7 @@
       function suivreHistorique(name) {
         ecranCourant = name;
         try {
-          if (ecranEstInterne(name)) {
+          if (ecranEstInterne(name) || departEnCours) {
             if (!surEntreeInterne()) window.history.pushState({[MARQUE_HISTORIQUE]: true}, "");
           } else if (surEntreeInterne()) {
             retourHistoriqueAttendu = true;
@@ -6272,6 +6315,15 @@
       }
 
       function retourNavigateur() {
+        // Déconnecté, mais les envois finissent : on reste, et on part vers
+        // l'écran du code (retenirLeDepart).
+        if (departEnCours) {
+          const attendu = retourHistoriqueAttendu;
+          retourHistoriqueAttendu = false;
+          suivreHistorique(ecranCourant);
+          if (!attendu) departEnCours();
+          return;
+        }
         if (retourHistoriqueAttendu) {
           retourHistoriqueAttendu = false;
           // L'élève a déjà rouvert un écran pendant que l'entrée se retirait.
