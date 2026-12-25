@@ -685,6 +685,34 @@ try {
     .jour-haut { grid-column: 1 / -1; align-self: start; }
     .jour-bouton { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
   }
+  /* --- Tablette couchée, dès deux rangées : tout tient sur l'écran (iPad
+     de Gwenaël, 25/12/2026 : la deuxième rangée était coupée). Le haut est plus
+     serré, « Ma semaine » passe sur une ligne, et les ronds prennent la hauteur
+     qui reste. Debout, à la souris et au téléphone, rien ne change. -------- */
+  @media (min-width: 900px) and (min-height: 600px) and (max-height: 1080px) and (orientation: landscape) and (hover: none) and (pointer: coarse) {
+    #ecran-espace:has(#applis > li:nth-child(6)) { --reste: 412px; }
+    #ecran-espace:has(#applis > li:nth-child(6)):has(> .jour-zone > .jour-carte:not([hidden])) { --reste: 482px; }
+    body:not(.sur-code):has(#applis > li:nth-child(6)) .barre { margin-top: 0; }
+    main.etroit:has(#ecran-espace:not([hidden]) > #applis > li:nth-child(6)) { padding-top: 12px; padding-bottom: 0; }
+    #ecran-espace:has(#applis > li:nth-child(6)) h1 { font-size: 38px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) > .jour-zone, #ecran-espace:has(#applis > li:nth-child(6)) > .bande { margin-top: 8px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) > .bande { padding: 12px 26px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) .jour-carte { min-height: 140px; padding: 14px 24px 16px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) .jour-carte .jour-icone, #ecran-espace:has(#applis > li:nth-child(6)) .jour-carte .jour-icone .icone { width: 96px; height: 96px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) .jour-carte .jour-icone { flex-basis: 96px; }
+    #ecran-espace:has(#applis > li:nth-child(6)):not(:has(> .jour-zone > .jour-carte:not([hidden]))) > .bande .semaine-jours { --rond: 46px; --entre: 13px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) > .bande .controle { padding: 2px 18px 2px 12px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) > .bande .calendrier { --l: 46px; }
+    #ecran-espace:has(#applis > li:nth-child(6)):not(:has(> .jour-zone > .jour-carte:not([hidden]))) > .bande :is(h2, .semaine-compte, #controle-chapitres) { white-space: nowrap; }
+    #ecran-espace:has(#applis > li:nth-child(6)):not(:has(> .jour-zone > .jour-carte:not([hidden]))) > .bande :is(.controle-textes, #controle-chapitres) { overflow: hidden; text-overflow: ellipsis; }
+    #ecran-espace:has(#applis > li:nth-child(6)):not(:has(> .jour-zone > .jour-carte:not([hidden]))) > .bande .semaine:has(+ .controle:not([hidden])) .semaine-compte { display: none; } /* la place du contrôle */
+    #ecran-espace:has(#applis > li:nth-child(6)):not(:has(> .jour-zone > .jour-carte:not([hidden]))) > .bande :is(.semaine, .semaine-ligne) { flex-direction: row; gap: 26px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) > #applis { row-gap: 14px; margin-top: 18px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) .porte { --icone: min(100%, 222px, max(110px, calc((100svh - var(--reste)) / 2))); }
+    #ecran-espace:has(#applis > li:nth-child(6)) .porte-nom { font-size: 20px; }
+    #ecran-espace:has(#applis > li:nth-child(6)) .porte-textes { margin-top: 5px; }
+    body:not(.sur-code):has(#applis > li:nth-child(6)) .pied { padding: 8px 0 12px; }
+  }
   /* --- Téléphone : tout sur un écran (Gwenaël, 23 et 24/12/2026). Le prénom,
      puis la classe et « Se déconnecter », la bande dessous, et les ronds
      prennent la hauteur VISIBLE qui reste (100svh : barres du navigateur affichées). Trois par rangée dès cinq
