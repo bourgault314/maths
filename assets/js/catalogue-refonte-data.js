@@ -1649,6 +1649,14 @@ window.MATHSGO_CATALOGUE = {
       "tags": ["rekenrek", "comparaison", "rangement", "entrainement"],
       "cardDescription": "Comparer et ranger des quantités représentées sur rekenrek à travers cinq niveaux progressifs."
     },
+    "outils/bouliers/rekenrek/mon_boulier.html": {
+      "primaryNotion": "numeration",
+      "primaryGroup": "entrainer",
+      "thumbnail": "assets/img/thumbnails/bouliers/mon-boulier.png?v=1",
+      "collections": ["rekenrek"],
+      "tags": ["rekenrek", "numeration", "entrainement"],
+      "cardDescription": "S’entraîner seul à compter, lire, écrire les nombres et calculer jusqu’à 100, avec la voix qui lit les consignes."
+    },
     "outils/bouliers/rekenrek/pousser_des_nombres.html": {
       "primaryNotion": "numeration",
       "primaryGroup": "entrainer",
@@ -6499,6 +6507,38 @@ window.MATHSGO_CATALOGUE = {
         "abaque",
         "numération",
         "calcul mental"
+      ],
+      "kind": "tool",
+      "status": "published",
+      "featured": false,
+      "recent": false
+    },
+    {
+      "id": "outils-bouliers-rekenrek-mon-boulier-html",
+      "title": "Mon boulier",
+      "description": "S’entraîner seul à compter, lire, écrire les nombres et calculer jusqu’à 100, avec la voix qui lit les consignes.",
+      "path": "outils/bouliers/rekenrek/mon_boulier.html",
+      "domains": [
+        "nombres-calculs"
+      ],
+      "notions": [
+        "numeration"
+      ],
+      "uses": [
+        "manipuler",
+        "entrainer"
+      ],
+      "types": [
+        "exerciseur"
+      ],
+      "filters": [],
+      "keywords": [
+        "boulier",
+        "rekenrek",
+        "numération",
+        "compter",
+        "GS",
+        "CP"
       ],
       "kind": "tool",
       "status": "published",

@@ -697,7 +697,8 @@ verifier("le manifeste connaît la page Infos", function () {
     // Et app-android.webmanifest (24/12/2026) : « Installer » en une touche sur Android.
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
-    vrai((bool)preg_match('/^fichiers 170$/m', $manifeste),
+    // 171 depuis oublier.php (25/12/2026) : l'appli fait oublier l'élève à Mon espace.
+    vrai((bool)preg_match('/^fichiers 171$/m', $manifeste),
         "le serveur compte 170 fichiers depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
     foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'lib/lancement.php', 'images/lancement/1206x2622.png', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
@@ -2056,6 +2057,17 @@ verifier("l'espace élève, la page Infos et Ma classe envoient une politique de
         $csp2 = entete(page($chemin), 'Content-Security-Policy');
         vrai($csp2 !== $csp, "$chemin : le nonce change à chaque requête");
     }
+});
+
+verifier("oublier.php : la seule page que mathsgo.re peut entourer, et elle n'efface que l'élève de l'onglet", function () {
+    $r = page('/oublier.php');
+    egal(200, $r['code'], 'servie');
+    egal(null, entete($r, 'X-Frame-Options'), 'pas de X-Frame-Options : il ne sait pas dire « mathsgo.re »');
+    $csp = (string)entete($r, 'Content-Security-Policy');
+    vrai(substr_count($r['entetes'], 'Content-Security-Policy') === 1, 'une seule politique');
+    vrai((bool)preg_match("#^default-src 'none'; script-src 'nonce-[A-Za-z0-9+/=]+'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://mathsgo\\.re$#", $csp), "politique : $csp");
+    egal('no-store', entete($r, 'Cache-Control'), 'no-store');
+    vrai(!str_contains(substr($r['texte'], (int)strpos($r['texte'], '<script')), 'jeton'), 'le professeur reste connecté');
 });
 
 // Lot 7 (03/09/2026) — le logo et les icônes sont servis d'ici, octet pour

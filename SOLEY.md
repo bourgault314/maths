@@ -2947,4 +2947,21 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   (`surLaBoite`, ui.js ; la boîte s'allume), en plus du toucher. Lâchée ailleurs hors du plateau, la pièce rentre toujours chez
   elle. Aux niveaux 1 et 2 du lagon, la petite main montre ce geste après 4 s sans rien faire, sur une pièce MAL placée
   seulement, tant que l'élève n'a jamais enlevé de pièce (main-guide.js).
+- **25/12 : plateaux moins répétitifs** (Gwenael : « les arbres, ils sont tous pareils »). Lagon, forêt et volcan ont plusieurs
+  obstacles (coraux massifs et turquoise ; tamarins des Hauts et rochers moussus ; lave cordée et cônes), choisis par la case
+  (`sorteObstacle`, render.js), sans animation de plus. Marché : fond violet du soir au lieu du marron, trop proche de la canne.
+  Les autres mondes restent tels quels ; la taille du plateau et les niveaux ne changent pas.
+- **25/12 : la valeur d'un soleil écrite une seule fois**, sur le rayon, comme pour 1 (Gwenael : « ce que j'aime pas, c'est la
+  bille »). Le soleil garde sa taille et son sourire. Pièce collée au soleil : le nombre, réduit, tient entre les deux
+  (`valeurCollee`, render.js). Essai refusé : le nombre dans le disque. La bille reste dans les ateliers.
+- **25/12 : la carte pleine de détails de La Réunion** (Gwenael : « des arbres différents, des parasols différents, un marché très réel »).
+  Le flamboyant quitte la vieille usine ; la cheminée isolée, prise pour une deuxième usine, est partie. Arbres à silhouettes
+  propres (`plante(id,x,y,e,m)`, symboles `mt-vacoa`, `mt-letchi`, `mt-goyavier`…), posés à la main, jamais au sort. Plage : pas
+  d'arbre sur le sable, seulement en lisière (y ≈ 1806). Coraux SOUS l'eau (teinte du lagon, rides dessus) : c'était l'erreur de
+  perspective avec les bateaux. Marché : enseigne unique par étal (`ENSEIGNES`, puis `FAMILLES`), cartons de prix, affiches,
+  tenues. Mafate : passerelle, treilles, vergers, sentiers ; les cases n'ont pas bougé. Scènes ajoutées au tirage (`HASARD`) :
+  `bouee`, `plongee` (au large, dessinée APRÈS l'océan), `raid`, `car`. Nuages qu'on devine (`nuage-baleine`, `nuage-margouillat`,
+  `nuage-oiseau`) : flous, ni œil ni bouche ni contour. Refusés : formes trop nettes, grand panneau d'entrée au marché.
+  À chercher : gecko de Manapany sur le vacoa, crabe, savate, souris derrière le chat, casque et nids de salanganes. RÈGLE :
+  aucune scène de Gwenael n'est retirée sans son accord. Pas de test de l'appareil : « Animations : non » suffit.
 - (à compléter à chaque session)

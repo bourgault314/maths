@@ -4453,6 +4453,15 @@
         }, true);
         // (Revenu ici par le cache du navigateur : même chose que rechargée.)
         window.addEventListener("pageshow", event => { if (event.persisted) partirVite(); });
+        // Mon espace oublie l'élève sans attendre le départ (un cadre caché, même
+        // onglet : oublier.php). Sinon, le choisir dans la liste du bouton
+        // « précédent » rouvrait encore son espace.
+        try {
+          const cadre = document.createElement("iframe");
+          cadre.hidden = true;
+          cadre.src = SUIVI_URL + "/oublier.php";
+          document.body.append(cadre);
+        } catch (_) {}
       }
 
       function finirLeVol(reste, partir) {

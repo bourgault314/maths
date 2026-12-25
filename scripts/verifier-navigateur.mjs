@@ -462,6 +462,8 @@ export const RECETTES = [
     garde: ["_serveur/public/index.php", "_serveur/public/infos.php", "_serveur/public/app.webmanifest", "_serveur/public/app-android.webmanifest"] },
   { fichier: "tests/suivi-fenetre-applis-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/index.php", "_serveur/public/fenetre-applis.js", "_serveur/public/lib/entetes.php"] },
+  { fichier: "tests/code-en-cases-clavier-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/index.php", "_serveur/public/code-en-cases.js", "assets/js/code-en-cases.js"] },
   { fichier: "tests/soley-suivi-ecrans.cjs", appli: "soley", besoin: ["playwright"], serveur: true,
     garde: [...SOLEY, "assets/js/code-en-cases"] },
 
