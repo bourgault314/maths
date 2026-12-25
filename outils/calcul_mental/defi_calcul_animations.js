@@ -185,6 +185,37 @@
     ];
   }
 
+  // La droite à sauts : l'élève touche le nombre d'après, la flèche y va
+  // (« On fait ensemble », modèle 650 + □ = 1 000 validé le 25/12/2026).
+  const espace = n => String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, "\u202f");
+  function droiteASauts(image) {
+    const {depart, sauts, direct} = image;
+    if (sauts.some(s => s.masque || s.vide || s.cache) || (image.inconnues || []).length || Number.isInteger(image.inconnue) || image.boulier || sauts.length > 3) return null;
+    const points = [depart];
+    sauts.forEach(s => points.push(points[points.length - 1] + s.val));
+    if (points.some(p => !Number.isInteger(p) || p < 0)) return null;
+    const pas = v => `${v < 0 ? "−" : "+"} ${espace(v)}`;
+    const detour = sauts.length === 2 && sauts[0].val * sauts[1].val < 0;
+    const etat = (film, appel) => Object.freeze(Object.assign({}, image, {film, acquis: film === sauts.length ? image.acquis : []}, appel ? {appel} : {}));
+    const somme = sauts.length > 1 && !detour ? `${sauts.map(s => espace(s.val)).join(" + ")} = ${espace(sauts.reduce((n, s) => n + s.val, 0))}` : "";
+    const plan = !direct || sauts.length < 2 ? "" : detour ? `${pas(direct)}, c’est ${pas(sauts[0].val)}, puis ${pas(sauts[1].val)}. ` : "";
+    return points.map((p, i) => {
+      const fait = i ? `${espace(points[i - 1])} ${pas(sauts[i - 1].val)} = ${espace(p)}.` : `${plan || `Je pars de ${espace(p)}. `}`.trim();
+      const fin = i === sauts.length;
+      const conclusion = !fin ? "" : direct ? ` ${pas(direct)}, c’est fait.` : somme ? ` ${sauts[0].val < 0 ? "J’ai reculé" : "J’ai avancé"} de ${somme}.` : "";
+      return {image: etat(i, fin ? 0 : i + 1), phrase: `${fait}${fin ? conclusion : ` Touche ${espace(points[i + 1])}.`}`, vus: fin ? 9 : 0, seTrace: true};
+    });
+  }
+
+  // « Revoir les étapes », dans « À retenir » : les mêmes étapes, sans rien à
+  // toucher ; et le dessin fini, à la même taille qu'elles.
+  function etapesDuCours(image) {
+    const etapes = image && image.outil === "droite-sauts" ? etapesDe(image) : null;
+    if (!etapes || etapes.length < 2) return null;
+    const sans = etapes.map(etape => Object.assign({}, etape, {image: Object.freeze(Object.assign({}, etape.image, {appel: null})), phrase: etape.phrase.replace(/ Touche [^.]*\./, "")}));
+    return {etapes: sans, fini: Object.freeze(Object.assign({}, sans[sans.length - 1].image, {fige: true}))};
+  }
+
   function enEtapes(image) {
     if (image && image.outil === "t3-pile" && Array.isArray(image.blocs)) {
       const etapes = pile(image);
@@ -193,6 +224,7 @@
     }
     if (image && !image.masque && image.outil === "jetons-relatifs") return image.soustraire ? retirerJetons(image) : ajouterJetons(image);
     if (image && !image.masque && image.outil === "facteurs-relatifs") return lesSignes(image);
+    if (image && !image.masque && image.outil === "droite-sauts") return droiteASauts(image);
     if (!image || image.outil !== "litteral") return null;
     if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
     if (image.sorte === "produit") return developperDeux(image);
@@ -292,8 +324,22 @@
       scene.setAttribute("aria-label", vues[vers].getAttribute("aria-label") || "");
       lignes.forEach((p, i) => { p.classList.toggle("est-la", i === vers); p.setAttribute("aria-hidden", String(i !== vers)); });
       // (`attente` : le temps du geste — la réponse s'écrit après.)
-      const dire = attente => surEtape({rang, fini: rang === etapes.length - 1, vus: etapes[rang].vus, attente});
+      const dire = attente => {
+        // (Ce qui est à toucher dans le dessin fait avancer, au doigt comme
+        // au clavier : la page n'a pas besoin de « Suivant ».)
+        const cible = scene.querySelector("[data-touche]");
+        if (cible) {
+          const avancer = () => { if (rang === vers && rang < etapes.length - 1) aller(rang + 1); };
+          cible.setAttribute("role", "button");
+          cible.setAttribute("tabindex", "0");
+          cible.addEventListener("click", avancer);
+          cible.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); avancer(); } });
+        }
+        surEtape({rang, fini: rang === etapes.length - 1, vus: etapes[rang].vus, attente, aToucher: Boolean(cible)});
+      };
       if (!ancien || !bouge || calme || !scene.animate) { scene.replaceChildren(neuf); dire(0); return; }
+      // (Le dessin trace lui-même son geste.)
+      if (etapes[vers].seTrace) { scene.replaceChildren(neuf); dire(1100); return; }
       if (passage) {
         const depart = racine.performance.now();
         const pas = t => {
@@ -363,7 +409,7 @@
     });
   }
 
-  const API = Object.freeze({etapesDe, monter});
+  const API = Object.freeze({etapesDe, etapesDuCours, monter});
   if (typeof module === "object" && module.exports) module.exports = API;
   else racine.MATHSGO_DEFI_CALCUL_ANIMATIONS = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -8763,7 +8763,7 @@
         const manip = CORE.manipulationDe(calcul);
         const perles = manip && manip.outil === "perles" ? manip : null;
         // (Un dessin qui se construit, étape par étape.)
-        const facon = ANIMATIONS && !perles && (choisie ? [image] : CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image)).find(f => ANIMATIONS.etapesDe(f));
+        const facon = ANIMATIONS && !perles && (choisie ? [image] : CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image)).find(f => ANIMATIONS.etapesDe(f) && (!manip || f.outil !== "droite-sauts"));
         const etapes = facon ? ANIMATIONS.etapesDe(facon) : null;
         if (etapes) { montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}); return; }
         const lieu = document.createElement("div");
@@ -8834,19 +8834,21 @@
         let minuterie = 0;
         const gauche = japBouton("Revenir", "secondary", () => (film.rang() === etapes.length - 1 ? film.revoir() : film.revenir()));
         const droite = japBouton("Suivant", "primary", () => (film.rang() === etapes.length - 1 ? action() : film.suivant()));
-        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [gauche, droite]);
+        // (L'élève touche le dessin : c'est « On fait ensemble ».)
+        montrerJap({nom: "montre", module: id, niveau: n}, etapes.some(e => e.seTrace) ? "On fait ensemble" : titre, zone, [gauche, droite]);
         const reponses = [...ligne.querySelectorAll(".expected-answer")];
         film = ANIMATIONS.monter({
           lieu: dessin, phrases, etapes,
           dessiner: image => AIDES.dessinerImage(pourEcran(image)),
           ecrire: (element, texte) => AIDES.ecrireTexte(element, lier(texte)),
-          surEtape: ({rang, fini, vus, attente}) => {
+          surEtape: ({rang, fini, vus, attente, aToucher}) => {
             clearTimeout(minuterie);
             const ecrire = () => reponses.forEach((r, i) => r.classList.toggle("a-venir", i >= vus));
             if (attente) minuterie = setTimeout(ecrire, attente); else ecrire();
             gauche.style.visibility = rang ? "" : "hidden";
             gauche.textContent = fini ? "Revoir" : "Revenir";
             droite.textContent = fini ? soude(bouton) : "Suivant";
+            droite.style.visibility = aToucher ? "hidden" : "";
           }
         });
         const ecrit = ligne.firstChild;
@@ -8885,6 +8887,34 @@
         const zone = document.createElement("div");
         zone.className = "jap-cours";
         zone.append(carteDeLaFiche(cleDe(id, n)));
+        // (« Revoir les étapes » : le dessin de la carte se refait, étape par
+        // étape, avec la phrase de chacune. Demande de Gwenaël, 25/12/2026.)
+        const {apprends} = CORE.niveauDe(cleDe(id, n)).niveau;
+        const enLignes = RETENIR ? RETENIR.carte(cleDe(id, n)) : null;
+        const pas = ANIMATIONS && !CORE.carteParCoeur(cleDe(id, n)) && !(enLignes && (enLignes.image || enLignes.sansDessin)) ? ANIMATIONS.etapesDuCours(apprends.image) : null;
+        if (pas) {
+          const lieu = zone.querySelector(".dc-retenir .dc-aide");
+          const phrases = document.createElement("div");
+          phrases.className = "jap-phrases";
+          const finir = () => { lieu.innerHTML = AIDES.dessinerImage(pas.fini); };
+          finir();
+          // (Leur place est gardée dès l'ouverture : rien ne saute.)
+          const longue = document.createElement("p");
+          longue.className = "jap-phrase";
+          longue.innerHTML = "<span>\u00a0</span><span>\u00a0</span>";
+          phrases.append(longue);
+          zone.append(phrases);
+          const revoir = japBouton("Revoir les étapes", "secondary", () => {
+            revoir.disabled = true;
+            const film = ANIMATIONS.monter({lieu, phrases, etapes: pas.etapes, dessiner: image => AIDES.dessinerImage(image), ecrire: (e, texte) => AIDES.ecrireTexte(e, lier(texte)), surEtape: () => {}});
+            const suite = () => {
+              if (!lieu.isConnected) return;
+              if (film.rang() < pas.etapes.length - 1) { film.suivant(); setTimeout(suite, 2600); } else revoir.disabled = false;
+            };
+            setTimeout(suite, 1300);
+          });
+          boutons.unshift(revoir);
+        }
         montrerJap({nom: "cours", module: id, niveau: n, revenir: revient}, "À retenir", zone, boutons, false);
         if (revient) $("game-menu").setAttribute("aria-label", "Revenir");
         // (Une carte un peu trop haute ou trop large se serre, jusqu'aux

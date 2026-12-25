@@ -745,7 +745,14 @@
     arcMin: 12, arcMax: 24
   });
   const DROITE_BOULIER_SERREE = Object.freeze(Object.assign({}, DROITE_BOULIER, {sautMin: 52, serree: true}));
-  const geometrieDroite = o => (!o.boulier ? DROITE : o.sauts.length > 4 ? DROITE_BOULIER_SERREE : DROITE_BOULIER);
+  // (« On fait ensemble », 25/12/2026 : plus étroite, donc écrite plus gros au
+  // téléphone, où il n'y a qu'elle à l'écran.)
+  const DROITE_FILM = Object.freeze({
+    largeur: 392, y: 104, hauteur: 160, hauteurDirect: 196,
+    gauche: 40, droite: 350, droiteRetour: 344, sautMin: 66,
+    arcMin: 15, arcMax: 46
+  });
+  const geometrieDroite = o => (Number.isInteger(o.film) ? DROITE_FILM : !o.boulier ? DROITE : o.sauts.length > 4 ? DROITE_BOULIER_SERREE : DROITE_BOULIER);
   const ESPACE_FINE = " ";
 
   // (Lot 7b : un décimal s'écrit avec sa virgule — 13,6 ; 0,05 — arrondi au
@@ -823,6 +830,10 @@
   //              ceux d'après ne sont pas encore dessinés (leur place reste),
   //              et le saut direct attend la fin
   //   directEnCours : la fin, le saut direct se trace, tous les sauts pâles
+  //   film     : (« On fait ensemble », 25/12/2026) combien de sauts sont
+  //              faits ; le dernier se trace, ceux d'avant restent nets.
+  //              `appel` : le rang du point que l'élève doit toucher.
+  //              `fige` : le dessin fini de « À retenir », rien ne se trace.
   function droiteSauts(o) {
     const g = geometrieDroite(o);
     const plan = planDroite(o);
@@ -836,6 +847,7 @@
     const fleche = (nom, couleur) => `<marker id="${id}-${nom}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5L0 10z" fill="${couleur}"/></marker>`;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDroite(o)}"><defs>${fleche("b", "#0755b8")}${fleche("n", "#143451")}${fleche("o", "#9a4a00")}</defs>`
       + `<line x1="14" y1="${y}" x2="${W - 14}" y2="${y}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
+    const enFilm = Number.isInteger(o.film);
     const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
     const enCours = Array.isArray(o.enCours) ? o.enCours : [];
     // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël : plus
@@ -850,10 +862,10 @@
       : lesInconnues.length + lesMasques.length === 1 ? (lesInconnues.length ? `p${lesInconnues[0]}` : `s${lesMasques[0]}`) : "";
     const premierEnCours = enCours.length ? Math.min(...enCours) : Infinity;
     o.sauts.forEach((saut, index) => {
-      if (saut.cache) return;
+      if (saut.cache || (enFilm && index + 1 > o.film)) return;
       // (Lot « la flèche en cours » : un saut d'après n'est pas encore là.)
       if (suivi && !o.directEnCours && index + 1 > Math.max(0, ...enCours)) return;
-      const etat = !suivi || o.directMasque ? "" : enCours.includes(index + 1) ? "trace" : index + 1 < premierEnCours || o.directEnCours ? "pale" : "";
+      const etat = enFilm ? (index + 1 === o.film && !o.fige ? "trace" : "") : !suivi || o.directMasque ? "" : enCours.includes(index + 1) ? "trace" : index + 1 < premierEnCours || o.directEnCours ? "pale" : "";
       const retour = saut.val < 0;
       const xa = plan.x[index];
       const xb = plan.x[index + 1];
@@ -894,7 +906,10 @@
       const dessus = detour && !o.boulier;
       const audessus = detour && o.boulier;
       const lx = dessus || audessus ? Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, mx)) : mx;
-      const ly = dessus ? y - 8 - h - T.haut / 2 - 4 : audessus ? y - 8 - h - T.haut - 4 : y - 8 - h;
+      // (« On fait ensemble » : un petit saut a son étiquette au-dessus de son
+      // arc, qui reste visible quand il se trace.)
+      const petit = enFilm && !detour && Math.abs(x2 - x1) < lw + 34;
+      const ly = dessus || petit ? y - 8 - h - T.haut / 2 - 4 : audessus ? y - 8 - h - T.haut - 4 : y - 8 - h;
       s += `<rect x="${lx - lw / 2}" y="${ly - T.haut / 2 - 2}" width="${lw}" height="${T.haut}" rx="${T.haut / 2}" fill="${retour ? "#fff3e0" : "#eaf2ff"}" stroke="${couleur}" stroke-width="${gras ? 3 : 2}"/>`;
       if (masque) {
         // « + □ » : le signe, puis une case vide à la place du nombre.
@@ -935,7 +950,7 @@
       s += `<line x1="${plan.xRepere}" y1="${y - 13}" x2="${plan.xRepere}" y2="${y + 13}" stroke="#143451" stroke-width="3.5" stroke-linecap="round"/>`
         + `<text x="${plan.xRepere}" y="${y + 32}" text-anchor="middle" font-size="16" fill="#5b7286">${nombre(o.repere)}</text>`;
     }
-    if (o.direct && !o.directCache && (!suivi || o.directEnCours)) {
+    if (o.direct && !o.directCache && (!enFilm || o.film === o.sauts.length) && (!suivi || o.directEnCours)) {
       const x1 = plan.x[0];
       const x2 = plan.x[plan.x.length - 1];
       const yy = y + 52;
@@ -945,12 +960,22 @@
       const miroir = remplir === "d" ? ' class="dc-miroir" data-case="seul" data-vide="?"' : "";
       const texte = o.directMasque ? `${o.direct < 0 ? "−" : "+"} <tspan${miroir}>?</tspan>` : etiquetteSaut({val: o.direct});
       const arc = `d="M${x1} ${yy} Q${mx} ${yy + 44} ${x2} ${yy}" fill="none"`;
+      const vient = enFilm && !o.fige;
+      s += vient ? '<g class="dc-fl-bout">' : "";
       s += (o.directEnCours
         ? `<path class="dc-fl-trace dc-fl-vite" pathLength="1" ${arc} stroke="#143451" stroke-width="5.5"/><path class="dc-fl-bout dc-fl-vite" ${arc} stroke="none" marker-end="url(#${id}-n)"/><g class="dc-fl-bout dc-fl-vite">`
         : `<path ${arc} stroke="#143451" stroke-width="3.5" marker-end="url(#${id}-n)"/>`)
         + `<rect x="${mx - lw / 2}" y="${yy + 9}" width="${lw}" height="26" rx="13" fill="#fff" stroke="#143451" stroke-width="2"/>`
         + `<text x="${mx}" y="${yy + 28}" text-anchor="middle" font-size="17" fill="#143451">${texte}</text>`
-        + (o.directEnCours ? "</g>" : "");
+        + (o.directEnCours || vient ? "</g>" : "");
+    }
+    // (Le point à toucher : un cadre orange qui bat, et toute la place autour
+    // répond au doigt.)
+    if (Number.isInteger(o.appel)) {
+      const x = plan.x[o.appel];
+      const w = Math.max(T.mini, nombre(plan.valeurs[o.appel]).length * T.carPoint + 18) + 10;
+      s += `<g data-touche="" aria-label="Aller à ${nombre(plan.valeurs[o.appel])}"><rect x="${x - Math.max(w, 90) / 2}" y="${y - 40}" width="${Math.max(w, 90)}" height="${T.point + 78}" fill="transparent"/>`
+        + `<rect class="dc-appel" x="${x - w / 2}" y="${y + 10}" width="${w}" height="${T.point + 23}" rx="11" fill="none" stroke="#e8710a" stroke-width="4"/></g>`;
     }
     return s + "</svg>";
   }
@@ -965,7 +990,7 @@
     // (Relecture Codex du lot T1 : ni un saut d'après la flèche en cours.)
     const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
     const dernier = Array.isArray(o.enCours) ? Math.max(0, ...o.enCours) : 0;
-    const morceaux = o.sauts.filter((saut, index) => !saut.cache && !(suivi && !o.directEnCours && index + 1 > dernier)).map(saut => {
+    const morceaux = o.sauts.filter((saut, index) => !saut.cache && !(Number.isInteger(o.film) && index + 1 > o.film) && !(suivi && !o.directEnCours && index + 1 > dernier)).map(saut => {
       const index = o.sauts.indexOf(saut);
       const arrivee = o.inconnue === index + 1 || inconnues.includes(index + 1) || caches.includes(index + 1) || vides.includes(index + 1) ? "un nombre à trouver" : nombre(plan.valeurs[index + 1]);
       return `${saut.val < 0 ? "moins" : "plus"} ${saut.masque || saut.vide ? "un nombre à trouver" : nombre(saut.val)} : ${arrivee}`;
