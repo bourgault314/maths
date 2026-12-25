@@ -303,7 +303,7 @@ function gardees(p, version, debut, fin) {
 
 test("Codex 8 — la page vérifie que le navigateur a pris l'envoi de fermeture ; refusé (un gros paquet), l'envoi ordinaire part, et l'onglet qui revient renvoie", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /parti = navigator\.sendBeacon\(SUIVI_URL \+ "\/api\/parcours\.php",\s*new Blob\(\[paquet\], \{type: "text\/plain;charset=UTF-8"\}\)\) === true;/);
+  assert.match(page, /return Boolean\(navigator\.sendBeacon\) && navigator\.sendBeacon\(SUIVI_URL \+ "\/api\/parcours\.php",\s*new Blob\(\[paquet\], \{type: "text\/plain;charset=UTF-8"\}\)\) === true;/);
   assert.match(page, /annulerEnvoiGroupe\(\);\n\s*if \(!parti\) envoyerMaintenant\(\);/);
   assert.match(page, /if \(envoiPossible\(\) && sync\.dirty\) envoyerParcours\(\);/);
 });

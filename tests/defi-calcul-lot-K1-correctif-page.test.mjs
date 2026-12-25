@@ -79,7 +79,11 @@ test("Codex 13 — la page ne renvoie que ce qu'elle apporte ; la fusion reçoit
   const reponse = corps("traiterReponseEnvoi");
   assert.match(reponse, /sync\.dirty = recu\.apporte;/);
   assert.match(reponse, /if \(!recu\.apporte\) \{\s*annulerEnvoiGroupe\(\);\s*renvoiDemande = false;/, "après un 409 qui n'apporte rien, plus rien n'attend");
-  assert.equal(SCRIPT.split("PARCOURS.recevoir(").length - 1, 2);
+  // (Lot « la dernière réponse », 25/12/2026 : et une troisième réception, le refus lu en se déconnectant ; ses
+  // réglages sont pris avant d'oublier l'élève.)
+  assert.equal(SCRIPT.split("PARCOURS.recevoir(").length - 1, 3);
+  assert.match(SCRIPT, /PARCOURS\.recevoir\(aEnvoyer, donnees\.parcours, reste\.options\)/);
+  assert.match(corps("resteAvantDePartir"), /options: optionsFusion\(\)/);
   // (Lot V2, correctif après Codex : et les trois relectures de la case du moment — au démarrage, après un 409, avant de récrire une case d'une version d'avant.)
   // (Lot « journal des étoiles », 2e relecture de Codex : le rangement passe aussi la mémoire de la page, « , memoireCase) ».)
   assert.equal(SCRIPT.split(", optionsFusion())").length - 1 + SCRIPT.split(", optionsFusion(), memoireCase)").length - 1, 5, "les deux réceptions (et les trois relectures de la case) passent la carte et le réglage au moteur");
