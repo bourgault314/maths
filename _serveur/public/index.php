@@ -3252,8 +3252,8 @@ try {
   //
   // Choix de Gwenaël : pas de bouton qui reste (« c'est moche »). La question
   // est posée une fois, sur téléphone et tablette, quand l'élève tape son code
-  // et qu'il a déjà travaillé un AUTRE jour. « Plus tard » : elle revient deux
-  // semaines après, et là c'est Oui ou Non ; « Non » est définitif. Celui qui
+  // et qu'il a déjà travaillé un AUTRE jour. « Plus tard » : elle revient une
+  // semaine après, et là c'est Oui ou Non ; « Non » est définitif. Celui qui
   // change d'avis la trouve en haut de la page Infos (./#installer).
   // La réponse est gardée PAR APPAREIL (l'icône y est aussi), sans cookie : le
   // seul rangement durable de cette page, un mot et un jour, rien de l'élève.
@@ -3272,7 +3272,7 @@ try {
   // Gwenaël sur son iPhone (24/12/2026). false l'éteint ; « Installer l'appli »,
   // dans la page Infos, marche toujours.
   const INSTALLER_AUTO = true;
-  const INSTALLER_JOURS = 14;
+  const INSTALLER_JOURS = 7;
   function lireInstaller() {
     try {
       const lu = JSON.parse(window.localStorage.getItem(CLE_INSTALLER) || "null");
@@ -3308,8 +3308,8 @@ try {
     try { enAppli = window.matchMedia("(display-mode: standalone)").matches; } catch (_) {}
     return appareilInstaller(window.navigator, enAppli);
   }
-  // La question se pose-t-elle ? Rien de répondu, « plus tard » il y a deux
-  // semaines, ou les gestes montrés un autre jour sans « C'est fait » (25/12/2026).
+  // La question se pose-t-elle ? Rien de répondu, « plus tard » il y a une
+  // semaine, ou les gestes montrés un autre jour sans « C'est fait » (25/12/2026).
   function installerADemander(lu, aujourdhui) {
     return !lu || (lu.reponse === "plus-tard" && jourDecale(lu.jour, INSTALLER_JOURS) <= aujourdhui)
       || (lu.reponse === "gestes" && lu.jour < aujourdhui);
