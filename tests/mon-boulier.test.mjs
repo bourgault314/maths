@@ -5,7 +5,7 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
-const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH } = M;
+const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES } = M;
 
 function hasard(graine) {
   let x = graine;
@@ -128,6 +128,50 @@ test("le bilan : activités, nombres connus ou à revoir, confusions", () => {
   assert.deepEqual(b.confusions.map((c) => [c.n, c.reponse, c.fois]), [[7, 6, 2], [7, 8, 1]]);
   assert.deepEqual(b.activites.map((x) => [x.a, x.total, x.fausses]), [[COMPTER, 1, 0], [LIRE, 6, 2]]);
   assert.equal(M.etatNombre([l(7, [6]), l(7, [6]), l(7), l(7), l(7), l(7)]), "connu", "les erreurs anciennes s'oublient");
+});
+
+test("le voisin, comparer, billes cachées : la bonne réponse, et tous les cas du palier", () => {
+  const attendus = (activite, porte, palier) => {
+    const h = hasard(palier + activite);
+    const serie = M.nouvelleSerie(palier, h, { activite, porte });
+    const vus = new Set();
+    for (let i = 0; i < 300; i += 1) {
+      vus.add(serie.attendu);
+      if (activite === VOISIN) assert.equal(serie.attendu, serie.montre + (porte.startsWith("apres") ? 1 : -1));
+      if (activite === CACHEES) assert.equal(serie.montre + serie.attendu, palier);
+      if (activite === COMPARER) {
+        const [a, b] = serie.paire;
+        assert.notEqual(a, b);
+        assert.ok(Math.min(a, b) >= 1 && Math.max(a, b) <= palier);
+        assert.equal(serie.attendu, porte.startsWith("plus") ? Math.max(a, b) : Math.min(a, b));
+      }
+      assert.ok(serie.montre >= 0 && serie.montre <= palier && serie.attendu >= 0 && serie.attendu <= palier);
+      assert.equal(M.repondre(serie, serie.attendu), "juste");
+      M.questionSuivante(serie, h);
+    }
+    return [...vus].sort((a, b) => a - b);
+  };
+  const de = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  assert.deepEqual(attendus(VOISIN, "apres", 10), de(1, 10));
+  assert.deepEqual(attendus(VOISIN, "avant-tete", 10), de(0, 9));
+  for (const palier of [5, 10, 20]) assert.deepEqual(attendus(CACHEES, "billes", palier), de(1, palier));
+  for (const porte of ["plus", "moins", "plus-tete", "moins-tete"]) attendus(COMPARER, porte, 20);
+});
+
+test("sans le boulier : à partir du CP seulement ; chaque palier a ses activités", () => {
+  for (const a of M.activites(10)) assert.ok(M.portes(0, a).every((p) => !p.endsWith("-tete")));
+  assert.deepEqual(M.portes(1, CACHEES), ["billes", "billes-tete"]);
+  assert.deepEqual(M.activites(59), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN]);
+  assert.deepEqual(M.activites(100), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, CACHEES]);
+});
+
+test("comparer : une seule erreur, puis la réponse ; le bilan des nombres n'en tient pas compte", () => {
+  const serie = M.nouvelleSerie(10, hasard(4), { activite: COMPARER, porte: "plus" });
+  const autre = serie.paire.find((n) => n !== serie.attendu);
+  assert.equal(M.repondre(serie, autre), "montre");
+  const journal = M.noter([], serie, { c: 0, a: COMPARER, m: "plus" }, autre, 1000);
+  const b = M.bilan(M.relireJournal(M.ecrireJournal(journal)));
+  assert.deepEqual([b.total, b.fausses, b.nombres.length, b.confusions.length], [1, 1, 0, 0]);
 });
 
 test("une mémoire abîmée ne casse rien", () => {

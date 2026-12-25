@@ -10,26 +10,35 @@
   // propose « Continuer » ou « Changer d'activité ». Ni étoile, ni case marquée comme faite.
   const REGLES = {
     bravoTousLes: 10,
-    essais: 2, // après deux erreurs sur un nombre, le boulier montre la réponse
+    essais: 2, // après deux erreurs sur un nombre, le boulier montre la réponse (une seule pour comparer : il n'y a que deux choix)
     ecartApresErreur: 2, // un nombre raté revient après ce nombre d'autres questions
     journalMax: 40000, // plus d'un an à cent réponses par jour ; ensuite les plus anciennes sortent
   };
 
   // Une classe → ses paliers, et ses vitesses de flash (en secondes, de la plus lente à la plus rapide).
   const CLASSES = [
-    { id: "gs", paliers: [5, 10], flash: [5, 3], lettres: false },
-    { id: "cp", paliers: [10, 20, 59, 100], flash: [4, 2, 1], lettres: true },
-    { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true },
+    { id: "gs", paliers: [5, 10], flash: [5, 3], lettres: false, tete: false },
+    { id: "cp", paliers: [10, 20, 59, 100], flash: [4, 2, 1], lettres: true, tete: true },
+    { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true },
   ];
 
-  const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4;
-  const ACTIVITES = [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH];
+  const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7;
+  // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
     [CONSTRUIRE]: ["oreille", "chiffres", "lettres"],
     [LIRE]: ["chiffres", "lettres"],
     [ECRIRE]: ["oreille", "lettres"],
+    [VOISIN]: ["apres", "avant", "apres-tete", "avant-tete"],
+    [COMPARER]: ["plus", "moins", "plus-tete", "moins-tete"],
+    [CACHEES]: ["billes", "billes-tete"],
   };
+
+  // Comparer demande deux bouliers à l'écran : jusqu'à 20. Les billes cachées complètent à 5, 10, 20 ou 100.
+  function activites(palier) {
+    return [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN]
+      .concat(palier <= 20 ? [COMPARER] : [], palier === 59 ? [] : [CACHEES]);
+  }
 
   const FR = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
   const FR_DIZAINES = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"];
@@ -54,7 +63,7 @@
 
   function portes(classe, activite) {
     if (activite === FLASH) return CLASSES[classe].flash.map((s) => `flash-${s}`);
-    return PORTES[activite].filter((p) => p !== "lettres" || CLASSES[classe].lettres);
+    return PORTES[activite].filter((p) => (p !== "lettres" || CLASSES[classe].lettres) && (!p.endsWith("-tete") || CLASSES[classe].tete));
   }
 
   function secondesFlash(porte) {
@@ -81,8 +90,26 @@
 
   // ---- Une série de questions, sans fin (le haut du paquet est la fin du tableau) ----
 
-  function nouvelleSerie(palier, hasard = Math.random) {
-    return questionSuivante({ palier, paquet: melanger(palier, hasard), nombre: 0, bonnes: 0, erreurs: 0 }, hasard);
+  function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "" } = {}) {
+    return questionSuivante({ palier, activite, porte, paquet: melanger(palier, hasard), nombre: 0, bonnes: 0, erreurs: 0 }, hasard);
+  }
+
+  // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
+  function poser(serie, hasard) {
+    const { activite, palier, nombre } = serie;
+    const porte = serie.porte.replace("-tete", "");
+    serie.montre = nombre;
+    serie.attendu = nombre;
+    if (activite === VOISIN && porte === "apres") serie.montre = nombre - 1;
+    if (activite === VOISIN && porte === "avant") serie.attendu = nombre - 1;
+    if (activite === CACHEES) serie.montre = palier - nombre;
+    if (activite === COMPARER) {
+      let autre = 1 + Math.floor(hasard() * (palier - 1));
+      if (autre >= nombre) autre += 1;
+      serie.paire = hasard() < 0.5 ? [nombre, autre] : [autre, nombre];
+      serie.attendu = porte === "plus" ? Math.max(nombre, autre) : Math.min(nombre, autre);
+    }
+    return serie;
   }
 
   function questionSuivante(serie, hasard = Math.random) {
@@ -93,13 +120,13 @@
     serie.nombre = serie.paquet.splice(i, 1)[0];
     serie.essais = 0;
     serie.etat = "cherche";
-    return serie;
+    return poser(serie, hasard);
   }
 
   // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ».
   function repondre(serie, valeur) {
     if (serie.etat === "juste" || serie.etat === "montre") return serie.etat;
-    if (valeur === serie.nombre) {
+    if (valeur === serie.attendu) {
       serie.bonnes += 1;
       serie.etat = "juste";
       return serie.etat;
@@ -109,7 +136,7 @@
       serie.erreurs += 1;
       serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.nombre);
     }
-    serie.etat = serie.essais >= REGLES.essais ? "montre" : "encore";
+    serie.etat = serie.essais >= (serie.activite === COMPARER ? 1 : REGLES.essais) ? "montre" : "encore";
     return serie.etat;
   }
 
@@ -146,12 +173,12 @@
   }
 
   // ---- Le journal : une ligne par question posée, sur l'appareil seulement ----
-  // { t: instant, c: classe, a: activité, p: palier, m: porte, n: nombre demandé, e: réponses fausses }
+  // { t: instant, c: classe, a: activité, p: palier, m: porte, n: nombre attendu, e: réponses fausses }
   // Une question est réussie du premier coup quand « e » est vide.
 
   function noter(journal, serie, contexte, valeur, instant) {
-    if (serie.etat === "juste" && serie.essais === 0) journal.push({ t: instant, ...contexte, p: serie.palier, n: serie.nombre, e: [] });
-    else if (serie.etat !== "juste" && serie.essais === 1) journal.push({ t: instant, ...contexte, p: serie.palier, n: serie.nombre, e: [valeur] });
+    if (serie.etat === "juste" && serie.essais === 0) journal.push({ t: instant, ...contexte, p: serie.palier, n: serie.attendu, e: [] });
+    else if (serie.etat !== "juste" && serie.essais === 1) journal.push({ t: instant, ...contexte, p: serie.palier, n: serie.attendu, e: [valeur] });
     else if (serie.etat !== "juste") journal[journal.length - 1].e.push(valeur);
     if (journal.length > REGLES.journalMax) journal.splice(0, journal.length - REGLES.journalMax);
     return journal;
@@ -175,13 +202,13 @@
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
     return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e]) => ({ t: t * 1000, c, a, p, m, n, e }))
-      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, FLASH)
-        && entier(l.p, 1, 100) && entier(l.n, 1, 100) && typeof l.m === "string" && /^[a-z]+(-[\d.]+)?$/.test(l.m)
+      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, CACHEES)
+        && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-([\d.]+|tete))?$/.test(l.m)
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
       .slice(-REGLES.journalMax);
   }
 
-  // Un nombre se juge sur ses quatre dernières questions, toutes activités réunies (sauf compter) :
+  // Un nombre se juge sur ses quatre dernières questions, là où on le construit, le lit ou l'écrit :
   // « revoir » si la moitié ou plus étaient fausses au premier coup ; « connu » si au moins deux
   // questions, la dernière juste et une erreur au plus sur quatre ; sinon « encours ».
   function etatNombre(lignes) {
@@ -208,8 +235,11 @@
       if (l.a === COMPTER) continue;
       total += 1;
       if (l.e.length === 0) justes += 1;
-      if (!nombres.has(l.n)) nombres.set(l.n, []);
-      nombres.get(l.n).push(l);
+      if (l.a === COMPARER) continue;
+      if (l.a <= FLASH) {
+        if (!nombres.has(l.n)) nombres.set(l.n, []);
+        nombres.get(l.n).push(l);
+      }
       for (const reponse of l.e) {
         const c = `${l.n}|${reponse}`;
         if (!confusions.has(c)) confusions.set(c, { n: l.n, reponse, fois: 0, activites: [] });
@@ -243,7 +273,7 @@
   }
 
   const api = {
-    REGLES, CLASSES, ACTIVITES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH,
+    REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, activites,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixEnLettres, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
   };
