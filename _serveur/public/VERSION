@@ -1,7 +1,7 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-gestes
+lot defi-calcul-lot-etapes-animees
 genere_le 2026-12-25
 fichiers 170
 manifeste 2871c0c2e4c62f75b307e8525083d7eb272c5cb8dba0077ee71e68b8d24a470b
