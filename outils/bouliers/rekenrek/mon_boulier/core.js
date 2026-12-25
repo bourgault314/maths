@@ -265,11 +265,18 @@
   const gestesEnDeux = ([a, b, c], n) => GESTES.find((g) => faire(faire(a, g[0], b), g[1], c) === n);
   // Pour reprendre un problème raté avec les mêmes nombres : les gestes, puis les trois nombres, en un seul nombre.
   const codeEtapes = ([a, b, c], n) => 1e6 * (1 + GESTES.indexOf(gestesEnDeux([a, b, c], n))) + 1e4 * a + 100 * b + c;
-  function repriseEtapes(code, palier) {
+  function lireEtapes(code) {
     const gestes = GESTES[Math.floor(code / 1e6) - 1];
     if (!gestes) return null;
     const termes = [Math.floor(code / 1e4) % 100, Math.floor(code / 100) % 100, code % 100];
-    const nombre = faire(faire(termes[0], gestes[0], termes[1]), gestes[1], termes[2]);
+    return { gestes, termes, nombre: faire(faire(termes[0], gestes[0], termes[1]), gestes[1], termes[2]) };
+  }
+  // Un problème repris et la réponse seule désignent le même nombre : jamais l'un juste après l'autre.
+  const nombreTire = (tire) => (tire >= 1e6 ? lireEtapes(tire)?.nombre ?? tire : tire);
+  function repriseEtapes(code, palier) {
+    const lu = lireEtapes(code);
+    if (!lu) return null;
+    const { gestes, termes, nombre } = lu;
     const connus = calculsEnDeux(palier)[gestes].get(nombre) || [];
     return connus.some((t) => t.join() === termes.join()) ? { gestes, termes, nombre } : null;
   }
@@ -606,10 +613,11 @@
     // Jamais deux fois de suite le même nombre.
     // Quand il y a de quoi varier, un nombre attend aussi trois questions, sauf s'il a été raté.
     const { paquet, rates, recents } = serie;
-    const attend = (n) => n === serie.tire || (serie.nombres.length > 8 && recents.includes(n) && !rates.includes(n));
+    const [dernier, vus] = [nombreTire(serie.tire), recents.map(nombreTire)];
+    const attend = (n) => nombreTire(n) === dernier || (serie.nombres.length > 8 && vus.includes(nombreTire(n)) && !rates.includes(n));
     let i = paquet.length - 1;
     while (i > 0 && attend(paquet[i])) i -= 1;
-    if (attend(paquet[i])) i = Math.max(0, paquet.findLastIndex((n) => n !== serie.tire));
+    if (attend(paquet[i])) i = Math.max(0, paquet.findLastIndex((n) => nombreTire(n) !== dernier));
     serie.tire = paquet.splice(i, 1)[0];
     serie.recents = [...recents, serie.tire].slice(-3);
     serie.rates = rates.filter((n) => n !== serie.tire);

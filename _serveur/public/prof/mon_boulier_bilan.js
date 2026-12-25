@@ -144,7 +144,10 @@
   // ---- Quoi faire ensemble ----
 
   function conseiller(a, m, palier, dite) {
-    if (dite && malPosee({ ...dite, a })) return "Reposer l’opération ensemble : les mêmes nombres, les unités sous les unités, puis la retenue ou la dizaine cassée.";
+    if (dite && malPosee({ ...dite, a })) {
+      const suite = a === RETRAIT ? "la dizaine cassée" : "la retenue";
+      return base(m) === "aposer" ? `Reposer l’opération ensemble : les mêmes nombres, les unités sous les unités, puis ${suite}.` : `Refaire l’opération ensemble et regarder ${suite}.`;
+    }
     // Un petit nombre raté dans un grand palier : le conseil du petit nombre.
     const p = [CONSTRUIRE, LIRE, ECRIRE, FLASH].includes(a) && dite && dite.n <= 20 ? Math.min(palier, dite.n <= 10 ? 10 : 20) : palier;
     const b = base(m);
@@ -165,7 +168,7 @@
       case CACHEES: return "Montrer les billes, en cacher une partie, et chercher ensemble ce qui manque.";
       case CONTINUER: return b === "cinq" ? "Dire « cinq » sans recompter, puis « six, sept »." : b === "dix" ? "Dire « dix » sans recompter, puis « onze, douze »." : "Dire la dizaine sans recompter, puis continuer.";
       case SUITE: return "Dire la suite ensemble à voix haute, en partant quelques nombres avant.";
-      case RANG: return b === "bille" && !(dite && dite.n < 10) ? "Montrer la dixième bille, puis avancer à partir d’elle." : "Pointer un par un en disant « premier, deuxième, troisième ».";
+      case RANG: return b === "bille" && !(dite && dite.n <= 10) ? "Montrer la dixième bille, puis avancer à partir d’elle." : "Pointer un par un en disant « premier, deuxième, troisième ».";
       case PROBLEMES:
         if (b === "etapes") return dite && enChemin(dite) ? "Dire combien il y en a après le premier geste, puis demander ce qui se passe ensuite." : "Jouer l’histoire en deux fois avec les billes, et dire le nombre après chaque geste.";
         return "Jouer l’histoire avec les billes avant de répondre.";

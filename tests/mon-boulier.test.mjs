@@ -1000,6 +1000,16 @@ test("à l'entraînement aussi, un problème en deux étapes raté revient avec 
   M.repondre(s, 99);
   const suivants = [1, 2, 3].map(() => { M.questionSuivante(s, h); const vu = [s.termes, s.gestes, s.attendu]; M.repondre(s, s.attendu); return vu; });
   assert.ok(suivants.some((vu) => JSON.stringify(vu) === JSON.stringify(rate)));
+  // Même au petit palier, où il n'y a que quelques réponses : jamais deux fois de suite le même problème.
+  for (let k = 0; k < 40; k += 1) {
+    const petite = M.nouvelleSerie(10, h, { activite: PROBLEMES, porte: "etapes", classe: 1 });
+    for (let q = 0; q < 60; q += 1) {
+      const avant = petite.attendu;
+      if (q % 3 === 0) { M.repondre(petite, 99); M.repondre(petite, 99); } else M.repondre(petite, avant);
+      M.questionSuivante(petite, h);
+      assert.notEqual(petite.attendu, avant);
+    }
+  }
 });
 
 test("un problème en deux étapes raté se reprend avec les mêmes nombres et les mêmes gestes", () => {

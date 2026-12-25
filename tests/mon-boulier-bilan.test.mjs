@@ -145,6 +145,7 @@ test("la soustraction posée : le calcul revient entier, et chaque erreur a son 
   const mal = { a: M.RETRAIT, m: "aposer", p: 100, n: 26, r: 26, o: "43−17" };
   assert.equal(B.ecrireErreur(mal), "43 − 17, bon résultat, mais opération mal posée");
   assert.match(B.conseiller(M.RETRAIT, "aposer", 100, mal), /^Reposer l’opération/);
+  assert.equal(B.conseiller(M.COLONNES, "trois", 100, { n: 90, r: 90, o: "69+3+18" }), "Refaire l’opération ensemble et regarder la retenue.");
   assert.equal(page([1, 2, 3, 4, 5].map((i) => pose("aposer", 26, "43−17", i, [26]))).reprendre[0].precis, "Pour 43 − 17, opération mal posée, 5 fois.");
 });
 
