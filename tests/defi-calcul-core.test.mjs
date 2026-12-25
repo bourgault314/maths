@@ -1497,6 +1497,14 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // = 70 + 1 + 9 = 70 + □ — la réponse n'est pas écrite.
         const dessin = textesSvg(AIDES.dessinerImage(aide));
         assert.ok(!dessin.includes(reponse), `${cle} : ${c.texte} — ${dessin}`);
+      } else if (cle === "A2-6") {
+        // (25/12, « du concret vers l'abstrait » : des jetons et des places
+        // vides, puis la droite, à la place du tableau des rangs.)
+        assert.equal(aide.outil, "t3-pile");
+        const textes = textesSvg(AIDES.dessinerImage(aide));
+        // (Les jetons portent « 1 » : la réponse se cherche dans la phrase.)
+        const phrase = textes.slice(-3).join("");
+        assert.match(phrase, /^\d \+ \? = 10$/, `${cle} : ${c.texte} — ${phrase}`);
       } else {
         assert.equal(aide.outil, "tableau-fleches");
         const texte = AIDES.decrireTableau(aide);

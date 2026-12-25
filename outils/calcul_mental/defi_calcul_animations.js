@@ -1291,7 +1291,7 @@
     // (Un dessin qui se dévoile : ce qui vient plus tard est caché, ce qui
     // arrive apparaît. Les places se mesurent sur le dessin posé.)
     const devoiler = (g, etape, bouge) => {
-      if (!etape.rangs) return;
+      if (!etape.rangs || !g.isConnected) return;
       const repere = g.getScreenCTM();
       if (!repere) return;
       const base = repere.inverse();

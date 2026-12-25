@@ -9049,9 +9049,12 @@
           const revoir = japBouton("Revoir les étapes", "secondary", () => {
             // (Le dessin serré pour tenir sur l’écran le reste à chaque étape.)
             const fini = lieu.querySelector("svg");
-            if (!film && fini && fini.style.maxHeight) { lieu.classList.add("est-serre"); lieu.style.setProperty("--haut-dessin", fini.style.maxHeight); }
+            const serrer = haut => { lieu.classList.add("est-serre"); lieu.style.setProperty("--haut-dessin", haut); };
+            const [haut, tenait] = [fini ? fini.clientHeight : 0, $("jap").scrollHeight <= $("jap").clientHeight + 1];
+            if (!film && fini && fini.style.maxHeight) serrer(fini.style.maxHeight);
             if (film && film.rang() < pas.etapes.length - 1) film.suivant();
             else film = jouer(lieu);
+            if (haut && tenait && $("jap").scrollHeight > $("jap").clientHeight + 1) serrer(`${haut}px`);
             revoir.textContent = film.rang() < pas.etapes.length - 1 ? "Suivant" : "Revoir les étapes";
           });
           boutons.unshift(revoir);
@@ -9084,7 +9087,12 @@
         for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
         // (Le bouton restait sous l'écran, L2-4 : le dessin se serre à son tour.)
         const grand = [...zone.querySelectorAll(".dc-aide > svg")].sort((a, b) => b.clientHeight - a.clientHeight)[0];
-        if (grand && deborde()) for (let h = grand.clientHeight, mini = h * 0.6; h > mini && deborde(); h -= 12) grand.style.maxHeight = `${h - 12}px`;
+        // (Jusqu'aux trois cinquièmes ; plus bas seulement si tout reste lisible.)
+        const lisible = () => [...grand.querySelectorAll("text")].every(texte => {
+          const m = texte.getScreenCTM();
+          return !m || parseFloat(getComputedStyle(texte).fontSize) * Math.hypot(m.a, m.b) >= 9;
+        });
+        if (grand && deborde()) for (let h = grand.clientHeight, mini = h * 0.6; h > 60 && deborde() && (h > mini || lisible()); h -= 12) grand.style.maxHeight = `${h - 12}px`;
         agrandirDessinDuCours(zone, deborde);
       }
 
