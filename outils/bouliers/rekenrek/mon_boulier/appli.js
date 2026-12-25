@@ -826,7 +826,7 @@
     const lignes = termes.map((n, i) => `<span class="plus">${i === termes.length - 1 ? "+" : ""}</span>${[0, 1].map((k) => unCase(`${i}${k}`, `terme t${i}`, T.caseDe(i + 1, k), k ? n % 10 : Math.floor(n / 10) || "")).join("")}`).join("");
     const retenue = `<span></span>${unCase("r", "retenue", T.cases.r, retenueDe() || "")}<span></span>`;
     const resultat = `<span></span>${unCase("d", "resultat-pose", T.cases.d, Math.floor(attendu / 10))}${unCase("u", "resultat-pose", T.cases.u, attendu % 10)}`;
-    return `${sorte() === "aposer" && etape !== "place" ? `<div class="en-ligne">${calculPose((n) => n)}</div>` : ""}<div class="posee${termes.length > 2 ? " trois" : ""}">${retenue}${lignes}<span class="barre"></span>${resultat}</div>`;
+    return `<div class="posee${termes.length > 2 ? " trois" : ""}">${retenue}${lignes}<span class="barre"></span>${resultat}</div>`;
   }
   // Sur le boulier, un cadre entoure les rangées qu'on est en train de compter ; la rangée pleine de la retenue porte son nom.
   function cadres() {
@@ -1293,7 +1293,7 @@
     // Sur un écran en hauteur, le clavier de l'addition posée se met à côté : tout tient sans faire défiler.
     const cote = seulement(COLONNES) && document.documentElement.dataset.forme !== "large";
     return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${lier(consigne())}</h1></div>
-      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${cote ? '<div class="cote">' : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne, [COLONNES]: posee }[etat.activite]?.() ?? ""}${touches()}${cote ? "</div>" : ""}
+      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${seulement(COLONNES) && sorte() === "aposer" && etat.serie.etape !== "place" ? `<div class="en-ligne">${calculPose((n) => n)}</div>` : ""}${cote ? '<div class="cote">' : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne, [COLONNES]: posee }[etat.activite]?.() ?? ""}${touches()}${cote ? "</div>" : ""}
       ${seCache() && !fini() && !etat.epreuve ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
       <div class="bas"><div aria-live="polite">${message()}</div>${etat.serie && defiPossible() ? `<button class="action defi" data-faire="essayerDefi">${T.defi(M.pousseesMini(etat.serie.nombre))}</button>` : ""}${a ? `<button class="action${a.suivant ? " suivant" : ""}" data-faire="action">${a.nom}${a.suivant && etat.serie ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>` : ""}</div>`;
   }

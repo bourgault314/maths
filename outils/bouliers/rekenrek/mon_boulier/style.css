@@ -187,7 +187,7 @@ svg { display: block; flex: none; }
 
 /* Doigts et dés */
 .mains { display: flex; justify-content: center; gap: 3rem; }
-.mains span { width: 26rem; display: flex; flex-direction: column; align-items: center; }
+.mains span { width: 22rem; display: flex; flex-direction: column; align-items: center; }
 .mains.de span { width: 20rem; }
 .mains svg { width: 100%; height: auto; }
 .mains small { min-height: 4.4rem; font-size: 3.4rem; font-weight: 700; }
@@ -386,14 +386,14 @@ button.point-ligne:active { background: #cfe2f1; }
 .feuilles.trois { gap: 1.2rem; }
 .jeu .feuilles.trois .feuille svg[data-case] { width: 14rem; height: 19.6rem; }
 [data-forme="large"] .jeu.grand .feuilles.trois { gap: 1rem; }
-[data-forme="large"] .jeu.grand .feuilles.trois .feuille svg[data-case] { width: 12rem; height: 16.8rem; }
+[data-forme="large"] .jeu.grand .feuilles.trois .feuille svg[data-case] { width: 10.8rem; height: 15.1rem; }
 .jeu:not(:has(.boulier)) .feuilles.trois .feuille svg[data-case] { width: 21rem; height: 29.4rem; }
 [data-forme="petite"] .jeu .feuilles.trois .feuille svg[data-case] { width: 12rem; height: 16.8rem; }
 [data-forme="petite"] .jeu:not(:has(.boulier)) .feuilles.trois .feuille svg[data-case] { width: 12.4rem; height: 17.4rem; }
 [data-forme="petite"] .cacher { height: 4.4rem; font-size: 1.9rem; }
 [data-forme="petite"] .table { width: 36rem; }
 [data-forme="petite"] .mains { gap: 1.4rem; }
-[data-forme="petite"] .mains span { width: 16rem; }
+[data-forme="petite"] .mains span { width: 14rem; }
 [data-forme="petite"] .mains.de span { width: 12rem; }
 [data-forme="petite"] .mains small { min-height: 3.2rem; font-size: 2.4rem; }
 [data-forme="petite"] .petite-main { width: 7rem; }
@@ -483,7 +483,7 @@ button.point-ligne:active { background: #cfe2f1; }
 .posee .chiffre.ouvert.ici { border: .5rem solid var(--orange); background: #fff8f1; }
 .posee .chiffre.ouvert.retenue.ici { border-color: #7a3db0; background: #f8f1fd; }
 .posee .resultat-pose.juste { color: var(--vert); }
-.en-ligne { font-size: 3rem; font-weight: 700; color: var(--gris); }
+.en-ligne { text-align: center; line-height: 1; font-size: 3rem; font-weight: 700; color: var(--gris); }
 .zone, .gagnee { position: absolute; left: -.5rem; right: -.5rem; border: .5rem solid #efb73a; border-radius: 1.4rem; pointer-events: none; transition: top .25s, height .25s; }
 .gagnee { border-color: #7a3db0; }
 .gagnee span { position: absolute; left: 86%; top: 50%; transform: translate(-50%, -50%); padding: .2rem 1.2rem; border-radius: 2rem; background: #7a3db0; color: #fff; font-size: 2.2rem; font-weight: 700; white-space: nowrap; }
