@@ -381,6 +381,7 @@
     serie.aide = false;
     serie.essais = 0;
     serie.poussees = 0; // compté par l'écran pendant « Je construis »
+    serie.miroir = 0; // noté par l'écran pendant « J'écris » : 1, les unités à l'envers ; 2, les dizaines
     serie.etat = "cherche";
     return poser(serie, hasard);
   }
@@ -490,13 +491,14 @@
 
   // ---- Le journal : une ligne par question posée, sur l'appareil seulement ----
   // { t: instant, c: classe, a: activité, p: palier, m: porte, n: nombre attendu, e: réponses fausses, o: calcul écrit }
-  // et, quand il y a lieu, g : poussées pour construire le nombre ; h : 1 si l'enfant a demandé l'aide.
+  // et, quand il y a lieu, g : poussées pour construire le nombre ; h : 1 si l'enfant a demandé l'aide ;
+  // v : dans « J'écris », les chiffres faits à l'envers (1 : les unités ; 2 : les dizaines ; 3 : les deux), sans compter d'erreur.
   // Une question est réussie du premier coup quand « e » est vide et qu'il n'y a pas eu d'aide.
   const reussie = (l) => l.e.length === 0 && !l.h;
 
   function ligneDe(serie, contexte, instant, e) {
     const o = ecriture(serie);
-    return { t: instant, ...contexte, p: serie.palier, n: serie.attendu, e, ...(o ? { o } : {}) };
+    return { t: instant, ...contexte, p: serie.palier, n: serie.attendu, e, ...(o ? { o } : {}), ...(serie.miroir ? { v: serie.miroir } : {}) };
   }
 
   function noter(journal, serie, contexte, valeur, instant) {
@@ -504,6 +506,7 @@
     if (serie.etat === "juste" && serie.essais === 0) journal.push({ ...ligne([]), ...(serie.poussees ? { g: Math.min(999, serie.poussees) } : {}) });
     else if (serie.etat !== "juste" && serie.essais === 1) journal.push(ligne([valeur]));
     else if (serie.etat !== "juste") journal[journal.length - 1].e.push(valeur);
+    if (serie.miroir) journal.at(-1).v = serie.miroir;
     if (journal.length > REGLES.journalMax) journal.splice(0, journal.length - REGLES.journalMax);
     return journal;
   }
@@ -512,6 +515,7 @@
   function noterAide(journal, serie, contexte, instant) {
     if (serie.essais === 0) journal.push(ligneDe(serie, contexte, instant, []));
     journal.at(-1).h = 1;
+    if (serie.miroir) journal.at(-1).v = serie.miroir;
     return journal;
   }
 
@@ -523,8 +527,8 @@
 
   // Rangé court (des listes, l'instant en secondes) : une réponse tient en une quarantaine de caractères.
   function ecrireJournal(journal) {
-    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e, o = null, g = null, h = null }) => {
-      const ligne = [Math.floor(t / 1000), c, a, p, m, n, e, o, g, h];
+    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e, o = null, g = null, h = null, v = null }) => {
+      const ligne = [Math.floor(t / 1000), c, a, p, m, n, e, o, g, h, v];
       while (ligne.at(-1) === null) ligne.pop();
       return ligne;
     }));
@@ -536,11 +540,11 @@
     let lu = null;
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
-    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o = null, g = null, h = null]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === null ? {} : { o }), ...(g === null ? {} : { g }), ...(h === null ? {} : { h }) }))
+    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o = null, g = null, h = null, v = null]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === null ? {} : { o }), ...(g === null ? {} : { g }), ...(h === null ? {} : { h }), ...(v === null ? {} : { v }) }))
       .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, MANUSCRIT)
         && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-[\d.]+)?(-(tete|cache))?$/.test(l.m)
         && (l.o === undefined || /^[\d+−×÷=?]{3,12}$/.test(l.o))
-        && (l.g === undefined || entier(l.g, 1, 999)) && (l.h === undefined || l.h === 1)
+        && (l.g === undefined || entier(l.g, 1, 999)) && (l.h === undefined || l.h === 1) && (l.v === undefined || entier(l.v, 1, 3))
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
       .slice(-REGLES.journalMax);
   }

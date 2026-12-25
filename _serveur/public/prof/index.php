@@ -697,6 +697,35 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .partie-en-cours b { color: var(--ink); }
   .mb-tableau { overflow-x: auto; margin-bottom: 14px; }
   .mb-tableau th:not(:first-child) { text-align: right; }
+  .mb-fiche h3 { margin: 18px 0 8px; }
+  .mb-trois { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mb-trois section { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--filet-doux); border-top: 4px solid var(--blue-dark); background: var(--paper); }
+  .mb-trois .su { border-top-color: var(--vert); }
+  .mb-trois .bloque { border-top-color: var(--rouge); }
+  .mb-trois h3 { margin: 0 0 6px; }
+  .mb-trois p { margin: 0 0 6px; color: var(--ink); line-height: 1.4; }
+  .mb-nombres p { display: flex; gap: 6px 12px; align-items: baseline; margin: 0 0 8px; color: var(--ink); }
+  .mb-nombres b { flex: 0 0 7.5em; }
+  .mb-nombres .rates b { color: var(--rouge); }
+  .mb-nombres .reussis b { color: var(--vert); }
+  .mb-puce { display: inline-block; margin: 0 6px 6px 0; padding: 3px 10px; border-radius: 999px; background: var(--rouge-pale); border: 1px solid var(--rouge-bord); font-size: .9rem; white-space: nowrap; }
+  .mb-puce strong { font-size: 1.1rem; }
+  .mb-competences { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--filet-doux); }
+  .mb-competences li { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--filet-doux); }
+  .mb-competences b { color: var(--ink); }
+  .mb-competences span { display: block; color: var(--muted); font-size: .92rem; }
+  .mb-etat { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--page); color: var(--muted); font-size: .84rem; font-style: normal; font-weight: 700; }
+  .mb-etat.acquise { background: #e3f4ea; color: #12613b; }
+  .mb-etat.encours { background: var(--orange-pale); color: var(--orange-texte); }
+  .mb-etat.bloque { background: var(--rouge-pale); color: var(--rouge); }
+  .mb-regle { margin: 8px 0 0; color: var(--muted); font-size: .86rem; }
+  .mb-detail { margin-top: 16px; }
+  .mb-detail > summary { cursor: pointer; color: var(--blue-dark); font-weight: 700; }
+  @media (max-width: 700px) {
+    .mb-trois { grid-template-columns: 1fr; }
+    .mb-nombres p { display: block; }
+    .mb-nombres b { display: block; margin-bottom: 4px; }
+  }
   .tableau-operations { width: auto; min-width: min(100%, 560px); margin: 0; }
   .tableau-operations th, .tableau-operations td { padding: 7px 12px; font-size: .88rem; white-space: nowrap; }
   .tableau-operations th { background: #eef2f7; color: var(--ink); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
@@ -2719,7 +2748,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <tr id="entete-mon-boulier" hidden>
             <th><button type="button" data-tri="prenom">Élève</button></th>
             <th><button type="button" data-tri="b-justes">Du premier coup</button></th>
-            <th class="large"><button type="button" data-tri="b-questions">Questions</button></th>
+            <th class="large"><button type="button" data-tri="b-bloque">Bloque sur</button></th>
             <th class="large"><button type="button" data-tri="b-jours">Jours</button></th>
             <th><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
@@ -3337,7 +3366,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Solèy (étape 3) : les niveaux réussis, les soleils, le dernier jour.
     // Étape 4 (19/12/2026) : « Bloque sur » — les élèves bloqués en premier.
     "soley": ["prenom", "soley-reussis", "soley-soleils", "soley-bloque", "date"],
-    "mon-boulier": ["prenom", "b-justes", "b-questions", "b-jours", "date"]
+    "mon-boulier": ["prenom", "b-justes", "b-bloque", "b-jours", "date"]
   };
   let SPLAT = window.MathsGoSplatParcours || null;
   let chargementSplat = null;
@@ -3977,10 +4006,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Mon boulier (25/12/2026) : le compte de l'année et le bilan des réponses
   // gardées, lus par ses moteurs et par eux seuls ; ils relisent et bornent tout.
   function lireMonBoulier(brut) {
-    const vide = {questions: 0, justes: 0, jours: 0, dernier: null, commence: false, bilan: null, lisible: false};
+    const vide = {questions: 0, justes: 0, jours: 0, dernier: null, commence: false, bilan: null, bilanProf: null, lisible: false};
     if (!BOULIER || !BOULIER_CORE) return vide;
     try {
-      return Object.assign({}, BOULIER.resumeProf(brut || null), {bilan: BOULIER_CORE.bilan(BOULIER.lignes(brut || null)), lisible: true});
+      return Object.assign({}, BOULIER.resumeProf(brut || null), {bilan: BOULIER_CORE.bilan(BOULIER.lignes(brut || null)), bilanProf: BOULIER.bilanProf(BOULIER.lignes(brut || null)), lisible: true});
     } catch (_) { return vide; }
   }
 
@@ -4349,7 +4378,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
       // Mon boulier : les réponses justes du premier coup, les questions, les jours.
       if (tri.colonne === "b-justes") return eleve.lu.commence ? eleve.lu.justes : -1;
-      if (tri.colonne === "b-questions") return eleve.lu.commence ? eleve.lu.questions : -1;
+      if (tri.colonne === "b-bloque") return eleve.lu.commence ? eleve.lu.bilanProf.bloque.length : -1;
       if (tri.colonne === "b-jours") return eleve.lu.commence ? eleve.lu.jours : -1;
       if (tri.colonne === "date" && appliAffichee === "mon-boulier") return eleve.lu.dernier || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
@@ -8448,12 +8477,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         return td;
       };
       const cJustes = cellule(`${lu.justes} sur ${lu.questions}`);
-      const cQuestions = cellule(String(lu.questions));
+      const bloque = lu.commence ? lu.bilanProf.bloque : [];
+      const cBloque = cellule(bloque.length ? `${bloque[0].phrase}${bloque.length > 1 ? ` et ${pluriel(bloque.length - 1, "autre")}` : ""}` : "");
       const cJours = cellule(`${lu.jours} jour${lu.jours > 1 ? "s" : ""}`);
-      large(cQuestions);
+      large(cBloque);
       large(cJours);
-      ligne.append(cNom, cJustes, cQuestions, cJours, cellule(jourCourt(lu.dernier)));
+      ligne.append(cNom, cJustes, cBloque, cJours, cellule(jourCourt(lu.dernier)));
       finirLigne(ligne, eleve, cNom);
+      if (bloque.length) indiceTelephone(cNom, `bloque : ${bloque[0].phrase}`, "fort soley-indice");
       corps.appendChild(ligne);
     });
     $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
@@ -8464,13 +8495,77 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
   }
 
-  // La fiche d'un élève, onglet Mon boulier : le même bilan que « Détail » dans
-  // l'appli — ses chiffres, chaque activité, les nombres, puis ses erreurs.
+  // La fiche d'un élève, onglet Mon boulier : ce qui est su, ce qui bloque, quoi
+  // faire ensuite ; les nombres ; une ligne par compétence ; puis, replié, le
+  // détail de l'appli. Tout est jugé par le moteur (bilanProf), ses règles sont
+  // écrites sous le tableau.
   function contenuMonBoulier(eleve) {
-    const cellule = document.createElement("div");
+    const cellule = el("div", "mb-fiche");
     const lu = eleve.lu || {};
     if (!BOULIER || !BOULIER_CORE) { cellule.append(paragrapheVide("Les moteurs de Mon boulier n’ont pas pu être chargés.")); return cellule; }
     if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
+    const b = lu.bilanProf;
+    const {rates, reussis} = b.nombres;
+
+    // 1. Les trois réponses.
+    const trois = el("div", "mb-trois");
+    const case3 = (genre, titre, lignes, vide) => {
+      const zone = el("section", genre);
+      zone.append(el("h3", "", titre));
+      if (!lignes.length) zone.append(el("p", "", vide));
+      lignes.forEach(texte => zone.append(el("p", "", insecables(texte))));
+      trois.append(zone);
+    };
+    const insecables = texte => texte.replace(/« /g, "«\u00a0").replace(/ ([»:])/g, "\u00a0$1");
+    case3("su", "Ce qui est su", b.sait.map(x => x.phrase), "Rien de sûr pour l’instant.");
+    case3("bloque", "Ce qui bloque", b.bloque.map(x => `${x.phrase} : ${pluriel(x.justes, "réussite")} sur les ${x.sur} dernières`), "Rien ne bloque pour l’instant.");
+    case3("suite", "Quoi faire ensuite", [b.suite].concat(rates.length ? [`Reprendre ${rates.length > 1 ? "les nombres" : "le nombre"} ${rates.slice(0, 4).map(x => x.n).sort((x, y) => x - y).join(", ").replace(/, (\d+)$/, " et $1")}.`] : []), "");
+    cellule.append(trois);
+
+    // 2. Les nombres.
+    cellule.append(el("h3", "", "Les nombres"));
+    const nombres = el("div", "mb-nombres");
+    const rangee = (genre, titre, contenu) => { const p = el("p", genre); p.append(el("b", "", titre), contenu); nombres.append(p); };
+    const puces = el("span", "");
+    rates.forEach(x => { const puce = el("span", "mb-puce"); puce.append(el("strong", "", String(x.n)), document.createTextNode(` raté ${x.fois} fois sur ${x.sur}`)); puces.append(puce); });
+    if (!rates.length) puces.textContent = "aucun pour l’instant";
+    rangee("rates", "Souvent ratés", puces);
+    rangee("reussis", "Réussis", el("span", "", reussis.length ? BOULIER.enSuites(reussis) : "aucun pour l’instant"));
+    cellule.append(nombres);
+
+    // 3. Une ligne par compétence.
+    const MOTS = {acquise: "Acquise", encours: "En cours", bloque: "Bloque", peu: "Trop peu de réponses"};
+    cellule.append(el("h3", "", "Compétence par compétence"));
+    const liste = el("ul", "mb-competences");
+    b.competences.forEach(c => {
+      const li = document.createElement("li");
+      const dit = el("div", "");
+      dit.append(el("b", "", c.nom));
+      c.etapes.forEach(e => dit.append(el("span", "", `${e.nom.charAt(0).toUpperCase()}${e.nom.slice(1)} : ${pluriel(e.justes, "réussite")} sur ${e.sur}${e.etat === "acquise" && c.etat !== "acquise" ? ", acquis" : ""}`)));
+      if (c.mesure) dit.append(el("span", "", c.mesure));
+      li.append(dit, el("em", `mb-etat ${c.etat}`, MOTS[c.etat]));
+      liste.append(li);
+    });
+    if (b.pasVues.length) {
+      const li = el("li", "pas-vues");
+      const dit = el("div", "");
+      dit.append(el("span", "", b.pasVues.map(x => x.nom).join(", ")));
+      li.append(dit, el("em", "mb-etat", "Pas encore vues"));
+      liste.append(li);
+    }
+    const R = BOULIER.REGLES_BILAN;
+    cellule.append(liste, el("p", "mb-regle", `Réussite : juste du premier coup, sans l’aide. Acquise : ${R.acquise} réussites sur les ${R.regardees} dernières réponses, en travaillant ${R.jours} jours au moins. Bloque : la moitié ou moins. Avant ${R.minimum} réponses, rien n’est jugé.`));
+
+    // 4. Le détail, replié.
+    const detail = el("details", "mb-detail");
+    detail.append(el("summary", "", "Tout le détail"), detailMonBoulier(lu));
+    cellule.append(detail);
+    return cellule;
+  }
+
+  // Les chiffres et les tableaux, comme « Détail » dans l'appli.
+  function detailMonBoulier(lu) {
+    const cellule = document.createElement("div");
     cellule.append(ficheChiffres([
       ["Questions", String(lu.questions)],
       ["Du premier coup", String(lu.justes), `${Math.round(100 * lu.justes / Math.max(1, lu.questions))}\u00a0%`],
@@ -8508,11 +8603,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     cellule.append(el("h3", "", "Par exercice"));
     cellule.append(tableau(["Exercice", "Jusqu’à", "Questions", "Du premier coup", "Avec l’aide"],
       [...activites.values()].map(x => [nomActivite(x.a), x.p, x.total, x.justes, x.aidees])));
-    const poussees = lu.bilan.poussees;
-    if (poussees.total) cellule.append(el("p", "", `Je construis : le moins de poussées possible ${poussees.mini} fois sur ${poussees.total}.`));
-    const nombres = etat => lu.bilan.nombres.filter(x => x.etat === etat).map(x => x.n).join(", ") || "Aucun pour l’instant.";
-    cellule.append(el("h3", "", "Nombres à revoir"), el("p", "", nombres("revoir")));
-    cellule.append(el("h3", "", "Nombres bien connus"), el("p", "", nombres("connu")));
     if (lu.bilan.aides.length) cellule.append(el("h3", "", "Avec l’aide"), el("p", "", lu.bilan.aides.map(([quoi, fois]) => fois > 1 ? `${quoi} (${fois} fois)` : quoi).join(", ")));
     const ERREURS_MONTREES = 20;
     const erreurs = lu.bilan.confusions.slice(0, ERREURS_MONTREES);
@@ -13650,6 +13740,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           ajouter("bloque", cle, `« ${nomEtoileConv(etoile)} »${plus} : ${raisonBloqueConv(x)}`,
             "La reprendre ensemble : la leçon « On te montre », puis deux ou trois questions avec l’outil.");
         }
+      }
+      // Mon boulier : la compétence qui bloque et le conseil de sa fiche (bilanProf, dans le moteur).
+      if (cle === "mon-boulier" && eleve.lu && eleve.lu.bilanProf) {
+        const {bloque, suite} = eleve.lu.bilanProf;
+        if (bloque.length) ajouter("bloque", cle, `${bloque[0].phrase}${bloque.length > 1 ? ` et ${pluriel(bloque.length - 1, "autre")}` : ""} : ${pluriel(bloque[0].justes, "réussite")} sur ${bloque[0].sur}`, suite);
       }
     });
     // Solèy, étape 4 (19/12/2026) : comme Défi conversions, la page lit le blocage dans ce que l'onglet a

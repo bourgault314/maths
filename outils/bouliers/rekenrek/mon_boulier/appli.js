@@ -978,6 +978,7 @@
     }
     // Déjà vu avec le modèle : on ne bloque pas un enfant dont l'écriture ne se lit pas.
     if (etat.serie.aide) { repondre(etat.serie.nombre); return; }
+    lus.forEach((x, i) => { if (x === "envers") etat.serie.miroir |= i === lus.length - 1 ? 1 : 2; });
     etat.doutes += 1;
     if (etat.doutes === 3) { aider(); return; }
     etat.avis = lus[douteux] === "envers" ? T.envers(chiffres[douteux]) : T.illisible;

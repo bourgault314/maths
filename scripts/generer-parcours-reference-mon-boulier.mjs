@@ -78,7 +78,7 @@ export function parcoursPire() {
   const rangees = Array.from({ length: P.REPONSES_MAX }, () => {
     seconde += 1;
     if (seconde > 86399) { seconde = 80000; jour += 1; }
-    return [jour, seconde, situation, 10200, 1000, 2001];
+    return [jour, seconde, situation, 10200, 4003, 2001];
   });
   for (let i = 0; i < P.REPONSES_MAX / P.PAR_LISTE; i += 1) reponses[i + 1] = rangees.slice(i * P.PAR_LISTE, (i + 1) * P.PAR_LISTE).flat();
   const carnet = Object.fromEntries(Array.from({ length: P.JOURS_MAX }, (_, i) => [20814 - P.JOURS_MAX + 1 + i, [99999, 99999]]));

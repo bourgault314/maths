@@ -133,6 +133,66 @@ test("rien d'autre que des nombres ne part : ni prénom, ni texte, ni voix, ni t
   assert.ok(feuilles(envoye).every(Number.isInteger));
 });
 
+test("le bilan du professeur : rien n'est affirmé avec trop peu de réponses ; acquise, bloque, nombres ratés et réussis, chiffres à l'envers", () => {
+  const jour = (j, i) => new Date(2026, 11, j, 9, 0, i).getTime();
+  const l = (a, n, i, plus = {}, m = "chiffres", j = 26) => ({ t: jour(j, i), c: 0, a, p: 10, m, n, e: [], ...plus });
+  assert.deepEqual(P.bilanProf([]).nombres, { rates: [], reussis: [] });
+  assert.equal(P.bilanProf([]).suite, "");
+
+  // Quatre erreurs de suite : trop peu pour dire que ça bloque.
+  const quatre = [1, 2, 3, 4].map((n) => l(M.LIRE, n, n, { e: [9] }));
+  assert.deepEqual([P.bilanProf(quatre).competences[0].etat, P.bilanProf(quatre).bloque.length], ["peu", 0]);
+  assert.equal(P.bilanProf([...quatre, l(M.LIRE, 5, 5, { h: 1 })]).bloque[0].phrase, "Lire un nombre, jusqu’à 10");
+
+  // Dix justes en un jour : en cours ; revenues un autre jour : acquise.
+  const dix = Array.from({ length: 10 }, (_, i) => l(M.LIRE, i + 1, i));
+  assert.equal(P.bilanProf(dix).competences[0].etat, "encours");
+  const deuxJours = P.bilanProf([l(M.LIRE, 1, 0, {}, "chiffres", 25), ...dix]);
+  assert.deepEqual(deuxJours.sait.map((e) => e.phrase), ["Lire un nombre, jusqu’à 10"]);
+
+  // Trois réponses à un autre niveau n'effacent pas ce qui est acquis.
+  assert.equal(P.bilanProf([l(M.LIRE, 1, 0, {}, "chiffres", 25), ...dix, ...[1, 2, 3].map((n) => l(M.LIRE, n, 50 + n, { p: 5, h: 1 }))]).competences[0].etat, "acquise");
+
+  // Chaque départ se juge à part, et le conseil suit l'étape qui bloque.
+  const cinq = [25, 26].flatMap((j) => Array.from({ length: 5 }, (_, i) => l(M.CONTINUER, 6 + i, i, {}, "cinq", j)));
+  const r = P.bilanProf([...cinq, ...Array.from({ length: 6 }, (_, i) => l(M.CONTINUER, 13, 100 + i, { e: [12] }, "dix"))]);
+  assert.deepEqual([r.sait[0].phrase, r.bloque[0].phrase], ["Repartir de 5", "Repartir de 10"]);
+  assert.match(r.suite, /à partir de 10/);
+  assert.ok(!r.pasVues.some((x) => x.cle === "calculer"), "le calcul n'est pas annoncé en grande section");
+
+  // Raté deux fois sur trois : souvent raté ; une seule erreur ne suffit pas.
+  const n = P.bilanProf([l(M.LIRE, 7, 1, { e: [6] }), l(M.LIRE, 7, 2, { h: 1 }), l(M.LIRE, 7, 3), l(M.LIRE, 8, 4, { e: [9] }), ...[5, 6, 7].map((i) => l(M.LIRE, 3, i))]).nombres;
+  assert.deepEqual(n, { rates: [{ n: 7, fois: 2, sur: 3 }], reussis: [3] });
+
+  assert.equal(P.bilanProf([l(M.MANUSCRIT, 63, 1, { v: 3 }, "billes"), l(M.MANUSCRIT, 13, 2, { v: 1 }, "billes")]).competences[0].mesure, "À l’envers : le 3 (2 fois), le 6.");
+  assert.equal(P.enSuites([1, 2, 3, 5, 7, 8]), "1 à 3, 5, 7, 8");
+});
+
+test("chaque activité où l'on répond a sa compétence, une seule", () => {
+  const rangees = P.COMPETENCES.flatMap((x) => x.activites);
+  assert.equal(new Set(rangees).size, rangees.length);
+  assert.deepEqual(P.ACTIVITES.map((_, a) => a).filter((a) => !rangees.includes(a)), [M.COMPTER, M.TRACER]);
+});
+
+test("un chiffre à l'envers suit sa réponse, sans compter d'erreur", () => {
+  const h = hasard(5);
+  const journal = [];
+  const serie = M.nouvelleSerie(20, h, { activite: M.MANUSCRIT, porte: "billes" });
+  serie.miroir = 1;
+  jouer(journal, serie, 1, 0, new Date(2026, 11, 26, 9).getTime(), h);
+  assert.deepEqual([journal[0].v, journal[0].e], [1, []]);
+  M.questionSuivante(serie, h);
+  jouer(journal, serie, 1, 1, new Date(2026, 11, 26, 9, 1).getTime(), h);
+  serie.miroir = 3;
+  const deux = structuredClone(journal);
+  deux[1].v = 3;
+  assert.equal(journal[1].v, undefined);
+  assert.deepEqual(M.relireJournal(M.ecrireJournal(deux)), deux);
+  const parcours = deux.reduce(P.noter, journal.reduce(P.noter, P.creer()));
+  assert.deepEqual(P.lignes(parcours), deux);
+  assert.deepEqual(Object.values(parcours.carnet), [[2, 1]]);
+});
+
 test("les noms des activités de Ma classe sont ceux de l'appli, à leur numéro", () => {
   const noms = JSON.parse(lire("outils/bouliers/rekenrek/mon_boulier/appli.js").match(/^ {6}activites: (\[.*\]),$/m)[1]);
   assert.deepEqual([...P.ACTIVITES], noms);

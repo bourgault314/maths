@@ -25,13 +25,14 @@
 
   const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7,
     CONTINUER = 8, SUITE = 9, RANG = 10, PROBLEMES = 11, TRACER = 12, DOUBLES = 13,
-    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22;
+    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22, MANUSCRIT = 23;
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
     [CONSTRUIRE]: ["oreille", "chiffres", "lettres"],
     [LIRE]: ["chiffres", "lettres"],
     [ECRIRE]: ["oreille", "lettres"],
+    [MANUSCRIT]: ["billes", "oreille", "lettres"],
     [VOISIN]: ["apres", "avant", "apres-tete", "avant-tete"],
     [COMPARER]: ["plus", "moins", "plus-tete", "moins-tete"],
     [CACHEES]: ["billes", "billes-tete"],
@@ -49,7 +50,7 @@
   // Les numéros des activités sont dans le journal : ils ne changent pas.
   const MENUS = {
     compte: [COMPTER, CONSTRUIRE, CONTINUER, SUITE, DIZAINES],
-    ecrit: [LIRE, ECRIRE, TRACER, FLASH],
+    ecrit: [LIRE, ECRIRE, TRACER, MANUSCRIT, FLASH],
     compare: [VOISIN, COMPARER, SIGNES, RANGER, DROITE, RANG],
     cherche: [CACHEES, DOUBLES, MOITIES, PARITE, PROBLEMES],
     calcule: [AJOUTER, ENLEVER, TABLES],
@@ -226,6 +227,7 @@
       const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
       return tables.flatMap((t) => de(1, 10).map((n) => 1000 * n + t));
     }
+    if (activite === MANUSCRIT) return de(1, Math.min(palier, 99)); // une case par chiffre, deux au plus
     if (activite === DIZAINES) return de(11, palier);
     if (activite === RANGER || activite === SIGNES) return de(1, palier);
     if (activite === DROITE) return de(1, palier).filter((n) => (porte === "entre" ? n > 10 && n % 10 : n % 5));
@@ -235,9 +237,11 @@
   // Le boulier se cache d'un geste pendant ces calculs-là : « avec », puis « sans », dans la même série.
   const SANS_BOULIER = [AJOUTER, ENLEVER, MOITIES, TABLES];
 
-  function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "" } = {}) {
+  // « avant » : la série jouée la dernière fois au même endroit. On continue son paquet au lieu d'en battre un neuf :
+  // en rouvrant une activité, on ne retombe pas sur les nombres qu'on vient de voir.
+  function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "", avant = null } = {}) {
     const nombres = tirables(activite, palier, porte);
-    return questionSuivante({ palier, activite, porte, nombres, paquet: melanger(nombres, hasard), nombre: null, bonnes: 0, erreurs: 0 }, hasard);
+    return questionSuivante({ palier, activite, porte, nombres, paquet: avant ? avant.paquet : melanger(nombres, hasard), nombre: avant ? avant.nombre : null, bonnes: 0, erreurs: 0 }, hasard);
   }
 
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
@@ -374,14 +378,22 @@
     let i = serie.paquet.length - 1;
     while (i > 0 && serie.paquet[i] === serie.nombre) i -= 1;
     serie.nombre = serie.paquet.splice(i, 1)[0];
+    serie.aide = false;
     serie.essais = 0;
+    serie.poussees = 0; // compté par l'écran pendant « Je construis »
+    serie.miroir = 0; // noté par l'écran pendant « J'écris » : 1, les unités à l'envers ; 2, les dizaines
     serie.etat = "cherche";
     return poser(serie, hasard);
   }
 
-  // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ».
+  // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».
+  const estFinie = (serie) => ["juste", "montre", "refait"].includes(serie.etat);
   function repondre(serie, valeur) {
-    if (serie.etat === "juste" || serie.etat === "montre") return serie.etat;
+    if (estFinie(serie)) return serie.etat;
+    if (serie.aide) {
+      serie.etat = valeur === serie.attendu ? "refait" : "encore";
+      return serie.etat;
+    }
     if (valeur === serie.attendu) {
       serie.bonnes += 1;
       serie.etat = "juste";
@@ -396,9 +408,29 @@
     return serie.etat;
   }
 
+  // L'enfant ne sait pas : la réponse se montre, puis il la refait lui-même (« refaire »), sans que rien ne compte.
+  // Le nombre revient deux questions plus tard, comme un nombre raté.
+  function aider(serie) {
+    if (estFinie(serie)) return serie.etat;
+    if (serie.essais === 0 && !serie.aide) serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.nombre);
+    if (serie.activite === RANGER) serie.poses = serie.ordre.length;
+    serie.aide = true;
+    serie.etat = "montre";
+    return serie.etat;
+  }
+  function refaire(serie) {
+    serie.etat = "cherche";
+    if (serie.activite !== RANGER) return;
+    serie.poses = 0;
+    serie.attendu = serie.ordre[0];
+  }
+
+  // Le moins de poussées pour construire n : une par rangée, 13 c'est dix puis trois.
+  const pousseesMini = (n) => Math.ceil(n / 10);
+
   // Ranger : on touche les cartes dans l'ordre. « suite » : c'est la bonne, il en reste.
   function toucherCarte(serie, valeur) {
-    if (serie.etat === "juste" || serie.etat === "montre") return serie.etat;
+    if (estFinie(serie)) return serie.etat;
     if (valeur === serie.attendu && serie.poses < serie.ordre.length - 2) {
       serie.poses += 1;
       serie.attendu = serie.ordre[serie.poses];
@@ -407,7 +439,7 @@
     }
     const etat = repondre(serie, valeur);
     // Il n'en reste plus qu'une : elle se pose seule.
-    if (etat === "juste" || etat === "montre") serie.poses = serie.ordre.length;
+    if (estFinie(serie)) serie.poses = serie.ordre.length;
     return etat;
   }
 
@@ -424,6 +456,20 @@
       if (choix.length < 4 && v >= 0 && v <= palier) choix.push(v);
     }
     return choix.sort((a, b) => a - b);
+  }
+
+  // ---- La voix ----
+  // La plus naturelle parmi celles de l'appareil. Apple range sous fr-FR et en-GB, souvent en tête, de vieilles voix
+  // de synthèse (Eddy, Flo, Mamie…) : elles ne servent que s'il n'y a rien d'autre.
+  const VOIX_ROBOT = /^(eddy|flo|grandma|grandpa|grand-m[eè]re|grand-p[eè]re|mamie|papi|papy|jacques|reed|rocko|sandy|shelley)(?![a-zà-ÿ])/i;
+  const VOIX_DOUCE = /audrey|aur[eé]lie|marie|julie|hortense|denise|serena|kate|stephanie|martha|hazel|susan|sonia|libby/i;
+  function meilleureVoix(voix, langue) {
+    const note = (v) => (VOIX_ROBOT.test(v.name) || /eloquence/i.test(v.voiceURI || "") ? -100 : 0)
+      + (/^(fr[-_]fr|en[-_]gb)/i.test(v.lang) ? 20 : 0)
+      + (v.localService ? 10 : 0) // les voix en ligne sautent parfois des phrases
+      + (/premium|enhanced|am[eé]lior[eé]e|natural/i.test(`${v.name} ${v.voiceURI}`) ? 5 : 0)
+      + (VOIX_DOUCE.test(v.name) ? 3 : 0);
+    return voix.filter((v) => v.lang.toLowerCase().startsWith(langue)).reduce((a, v) => (a && note(a) >= note(v) ? a : v), null);
   }
 
   // ---- Le geste sur le boulier ----
@@ -445,17 +491,31 @@
 
   // ---- Le journal : une ligne par question posée, sur l'appareil seulement ----
   // { t: instant, c: classe, a: activité, p: palier, m: porte, n: nombre attendu, e: réponses fausses, o: calcul écrit }
-  // Une question est réussie du premier coup quand « e » est vide.
+  // et, quand il y a lieu, g : poussées pour construire le nombre ; h : 1 si l'enfant a demandé l'aide ;
+  // v : dans « J'écris », les chiffres faits à l'envers (1 : les unités ; 2 : les dizaines ; 3 : les deux), sans compter d'erreur.
+  // Une question est réussie du premier coup quand « e » est vide et qu'il n'y a pas eu d'aide.
+  const reussie = (l) => l.e.length === 0 && !l.h;
+
+  function ligneDe(serie, contexte, instant, e) {
+    const o = ecriture(serie);
+    return { t: instant, ...contexte, p: serie.palier, n: serie.attendu, e, ...(o ? { o } : {}), ...(serie.miroir ? { v: serie.miroir } : {}) };
+  }
 
   function noter(journal, serie, contexte, valeur, instant) {
-    const ligne = (e) => {
-      const o = ecriture(serie);
-      return { t: instant, ...contexte, p: serie.palier, n: serie.attendu, e, ...(o ? { o } : {}) };
-    };
-    if (serie.etat === "juste" && serie.essais === 0) journal.push(ligne([]));
+    const ligne = (e) => ligneDe(serie, contexte, instant, e);
+    if (serie.etat === "juste" && serie.essais === 0) journal.push({ ...ligne([]), ...(serie.poussees ? { g: Math.min(999, serie.poussees) } : {}) });
     else if (serie.etat !== "juste" && serie.essais === 1) journal.push(ligne([valeur]));
     else if (serie.etat !== "juste") journal[journal.length - 1].e.push(valeur);
+    if (serie.miroir) journal.at(-1).v = serie.miroir;
     if (journal.length > REGLES.journalMax) journal.splice(0, journal.length - REGLES.journalMax);
+    return journal;
+  }
+
+  // L'aide s'ajoute à la ligne de la question si l'enfant avait déjà essayé.
+  function noterAide(journal, serie, contexte, instant) {
+    if (serie.essais === 0) journal.push(ligneDe(serie, contexte, instant, []));
+    journal.at(-1).h = 1;
+    if (serie.miroir) journal.at(-1).v = serie.miroir;
     return journal;
   }
 
@@ -467,7 +527,11 @@
 
   // Rangé court (des listes, l'instant en secondes) : une réponse tient en une quarantaine de caractères.
   function ecrireJournal(journal) {
-    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e, o }) => [Math.floor(t / 1000), c, a, p, m, n, e].concat(o ? [o] : [])));
+    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e, o = null, g = null, h = null, v = null }) => {
+      const ligne = [Math.floor(t / 1000), c, a, p, m, n, e, o, g, h, v];
+      while (ligne.at(-1) === null) ligne.pop();
+      return ligne;
+    }));
   }
 
   const entier = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
@@ -476,10 +540,11 @@
     let lu = null;
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
-    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === undefined ? {} : { o }) }))
-      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, PARITE)
+    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o = null, g = null, h = null, v = null]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === null ? {} : { o }), ...(g === null ? {} : { g }), ...(h === null ? {} : { h }), ...(v === null ? {} : { v }) }))
+      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, MANUSCRIT)
         && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-[\d.]+)?(-(tete|cache))?$/.test(l.m)
         && (l.o === undefined || /^[\d+−×÷=?]{3,12}$/.test(l.o))
+        && (l.g === undefined || entier(l.g, 1, 999)) && (l.h === undefined || l.h === 1) && (l.v === undefined || entier(l.v, 1, 3))
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
       .slice(-REGLES.journalMax);
   }
@@ -490,9 +555,9 @@
   function etatNombre(lignes) {
     const vues = lignes.slice(-4);
     if (vues.length === 0) return "";
-    const fausses = vues.filter((l) => l.e.length > 0).length;
+    const fausses = vues.filter((l) => !reussie(l)).length;
     if (fausses * 2 >= vues.length) return "revoir";
-    if (vues.length >= 2 && vues.at(-1).e.length === 0 && fausses * 4 <= vues.length) return "connu";
+    if (vues.length >= 2 && reussie(vues.at(-1)) && fausses * 4 <= vues.length) return "connu";
     return "encours";
   }
 
@@ -500,19 +565,28 @@
     const activites = new Map();
     const nombres = new Map();
     const confusions = new Map();
+    const poussees = { total: 0, mini: 0 }; // nombres construits, et combien avec le moins de poussées possible
     let justes = 0;
+    let aidees = 0;
+    const aides = new Map(); // nombre ou calcul → combien de fois avec l'aide
     let total = 0;
     for (const l of journal) {
       const k = [l.a, l.p, l.m].join("|");
-      if (!activites.has(k)) activites.set(k, { a: l.a, p: l.p, m: l.m, total: 0, justes: 0, fausses: 0 });
+      if (!activites.has(k)) activites.set(k, { a: l.a, p: l.p, m: l.m, total: 0, justes: 0, fausses: 0, aidees: 0 });
       const ligne = activites.get(k);
       ligne.total += 1;
-      if (l.e.length) ligne.fausses += 1; else ligne.justes += 1;
+      if (l.h) ligne.aidees += 1; else if (l.e.length) ligne.fausses += 1; else ligne.justes += 1;
       if (l.a === COMPTER) continue;
       total += 1;
-      if (l.e.length === 0) justes += 1;
+      if (reussie(l)) justes += 1;
+      if (l.h) {
+        aidees += 1;
+        const c = l.o || String(l.n);
+        aides.set(c, (aides.get(c) || 0) + 1);
+      }
+      if (l.g && l.n > 1) { poussees.total += 1; if (l.g <= pousseesMini(l.n)) poussees.mini += 1; }
       if ([COMPARER, RANG, SIGNES, RANGER, PARITE].includes(l.a)) continue;
-      if (l.a <= FLASH) {
+      if (l.a <= FLASH || l.a === MANUSCRIT) {
         if (!nombres.has(l.n)) nombres.set(l.n, []);
         nombres.get(l.n).push(l);
       }
@@ -525,18 +599,18 @@
       }
     }
     return {
-      total, justes, fausses: total - justes,
+      total, justes, fausses: total - justes - aidees, aidees, poussees, aides: [...aides].sort((x, y) => y[1] - x[1]),
       activites: [...activites.values()].sort((x, y) => x.a - y.a || x.p - y.p || (x.m < y.m ? -1 : 1)),
-      nombres: [...nombres].map(([n, lignes]) => ({ n, total: lignes.length, fausses: lignes.filter((l) => l.e.length).length, etat: etatNombre(lignes) })).sort((x, y) => x.n - y.n),
+      nombres: [...nombres].map(([n, lignes]) => ({ n, total: lignes.length, fausses: lignes.filter((l) => !reussie(l)).length, etat: etatNombre(lignes) })).sort((x, y) => x.n - y.n),
       confusions: [...confusions.values()].sort((x, y) => y.fois - x.fois || x.n - y.n || x.reponse - y.reponse),
     };
   }
 
   // Les réglages gardés sur l'appareil : la langue, la classe, le palier, la couleur des billes, et la voix
-  // (true : lit d'elle-même ; false : au haut-parleur ; null : selon la classe).
+  // (true : lit d'elle-même ; false : au haut-parleur ; null : selon la classe), et le petit son de réussite.
   // Ce qui est relu peut être abîmé : on ne garde que ce qui a la bonne forme.
   function relire(texte) {
-    const propre = { langue: null, classe: null, palier: null, bleu: false, voix: null };
+    const propre = { langue: null, classe: null, palier: null, bleu: false, voix: null, son: true };
     let lu = null;
     try { lu = JSON.parse(texte); } catch { return propre; }
     if (!lu || typeof lu !== "object") return propre;
@@ -546,16 +620,17 @@
       propre.palier = CLASSES[lu.classe].paliers.includes(lu.palier) ? lu.palier : CLASSES[lu.classe].paliers[0];
     }
     propre.bleu = lu.bleu === true;
+    propre.son = lu.son !== false;
     if (typeof lu.voix === "boolean") propre.voix = lu.voix;
     return propre;
   }
 
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
-    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE,
-    MENUS, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
+    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT,
+    MENUS, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
-    choixVoisins, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
+    choixVoisins, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulier = api;

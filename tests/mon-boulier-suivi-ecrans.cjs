@@ -28,14 +28,15 @@ function parcours(generer, seances) {
   const { hasard, jouer } = generer;
   const h = hasard(26);
   const lignes = [];
-  for (const [jours, classe, activite, palier, porte, questions, uneFausseSur] of seances) {
+  for (const [jours, classe, activite, palier, porte, questions, rates = [], aides = []] of seances) {
     const debut = new Date();
     debut.setDate(debut.getDate() - jours);
     debut.setHours(0, 5 + lignes.length % 40, 0, 0);
     let instant = debut.getTime();
     const serie = M.nouvelleSerie(palier, h, { activite, porte });
     for (let q = 0; q < questions; q += 1) {
-      jouer(lignes, serie, classe, q % uneFausseSur === uneFausseSur - 1 ? 1 : 0, instant, h);
+      if (activite === M.MANUSCRIT && [3, 7].includes(serie.nombre)) serie.miroir = 1;
+      jouer(lignes, serie, classe, rates.includes(serie.attendu) ? 1 : 0, instant, h, aides.includes(serie.attendu));
       M.questionSuivante(serie, h);
       instant += 9000;
     }
@@ -48,8 +49,11 @@ const portLibre = () => new Promise((r) => { const t = require("node:net").creat
 async function demarrer() {
   const generer = await import("../scripts/generer-parcours-reference-mon-boulier.mjs");
   const etats = {
-    "Léa": parcours(generer, [[8, 0, M.CONSTRUIRE, 10, "oreille", 12, 4], [6, 0, M.CONTINUER, 10, "cinq", 20, 3], [3, 0, M.LIRE, 10, "chiffres", 20, 6], [1, 0, M.FLASH, 10, "flash-5", 14, 4], [1, 0, M.COMPARER, 10, "plus", 10, 9]]),
-    "Noé": parcours(generer, [[2, 1, M.LIRE, 20, "chiffres", 30, 10]]),
+    "Léa": parcours(generer, [
+      [9, 0, M.CONSTRUIRE, 10, "oreille", 10, [6]], [8, 0, M.LIRE, 10, "chiffres", 12, [6, 7]], [6, 0, M.CONTINUER, 10, "cinq", 10], [5, 0, M.CONTINUER, 10, "cinq", 10],
+      [5, 0, M.LIRE, 10, "chiffres", 14, [7]], [3, 0, M.CONSTRUIRE, 10, "oreille", 10], [3, 0, M.MANUSCRIT, 10, "billes", 8, [6]],
+      [2, 0, M.FLASH, 10, "flash-5", 10, [7, 8, 9]], [1, 0, M.CONTINUER, 10, "dix", 10, [12, 13, 15], [14, 16]], [1, 0, M.COMPARER, 10, "plus", 3]]),
+    "Noé": parcours(generer, [[2, 1, M.LIRE, 20, "chiffres", 30, [13, 16]]]),
   };
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-test-mon-boulier-"));
   fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, { recursive: true });
@@ -160,6 +164,16 @@ async function eleve(nav, s, format, vp) {
   await page.waitForTimeout(2000);
   assert.equal(P.lignes(await s.lire(0)).length, avant + 1, `${format} : la réponse est au serveur`);
 
+  // Le bouton d'aide, touché dans un vrai jeu : compté à part.
+  for (let i = 0; i < 4 && !(await page.locator('[data-faire="aider"]').count()); i += 1) {
+    await page.locator('main [data-faire="menu"], main [data-faire="activite"], main [data-faire="porte"]').nth(i < 2 ? i : 0).click();
+    await page.waitForTimeout(400);
+  }
+  await page.locator('[data-faire="aider"]').click();
+  await page.waitForTimeout(2000);
+  assert.equal(P.lignes(await s.lire(0)).at(-1).h, 1, `${format} : l'aide est au serveur`);
+  await photo(page, `${format}-3b-jeu`);
+  while (!(await page.locator(".apres[data-faire=bilan]").count())) await page.locator('.haut [data-faire="retour"]').click();
   await page.locator(".apres[data-faire=bilan]").click();
   await page.waitForTimeout(500);
   await photo(page, `${format}-4-bilan`);
@@ -191,6 +205,9 @@ async function professeur(nav, s, format, vp) {
   const page = await ctx.newPage();
   await page.goto(`${ESPACE}prof/index.php`);
   await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
+  await page.evaluate(() => { document.getElementById("lc-aider").open = true; });
+  await page.waitForFunction(() => /Léa[\s\S]*Repartir de 10/.test(document.getElementById("lc-aider").innerText), null, { timeout: 20000 });
+  await photo(page, `${format}-6a-la-classe`);
   await page.evaluate(() => document.querySelector('#choix-appli [data-appli="mon-boulier"]').click());
   await page.waitForFunction(() => !document.getElementById("entete-mon-boulier").hidden && /Léa/.test(document.getElementById("corps").textContent), null, { timeout: 30000 });
   await page.waitForTimeout(700);
@@ -198,13 +215,18 @@ async function professeur(nav, s, format, vp) {
   await photo(page, `${format}-6-ma-classe`);
   const tableau = await page.evaluate(() => [...document.querySelectorAll("#corps tr")].map((tr) => tr.innerText.replace(/\s+/g, " ").trim()));
   assert.equal(tableau.length, 3);
+  assert.match(tableau.join("\n"), format === "telephone" ? /Léa bloque : Repartir de 10/ : /Léa .*Repartir de 10/);
   await page.evaluate(() => [...document.querySelectorAll("#corps tr")].find((tr) => /Léa/.test(tr.textContent)).querySelector("button.lien-eleve").click());
   await page.waitForTimeout(900);
   const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
-  assert.match(fiche, /Par exercice[\s\S]*Ses erreurs/i);
+  assert.match(fiche, /Ce qui est su[\s\S]*Ce qui bloque[\s\S]*Quoi faire ensuite[\s\S]*Souvent ratés[\s\S]*Compétence par compétence[\s\S]*Tout le détail/);
   assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : la fiche ne déborde pas`);
   await photo(page, `${format}-7-fiche`);
   if (SORTIE && format === "ordinateur") { await page.setViewportSize({ width: vp.width, height: 1500 }); await page.waitForTimeout(400); await photo(page, "ordinateur-8-fiche-entiere"); }
+  if (SORTIE && format === "telephone") { await page.setViewportSize({ width: vp.width, height: 1700 }); await page.waitForTimeout(400); await photo(page, "telephone-8-fiche-entiere"); }
+  await page.locator("#fe-contenu .mb-detail > summary").click();
+  assert.match(await page.evaluate(() => document.getElementById("fe-contenu").innerText), /Par exercice[\s\S]*Ses erreurs/);
+  assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : le détail ne déborde pas`);
   assert.deepEqual(ctx.erreurs, [], `${format} : aucune erreur de page`);
   await ctx.close();
   return { format, tableau, fiche };

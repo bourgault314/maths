@@ -17,8 +17,11 @@
 //           réponse venue de deux appareils
 //         2 la situation : ((porte × 8 + palier) × 40 + activité) × 4 + classe,
 //           la porte et le palier par leur rang dans PORTES et PALIERS
-//         3 le nombre attendu × 101 + le premier terme du calcul (0 : aucun)
-//         4 et 5 les réponses fausses, plus 1 (0 : aucune)
+//         3 le nombre attendu × 101 + le premier terme du calcul ou, pour « Je
+//           construis », le nombre de poussées, 100 au plus (0 : aucun)
+//         4 et 5 les réponses fausses, plus 1 (0 : aucune) ; le 4, plus 1 001 par
+//           chiffre à l'envers (1 : unités, 2 : dizaines, 3 : les deux) ; le 5,
+//           plus 1 001 quand l'enfant a demandé l'aide
 //     - `carnet` : [questions, justes du premier coup] sous le numéro de chaque
 //       jour de travail, 300 jours : il reste quand les réponses anciennes sortent.
 //     Ni prénom, ni texte, ni durée, ni voix, ni tracé du doigt.
@@ -66,18 +69,20 @@
     "table-2-tete", "table-3-tete", "table-4-tete", "table-5-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "table-10-tete", "toutes-tete"
   ]);
   // Les noms des activités pour Ma classe : ceux de appli.js, à leur numéro (un test compare).
-  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair"]);
+  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris"]);
   const RANG_PORTE = new Map(PORTES.map((porte, i) => [porte, i]));
   // Les numéros d'activité de core.js dont une réponse garde son calcul.
-  const DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;
+  const CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;
 
+  // Une réponse fausse tient de 0 à 1000 : au-dessus, un pas de plus dit l'aide (place 5) ou les chiffres à l'envers (place 4).
+  const PAS = 1001;
   const LARGEUR = 6; // entiers par réponse
   const PAR_LISTE = 400; // réponses par liste : 2 400 entiers, sous la borne du serveur (2 500)
   const LISTES = 5;
   const REPONSES_MAX = PAR_LISTE * LISTES;
   const JOURS_MAX = 300;
   // Les bornes de chaque place, les mêmes dans _serveur/public/lib/applis.php.
-  const BORNES_REPONSE = Object.freeze([[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 1000], [0, 1000]]);
+  const BORNES_REPONSE = Object.freeze([[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 4003], [0, 2001]]);
   const BORNES_CARNET = Object.freeze([[0, 99999], [0, 99999]]);
 
   function entier(valeur, minimum, maximum, defaut) {
@@ -107,13 +112,13 @@
     const porte = RANG_PORTE.get(ligne.m);
     const palier = PALIERS.indexOf(ligne.p);
     if (porte === undefined || palier < 0) return null;
-    const garde = [AJOUTER, ENLEVER, TABLES].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
+    const garde = ligne.a === CONSTRUIRE ? Math.min(100, ligne.g || 0) : [AJOUTER, ENLEVER, TABLES].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
     const rangee = [
       numeroDuJour(ligne.t), secondeDuJour(ligne.t),
       ((porte * 8 + palier) * 40 + ligne.a) * 4 + ligne.c,
       ligne.n * 101 + garde,
-      ligne.e.length > 0 ? ligne.e[0] + 1 : 0,
-      ligne.e.length > 1 ? ligne.e[1] + 1 : 0,
+      (ligne.e.length > 0 ? ligne.e[0] + 1 : 0) + (ligne.v || 0) * PAS,
+      (ligne.e.length > 1 ? ligne.e[1] + 1 : 0) + (ligne.h ? PAS : 0),
     ];
     return rangeeValide(rangee) ? rangee : null;
   }
@@ -140,10 +145,12 @@
     const a = Math.floor(situation / 4) % 40;
     const m = PORTES[Math.floor(situation / 1280)];
     const n = Math.floor(nombre / 101);
-    const o = calculDe(a, m, n, nombre % 101);
+    const garde = nombre % 101;
+    const o = calculDe(a, m, n, garde);
     return {
       t: instantDe(jour, seconde), c: situation % 4, a, p: PALIERS[Math.floor(situation / 160) % 8], m, n,
-      e: [e1, e2].filter(Boolean).map((e) => e - 1), ...(o ? { o } : {}),
+      e: [e1 % PAS, e2 % PAS].filter(Boolean).map((e) => e - 1), ...(o ? { o } : {}),
+      ...(a === CONSTRUIRE && garde ? { g: garde } : {}), ...(e2 >= PAS ? { h: 1 } : {}), ...(e1 >= PAS ? { v: Math.floor(e1 / PAS) } : {}),
     };
   }
 
@@ -168,8 +175,8 @@
     return 0;
   };
 
-  // Range des réponses propres : une par (jour, seconde, situation, nombre) — celle qui a le plus
-  // d'erreurs notées, l'état d'après —, dans l'ordre du temps, les plus récentes. Le carnet compte
+  // Range des réponses propres : une par (jour, seconde, situation, nombre) — celle qui a l'aide
+  // ou le plus d'erreurs notées, l'état d'après —, dans l'ordre du temps, les plus récentes. Le carnet compte
   // toutes les réponses reçues ; pour un jour déjà compté, le plus grand compte reste.
   function ranger(epoque, liste, carnets) {
     const parCle = new Map();
@@ -183,7 +190,7 @@
     for (const r of triees) {
       const c = compte.get(r[0]) || [r[0], 0, 0];
       c[1] += 1;
-      if (!r[4]) c[2] += 1;
+      if (!(r[4] % PAS) && !r[5]) c[2] += 1;
       compte.set(r[0], c);
     }
     for (const c of carnets) {
@@ -235,7 +242,7 @@
     return normaliser(parcours);
   }
 
-  // Une ligne du journal entre dans le parcours ; la même ligne avec une erreur de plus remplace la première.
+  // Une ligne du journal entre dans le parcours ; la même ligne avec une erreur de plus, ou l'aide, remplace la première.
   function noter(parcours, ligne) {
     const rangee = rangeeDe(ligne);
     const lu = lire(parcours);
@@ -247,6 +254,127 @@
   // Le journal, tel que core.js le connaît (bilan, relecture).
   function lignes(parcours) {
     return rangees(normaliser(parcours)).map(ligneDe);
+  }
+
+  // ---- Le bilan de Ma classe : ce qui est su, ce qui bloque, quoi faire ensuite ----
+  // Une réponse est réussie quand elle est juste du premier coup, sans l'aide. Chaque compétence avance par étapes ;
+  // l'état d'une étape se lit sur ses 10 dernières réponses, et il n'y en a pas avant 5 réponses.
+  const REGLES_BILAN = Object.freeze({ regardees: 10, minimum: 5, acquise: 8, jours: 2, bloque: 5 });
+  const portesDe = (m) => m.replace(/-(tete|cache)$/, "");
+  const jusqua = (l) => `jusqu’à ${l.p}`;
+  const DEPARTS = { cinq: "à partir de 5", dix: "à partir de 10", dizaines: "à partir des dizaines" };
+  // Dans l'ordre où l'on apprend. `classe` : la première qui l'a. `jeu` : par où commencer. `aide` : quoi faire quand ça bloque.
+  const COMPETENCES = Object.freeze([
+    { cle: "construire", nom: "Construire un nombre", activites: [1], etape: jusqua, jeu: "Je construis",
+      aide: "« Je construis » : pousser 5 billes d’un coup, puis compléter." },
+    { cle: "lire", nom: "Lire un nombre", activites: [2, 3], etape: jusqua, jeu: "Je lis",
+      aide: "« Je lis », en montrant d’abord les 5 billes rouges, puis ce qui dépasse." },
+    { cle: "comptine", nom: "Dire la suite des nombres", activites: [9, 5], etape: jusqua, jeu: "La comptine",
+      aide: "« La comptine » : écouter la suite, puis redire à voix haute." },
+    { cle: "repartir", nom: "Repartir de 5 ou de 10", activites: [8], jeu: "Je continue",
+      etape: (l) => DEPARTS[portesDe(l.m)] + (l.m.endsWith("-cache") ? ", rangée cachée" : ""),
+      phrase: (nom) => nom.replace("à partir", "Repartir"),
+      aide: (nom) => (nom.startsWith("à partir de 5") ? "« Je continue », à partir de 5 : dire « cinq » sans recompter, puis « six, sept »."
+        : "« Je continue », à partir de 10 : dire « dix » sans recompter, puis « onze, douze ».") },
+    { cle: "coup", nom: "Reconnaître d’un coup d’œil", activites: [4], jeu: "Flash",
+      etape: (l) => `${jusqua(l)}, en ${l.m.slice(6).replace(".", ",")} s`,
+      aide: "« Flash », avec plus de temps, ou « Je lis » sans limite de temps." },
+    { cle: "ecrire", nom: "Écrire les chiffres", activites: [23], etape: jusqua, jeu: "J’écris",
+      aide: "« Je trace » pour refaire le geste, puis « J’écris » avec les billes." },
+    { cle: "comparer", nom: "Comparer et ranger", activites: [6, 10, 15, 16, 17], etape: jusqua, jeu: "Je compare",
+      aide: "« Je compare », avec les billes sous les yeux." },
+    { cle: "decomposer", nom: "Décomposer un nombre", activites: [7, 13, 14, 20, 22], etape: jusqua, jeu: "Billes cachées",
+      aide: "« Billes cachées », avec un nombre plus petit." },
+    { cle: "problemes", nom: "Résoudre un petit problème", activites: [11], etape: jusqua, jeu: "Petits problèmes",
+      aide: "« Petits problèmes » : poser l’histoire avec les billes avant de répondre." },
+    { cle: "calculer", nom: "Calculer", activites: [18, 19, 21], classe: 1, jeu: "J’ajoute",
+      etape: (l) => `${jusqua(l)}, ${l.m.endsWith("-tete") ? "sans le boulier" : "avec le boulier"}`,
+      aide: "« J’ajoute », avec le boulier visible : il montre comment couper le nombre." },
+  ]);
+  const NOMBRES_VUS = [1, 2, 3, 4, 23]; // là où l'on construit, lit ou écrit un nombre, comme le bilan de l'appli
+  const reussie = (l) => l.e.length === 0 && !l.h;
+
+  // « acquise », « bloque », « encours », ou « peu » quand il y a trop peu de réponses pour juger.
+  function etatDe(toutes) {
+    const vues = toutes.slice(-REGLES_BILAN.regardees);
+    const justes = vues.filter(reussie).length;
+    const jours = new Set(toutes.map((l) => numeroDuJour(l.t))).size;
+    const etat = vues.length < REGLES_BILAN.minimum ? "peu"
+      : justes >= REGLES_BILAN.acquise && jours >= REGLES_BILAN.jours ? "acquise"
+        : justes / vues.length <= REGLES_BILAN.bloque / REGLES_BILAN.regardees ? "bloque" : "encours";
+    return { etat, justes, sur: vues.length };
+  }
+
+  const parValeur = (compte) => [...compte].sort((x, y) => y[1] - x[1]);
+  const ajouter = (compte, cle) => compte.set(cle, (compte.get(cle) || 0) + 1);
+
+  // Ce que chaque compétence a de particulier à dire, en plus de ses réussites.
+  function mesureDe(cle, siennes) {
+    if (cle === "construire") {
+      const poussees = siennes.filter((l) => l.g && l.n > 1);
+      const mini = poussees.filter((l) => l.g <= Math.ceil(l.n / 10)).length;
+      return poussees.length ? `Avec le moins de poussées possible ${mini} fois sur ${poussees.length}.` : "";
+    }
+    if (cle === "lire") {
+      const confus = new Map();
+      siennes.forEach((l) => l.e.slice(0, 1).forEach((e) => ajouter(confus, `${e} pour ${l.n}`)));
+      const revient = parValeur(confus).filter(([, fois]) => fois > 1).slice(0, 3);
+      return revient.length ? `Répond ${revient.map(([quoi, fois]) => `${quoi} (${fois} fois)`).join(", ")}.` : "";
+    }
+    if (cle === "ecrire") {
+      const envers = new Map();
+      siennes.forEach((l) => {
+        if (l.v & 1) ajouter(envers, l.n % 10);
+        if (l.v & 2) ajouter(envers, Math.floor(l.n / 10));
+      });
+      return envers.size ? `À l’envers : ${parValeur(envers).map(([c, fois]) => (fois > 1 ? `le ${c} (${fois} fois)` : `le ${c}`)).join(", ")}.` : "";
+    }
+    return "";
+  }
+
+  // { sait, bloque, suite, competences, pasVues, nombres: { rates, reussis } } ; le journal est dans l'ordre du temps.
+  function bilanProf(journal) {
+    const classe = journal.length ? journal.at(-1).c : 0;
+    const competences = [];
+    const pasVues = [];
+    for (const { cle, nom, activites, etape, classe: des = 0, jeu, aide, phrase = (titre) => `${nom}, ${titre}` } of COMPETENCES) {
+      const siennes = journal.filter((l) => activites.includes(l.a) && !(cle === "comptine" && l.m === "ecoute"));
+      if (!siennes.length) { if (classe >= des) pasVues.push({ cle, nom, jeu }); continue; }
+      const parEtape = new Map();
+      siennes.forEach((l) => { const e = etape(l); parEtape.set(e, (parEtape.get(e) || []).concat(l)); });
+      // La dernière étape travaillée donne l'état de la compétence, dès qu'elle a assez de réponses.
+      const etapes = [...parEtape].map(([titre, liste]) => ({ nom: titre, phrase: phrase(titre), dernier: liste.at(-1).t, ...etatDe(liste) })).sort((x, y) => x.dernier - y.dernier);
+      const derniere = etapes.filter((e) => e.etat !== "peu").at(-1) || etapes.at(-1);
+      competences.push({ cle, nom, jeu, aide: typeof aide === "function" ? aide(derniere.nom) : aide, etat: derniere.etat, derniere, etapes, mesure: mesureDe(cle, siennes) });
+    }
+
+    const parNombre = new Map();
+    journal.filter((l) => NOMBRES_VUS.includes(l.a)).forEach((l) => parNombre.set(l.n, (parNombre.get(l.n) || []).concat(l)));
+    const rates = [];
+    const reussis = [];
+    [...parNombre].sort((x, y) => x[0] - y[0]).forEach(([n, liste]) => {
+      const vues = liste.slice(-6);
+      const manques = vues.filter((l) => !reussie(l)).length;
+      if (manques >= 2 && manques * 2 >= vues.length) rates.push({ n, fois: manques, sur: vues.length });
+      else if (vues.length >= 3 && reussie(vues.at(-1)) && manques * 4 <= vues.length) reussis.push(n);
+    });
+    rates.sort((x, y) => y.fois / y.sur - x.fois / x.sur || y.fois - x.fois || x.n - y.n);
+
+    const sait = competences.flatMap((c) => c.etapes.filter((e) => e.etat === "acquise"));
+    const bloquees = competences.filter((c) => c.etat === "bloque");
+    const enCours = competences.find((c) => c.etat === "encours" || c.etat === "peu");
+    const suite = !journal.length ? "" : bloquees.length ? bloquees[0].aide
+      : enCours ? `Continuer « ${enCours.jeu} », ${enCours.derniere.nom}.`
+        : pasVues.length ? `Commencer « ${pasVues[0].jeu} ».`
+          : "Passer au niveau au-dessus.";
+    return { sait, bloque: bloquees.map((c) => c.derniere), suite, competences, pasVues, nombres: { rates, reussis } };
+  }
+
+  // « 1, 3 à 7, 10 »
+  function enSuites(nombres) {
+    const suites = [];
+    nombres.forEach((n) => { const s = suites.at(-1); if (s && s[1] === n - 1) s[1] = n; else suites.push([n, n]); });
+    return suites.map(([a, b]) => (a === b ? `${a}` : b === a + 1 ? `${a}, ${b}` : `${a} à ${b}`)).join(", ");
   }
 
   // Le compte de l'année : { questions, justes, jours, dernier }, et chaque jour.
@@ -1332,6 +1460,7 @@
     PALIERS, PORTES, ACTIVITES, LARGEUR, PAR_LISTE, LISTES, REPONSES_MAX, JOURS_MAX, BORNES_REPONSE, BORNES_CARNET,
     TEXTES, GARDE_INACTIVITE_MS, GARDE_ESSAIS_MAX, ENVOI_GROUPE_MS, ITERATIONS_EMPREINTE, LONGUEUR_EMPREINTE, LONGUEUR_CODE, DUREE_CONSERVATION_MS,
     creer, normaliser, estVide, fusionner, pourServeur, noter, lignes, rangeeDe, ligneDe, resumeProf, resumeTuile, resumeSuivi,
+    REGLES_BILAN, COMPETENCES, bilanProf, enSuites,
     sha256Hex, selAppareil, empreinteCode, cleStockage, charger, sauver, cleSync, chargerSync, sauverSync, effacerSync, purger, clesRevelentUnCode,
     normaliserCode, codeValide, chargerCode, sauverCode, effacerCode, nettoyerPrenom, chargerIdentiteOnglet, sauverIdentiteOnglet,
     lireEntree, creerClient
