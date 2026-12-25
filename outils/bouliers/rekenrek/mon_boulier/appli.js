@@ -42,7 +42,7 @@
       ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}`, de: "Combien de points ?", doigts: "Combien de doigts sont levés ?", double: "Combien de billes en tout ?",
       canard: (r) => `Touche le ${r} canard en partant de la mare`, canardDe: "Quelle est la place du canard entouré ?", canardNo: "Canard ", billeRang: (r) => `Touche la ${r} bille`, laBille: (r) => `C’est la ${r} bille`, estLe: (r) => `C’est le ${r}`,
       reste: (t, b, r) => `${t}, on enlève ${b}, il reste ${r}`, chacun: (t, k) => `${t} partagé en deux, ça fait ${k} chacun`,
-      combien: "Combien de billes ?", regarde: "Regarde bien…", montrer: "Montrer", revoir: "Revoir",
+      combien: "Combien de billes ?", montrer: "Montrer", revoir: "Revoir",
       evaluation: "Évaluation", enUnEssai: (n) => `${n} questions, un seul essai`, ilFaut: (n) => `Il faut ${n} bonnes réponses`, commencer: "Commencer", moitieFaite: (n) => `Encore ${n} questions`, evaluationDe: "Évaluation : que veux-tu montrer ?", nomsEvaluation: { ligne: "Je lis et je place", tables: "Toutes les tables" }, entrainer: "Je m’entraîne",
       valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Essai", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
       verifier: "Vérifier", suivant: "Suivant",
@@ -86,7 +86,7 @@
       ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}`, de: "How many dots?", doigts: "How many fingers are up?", double: "How many beads in all?",
       canard: (r) => `Touch the ${r} duck, starting from the pond`, canardDe: "Which place is the circled duck in?", canardNo: "Duck ", billeRang: (r) => `Touch the ${r} bead`, laBille: (r) => `It is the ${r} bead`, estLe: (r) => `It is the ${r}`,
       reste: (t, b, r) => `${t} take away ${b} leaves ${r}`, chacun: (t, k) => `${t} shared by two makes ${k} each`,
-      combien: "How many beads?", regarde: "Look carefully…", montrer: "Show me", revoir: "See again",
+      combien: "How many beads?", montrer: "Show me", revoir: "See again",
       evaluation: "Test", enUnEssai: (n) => `${n} questions, one try each`, ilFaut: (n) => `You need ${n} correct answers`, commencer: "Start", moitieFaite: (n) => `${n} more questions`, evaluationDe: "Test: what do you want to show?", nomsEvaluation: { ligne: "I read and I place", tables: "All the tables" }, entrainer: "I practise",
       valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Attempt", "Score", "Mistakes"], reussies: "Tests passed",
       verifier: "Check", suivant: "Next",
@@ -581,7 +581,7 @@
   }
   function montrerFlash() {
     window.clearTimeout(minuterie);
-    // Un court rideau d'abord : l'enfant se prépare, et les billes finissent de glisser sans qu'on les voie.
+    // Le rideau reste juste le temps que les billes finissent de glisser derrière lui (0,22 s).
     etat.flash = "attente";
     etat.tape = "";
     dessiner();
@@ -589,7 +589,7 @@
       etat.flash = "montre";
       dessiner();
       minuterie = window.setTimeout(() => { etat.flash = "cache"; dessiner(); }, M.secondesFlash(etat.porte) * 1000);
-    }, 700);
+    }, 280);
   }
   // Le bravo laisse d'abord voir la réponse sur le boulier.
   function feter() {
@@ -890,7 +890,7 @@
     const cache = (etat.flash !== "" && etat.flash !== "montre") || (deTete() && !fini());
     rideau.hidden = !cache;
     rideau.classList.toggle("clair", deTete());
-    rideau.textContent = !cache ? "" : etat.flash === "attente" ? T.regarde : deTete() ? "?" : T.combien;
+    rideau.textContent = !cache ? "" : deTete() ? "?" : T.combien;
   }
 
   // Quatre dizaines qui se suivent, dont la bonne.
