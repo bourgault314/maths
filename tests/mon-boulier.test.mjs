@@ -8,7 +8,7 @@ const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
 const E = require("../outils/bouliers/rekenrek/mon_boulier/evaluations.js");
 const HISTOIRES = require("../outils/bouliers/rekenrek/mon_boulier/histoires.js");
 const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
-  DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE } = M;
+  DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, COLONNES } = M;
 
 function hasard(graine) {
   let x = graine;
@@ -174,11 +174,11 @@ test("sans le boulier : à partir du CP seulement ; chaque palier a ses activit�
   assert.deepEqual(M.activites(10, "compte"), [COMPTER, CONSTRUIRE, CONTINUER, SUITE, RANG]);
   assert.deepEqual(M.activites(10, "compare"), [VOISIN, COMPARER, DROITE]);
   assert.deepEqual(M.activites(10, "cherche"), [CACHEES, DOUBLES, PROBLEMES]);
-  assert.deepEqual(M.activites(100, "calcule", 1), [AJOUTER, ENLEVER], "les tables attendent le CE1");
+  assert.deepEqual(M.activites(100, "calcule", 1), [AJOUTER, ENLEVER, COLONNES], "les tables attendent le CE1");
   assert.deepEqual(M.activites(100, "calcule", 2), M.MENUS.calcule);
   assert.deepEqual(M.activites(59, "cherche", 1), [DOUBLES, MOITIES, PROBLEMES]);
   // Aucune activité n'est oubliée ni rangée deux fois, et un groupe n'est jamais réduit à une case.
-  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 24 }, (_, a) => a));
+  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), [...Array.from({ length: 24 }, (_, a) => a), COLONNES]); // 24, « Doigts et dés », arrive par sa propre branche
   M.CLASSES.forEach((c, classe) => c.paliers.forEach((p) => M.groupes(p, classe).forEach((g) => assert.ok(M.activites(p, g, classe).length >= 2, `${classe} ${p} ${g}`))));
 });
 
@@ -479,7 +479,7 @@ const sansTete = (m) => m.replace("-tete", "");
 test("les évaluations : une seule règle, dix questions et huit bonnes réponses, rien jusqu'à 5", () => {
   assert.deepEqual(M.REGLES.evaluation, { questions: 10, valide: 8 });
   const combien = (c, p) => toutesLesEvaluations().filter((e) => e.classe === c && e.palier === p).length;
-  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 16, 24, 25, 23, 24, 26, 35]);
+  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 16, 24, 25, 23, 25, 26, 36]);
   assert.equal(new Set(E.EVALUATIONS.map((e) => e.id)).size, E.EVALUATIONS.length);
   for (const e of toutesLesEvaluations()) {
     assert.equal(e.familles.reduce((n, f) => n + f.combien, 0), 10, e.id);
@@ -534,7 +534,7 @@ test("les évaluations : tout ce qui est demandé existe à l'entraînement, dan
 
 test("les numéros du suivi : toutes les façons de jouer sont dans la liste, une seule fois", () => {
   assert.equal(new Set(E.FACONS).size, E.FACONS.length);
-  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id], [96, "oreille", "toutes-tete", 38, "construis-oreille", "tables"]);
+  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id], [102, "oreille", "toutes-tete", 39, "construis-oreille", "tables"]);
   for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of Object.values(M.MENUS).flat()) {
     if (!M.activites(p, Object.keys(M.MENUS).find((m) => M.MENUS[m].includes(a)), c).includes(a)) continue;
     for (const m of M.portes(c, a, p)) assert.ok(E.FACONS.includes(m) && (!M.SANS_BOULIER.includes(a) || E.FACONS.includes(`${m}-tete`)), m);
@@ -755,4 +755,80 @@ test("la feuille de style est entière : chaque accolade ouverte est refermée",
   const css = readFileSync(new URL("../outils/bouliers/rekenrek/mon_boulier/style.css", import.meta.url), "utf8");
   assert.equal(css.split("{").length, css.split("}").length);
   assert.match(css, /\}\s*$/);
+});
+
+test("l'addition posée : ce que demande le programme de CP, et tout tient sur le boulier", () => {
+  assert.deepEqual([M.activites(59, "calcule", 1).includes(COLONNES), M.activites(100, "calcule", 2).includes(COLONNES)], [false, true]);
+  const u = (n) => n % 10;
+  const d = (n) => Math.floor(n / 10);
+  for (const porte of M.portes(1, COLONNES, 100)) {
+    const nombres = M.tirables(COLONNES, 100, porte);
+    assert.equal(new Set(nombres).size, nombres.length);
+    let retenues = 0;
+    let petits = 0;
+    for (const k of nombres) {
+      const s = M.question(100, COLONNES, porte, k);
+      const unites = s.termes.reduce((x, n) => x + u(n), 0);
+      assert.ok(k <= 100100 && s.termes.length === (porte === "trois" ? 3 : 2) && s.termes.every((n) => n >= 1 && n < 99) && s.termes.some((n) => n > 9));
+      assert.ok(s.attendu < 100 && s.attendu === s.termes.reduce((x, n) => x + n, 0));
+      for (const regroupe of [false, true]) {
+        const r = M.plateauPose(s, regroupe);
+        assert.ok(r.length === 10 && M.somme(r) === s.attendu && r.every((n) => n >= 0 && n <= 10), `${s.termes}`);
+      }
+      assert.deepEqual(M.plateauPose(s, true), M.plateau(s, true), "regroupé, le boulier montre déjà le résultat");
+      if (unites > 9) retenues += 1;
+      if (s.termes.some((n) => n < 10)) petits += 1;
+    }
+    assert.ok(retenues > nombres.length * 0.3 && petits > 0, `${porte} : ${retenues} et ${petits} sur ${nombres.length}`);
+    if (porte !== "trois") assert.ok(retenues < nombres.length * 0.7);
+  }
+});
+
+test("l'addition posée se fait colonne par colonne, et l'erreur se reconnaît", () => {
+  const ecrit = (x) => ({ lignes: [["2", "8"], ["", "6"]], u: "", r: "", d: "", ...x });
+  const neuve = () => M.question(100, COLONNES, "aposer", 28006);
+  let s = neuve();
+  assert.equal(M.valeurPosee(s, ecrit({ lignes: [["2", "8"], ["6", ""]] })), 88);
+  assert.equal(M.verifierColonne(s, ecrit({ lignes: [["2", "8"], ["6", ""]] })), "encore");
+  assert.equal(s.etape, "place");
+  s = neuve();
+  assert.equal(M.verifierColonne(s, ecrit({ lignes: [["2", "7"], ["", "7"]] })), "encore");
+  assert.equal(s.essais, 0, "mal recopié avec le même total : pas une erreur de calcul");
+  assert.equal(M.verifierColonne(s, ecrit({ lignes: [["", "6"], ["2", "8"]] })), "suite", "l'ordre des deux nombres est libre");
+  assert.equal(M.valeurPosee(s, ecrit({ u: "4" })), 24, "retenue oubliée");
+  assert.equal(M.verifierColonne(s, ecrit({ u: "4", r: "1" })), "suite");
+  assert.equal(s.etape, "d");
+  assert.equal(M.verifierColonne(s, ecrit({ u: "4", r: "1", d: "3" })), "juste");
+  assert.equal(s.essais, 0);
+  s = M.question(100, COLONNES, "posee", 28035);
+  M.verifierColonne(s, ecrit({ u: "3" }));
+  assert.equal(M.verifierColonne(s, ecrit({ u: "3", r: "1" })), "suite");
+  assert.equal(M.verifierColonne(s, ecrit({ u: "3", r: "1", d: "5" })), "montre");
+  const journal = [];
+  s = M.question(100, COLONNES, "trois", 28568);
+  assert.deepEqual([s.termes, s.attendu, M.ecriture(s)], [[28, 8, 56], 92, "28+8+56"]);
+  M.verifierColonne(s, ecrit({ u: "2", r: "1" }));
+  M.noter(journal, s, { c: 1, a: COLONNES, m: "trois" }, 82, 1000);
+  assert.deepEqual(M.relireJournal(M.ecrireJournal(journal)), journal);
+});
+
+test("l'évaluation de l'addition posée : dix questions neuves, retenue et alignement toujours présents", () => {
+  const [e, ...autres] = E.pour(1, 100, COLONNES);
+  assert.deepEqual([autres.length, e.id, E.EVALUATIONS.at(-1).id, E.REGLE.questions, E.REGLE.valide], [0, "pose", "pose", 10, 8]);
+  const vues = new Map();
+  const places = Array(10).fill(0);
+  let avant = [];
+  for (let i = 0; i < 300; i += 1) {
+    const q = E.tirer(e, avant);
+    const retient = (s) => s.termes.reduce((x, n) => x + (n % 10), 0) > 9;
+    const petit = (s) => s.termes.length === 2 && s.termes.some((n) => n < 10);
+    assert.equal(new Set(q.map((s) => s.tire)).size, 10);
+    assert.deepEqual([q.filter(retient).length, q.filter(petit).length, q.filter((s) => s.termes.length === 3).length], [8, 3, 2]);
+    q.forEach((s, k) => { vues.set(s.tire, (vues.get(s.tire) || 0) + 1); if (petit(s)) places[k] += 1; if (k) assert.notEqual(s.attendu, q[k - 1].attendu); });
+    const lignes = q.map((s) => E.ligne(s, null));
+    assert.ok(!lignes.some((l) => avant.some((a) => a.k === l.k)), "aucune question de l'essai d'avant");
+    avant = lignes;
+  }
+  assert.ok(vues.size > 1200 && Math.max(...vues.values()) < 30, `${vues.size} calculs, au plus ${Math.max(...vues.values())} fois`);
+  assert.ok(places.every((n) => n > 50 && n < 140), places.join());
 });

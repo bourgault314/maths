@@ -28,7 +28,8 @@
 
   const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7,
     CONTINUER = 8, SUITE = 9, RANG = 10, PROBLEMES = 11, TRACER = 12, DOUBLES = 13,
-    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22, MANUSCRIT = 23;
+    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22, MANUSCRIT = 23,
+    COLONNES = 25; // 24 : « Doigts et dés »
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
@@ -47,6 +48,7 @@
     [TABLES]: [2, 5, 10, 3, 4, 6, 7, 8, 9].map((t) => `table-${t}`).concat(["toutes", "trou"]),
     [TRACER]: ["seul"],
     [DOUBLES]: ["billes", "billes-tete"],
+    [COLONNES]: ["posee", "aposer", "trois"],
   };
 
   // Cinq groupes, chacun dans l'ordre où l'on apprend : peu de cases à l'écran, pour qui ne lit pas encore.
@@ -56,12 +58,12 @@
     ecrit: [LIRE, ECRIRE, TRACER, MANUSCRIT, FLASH],
     compare: [VOISIN, COMPARER, SIGNES, RANGER, DROITE],
     cherche: [CACHEES, DOUBLES, MOITIES, PARITE, PROBLEMES],
-    calcule: [AJOUTER, ENLEVER, TABLES],
+    calcule: [AJOUTER, ENLEVER, COLONNES, TABLES],
   };
   // Où chaque activité a du sens : [du palier, au palier, à partir de la classe].
   const LIMITES = {
     [CONTINUER]: [10, 100], [COMPARER]: [5, 20], [RANG]: [5, 20], [TRACER]: [5, 10], [DOUBLES]: [10, 100], [DIZAINES]: [20, 100, 1],
-    [SIGNES]: [10, 100, 1], [RANGER]: [10, 100, 1], [AJOUTER]: [10, 100, 1], [ENLEVER]: [10, 100, 1], [MOITIES]: [10, 100, 1], [TABLES]: [100, 100, 2], [PARITE]: [20, 100, 2],
+    [SIGNES]: [10, 100, 1], [RANGER]: [10, 100, 1], [AJOUTER]: [10, 100, 1], [ENLEVER]: [10, 100, 1], [MOITIES]: [10, 100, 1], [TABLES]: [100, 100, 2], [PARITE]: [20, 100, 2], [COLONNES]: [100, 100, 1],
   };
 
   function activites(palier, menu, classe = 0) {
@@ -152,6 +154,48 @@
       }
     }
     return liste;
+  }
+
+  // ---- L'addition posée ----
+  // Au CP : deux ou trois nombres d'un ou deux chiffres, avec et sans retenue mélangées. L'un d'eux au moins a deux chiffres.
+  // Tout tient sur les dix rangées du boulier : les dizaines, puis une rangée d'unités par nombre.
+  const dizainesDe = (n) => Math.floor(n / 10);
+  const sommeDe = (termes, f = (n) => n) => termes.reduce((s, n) => s + f(n), 0);
+  // Trois nombres : 28 + 8 + 56, le petit au milieu, rangés dans 28568 (28, 56, 8).
+  const termesPoses = (porte, k) => (porte === "trois" ? [Math.floor(k / 1000), k % 10, Math.floor((k % 1000) / 10)] : [Math.floor(k / 1000), k % 1000]);
+  function additionsPosees(porte) {
+    const tient = (termes) => sommeDe(termes) < 100 && sommeDe(termes, dizainesDe) + termes.length <= 10;
+    const nombres = Array.from({ length: 98 }, (_, i) => i + 1);
+    const deuxChiffres = nombres.filter((n) => n > 10);
+    if (porte === "trois") return deuxChiffres.flatMap((a) => deuxChiffres.flatMap((b) => nombres.slice(1, 9).filter((c) => u(a) && u(b) && tient([a, b, c])).map((c) => 1000 * a + 10 * b + c)));
+    return nombres.flatMap((a) => nombres.filter((b) => (a > 10 || b > 10) && a !== 10 && b !== 10 && (u(a) || u(b)) && tient([a, b])).map((b) => 1000 * a + b));
+  }
+  // Le boulier suit le calcul. Les unités d'abord séparées, puis regroupées : dix billes font une rangée pleine, la retenue.
+  function plateauPose({ termes, etape }, regroupe = etape === "d") {
+    const unites = sommeDe(termes, u);
+    const rangees = Array(sommeDe(termes, dizainesDe)).fill(10).concat(regroupe ? [...Array(dizainesDe(unites)).fill(10), u(unites)] : termes.map(u));
+    return rangees.concat(Array(10).fill(0)).slice(0, 10);
+  }
+  // Ce que l'enfant a écrit : { lignes: [[dizaine, unité], …], u, r, d }, des chiffres ou "". Le total que cela donnerait :
+  // une retenue oubliée, un 6 posé sous les dizaines se reconnaissent ensuite dans les erreurs.
+  function valeurPosee({ termes, etape }, { lignes, u: unite, r: retenue, d: dizaine }) {
+    if (etape === "place") return sommeDe(lignes, ([x, y]) => 10 * Number(x) + Number(y));
+    if (etape === "u") return 10 * (sommeDe(termes, dizainesDe) + Number(retenue)) + Number(unite);
+    return 10 * Number(dizaine) + Number(unite);
+  }
+  // Une colonne après l'autre. « suite » : elle est juste, il en reste.
+  function verifierColonne(serie, ecrit) {
+    if (estFinie(serie)) return serie.etat;
+    const { termes, etape } = serie;
+    const range = (l) => [...l].sort((a, b) => a - b).join();
+    const bienPose = etape !== "place" || range(ecrit.lignes.map(([x, y]) => 10 * Number(x) + Number(y))) === range(termes);
+    const valeur = valeurPosee(serie, ecrit);
+    // Des nombres mal recopiés qui font le même total : à refaire, sans compter d'erreur.
+    if (!bienPose && valeur === serie.attendu) { serie.etat = "encore"; return serie.etat; }
+    if (valeur !== serie.attendu || etape === "d") return repondre(serie, valeur);
+    serie.etape = etape === "place" ? "u" : "d";
+    serie.etat = "cherche";
+    return "suite";
   }
 
   // Les histoires, dans l'ordre du programme de maternelle (2025) ; chercher l'écart entre deux collections vient au CP.
@@ -245,6 +289,7 @@
       return liste.concat(liste.filter((n) => n % 1000 === 10));
     }
     if (activite === AJOUTER || activite === ENLEVER) return calculs(activite, palier, porte);
+    if (activite === COLONNES) return additionsPosees(porte);
     if (activite === TABLES) {
       const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
       return tables.flatMap((t) => de(1, 10).map((n) => 1000 * n + t));
@@ -257,7 +302,7 @@
   }
 
   // Le boulier se cache d'un geste pendant ces calculs-là : « avec », puis « sans », dans la même série.
-  const SANS_BOULIER = [AJOUTER, ENLEVER, MOITIES, TABLES];
+  const SANS_BOULIER = [AJOUTER, ENLEVER, MOITIES, TABLES, COLONNES];
 
   // Un paquet neuf : chaque nombre une fois. Au-delà de 10, les pièges trop rares reviennent plus souvent :
   // trois par dizaine de cartes. Sans piège, ou s'il y en a déjà assez, le paquet est simplement mélangé.
@@ -336,6 +381,11 @@
       serie.debut = palier <= 10 ? 0 : Math.floor(nombre / 10) * 10;
       if (porte === "entre") serie.attendu = serie.debut;
     }
+    if (activite === COLONNES) {
+      serie.termes = termesPoses(porte, nombre);
+      serie.attendu = sommeDe(serie.termes);
+      serie.etape = porte === "aposer" ? "place" : "u"; // poser les nombres, puis les unités (« u »), puis les dizaines (« d »)
+    }
     if (activite === MOITIES) serie.attendu = nombre / 2;
     if (activite === PARITE) serie.attendu = nombre % 2; // 0 : pair, 1 : impair
     if ([AJOUTER, ENLEVER, TABLES].includes(activite) || (activite === PROBLEMES && porte === "fois")) {
@@ -388,6 +438,7 @@
   function plateau(serie, fini = false) {
     const { activite, palier, nombre, montre, attendu } = serie;
     const grand = palier > 20;
+    if (activite === COLONNES) return fini ? ranger(attendu, 100) : plateauPose(serie);
     if (activite === DOUBLES) return grand ? [...ranger(nombre, 50), ...ranger(nombre, 50)] : [nombre, nombre];
     if (activite === RANG && serie.porte === "bille") return [10, 10];
     if (activite === PARITE) return grand ? [] : [Math.ceil(nombre / 2), Math.floor(nombre / 2)]; // deux par deux
@@ -428,7 +479,7 @@
 
   // Le calcul tel qu'on l'écrit, pour le détail des erreurs ; vide ailleurs.
   function ecriture({ activite, termes, trou, total, nombre, attendu }) {
-    const signe = { [AJOUTER]: "+", [ENLEVER]: "−", [TABLES]: "×" }[activite];
+    const signe = { [AJOUTER]: "+", [ENLEVER]: "−", [TABLES]: "×", [COLONNES]: "+" }[activite];
     if (signe) return trou ? `${termes[0]}${signe}?=${total}` : termes.join(signe);
     if (activite === DOUBLES) return `${nombre}+${nombre}`;
     return activite === MOITIES ? `${nombre}÷2` : "";
@@ -620,7 +671,7 @@
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
     return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o = null, g = null, h = null]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === null ? {} : { o }), ...(g === null ? {} : { g }), ...(h === null ? {} : { h }) }))
-      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, MANUSCRIT)
+      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, COLONNES)
         && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && PORTE.test(l.m)
         && (l.o === undefined || /^[\d+−×÷=?]{3,12}$/.test(l.o))
         && (l.g === undefined || entier(l.g, 1, 999)) && (l.h === undefined || l.h === 1)
@@ -706,8 +757,8 @@
 
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
-    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT,
-    MENUS, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
+    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, COLONNES,
+    MENUS, plateauPose, valeurPosee, verifierColonne, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, choixDizaines, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
     tirables, question, reussie, entier, PORTE, HISTOIRES,

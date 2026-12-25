@@ -10,7 +10,7 @@
 
   const M = typeof module === "object" && module.exports ? require("./core.js") : global.MonBoulier;
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, COLONNES } = M;
   const REGLE = M.REGLES.evaluation;
 
   const u = (n) => n % 10;
@@ -101,6 +101,11 @@
     : [F(["passage"], 4, undefined, PIEGE), F(["dizaines"], c === 2 ? 2 : 4), c === 2 ? F(["deux"], 4, undefined, PIEGE) : F(["unites"], 2)]), { ...CP, prets: (p) => [melange(p)] });
   for (const t of [2, 5, 10, 3, 4, 6, 7, 8, 9]) ajouter(`table-${t}`, TABLES, [100], [`table-${t}`], tout, CE);
   ajouter("tables", TABLES, [100], ["toutes", "trou"], () => [F(["toutes"], 4, difficile, PIEGE), F(["trou"], 4, undefined, PIEGE), F(["toutes"], 2, (s) => !difficile(s))], { ...CE, prets: () => [["toutes"], ["trou"]] });
+  // L'addition posée, boulier caché : la retenue, et le nombre d'un seul chiffre qu'il faut mettre sous les unités.
+  const retient = (s) => s.termes.reduce((x, n) => x + u(n), 0) >= 10;
+  const inegaux = (s) => s.termes.some((n) => n < 10);
+  ajouter("pose", COLONNES, [100], ["aposer", "trois"], () => [F(["aposer"], 3, (s) => retient(s) && !inegaux(s), PIEGE), F(["aposer"], 3, (s) => retient(s) && inegaux(s), PIEGE),
+    F(["aposer"], 2, (s) => !retient(s) && !inegaux(s)), F(["trois"], 2, retient)], { ...CP, pause: 5 });
 
   // Toutes les façons de jouer que le journal et les évaluations peuvent noter (« m »). Le suivi n'enregistre que
   // leur numéro dans cette liste, et celui de l'évaluation dans EVALUATIONS : ajouter à la fin, ne rien déplacer.
@@ -115,6 +120,7 @@
     "tout-tete", "melange-tete", "seul-tete", "dix-tete", "passage-tete", "neuf-tete", "unites-tete", "dizaines-tete",
     "suivante-tete", "deux-tete", "dixneuf-tete", "grandes-tete", "table-2-tete", "table-5-tete", "table-10-tete",
     "table-3-tete", "table-4-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "toutes-tete",
+    "posee", "posee-tete", "aposer", "aposer-tete", "trois", "trois-tete",
   ];
 
   // Les évaluations d'une activité, pour une classe et un palier. De tête quand la classe le propose, boulier caché
@@ -210,6 +216,7 @@
     const nombres = M.tirables(activite, palier, porte, classe);
     if (activite === VOISIN) return nombres.filter((n) => !u(n));
     if ((activite === AJOUTER || activite === ENLEVER) && ["tout", "melange"].includes(porte)) return M.calculs(activite, palier, "passage");
+    if (activite === COLONNES && porte === "aposer") return nombres.filter((n) => n < 10000 || n % 1000 < 10); // 28 + 6
     if (activite === TABLES && porte === "toutes") return nombres.filter((n) => difficile({ termes: [Math.floor(n / 1000), n % 1000] }));
     const e = pour(classe, palier, activite).find((x) => x.portes.includes(porte)) || pour(classe, palier, activite)[0];
     const durs = e ? e.familles.filter((f) => f.piege && f.nombre) : [];
