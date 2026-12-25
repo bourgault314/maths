@@ -381,6 +381,13 @@ def principal():
                             "soleils:fermé", "marche:fermé", "tunnels:fermé", "mafate:fermé", "usine:fermé"],
                 ", ".join(verrous))
 
+        # T8b bis — la petite main montre le premier monde, puis s'en va dès qu'il y est entré (25/12/2026)
+        main = [page.locator(".wrow[data-w='lagon'] .cartemain").count()]
+        page.click(".wrow[data-w='lagon']")
+        page.click("#backhome")
+        main.append(page.locator(".cartemain").count())
+        section("T8 première visite : la main montre le lagon, plus jamais après y être entré", main == [1, 0], str(main))
+
         # T8c — cliquer un monde fermé ne quitte pas l'accueil, la condition est lisible
         # (force : aria-disabled rend le bouton « non actionnable » pour Playwright,
         #  mais un vrai doigt peut le toucher — c'est ce geste qu'on teste)

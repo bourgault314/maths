@@ -74,7 +74,7 @@ const LV=[
   /* Une seule phrase (Gwenael, 24/12/2026 : « c'est lourd, non ? ») : la petite main
      (main-guide.js) montre déjà le geste. Reprendre une pièce POSÉE se dit au
      niveau 2, où l'on peut se tromper. Vocabulaire : « touche » / « tire », jamais « clique ». */
-  sub:"Tire le miroir sur la grille pour amener le rayon jusqu’à la case créole.",
+  sub:"Éclaire la maison : guide le rayon du soleil avec le miroir.",
   cols:7,rows:5,suns:[{x:0,y:2,dir:1}],
   targets:[{x:4,y:0,need:[1,1]}],
   rocks:[[5,3],[1,4]],fruits:[],
