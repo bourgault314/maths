@@ -8374,7 +8374,7 @@
       for (let k = 1; k <= n; k += 1) {
         const x = g + (k - 1) * (c + ecart);
         const v = k * d;
-        const on = vu && v === o.D;
+        const on = vu && !o.pasEncore && v === o.D;
         t += `<rect x="${x}" y="${y}" width="${c}" height="42" rx="7" fill="${on ? (o.donne ? "#eaf2ff" : "#e5f7eb") : "#fff"}" stroke="${on ? vert : "#9fb6c6"}" stroke-width="${on ? 3 : 1.6}"/>`
           + `<text x="${x + c / 2}" y="${y + 29}" text-anchor="middle" font-size="${v >= 100 || c < 38 ? 17 : 20}" font-weight="${on ? 800 : 600}" fill="${on ? vert : "#2c4a63"}">${nombre(v)}</text>`;
       }
@@ -9766,7 +9766,7 @@
         }
         if (m.monte) {
           const largeur = t3Morceaux(o, m.monte, 0, 0, {taille, encre: T3D.orange});
-          const dx = (b[0] >= a[0] ? 1 : -1) * ((largeur.largeur || 70) / 2 + 8);
+          const dx = (b[0] >= a[0] ? 1 : -1) * ((largeur.largeur || 70) / 2 + 20);
           s += fond(X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, largeur.largeur || 20) + t3Morceaux(o, m.monte, X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, {taille, encre: T3D.orange}).s;
         }
       });

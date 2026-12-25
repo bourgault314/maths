@@ -1298,7 +1298,9 @@
   // Rend [{schemas, phrase}], ou null : une seule étape, le schéma rempli.
   const joindre = liste => (liste.length > 1 ? `${liste.slice(0, -1).join(", ")} et ${liste[liste.length - 1]}` : liste[0]);
   const parenthese = t => (/^−/.test(t) ? `(${t})` : t);
-  function filmDe(version, nombres, pret) {
+  // (`court` : ces deux étapes-là aussi, l'énoncé puis la réponse, pour « On
+  // fait ensemble ».)
+  function filmDe(version, nombres, pret, court = false) {
     if (version.raison) return null;
     const {resultat: r, oui} = pret;
     const mesures = mesuresDe(version);
@@ -1350,7 +1352,7 @@
       if (dessins.length > 1 && attendu === null && lignes.some(l => cleDe(l.v) === cleDe(premier))) attendu = cleDe(premier);
       if (enonce) poser(dessins, `${rappelDe(version, nombres)}`);
       const conversions = [...new Set(JSON.stringify(dessins).match(/(?<=")\w\*1000?(?=[+"])/g) || [])].map(x => [x, conversionDe(version, x)]).filter(([x, c]) => c && !lignes.some(l => Math.abs(l.v - evalue(x, nombres)) < 1e-9));
-      if (bouts.length < 2 && dessins.length < 2 && !conversions.length) { etapes.length = 0; return; }
+      if (!court && bouts.length < 2 && dessins.length < 2 && !conversions.length) { etapes.length = 0; return; }
       if (conversions.length) {
         conversions.forEach(([x]) => savoir(cleDe(evalue(x, nombres))));
         poser(dessins, `Je convertis : ${conversions.map(([x, c]) => `${ecrire(nombres[c.l])}${NB}${c.de} = ${ecrire(evalue(x, nombres))}${NB}${c.en}`).join(", ")}.`);
@@ -1847,7 +1849,7 @@
     fleches: a => (a.suite[0] === "?" ? "Je remonte les flèches : je fais le contraire." : a.suite[a.suite.length - 1] === "?" ? "Je suis les flèches, dans l’ordre." : "Je cherche ce qui manque entre le début et la fin."),
     droite: (a, o) => (a.suite[0] === "?" ? "Je recule sur la droite depuis la fin." : a.suite[a.suite.length - 1] === "?" ? `${sensDe(a, o)} sur la droite, un pont à la fois.` : "Je cherche la longueur du pont."),
     parts: a => (a.k === "?" ? "Je cherche combien il y a de parts dans le tout." : a.reste !== undefined && a.reste !== "?" && a.tout !== "?" ? "J’enlève d’abord le reste, puis je partage."
-      : a.tout === "?" ? "Les parts sont égales. Je cherche le tout." : a.reste === "?" ? "Je calcule toutes les parts, puis ce qui reste." : "Je partage le tout en parts égales."),
+      : a.tout === "?" ? (a.reste === undefined ? "Les parts sont égales. Je cherche le tout." : "Des parts égales, et une partie en plus. Je cherche le tout.") : a.reste === "?" ? "Je calcule toutes les parts, puis ce qui reste." : "Je partage le tout en parts égales."),
     fraction: a => (a.prises === "?" ? "Je cherche combien vaut une part, puis combien de parts." : "Je cherche d’abord combien vaut une part."),
     pourcent: (a, o, direct) => `100 %, c’est le tout.${direct ? "" : partDuTout(a, o)}`,
     tableau: a => (a.colonnes.some(c => c[0] === "1") ? "Je cherche d’abord pour 1." : a.somme ? (a.colonnes[2].includes("?") ? "J’ajoute les deux premières colonnes." : "J’enlève une colonne à l’autre.") : "Je multiplie, ou je divise, les deux lignes par le même nombre."),
@@ -1926,12 +1928,13 @@
     version.inconnue = inconnueDe(e.classe, n, version, nombres);
     const phrases = version.enonce.map(p => phraseEcrite(p, nombres).replace(/ (?=[?!:;»€])/g, NB).replace(/« /g, `«${NB}`));
     // Une durée de moins d'une heure se tape en minutes seules : « □ min »,
-    // jamais « 0 h 48 min » ; de même « □ s ».
+    // jamais « 0 h 48 min » ; de même « □ s ». Une heure s'écrit « □ h □ »
+    // (10 h 50), une durée « □ h □ min ».
     const u = (version.unite === "h" || version.unite === "s") && r < 60 ? {h: "min", s: "s seules"}[version.unite] : version.unite || "";
     let oui = null;
     if (version.ouiNon === "oui" || version.ouiNon === "non") oui = version.ouiNon === "oui";
     else if (version.ouiNon) { const [g, op, d] = lireCondition(version.ouiNon); const o = Object.assign({}, nombres, {r}); oui = COMPARER[op](evalue(g, o), evalue(d, o)); }
-    const aRemplir = oui !== null ? CASE : u === "h" || u === "heure" ? `${CASE} h ${CASE} min` : u === "s" ? `${CASE} min ${CASE} s`
+    const aRemplir = oui !== null ? CASE : u === "heure" ? `${CASE} h ${CASE}` : u === "h" ? `${CASE} h ${CASE} min` : u === "s" ? `${CASE} min ${CASE} s`
       : u === "s seules" ? `${CASE} s` : u === "fraction" ? `${CASE}/${CASE}` : u ? `${CASE}${u === "°" ? "" : " "}${u}` : CASE;
     const pret = {
       n, v, j, cle, type, phrases, aRemplir, texte: `${phrases.join(" ")} ${aRemplir}`.replace(/ /g, " "),
@@ -1953,6 +1956,9 @@
     // rempli) : [{schemas, phrase}].
     let film;
     Object.defineProperty(pret, "film", {enumerable: false, get() { if (film === undefined) film = filmDe(version, nombres, pret); return film; }});
+    // (Pas « court » : c'est le nom du numéro de l'énoncé, « P643;1;2 ».)
+    let bref;
+    Object.defineProperty(pret, "filmBref", {enumerable: false, get() { if (bref === undefined) bref = pret.film || !pret.rappel || !pret.correction.includes("=") ? null : filmDe(version, nombres, pret, true); return bref; }});
     ["phrases", "cases", "nomsDesCases"].forEach(k => { if (pret[k]) Object.freeze(pret[k]); });
     Object.freeze(pret);
     PRETS.set(place, pret);

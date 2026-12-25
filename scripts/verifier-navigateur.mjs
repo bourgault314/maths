@@ -466,6 +466,8 @@ export const RECETTES = [
   { fichier: "tests/soley-tailles-ecrans.cjs", appli: "soley", besoin: ["playwright"], garde: SOLEY },
   { fichier: "tests/code-en-cases-clavier-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/index.php", "_serveur/public/code-en-cases.js", "assets/js/code-en-cases.js"] },
+  { fichier: "tests/suivi-tablette-couchee-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/index.php", "_serveur/public/suivi.css"] },
   { fichier: "tests/soley-suivi-ecrans.cjs", appli: "soley", besoin: ["playwright"], serveur: true,
     garde: [...SOLEY, "assets/js/code-en-cases"] },
 
