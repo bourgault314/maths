@@ -469,12 +469,12 @@ ${beads(number)}
     rekenrek: {
       description: "Suivre une progression structurée avec le Rekenrek.",
       icon: "abacus",
-      thumbnail: "assets/img/thumbnails/bouliers/rekenrek-photo.svg?v=1"
+      thumbnail: "assets/img/thumbnails/bouliers/rekenrek-photo.svg?v=2"
     },
     montessori: {
       description: "Manipuler les nombres et les opérations avec le boulier Montessori.",
       icon: "abacus",
-      thumbnail: "assets/img/thumbnails/bouliers/montessori-photo.svg?v=1"
+      thumbnail: "assets/img/thumbnails/bouliers/montessori-photo.svg?v=2"
     },
     soroban: {
       description: "Découvrir et utiliser le boulier japonais.",
