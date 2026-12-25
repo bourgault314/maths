@@ -74,7 +74,8 @@ const FORMES = {
   x3: [x3(1,1), x3(1,0), x3(1,2)]
 };
 const PIECES = ['b','s2','s3'].concat(P.lentille ? ['m'] : []).concat(P.loupes ? ['x2','x3'] : []);
-const MONDES_OUVERTS = WORLDS.filter(function(w){ return ELEVE ? !portesDeMonde(w.id).length || portesDeMonde(w.id).some(passe) : mondeDeverrouille(w.id); }).map(function(w){ return w.id; });
+/* CHEMIN : le décor de la vieille usine n'est pas proposé, le serveur ne le connaît pas encore (25/12/2026) */
+const MONDES_OUVERTS = CHEMIN.filter(function(w){ return ELEVE ? !portesDeMonde(w.id).length || portesDeMonde(w.id).some(passe) : mondeDeverrouille(w.id); }).map(function(w){ return w.id; });
 /* les univers inventés (univers.js) n'enseignent rien : ouverts dès que l'atelier l'est */
 const UNIVERS_OUVERTS = Object.keys(UNIVERS);
 const PROCHAIN = !P.passe ? 'réussis les pitons : la passe étroite'

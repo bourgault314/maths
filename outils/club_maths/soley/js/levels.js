@@ -7,7 +7,11 @@ const fdiv=(a,k)=>red([a[0],a[1]*k]);
 const fmul=(a,k)=>red([a[0]*k,a[1]]);
 const feq=(a,b)=>a[0]*b[1]===b[0]*a[1];
 const fle=(a,b)=>a[0]*b[1]<=b[0]*a[1];
-const fstr=f=>f[1]===1?String(f[0]):f[0]+"/"+f[1];
+/* « Rendre la monnaie » (marché) : toutes les parts du plateau s'écrivent avec une virgule.
+   `openLevel` lit le champ `virgule` du niveau ouvert ; partout ailleurs, des fractions. */
+let VIRGULE=false;
+const fdec=f=>String(Math.round(f[0]/f[1]*1000)/1000).replace('.',',');
+const fstr=f=>VIRGULE?fdec(f):f[1]===1?String(f[0]):f[0]+"/"+f[1];
 const fwidth=f=>Math.max(3.2,Math.min(48,24*f[0]/f[1]));
 const DCOLOR={1:'#ffd94d',2:'#ffb347',3:'#6fd3ff',4:'#ff8fa3',6:'#7ef2c0',8:'#d9a7ff',9:'#7be0e0',10:'#b6ef5a',12:'#b0c4ff',16:'#f6f3ff'};
 const fcol=f=>DCOLOR[red(f)[1]]||'#ffc94d';
@@ -48,11 +52,17 @@ const WORLDS=[
  {id:'soleils',ecole:true,label:'Les soleils',pal:'5e',blurb:'Soleils multiples, soleils fractions, soleil géant : il faut composer avec ce que le ciel te donne.'},
  {id:'marche',ecole:true,label:'Le marché',pal:'6e',blurb:'1/2, 0,5 ou 50 % : une même part peut s’écrire de plusieurs façons.'},
  {id:'tunnels',label:'Les tunnels de lave',pal:'Révisions',blurb:'Tout ce que tu as appris revient, un monde après l’autre : faciles à finir, les fruits demandent de penser autrement.'},
- {id:'mafate',label:'Mafate',pal:'Expert',blurb:'Le cirque final : huit défis, du moyen à l’extrême. Prends ton temps.'}
+ {id:'mafate',label:'Mafate',pal:'Expert',blurb:'Le cirque final : huit défis, du moyen à l’extrême. Prends ton temps.'},
+ /* UN MONDE À CÔTÉ DU CHEMIN (Gwenael, 25/12/2026 : « il y a une vieille usine, un petit point
+    qui n'est pas sur le chemin, et il peut décider s'il veut y aller »). `aCote` : le monde du
+    chemin près duquel il est posé, et dont la réussite l'ouvre. Il n'ouvre rien lui-même. */
+ {id:'usine',aCote:'canne',label:'La vieille usine',pal:'En plus',blurb:'La machine est en panne, mais presque tout est encore allumé. Quelles pièces ajouter pour que chaque case ait sa lumière ?'}
 ];
+/* les mondes du sentier, dans l'ordre ; WORLDS compte aussi ceux qui sont à côté (toujours en dernier) */
+const CHEMIN=WORLDS.filter(w=>!w.aCote);
 /* le fruit de chaque monde ; la forêt cueille le GOYAVIER depuis le 16/08 —
    des ananas au fond des bois, ce n'est pas ce qu'on y ramasse */
-const FRW={lagon:'letchi',canne:'letchi',foret:'goyavier',volcan:'mangue',pitons:'ananas',soleils:'letchi',marche:'mangue',tunnels:'letchi',mafate:'ananas'};
+const FRW={lagon:'letchi',canne:'letchi',foret:'goyavier',volcan:'mangue',pitons:'ananas',soleils:'letchi',marche:'mangue',tunnels:'letchi',mafate:'ananas',usine:'mangue'};
 const FRNAME={letchi:'Letchis',mangue:'Mangues',ananas:'Ananas',goyavier:'Goyaviers'};
 
 /* ===== Niveaux =====
@@ -226,6 +236,28 @@ const LV=[
   tools:[s2(1,0,2),s2(0,1,3),s2(1,0,2),b(2,3),b(1,0),b(1,2),b(0,1)],
   sol:[[0,1,3],[1,1,1],[3,1,4],[2,5,1],[6,5,0]],
   solMin:[[0,1,3],[1,1,1],[2,5,1],[6,5,0]]},
+
+ /* Casse-tête court (25/12/2026) : le vrai chemin tourne le dos aux deux cases. */
+ {w:'lagon',name:"Le détour du corail",defi:true,
+  sub:"La case A a déjà son rayon, mais il est deux fois trop grand.",
+  cols:7,rows:6,suns:[{x:6,y:3,dir:3}],
+  targets:[{x:0,y:3,need:[1,2]},{x:2,y:1,need:[1,2]}],
+  rocks:[[6,0],[3,1],[4,1],[6,1],[2,4],[4,4],[1,5],[3,5],[5,5],[6,5]],
+  fruits:[[1,1]],
+  tools:[s2(3,2,3),b(0,3),b(2,1),b(3,0),b(3,2),b(2,3)],
+  sol:[[4,1,0],[0,2,0],[1,5,0],[5,1,3],[3,5,3]],
+  solMin:[[4,0,0],[0,2,0],[1,5,0],[3,5,3]]},
+
+ /* Un plateau-dessin (25/12/2026) : la solution fait un cœur, elle aussi. */
+ {w:'lagon',name:"Le cœur",defi:true,
+  sub:"Un récif en forme de cœur. Une case de chaque côté.",
+  cols:9,rows:7,suns:[{x:4,y:6,dir:0}],
+  targets:[{x:7,y:3,need:[1,2]},{x:1,y:3,need:[1,6]}],
+  rocks:[[1,0],[2,0],[6,0],[7,0],[0,1],[3,1],[5,1],[8,1],[0,2],[4,2],[8,2],[0,3],[8,3],[1,4],[7,4],[2,5],[6,5],[3,6],[5,6]],
+  fruits:[[3,2]],
+  tools:[s2(0,1,3),s3(0,0,1,3),b(3,0),b(3,0),b(0,1),b(1,0),b(0,3)],
+  sol:[[6,2,3],[4,5,3],[2,2,4],[1,3,4],[3,3,5],[0,4,5],[5,5,5]],
+  solMin:[[6,3,3],[4,5,3],[1,3,4],[2,3,5],[0,4,5],[5,5,5]]},
 
  /* ---------- Les champs de canne (6e) — refonte 08/2026 ----------
     Le monde qui applique les mécaniques de l'original (AUDIT-33-IDEES.md) :
@@ -443,7 +475,7 @@ const LV=[
   sub:"La case 2/4 est juste derrière la passe. Est-ce le bon chemin ?",
   hint:"2/4 = 1/2, c'est 5/10. Et 2/5, c'est 4/10. Il reste une autre ouverture dans le mur.",
   cols:9,rows:7,suns:[{x:8,y:3,dir:3}],
-  targets:[{x:0,y:3,need:[1,2],disp:"2/4"},{x:8,y:1,need:[1,4],disp:"3/12"}],
+  targets:[{x:0,y:3,need:[1,2],disp:"2/4"},{x:8,y:1,need:[1,4],disp:"5/20"}],
   gates:[{x:3,y:3,max:[2,5]}],
   rocks:[[3,0],[7,0],[3,1],[3,2],[3,4],[1,5],[3,5],[7,5]],
   fruits:[[2,1]],
@@ -470,7 +502,7 @@ const LV=[
  {w:'pitons',name:"Le piton des Neiges",coursSiAbsent:['douzieme'],defi:true,
   sub:"Une passe à 3/5, une passe à 2/9. Quelle part peut passer où ? Et faut-il couper avant, ou après ?",
   cols:10,rows:7,suns:[{x:0,y:4,dir:1}],
-  targets:[{x:9,y:2,need:[1,4],disp:"3/12"},{x:8,y:0,need:[1,6],disp:"2/12"}],
+  targets:[{x:9,y:2,need:[1,4],disp:"4/16"},{x:8,y:0,need:[1,6],disp:"2/12"}],
   gates:[{x:4,y:2,max:[3,5]},{x:4,y:4,max:[2,9]}],
   rocks:[[0,0],[3,0],[4,0],[7,0],[1,1],[2,1],[4,1],[6,1],[1,3],[4,3],[0,5],[2,5],[4,5],[7,5],[9,5],[0,6],[1,6],[4,6],[6,6]],
   fruits:[[5,0]],
@@ -541,21 +573,19 @@ const LV=[
     Le « Nouveau : la passe ! » est parti avec la première passe du jeu, sur
     « Quel rayon passe ? » (pitons, monde 3). CLÉ DE SAUVEGARDE CHANGÉE
     (pitons:→foret:), coût annoncé et accepté. */
- /* Refaite le 23/12 (Gwenael) : trois passes au lieu de deux, dont une à 1/4 qui tente
-    sans servir à gagner. Pour le goyavier : couper encore, puis recoller deux fois.
-    Le ÷3 est un leurre (deux tiers recollés ne font pas un entier), jamais en fin de
-    boîte ; de même dans « Les huitièmes ». */
+ /* Refait le 25/12/2026 : l'ancien se gagnait avec les gestes de « Recoller les morceaux ». Ici la
+    lumière va jusqu'au bout du plateau, se coupe et revient en croisant son propre rayon. */
  {w:'foret',name:"La passe étroite",
-  sub:"La case veut un rayon entier. Il y a trois passes, et aucune n'est assez large. Par où faire entrer la lumière ?",
-  hint:"1/2 + 1/2 = 1. Pour le goyavier, un demi peut encore se couper en deux quarts, puis se recoller.",
-  cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:8,y:3,need:[1,1]}],
-  gates:[{x:4,y:3,max:[1,2]},{x:4,y:4,max:[1,4]},{x:4,y:6,max:[1,2]}],
-  rocks:[[1,0],[3,0],[4,0],[3,1],[4,1],[7,1],[2,2],[4,2],[4,5]],
-  fruits:[[8,5]],
-  tools:[b(0,3),mg(1,3,0),b(0,1),b(1,0),s2(1,0,1),b(1,0),s3(1,0,1,2),b(2,1),mg(0,1,1),s2(1,1,2)],
-  sol:[[9,1,3],[8,7,3],[2,2,4],[1,7,4],[0,8,4],[7,1,6],[4,2,6],[3,8,6]],
-  solMin:[[9,1,3],[8,5,3],[7,1,6],[3,5,6]]},
+  sub:"La case veut un rayon entier, et la passe s'arrête à 1/2. Par où faire entrer toute la lumière ?",
+  hint:"La passe laisse entrer un demi. L'autre demi peut arriver par un autre côté : 1/2 + 1/2 = 1.",
+  cols:9,rows:7,suns:[{x:8,y:3,dir:3}],
+  targets:[{x:3,y:5,need:[1,1]}],
+  gates:[{x:3,y:2,max:[1,2],sens:"v"}],
+  rocks:[[1,0],[6,0],[1,2],[2,2],[4,2],[5,2],[8,2],[1,5],[6,5],[2,6],[6,6]],
+  fruits:[[4,5]],
+  tools:[s2(3,0,2),mg(1,2,2),b(2,1),b(1,2),b(0,1),b(3,0),b(2,3),s2(3,2,3)],
+  sol:[[4,0,1],[3,3,1],[5,0,3],[7,5,3],[2,3,4],[1,5,4],[6,5,5]],
+  solMin:[[4,0,1],[3,3,1],[0,0,3],[2,0,4],[1,3,4]]},
 
  /* Découverte du MÊME DÉNOMINATEUR (08/2026) — le cas dur, désormais APRÈS le cas
     simple. Forcé lui aussi : 3/4 ne s'obtient pas d'un seul rayon. Son bloc de
@@ -631,17 +661,16 @@ const LV=[
   sol:[[6,6,0],[4,8,0],[9,1,2],[0,6,2],[8,1,4],[1,3,4],[2,4,4],[5,1,5],[3,3,5],[7,8,5]],
   solMin:[[9,1,2],[1,3,2],[8,1,4],[10,3,4],[5,1,5],[0,3,5],[2,4,5]]},
 
- /* Au plus court : 1/2 + 1/6 = 2/3, puis 2/3 + 1/6 = 5/6. Pour le goyavier, tout le
-    montage change de place et de calcul : 1/2 + 1/4 = 3/4, puis 3/4 + 1/12 = 5/6. */
+ /* 5/6 = 1/3 + 1/3 + 1/6. Refait le 25/12/2026 : l'ancien était long, serré dans un coin. */
  {w:'foret',name:"Cinq sixièmes",defi:true,
   sub:"La case veut 5/6. Tu as un seul soleil et deux lentilles : par quoi commencer ?",
-  cols:10,rows:7,suns:[{x:2,y:0,dir:2}],
-  targets:[{x:6,y:6,need:[5,6]}],
-  rocks:[[3,0],[7,0],[8,0],[0,1],[3,1],[4,1],[8,1],[9,1],[7,2],[8,2],[9,3],[4,4],[7,4],[8,4],[9,4],[0,5],[3,5],[8,5],[1,6],[2,6],[3,6],[7,6]],
-  fruits:[[5,5]],
-  tools:[b(2,1),b(1,2),b(2,3),s2(2,2,3),b(3,2),mg(1,2,1),b(3,2),mg(3,2,2),s2(2,2,3),s3(2,1,2,3)],
-  sol:[[0,2,2],[1,6,2],[4,5,3],[3,6,3],[7,5,4],[8,6,4],[6,4,5],[2,6,5],[9,4,6],[5,5,6]],
-  solMin:[[4,1,1],[3,2,1],[7,1,2],[9,2,2],[0,1,3],[5,2,3],[1,6,3]]},
+  cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
+  targets:[{x:3,y:0,need:[5,6]}],
+  rocks:[[1,0],[2,0],[0,1],[2,1],[5,1],[6,1],[7,2],[0,5],[6,5],[8,5],[3,6]],
+  fruits:[[1,6]],
+  tools:[s2(2,1,3),s3(1,0,1,2),mg(0,1,0),mg(0,3,3),b(1,0),b(1,2),b(2,1),b(0,3),b(3,2)],
+  sol:[[3,4,0],[7,8,0],[1,4,3],[2,8,3],[8,1,4],[0,4,4],[4,8,4]],
+  solMin:[[3,4,0],[7,8,0],[1,4,3],[2,8,3],[0,4,4],[4,8,4]]},
 
  /* Le quart ne passe pas à 1/5 : il se fabrique derrière le mur, avec 1/6 + 1/12.
     Avant le 23/12, ce niveau se gagnait sans la lentille. */
@@ -804,14 +833,16 @@ const LV=[
   tools:[b(1,2),b(1,0),mg(2,0,1)],
   sol:[[0,4,1],[1,4,4],[2,4,3]]},
 
+ /* Refait le 25/12/2026 : l'ancien avait exactement les pièces et les gestes de « Trois quarts ». */
  {w:'soleils',name:"Un et demi",
   sub:"Le grand soleil peut-il fabriquer un rayon et demi ?",
   hint:"3/2 = 1 + 1/2. Coupe le 2 en deux, puis recoupe une part.",
-  cols:9,rows:7,suns:[{x:0,y:3,dir:1,val:[2,1]}],
-  targets:[{x:8,y:3,need:[3,2]},{x:2,y:6,need:[1,2]}],
-  rocks:[[4,3],[1,1],[7,5]],fruits:[[4,1],[4,4]],
-  tools:[s2(1,0,2),s2(2,1,2),b(0,1),b(1,2),b(1,0),mg(2,0,1)],
-  sol:[[0,2,3],[1,2,4],[2,2,1],[3,6,1],[4,6,4],[5,6,3]]},
+  cols:8,rows:7,suns:[{x:7,y:3,dir:3,val:[2,1]}],
+  targets:[{x:6,y:1,need:[3,2]},{x:3,y:5,need:[1,2]}],
+  rocks:[[1,0],[3,0],[4,0],[5,0],[5,1],[1,2],[2,2],[4,2],[7,4]],
+  fruits:[[4,4],[6,4]],
+  tools:[s2(2,1,3),s2(3,2,3),mg(1,2,1),b(0,1),b(3,2),b(1,2),b(1,0)],
+  sol:[[4,4,3],[1,5,3],[0,4,5],[2,5,5],[6,6,5]]},
 
  {w:'soleils',name:"Trois petits soleils",
   sub:"Trois petits soleils : 1/2, 1/3, 1/6. Ensemble, ils peuvent tout.",
@@ -895,17 +926,16 @@ const LV=[
   solMin:[[4,3,1],[6,8,1],[7,9,1],[1,3,2],[9,9,2],[8,4,4],[2,4,6],[5,8,6]]},
 
  /* ---------- Le marché (écritures) ---------- */
- /* ----- Refonte du marché (Gwenael, 23/12). Le fil du monde : un même nombre s'écrit avec une
-    fraction, une virgule ou un pourcentage. Niveau 1 : plateau gardé, la mangue va plus loin. */
+ /* Refait le 25/12/2026 : l'ancien était le plateau de « Trois écritures » (pitons). */
  {w:'marche',name:"Écritures décimales",cours:'decimales',
   sub:"Au marché, les étiquettes s'écrivent avec une virgule. Quelle part de rayon se cache sous 0,5 ? Et sous 0,25 ?",
-  cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:4,y:6,need:[1,2],disp:"0,5"},{x:8,y:1,need:[1,4],disp:"0,25"},{x:0,y:1,need:[1,4],disp:"0,25"}],
-  rocks:[[6,3],[2,5]],
-  fruits:[[7,3]],
-  tools:[b(1,0),s2(0,1,3),b(2,1),b(0,3),b(1,2),s2(1,0,2)],
-  sol:[[1,4,1],[4,7,1],[5,4,3],[2,7,4],[0,8,4]],
-  solMin:[[1,4,1],[5,4,3]]},
+  cols:9,rows:7,suns:[{x:8,y:5,dir:3}],
+  targets:[{x:2,y:3,need:[1,2],disp:"0,5"},{x:5,y:0,need:[1,4],disp:"0,25"},{x:2,y:2,need:[1,4],disp:"0,25"}],
+  rocks:[[1,0],[0,1],[1,1],[6,2],[1,4],[5,4],[7,4],[0,5],[7,6],[8,6]],
+  fruits:[[3,1]],
+  tools:[s2(3,0,3),s2(0,0,3),b(3,2),b(0,3),b(3,0)],
+  sol:[[2,2,1],[1,5,1],[0,5,3],[3,6,3],[4,6,5]],
+  solMin:[[1,5,2],[0,5,3],[3,6,3],[4,6,5]]},
 
  {w:'marche',name:"Les pourcentages",cours:'pourcentages',
   sub:"Ici, 100 %, c'est le rayon entier. Un étal veut 50 %, un autre 25 %, le dernier 0,25. Deux étals demandent la même chose : lesquels ?",
@@ -918,16 +948,18 @@ const LV=[
   sol:[[4,3,1],[5,4,1],[2,5,1],[1,7,1],[0,7,4]],
   solMin:[[4,3,4],[5,4,4],[2,5,4]]},
 
- {w:'marche',name:"L'étiquette 0,75",
-  sub:"L'étiquette dit 0,75 de rayon : sauras-tu servir le compte exact ? La mangue, elle, veut 1/4.",
-  hint:"0,75 = 3/4 = 1/2 + 1/4.",
-  cols:9,rows:7,suns:[{x:8,y:3,dir:3}],
-  targets:[{x:8,y:6,need:[3,4],disp:"0,75"}],
-  rocks:[[0,0],[5,1],[7,1],[8,1],[4,2],[5,2],[2,3],[3,3],[1,4],[7,4],[5,6]],
-  fruits:[[4,5,[1,4]]],
-  tools:[b(1,2),b(1,2),mg(1,2,1),s2(2,1,3),b(3,2),s2(2,1,2)],
-  sol:[[4,5,3],[5,5,4],[0,6,4],[3,5,5],[2,6,5],[1,8,5]],
-  solMin:[[4,6,3],[5,6,5],[0,7,5],[3,6,6],[2,7,6]]},
+ /* « Rendre la monnaie » (25/12/2026, aimé par Gwenael) remplace « L'étiquette 0,75 », qui refaisait
+    « Trois quarts » et « Le marché rusé ». virgule:true : les rayons et le soleil s'écrivent aussi avec une virgule. */
+ {w:'marche',name:"Rendre la monnaie",virgule:true,
+  sub:"Tu as 0,6 en tout. Un étal veut 0,5, et l'autre attend sa monnaie : 0,1. Rien ne doit se perdre !",
+  hint:"Coupe 0,6 en deux, ou en trois, et regarde les parts. Laquelle peux-tu recouper pour obtenir 0,1 ?",
+  cols:9,rows:7,suns:[{x:4,y:0,dir:2,val:[3,5]}],
+  targets:[{x:7,y:6,need:[1,2],disp:"0,5"},{x:2,y:6,need:[1,10],disp:"0,1"}],
+  rocks:[[8,1],[3,2],[6,2],[1,3],[6,4],[8,4],[3,5],[6,5],[3,6]],
+  fruits:[[1,5]],
+  tools:[s2(2,1,2),b(1,2),mg(1,2,1),b(3,2),s3(2,1,2,3),b(2,1),s2(3,2,3),b(2,3),mg(1,2,2),b(2,1)],
+  sol:[[0,4,1],[1,5,1],[3,1,4],[4,4,4],[8,5,4],[5,1,6],[9,4,6],[2,5,6]],
+  solMin:[[3,2,1],[4,4,1],[1,7,1],[0,2,3],[2,4,3],[8,7,3]]},
 
  /* 75 % : trois fois 25 %, ou 50 % + 25 %. Les deux gagnent : la loupe est plus courte, seule la somme prend la mangue. */
  {w:'marche',name:"Remise de 25 %",
@@ -978,18 +1010,18 @@ const LV=[
   sol:[[4,6,0],[1,6,2],[3,7,2],[5,7,4],[0,8,4],[6,6,5],[2,8,5]],
   solMin:[[1,4,2],[3,7,2],[6,4,5],[4,7,5]]},
 
- /* Comparer une virgule et des fractions : 0,25 passe à 0,3 (25 centièmes contre 30), 1/3 non. */
+ /* Refait le 25/12/2026 : l'ancien refaisait « Le tamis » (deux passes, 1/4 + 1/4). */
  {w:'marche',name:"La balance",
-  sub:"Ces passes refusent tout ce qui dépasse 0,3. Un tiers de rayon passe-t-il ? Et un quart ?",
-  hint:"1/4 = 0,25, et 0,25 < 0,3. Derrière, 1/4 + 1/4 = 1/2.",
-  cols:10,rows:7,suns:[{x:0,y:4,dir:1}],
-  targets:[{x:5,y:6,need:[1,2],disp:"0,5"}],
-  gates:[{x:3,y:1,max:[3,10],disp:"0,3"},{x:3,y:3,max:[3,10],disp:"0,3"}],
-  rocks:[[0,0],[3,0],[1,1],[0,2],[3,2],[6,2],[9,2],[6,3],[3,4],[7,4],[8,4],[1,5],[3,5],[8,5],[3,6],[4,6],[7,6],[9,6]],
-  fruits:[[1,3]],
-  tools:[b(1,2),mg(1,2,2),b(2,1),s2(1,0,2),b(1,0),s3(1,0,1,2),s2(0,0,1),b(0,1)],
-  sol:[[7,2,1],[0,5,1],[6,1,2],[3,2,2],[2,2,3],[1,5,3],[4,1,4]],
-  solMin:[[7,2,1],[0,5,1],[6,2,3],[1,5,3],[3,2,4]]},
+  sub:"La passe refuse tout ce qui dépasse 0,3. Un tiers de rayon passe-t-il ? Et un quart ?",
+  hint:"1/4 = 0,25, et 0,25 < 0,3. Il faut couper deux fois avant la passe.",
+  cols:8,rows:7,suns:[{x:5,y:0,dir:2}],
+  targets:[{x:5,y:5,need:[1,2],disp:"0,5"},{x:3,y:6,need:[1,4],disp:"0,25"}],
+  gates:[{x:3,y:1,max:[3,10],disp:"0,3"}],
+  rocks:[[3,0],[3,2],[0,3],[3,3],[7,3],[2,4],[3,4],[7,4],[2,6]],
+  fruits:[[7,6]],
+  tools:[s2(3,2,3),s2(2,2,3),b(1,2),b(3,2),b(2,1),b(0,3),b(2,1),s3(2,1,2,3)],
+  sol:[[3,1,1],[0,4,1],[1,5,1],[4,1,5],[2,3,5],[6,4,6]],
+  solMin:[[3,1,1],[0,4,1],[1,5,1],[4,1,5],[2,3,5]]},
 
  /* Essayé et validé par Gwenael le 23/12 (« amusant ») : plateau gardé, une mangue et des miroirs en plus. */
  {w:'marche',name:"Le marché rusé",
@@ -1027,16 +1059,17 @@ const LV=[
   solMin:[[7,5,0],[3,6,0],[0,5,2],[1,6,2],[6,5,3],[2,6,3]]},
 
  /* ---------- Les tunnels : un niveau par monde passé, un mélange, deux défis (23/12/2026) ---------- */
+ /* Refait le 25/12/2026 : le rayon doit reculer avant d'être coupé. */
  {w:'tunnels',name:"Le tiers et le sixième",
-  sub:"Une case à 1/3, une case à 1/6. Il te restera de la lumière : deux letchis l'attendent.",
-  hint:"Commence par couper en trois. 1/3 ÷ 2 = 1/6.",
-  cols:8,rows:7,suns:[{x:3,y:6,dir:0}],
-  targets:[{x:7,y:6,need:[1,3]},{x:1,y:6,need:[1,6]}],
-  rocks:[[1,0],[6,0],[6,1],[0,2],[1,2],[3,2],[5,2],[7,2],[3,3],[0,4],[5,4],[6,4],[0,5],[6,6]],
-  fruits:[[7,4],[5,6]],
-  tools:[b(1,2),s2(0,0,3),b(0,1),b(1,2),b(0,1),s3(1,0,1,2),s2(2,1,2),b(3,2)],
-  sol:[[2,4,3],[0,7,3],[7,1,4],[1,4,4],[4,3,5],[5,4,5],[3,7,5],[6,4,6]],
-  solMin:[[7,1,4],[1,4,4],[2,3,5],[5,4,5],[0,7,5]]},
+  sub:"Deux cases en haut, un seul soleil. Il faut 1/3 et 1/6.",
+  hint:"Un prisme ne marche que dans un sens. Fais arriver la lumière par en dessous.",
+  cols:8,rows:6,suns:[{x:7,y:2,dir:3}],
+  targets:[{x:5,y:0,need:[1,3]},{x:0,y:0,need:[1,6]}],
+  rocks:[[3,0],[2,1],[3,1],[4,1],[6,1],[0,3],[1,3],[1,4],[3,4],[5,4],[7,5]],
+  fruits:[[1,1]],
+  tools:[s2(3,0,3),s3(0,0,1,3),b(0,3),b(3,2),b(2,1),b(2,3),b(3,0)],
+  sol:[[2,1,0],[0,1,2],[1,5,2],[3,6,2],[6,5,3],[5,6,3]],
+  solMin:[[0,0,2],[1,5,2],[3,6,2],[6,5,3],[5,6,3]]},
 
  {w:'tunnels',name:"Le tiers oublié",
   sub:"La case ne s'ouvre que d'un côté. Le letchi, lui, est marqué 1/6.",
@@ -1049,17 +1082,30 @@ const LV=[
   sol:[[6,1,2],[2,6,2],[1,3,3],[5,2,4],[4,1,5],[3,2,5],[0,3,5]],
   solMin:[[6,5,1],[2,6,1],[3,6,2],[0,5,4]]},
 
+ /* Casse-tête court (25/12/2026) : on coupe d'abord sur la ligne droite, et ça ne marche jamais. */
+ {w:'tunnels',name:"Droit au but",
+  sub:"Le soleil éclaire déjà la case B. Dommage, il lui en faut seulement la moitié.",
+  hint:"Le prisme ne va pas sur le chemin le plus court.",
+  cols:7,rows:6,suns:[{x:0,y:1,dir:1}],
+  targets:[{x:5,y:5,need:[1,2]},{x:6,y:1,need:[1,2]}],
+  rocks:[[2,0],[4,0],[2,2],[4,2],[0,5],[6,5]],
+  fruits:[[4,4]],
+  tools:[s2(1,0,1),b(3,0),b(0,1),b(0,3),b(2,1),b(1,2)],
+  sol:[[5,1,1],[2,3,1],[1,3,3],[3,4,3],[4,1,5],[0,4,5]],
+  solMin:[[5,1,1],[2,3,1],[4,1,5],[0,3,5]]},
+
+ /* Refait le 25/12/2026 : deux passes ouvertes, mais un des deux rayons doit contourner le mur. */
  {w:'tunnels',name:"Trop gros pour passer",
-  sub:"2/8 et 2/12. La passe refuse tout ce qui dépasse 1/5 : lequel des deux rayons peut la traverser ?",
-  hint:"2/8 = 1/4 et 2/12 = 1/6. Compare-les à 1/5.",
-  cols:9,rows:7,suns:[{x:3,y:0,dir:2}],
-  targets:[{x:8,y:6,need:[1,4],disp:"2/8"},{x:8,y:3,need:[1,6],disp:"2/12"}],
-  gates:[{x:6,y:3,max:[1,5]}],
-  rocks:[[1,0],[5,0],[6,0],[7,1],[8,1],[0,2],[2,2],[5,2],[1,4],[8,4],[3,5],[7,5],[8,5]],
-  fruits:[[1,5]],
-  tools:[b(2,3),s2(3,0,2),s2(2,1,3),b(0,1),s3(1,0,1,2),b(3,0),b(2,1)],
-  sol:[[3,2,3],[4,4,3],[1,2,4],[0,3,4],[5,1,6],[2,2,6]],
-  solMin:[[1,2,3],[2,3,3],[4,4,3],[6,2,6]]},
+  sub:"2/8 et 2/12. Les deux passes refusent tout ce qui dépasse 1/5 : lequel des deux rayons peut les traverser ?",
+  hint:"2/8 = 1/4 et 2/12 = 1/6. Compare-les à 1/5. Celui qui ne passe pas doit faire le tour.",
+  cols:9,rows:7,suns:[{x:0,y:6,dir:1}],
+  targets:[{x:8,y:0,need:[1,4],disp:"2/8"},{x:0,y:0,need:[1,6],disp:"2/12"}],
+  gates:[{x:4,y:2,max:[1,5],sens:"v"},{x:6,y:2,max:[1,5],sens:"v"}],
+  rocks:[[3,1],[2,2],[3,2],[5,2],[7,2],[2,3],[5,3],[2,4],[6,4],[0,5],[3,5],[7,6]],
+  fruits:[[3,3]],
+  tools:[s2(1,0,1),s2(0,0,1),s3(3,0,2,3),b(0,3),b(0,1),b(1,0),b(0,3),b(3,0)],
+  sol:[[3,4,0],[7,3,4],[2,4,4],[6,5,4],[1,5,5],[0,8,5],[5,5,6]],
+  solMin:[[3,4,0],[2,4,4],[6,5,4],[1,5,5],[0,8,5],[5,5,6]]},
 
  {w:'tunnels',name:"Deux façons de faire 2/3",
   sub:"Il y a deux façons de fabriquer 2/3. Une seule t'offre le letchi.",
@@ -1083,39 +1129,64 @@ const LV=[
   sol:[[5,2,3],[2,4,3],[4,6,3],[3,6,4],[6,2,5],[0,6,5],[1,4,6],[7,8,6]],
   solMin:[[2,0,0],[4,1,0],[3,1,1],[6,0,2],[0,1,3]]},
 
+ /* Refait le 25/12/2026 : les deux soleils visent la mauvaise case, il faut les croiser. */
  {w:'tunnels',name:"À chacun son soleil",
-  sub:"Deux soleils, deux cases. Lequel va servir à quoi ?",
-  hint:"2 ÷ 3 = 2/3 et 1 ÷ 2 = 1/2.",
-  cols:9,rows:7,suns:[{x:7,y:6,dir:0,val:[2,1]},{x:8,y:1,dir:3}],
-  targets:[{x:5,y:3,need:[2,3]},{x:3,y:4,need:[1,2]}],
-  rocks:[[0,0],[1,0],[3,0],[4,0],[8,0],[0,1],[2,2],[3,2],[5,2],[8,2],[0,3],[2,3],[6,3],[8,4],[2,5]],
-  fruits:[[2,0,[4,3]]],
-  tools:[b(3,0),b(0,3),b(3,2),b(0,3),s2(2,1,3),b(3,0),x2(0,0),s3(0,0,1,3)],
-  sol:[[0,2,1],[1,4,1],[2,7,1],[6,4,2],[7,4,3],[4,7,4],[5,4,5],[3,7,5]],
-  solMin:[[2,4,1],[4,4,4],[0,5,5],[7,7,5]]},
+  sub:"Chaque soleil éclaire déjà une case. Mais est-ce la bonne ?",
+  hint:"Un soleil coupé en deux donne 1/2, un soleil coupé en trois donne 1/3. Et si les soleils échangeaient leurs cases ?",
+  cols:9,rows:7,suns:[{x:8,y:6,dir:0},{x:1,y:0,dir:2}],
+  targets:[{x:8,y:1,need:[1,2]},{x:1,y:6,need:[1,3]}],
+  rocks:[[4,0],[5,0],[0,2],[2,2],[0,3],[2,3],[6,3],[3,4],[4,4],[6,4],[6,5],[3,6]],
+  fruits:[[0,0]],
+  tools:[s2(2,1,3),s3(2,1,2,3),b(0,3),b(3,0),b(3,2),b(3,2)],
+  sol:[[3,0,1],[0,1,1],[4,5,2],[2,8,2],[5,1,5],[1,5,5]],
+  solMin:[[0,1,1],[4,5,2],[2,8,2],[5,1,5],[1,5,5]]},
 
+ /* Refait le 25/12/2026 : le soleil vise déjà la case 50 %, et la case 0,125 est juste à côté. */
  {w:'tunnels',name:"La virgule sous la roche",
-  sub:"La passe est debout : on la traverse de haut en bas ou de bas en haut, jamais de côté. Elle laisse entrer 0,2 au maximum. Est-ce que 0,125 passe ?",
-  hint:"0,125 = 1/8 et 0,2 = 1/5.",
-  cols:9,rows:7,suns:[{x:8,y:3,dir:3}],
-  targets:[{x:7,y:0,need:[1,2],disp:"50 %"},{x:4,y:0,need:[1,8],disp:"0,125"}],
-  gates:[{x:4,y:3,max:[1,5],disp:"0,2",sens:"v"}],
-  rocks:[[0,0],[1,0],[2,0],[1,1],[8,2],[1,3],[0,4],[1,4],[3,4],[7,4],[1,5],[3,5],[5,5],[0,6],[2,6]],
-  fruits:[[0,3]],
-  tools:[b(0,1),b(3,2),b(1,2),s2(0,0,1),b(3,0),s2(2,2,3),b(3,2),b(2,3),s2(3,0,2)],
-  sol:[[0,5,0],[3,5,1],[2,6,1],[1,0,2],[5,6,2],[4,5,3],[8,4,4],[7,6,4]],
-  solMin:[[0,6,0],[8,6,3],[3,4,5],[4,4,6],[5,6,6]]},
+  sub:"La passe laisse entrer 0,2 au maximum. Est-ce que 0,125 passe ?",
+  hint:"0,125 = 1/8 et 0,2 = 1/5. Le quart est trop gros : coupe-le avant la passe.",
+  cols:9,rows:7,suns:[{x:1,y:0,dir:2}],
+  targets:[{x:1,y:6,need:[1,2],disp:"50 %"},{x:2,y:6,need:[1,8],disp:"0,125"}],
+  gates:[{x:3,y:4,max:[1,5],disp:"0,2"}],
+  rocks:[[3,0],[0,2],[2,2],[3,2],[4,2],[6,2],[3,3],[8,3],[7,4],[0,5],[3,5],[5,6]],
+  fruits:[[5,5]],
+  tools:[s2(2,1,3),s2(3,2,3),s2(2,1,2),b(1,2),b(2,1),b(3,2)],
+  sol:[[2,1,1],[3,5,1],[5,2,4],[1,4,4],[0,5,4],[4,4,5]],
+  solMin:[[2,1,1],[3,5,1],[5,2,4],[1,4,4],[0,5,4]]},
 
+ /* Refait le 25/12/2026 : la case d'en face se sert par derrière, avec un sixième doublé. */
  {w:'tunnels',name:"La galerie des sixièmes",
-  sub:"0,5 et 2/6 avec un seul soleil. Une seule façon de calculer laisse prendre le letchi.",
-  hint:"2/6 = 1/3. Tu peux doubler avant de couper, ou après.",
-  cols:9,rows:7,suns:[{x:0,y:1,dir:1}],
-  targets:[{x:3,y:4,need:[1,2],disp:"0,5"},{x:0,y:5,need:[1,3],disp:"2/6"}],
-  rocks:[[0,0],[1,0],[7,0],[8,0],[5,1],[0,2],[1,2],[5,2],[6,2],[7,2],[7,3],[7,4],[5,5],[7,5]],
-  fruits:[[5,3]],
-  tools:[b(1,2),b(1,2),s2(2,2,3),x2(2,2),mg(1,0,1),b(3,0),b(2,3),b(0,1),b(1,0),s3(3,0,2,3)],
-  sol:[[0,4,1],[7,2,3],[2,4,4],[3,4,5],[5,0,6],[9,2,6],[6,4,6]],
-  solMin:[[0,3,1],[9,0,3],[2,3,3],[3,0,4]]},
+  sub:"0,5 et 2/6 avec un seul soleil. Le soleil vise une case, mais c'est beaucoup trop !",
+  hint:"2/6 = 1/3, et 1/3 = 1/6 × 2. Coupe d'abord le rayon en deux.",
+  cols:9,rows:7,suns:[{x:2,y:0,dir:2}],
+  targets:[{x:1,y:1,need:[1,2],disp:"0,5"},{x:2,y:4,need:[1,3],disp:"2/6"}],
+  rocks:[[1,0],[5,0],[0,1],[0,3],[8,3],[1,4],[3,4],[4,4],[5,4],[8,4],[7,5]],
+  fruits:[[0,2]],
+  tools:[s2(2,1,3),s3(2,1,2,3),x2(0,0),b(1,2),b(3,2),b(3,0),b(2,3)],
+  sol:[[0,2,1],[3,6,1],[1,6,2],[2,2,5],[5,2,6],[6,6,6]],
+  solMin:[[0,2,1],[3,6,1],[2,2,5],[5,2,6],[1,6,6]]},
+
+ /* Casse-tête court : un tour complet pour entrer dans le prisme du bon côté. */
+ {w:'tunnels',name:"L'escargot",defi:true,
+  sub:"Deux soleils, mais un seul suffit. Lequel ?",
+  cols:8,rows:7,suns:[{x:2,y:0,dir:2},{x:7,y:3,dir:3}],
+  targets:[{x:7,y:4,need:[1,2]},{x:6,y:5,need:[1,2]}],
+  rocks:[[1,1],[0,2],[3,2],[3,4],[5,4],[3,5],[5,5],[1,6],[3,6]],
+  fruits:[[0,5]],
+  tools:[s2(0,0,3),s2(3,0,2),b(3,2),b(2,1),b(3,0),b(1,0),b(2,3)],
+  sol:[[2,4,3],[6,2,5],[0,7,5],[3,4,6],[5,7,6]],
+  solMin:[[2,4,3],[0,7,5],[3,4,6],[5,7,6]]},
+
+ /* Un plateau-dessin : le même rayon passe deux fois au même endroit. */
+ {w:'tunnels',name:"Le chat",defi:true,
+  sub:"Tu vois ses oreilles ? La lumière est dans la tête du chat.",
+  cols:9,rows:7,suns:[{x:4,y:6,dir:0}],
+  targets:[{x:2,y:5,need:[1,2]},{x:7,y:3,need:[1,4]},{x:5,y:3,need:[1,4]}],
+  rocks:[[0,0],[8,0],[0,1],[1,1],[7,1],[8,1],[0,2],[2,2],[3,2],[4,2],[5,2],[6,2],[8,2],[0,3],[8,3],[0,4],[8,4],[1,5],[7,5],[2,6],[3,6],[5,6],[6,6]],
+  fruits:[[3,5]],
+  tools:[s2(1,1,2),s2(0,1,3),b(2,1),b(1,0),b(0,3),b(2,3),b(3,2)],
+  sol:[[6,3,3],[4,4,3],[1,6,3],[2,3,4],[0,5,4],[3,6,4],[5,5,5]],
+  solMin:[[6,1,3],[4,4,3],[1,6,3],[2,1,4],[0,2,4],[3,6,4]]},
 
  {w:'tunnels',name:"Le prisme pris dans la lave",defi:true,
   sub:"Ce prisme est scellé : impossible de le bouger. C'est à la lumière de venir à lui, par le bon côté.",
@@ -1181,15 +1252,16 @@ const LV=[
   sol:[[6,4,2],[4,6,4],[8,7,4],[9,8,4],[5,5,5],[2,7,5],[3,8,5],[0,4,6],[7,6,6]],
   solMin:[[6,3,1],[2,6,1],[9,3,2],[0,3,3],[8,4,3],[7,5,3]]},
 
+ /* Refait le 25/12/2026 : l'ancien empilait trois prismes en colonne. Le soleil vaut 1/2, une coupe de moins. */
  {w:'mafate',name:"Les seizièmes",defi:true,
-  sub:"3/16 et 1/16. Tu n'as jamais coupé aussi fin.",
-  cols:10,rows:8,suns:[{x:4,y:0,dir:2}],
-  targets:[{x:2,y:6,need:[3,16]},{x:9,y:1,need:[1,16]}],
-  rocks:[[0,0],[5,0],[8,0],[6,2],[6,3],[6,4],[6,5],[0,7],[5,7],[8,7]],
-  fruits:[[7,1]],
-  tools:[b(1,0),b(2,3),b(1,2),s2(2,1,2),s2(2,2,3),x3(2,2),s2(2,2,3),b(2,3),mg(2,3,3),s2(2,1,3)],
-  sol:[[9,4,1],[2,8,1],[4,8,2],[6,8,3],[3,8,4],[0,9,4],[5,8,5],[1,8,6]],
-  solMin:[[4,4,1],[6,4,2],[3,4,3],[2,5,3],[8,4,6],[9,5,6],[0,9,6]]},
+  sub:"Un petit soleil de 1/2, et des cases qui veulent 3/16 et 1/16. Tu n'as jamais coupé aussi fin.",
+  cols:9,rows:7,suns:[{x:8,y:5,dir:3,val:[1,2]}],
+  targets:[{x:4,y:0,need:[3,16]},{x:6,y:3,need:[1,16]}],
+  rocks:[[1,0],[8,1],[0,2],[4,3],[8,3],[0,5],[2,5],[1,6],[2,6],[3,6],[5,6],[7,6]],
+  fruits:[[7,0]],
+  tools:[s2(1,0,2),s2(3,0,3),s2(0,0,1),mg(0,3,0),b(3,0),b(0,3),b(0,1),b(1,0),b(2,3)],
+  sol:[[6,3,0],[3,3,1],[5,6,1],[2,3,2],[0,6,2],[4,3,5],[1,7,5]],
+  solMin:[[6,3,0],[3,3,1],[5,6,1],[2,3,2],[0,6,2],[1,3,5]]},
 
  {w:'mafate',name:"Roche Plate",defi:true,
   sub:"Un tiers et deux tiers. Le chemin le plus simple s'arrête juste avant la fin.",
@@ -1219,7 +1291,114 @@ const LV=[
   fruits:[[9,4],[0,1]],
   tools:[mg(0,1,0),b(3,0),b(2,1),s2(3,0,2),b(0,1),mg(0,1,1),s2(2,1,2),s3(2,1,2,3),b(3,0),mg(0,1,0),b(0,3),b(1,0)],
   sol:[[4,0,0],[5,1,0],[1,1,1],[10,8,1],[3,8,2],[6,8,5],[0,9,5],[8,0,6],[7,8,6],[9,9,6],[2,8,7],[11,9,7]],
-  solMin:[[4,1,1],[0,6,1],[3,6,2],[6,6,3],[5,8,3],[1,1,6],[7,6,6],[9,8,6],[2,6,7],[11,8,7]]}
+  solMin:[[4,1,1],[0,6,1],[3,6,2],[6,6,3],[5,8,3],[1,1,6],[7,6,6],[9,8,6],[2,6,7],[11,8,7]]},
+
+ /* LA VIEILLE USINE (25/12/2026), à côté du chemin : une machine en panne. Presque tout est scellé et
+    déjà allumé ; il faut souvent éteindre une case pour allumer la dernière, puis lui rendre un rayon. */
+ {w:'usine',name:"Allume l'usine",
+  sub:"Les pièces à cadenas sont fixées pour toujours. Trouve la place des autres, et toute l'usine s'allume.",
+  hint:"Commence par le prisme ÷3 : il doit partager le soleil en trois.",
+  cols:9,rows:8,suns:[{x:4,y:7,dir:0}],
+  targets:[{x:4,y:2,need:[1,3]},{x:2,y:1,need:[1,12]},{x:0,y:1,need:[1,12]},{x:1,y:5,need:[1,6]},{x:6,y:1,need:[1,12]},{x:8,y:1,need:[1,12]},{x:7,y:5,need:[1,6]}],
+  rocks:[],
+  fruits:[[2,2]],
+  fixed:[[s2(0,1,3),1,1],[s2(0,1,3),7,1]],
+  tools:[s3(0,0,1,3),s2(3,0,2),s2(1,0,2),b(3,0),b(0,3)],
+  sol:[[1,1,2],[4,3,2],[3,3,4],[0,4,4],[2,7,4]],
+  solMin:[[1,1,4],[0,4,4],[2,7,4]]},
+
+ {w:'usine',name:"La première panne",
+  sub:"Une seule case est dans le noir. Et si tu prenais la lumière de sa voisine ?",
+  hint:"Prends le rayon de la case B, puis rends-lui un autre rayon.",
+  cols:9,rows:7,suns:[{x:4,y:6,dir:0}],
+  targets:[{x:3,y:2,need:[1,6]},{x:0,y:3,need:[1,6]},{x:5,y:2,need:[1,6]},{x:8,y:3,need:[1,6]},{x:0,y:2,need:[1,6]}],
+  rocks:[[0,1],[5,1],[2,2],[1,4],[6,6]],
+  fruits:[[6,0]],
+  fixed:[[s3(3,0,2,3),3,3],[s2(0,1,3),4,3],[s3(1,0,1,2),5,3],[b(2,3),3,5],[b(2,1),5,5]],
+  tools:[b(3,0),b(3,0),b(0,3),b(3,2),b(1,0)],
+  sol:[[2,1,2],[0,1,3],[1,0,5],[4,6,5]],
+  solMin:[[2,1,2],[0,1,3],[1,0,5]]},
+
+ {w:'usine',name:"La case du fond",
+  sub:"Deux rayons partent se perdre au plafond. La case du bas en voudrait bien un.",
+  hint:"Le rayon perdu ne peut pas descendre jusqu'en bas. Mais il peut remplacer un rayon qui, lui, le peut.",
+  cols:9,rows:8,suns:[{x:4,y:7,dir:0}],
+  targets:[{x:3,y:5,need:[1,6]},{x:0,y:2,need:[1,6]},{x:5,y:5,need:[1,6]},{x:8,y:2,need:[1,6]},{x:7,y:6,need:[1,6]}],
+  rocks:[[1,1],[4,1],[2,3],[2,4],[3,7],[6,7]],
+  fruits:[[6,1]],
+  fixed:[[b(0,3),3,0],[b(0,1),5,0],[s3(3,0,2,3),3,2],[s2(0,1,3),4,2],[s3(1,0,1,2),5,2]],
+  tools:[b(2,1),b(3,0),b(2,3),b(3,2),b(3,2),s2(0,1,3)],
+  sol:[[3,0,0],[5,5,1],[4,1,2],[0,1,6]],
+  solMin:[[3,0,0],[4,1,2],[0,1,6]]},
+
+ {w:'usine',name:"Les fils croisés",
+  sub:"Tout le monde veut 1/6. À droite, il en manque un.",
+  hint:"Le rayon qui part à gauche et celui de la case B : échange-les.",
+  cols:9,rows:8,suns:[{x:4,y:7,dir:0}],
+  targets:[{x:1,y:2,need:[1,6]},{x:3,y:6,need:[1,6]},{x:7,y:2,need:[1,6]},{x:5,y:6,need:[1,6]},{x:7,y:4,need:[1,6]}],
+  rocks:[[2,0],[1,4],[6,4],[2,5],[5,7]],
+  fruits:[[8,0]],
+  fixed:[[b(0,3),3,2],[b(0,1),5,2],[s3(3,0,2,3),3,3],[s2(0,1,3),4,3],[s3(1,0,1,2),5,3]],
+  tools:[b(2,3),b(3,2),b(2,1),b(1,0),b(2,1),b(1,0)],
+  sol:[[1,0,3],[3,8,3],[2,3,5],[5,7,5],[4,0,6]],
+  solMin:[[1,0,3],[2,3,5],[3,7,5],[4,0,6]]},
+
+ {w:'usine',name:"Le court-circuit",
+  sub:"La case éteinte veut 1/3. Deux beaux rayons de 1/3 passent juste en dessous.",
+  hint:"Tu peux éteindre toute la moitié droite, et la rallumer avec la moitié gauche.",
+  cols:9,rows:7,suns:[{x:4,y:0,dir:2}],
+  targets:[{x:4,y:6,need:[1,3]},{x:1,y:0,need:[1,12]},{x:0,y:1,need:[1,12]},{x:7,y:0,need:[1,12]},{x:8,y:1,need:[1,12]},{x:5,y:3,need:[1,3]}],
+  rocks:[],
+  fruits:[[3,3]],
+  fixed:[[s2(0,0,3),1,1],[s2(0,0,1),7,1],[b(3,0),1,4],[s2(3,0,3),2,4],[s3(2,1,2,3),4,4],[s2(1,0,1),6,4],[b(1,0),7,4]],
+  tools:[s2(0,1,3),s3(0,0,1,3),b(1,0),b(1,0),b(0,1),b(3,0),b(3,0)],
+  sol:[[5,1,2],[0,3,2],[2,7,2],[6,3,4],[3,5,4]],
+  solMin:[[4,2,2],[2,7,2],[3,5,4]]},
+
+ {w:'usine',name:"Les quatre coins",defi:true,
+  sub:"Une case veut 1/3, tout en bas. Et les quatre coins de l'usine doivent rester allumés.",
+  hint:"Un rayon perdu peut faire tout le tour de l'usine.",
+  cols:9,rows:8,suns:[{x:4,y:7,dir:0}],
+  targets:[{x:4,y:2,need:[1,3]},{x:2,y:0,need:[1,12]},{x:0,y:0,need:[1,12]},{x:6,y:0,need:[1,12]},{x:8,y:0,need:[1,12]},{x:6,y:6,need:[1,3]}],
+  rocks:[[3,2],[8,4],[7,7]],
+  fruits:[[5,4]],
+  fixed:[[s2(0,1,3),1,0],[s2(0,1,3),7,0],[s2(3,0,2),1,3],[s3(0,0,1,3),4,3],[s2(1,0,2),7,3],[b(2,3),1,6],[b(2,1),7,6]],
+  tools:[b(3,0),b(1,0),b(1,2),b(2,1),b(0,1),s2(2,1,3)],
+  sol:[[4,0,1],[1,7,1],[2,5,3],[0,0,6],[3,5,6]],
+  solMin:[[4,0,1],[1,7,1],[2,6,3],[0,0,6]]},
+
+ {w:'usine',name:"Deux pannes",defi:true,
+  sub:"Cette fois, deux cases sont dans le noir.",
+  cols:9,rows:7,suns:[{x:4,y:0,dir:2}],
+  targets:[{x:2,y:1,need:[1,6]},{x:3,y:4,need:[1,12]},{x:0,y:6,need:[1,12]},{x:6,y:1,need:[1,6]},{x:5,y:4,need:[1,12]},{x:8,y:6,need:[1,12]},{x:8,y:4,need:[1,6]},{x:7,y:5,need:[1,6]}],
+  rocks:[[0,0],[0,2],[1,4]],
+  fruits:[[7,2]],
+  fixed:[[s3(3,0,2,3),2,3],[s2(2,1,3),4,3],[s3(1,0,1,2),6,3],[s2(2,1,2),2,4],[s2(2,2,3),6,4],[b(2,3),2,6],[b(2,1),6,6]],
+  tools:[b(1,2),b(3,0),b(3,2),b(2,1),b(1,2),b(0,1)],
+  sol:[[5,1,2],[0,8,2],[1,1,3],[4,7,3]],
+  solMin:[[2,0,3],[0,8,3],[3,0,5]]},
+
+ {w:'usine',name:"Le peigne",defi:true,
+  sub:"La case éteinte est tout près de la lumière. Trop près ?",
+  cols:9,rows:7,suns:[{x:4,y:6,dir:0}],
+  targets:[{x:3,y:5,need:[1,4]},{x:1,y:5,need:[1,8]},{x:5,y:5,need:[1,4]},{x:7,y:5,need:[1,8]},{x:0,y:2,need:[1,8]}],
+  rocks:[],
+  fruits:[[0,0]],
+  fixed:[[s2(3,0,2),1,2],[s2(3,2,3),3,2],[s2(0,1,3),4,2],[s2(1,1,2),5,2],[s2(1,0,2),7,2]],
+  tools:[s2(0,0,1),s3(0,0,1,3),b(3,0),b(2,3),b(3,2),s2(2,1,3)],
+  sol:[[1,7,0],[4,2,2],[0,0,5],[2,0,6],[3,2,6]],
+  solMin:[[4,2,2],[0,0,5],[2,0,6],[3,2,6]]},
+
+ {w:'usine',name:"La grande cheminée",defi:true,
+  sub:"La case du haut veut 1/8.",
+  cols:9,rows:8,suns:[{x:4,y:7,dir:0}],
+  targets:[{x:3,y:5,need:[1,4]},{x:2,y:7,need:[1,8]},{x:5,y:5,need:[1,4]},{x:6,y:7,need:[1,8]},{x:0,y:1,need:[1,8]}],
+  rocks:[[2,0],[4,1],[8,5],[5,6],[1,7],[7,7]],
+  fruits:[[7,0]],
+  fixed:[[b(3,2),2,2],[s2(3,2,3),3,2],[s2(0,1,3),4,2],[s2(1,1,2),5,2],[b(1,2),6,2],[s2(2,2,3),2,4],[s2(2,1,2),6,4]],
+  tools:[s2(3,0,2),b(2,1),b(2,3),b(1,2),b(2,3),b(1,0)],
+  sol:[[0,0,3],[2,2,3],[5,7,4],[1,0,5],[3,2,5]],
+  solMin:[[0,0,3],[2,2,3],[1,0,5],[3,2,5]]}
 ];
 
 /* ===== Calculs des coups de pouce (écriture mathématique propre + version en rayons) ===== */
@@ -1231,13 +1410,15 @@ const CALC={
  "Les six sixièmes":["1 ÷ 2 = 1/2","1/2 ÷ 3 = 1/6"],
  "Le tiers de la moitié":["1/2 ÷ 3 = 1/6"],
  "La moitié du quart":["1/2 ÷ 2 = 1/4","1/4 ÷ 2 = 1/8"],
+ "Le détour du corail":["1 ÷ 2 = 1/2"],
+ "Le cœur":["1 ÷ 2 = 1/2","1/2 ÷ 3 = 1/6"],
  "Recoller les morceaux":["1/2 + 1/2 = 2/2 = 1"],
  "Trois quarts":["1/2 + 1/4 = 2/4 + 1/4 = 3/4"],
  "Deux tiers":["1/3 + 1/3 = 2/3"],
  "Les huitièmes":["1/2 ÷ 2 = 1/4","1/4 ÷ 2 = 1/8","1/4 + 1/8 = 2/8 + 1/8 = 3/8"],
  "Le champ de fougères":["1 ÷ 3 = 1/3"],
  "La forêt de Bélouve":["1/3 ÷ 2 = 1/6","1/3 + 1/6 = 2/6 + 1/6 = 3/6 = 1/2"],
- "Cinq sixièmes":["1/2 + 1/6 = 3/6 + 1/6 = 4/6 = 2/3","2/3 + 1/6 = 4/6 + 1/6 = 5/6"],
+ "Cinq sixièmes":["1/3 + 1/6 = 2/6 + 1/6 = 3/6 = 1/2","1/2 + 1/3 = 3/6 + 2/6 = 5/6"],
  "Les douzièmes":["1/5 < 1/4","1/6 + 1/12 = 2/12 + 1/12 = 3/12 = 1/4"],
  "La clairière":["1/3 + 1/3 = 2/3"],
  "La loupe":["1/3 × 2 = 2/3"],
@@ -1259,7 +1440,7 @@ const CALC={
  "Quarts ou sixièmes ?":["2/4 = 1/2","3/6 = 1/2"],
  "Huitièmes ou douzièmes ?":["2/8 = 1/4","3/12 = 1/4"],
  "Égal ou pas ?":["2/6 = 1/3","3/9 = 1/3","2/12 = 1/6"],
- "La crête des passes":["2/4 = 1/2","3/12 = 1/4","2/5 < 1/2"],
+ "La crête des passes":["2/4 = 1/2","5/20 = 1/4","2/5 < 1/2"],
  "Le col des comparaisons":["1/3 < 2/5","1/4 < 1/3","1/3 ÷ 2 = 1/6"],
  "Un soleil qui vaut 2":["2 ÷ 2 = 1"],
  "Deux tiers d'un coup":["2 ÷ 3 = 2/3"],
@@ -1274,9 +1455,9 @@ const CALC={
  "Le rayon vert":["3/4 ÷ 3 = 1/4","2/3 + 1/4 = 8/12 + 3/12 = 11/12"],
  "Écritures décimales":["1/2 = 5/10 = 0,5","1/4 = 25/100 = 0,25"],
  "Les pourcentages":["1/2 = 50/100 = 50 %","1/4 = 25/100 = 25 %"],
- "L'étiquette 0,75":["1/2 + 1/4 = 2/4 + 1/4 = 3/4","3/4 = 0,75"],
+ "Rendre la monnaie":["0,6 ÷ 3 = 0,2","0,2 ÷ 2 = 0,1","0,2 + 0,2 + 0,1 = 0,5"],
  "Remise de 25 %":["1/4 × 3 = 3/4","1/2 + 1/4 = 2/4 + 1/4 = 3/4"],
- "La balance":["1/4 = 25/100 = 0,25","1/4 + 1/4 = 2/4 = 1/2"],
+ "La balance":["1/4 = 25/100 = 0,25","0,25 < 0,3"],
  "Le marché rusé":["1/2 + 1/4 = 2/4 + 1/4 = 3/4","3/4 = 75/100 = 0,75"],
  "Le marché de nuit":["1/2 + 1/8 = 4/8 + 1/8 = 5/8","1/4 + 1/8 = 2/8 + 1/8 = 3/8"],
  "Le compte juste":["3/2 ÷ 3 = 1/2","1 + 1/4 = 4/4 + 1/4 = 5/4"],
@@ -1284,12 +1465,15 @@ const CALC={
  "Le grand marché":["2 ÷ 2 = 1","1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4"],
  "Le tiers et le sixième":["1 ÷ 3 = 1/3","1/3 ÷ 2 = 1/6"],
  "Le tiers oublié":["1 ÷ 3 = 1/3","1/3 ÷ 2 = 1/6"],
+ "Droit au but":["1 ÷ 2 = 1/2"],
  "Trop gros pour passer":["2/8 = 1/4","2/12 = 1/6","1/6 < 1/5"],
  "Deux façons de faire 2/3":["1/3 + 1/3 = 2/3","1/2 + 1/6 = 3/6 + 1/6 = 4/6 = 2/3"],
  "La loupe au bon moment":["1/2 × 3 = 3/2","3/2 ÷ 2 = 3/4"],
- "À chacun son soleil":["2 ÷ 3 = 2/3","1 ÷ 2 = 1/2","2/3 × 2 = 4/3"],
+ "À chacun son soleil":["1 ÷ 2 = 1/2","1 ÷ 3 = 1/3"],
  "La virgule sous la roche":["1/8 = 125/1000 = 0,125","1/8 < 1/5"],
- "La galerie des sixièmes":["1/2 ÷ 3 = 1/6","1/6 × 2 = 2/6 = 1/3","1/2 × 2 = 2/2 = 1"],
+ "La galerie des sixièmes":["1/2 ÷ 3 = 1/6","1/6 × 2 = 2/6 = 1/3"],
+ "L'escargot":["1 ÷ 2 = 1/2"],
+ "Le chat":["1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4"],
  "Le prisme pris dans la lave":["1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4"],
  "Il manque un prisme":["1/2 + 1/4 = 2/4 + 1/4 = 3/4","3/4 ÷ 3 = 1/4"],
  "Le rempart carré":["1/3 + 1/3 = 2/3"],
@@ -1299,7 +1483,16 @@ const CALC={
  "Les seizièmes":["1/8 ÷ 2 = 1/16","1/8 + 1/16 = 2/16 + 1/16 = 3/16"],
  "Roche Plate":["1/2 + 1/6 = 3/6 + 1/6 = 4/6 = 2/3","1/6 + 1/6 = 2/6 = 1/3"],
  "Les deux versants":["1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4","1/2 + 1/4 = 2/4 + 1/4 = 3/4","1 + 1/4 = 4/4 + 1/4 = 5/4"],
- "Le tour du cirque":["1/2 + 1/12 = 6/12 + 1/12 = 7/12","1/12 + 1/12 = 2/12 = 1/6","1/4 + 1/6 = 3/12 + 2/12 = 5/12"]
+ "Le tour du cirque":["1/2 + 1/12 = 6/12 + 1/12 = 7/12","1/12 + 1/12 = 2/12 = 1/6","1/4 + 1/6 = 3/12 + 2/12 = 5/12"],
+ "Allume l'usine":["1 ÷ 3 = 1/3","1/3 ÷ 2 = 1/6","1/6 ÷ 2 = 1/12"],
+ "La première panne":["1 ÷ 2 = 1/2","1/2 ÷ 3 = 1/6"],
+ "La case du fond":["1 ÷ 2 = 1/2","1/2 ÷ 3 = 1/6"],
+ "Les fils croisés":["1 ÷ 2 = 1/2","1/2 ÷ 3 = 1/6"],
+ "Le court-circuit":["1 ÷ 3 = 1/3","1/3 ÷ 2 = 1/6","1/6 ÷ 2 = 1/12"],
+ "Les quatre coins":["1 ÷ 3 = 1/3","1/3 ÷ 2 = 1/6","1/6 ÷ 2 = 1/12"],
+ "Deux pannes":["1 ÷ 2 = 1/2","1/2 ÷ 3 = 1/6","1/6 ÷ 2 = 1/12"],
+ "Le peigne":["1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4","1/4 ÷ 2 = 1/8"],
+ "La grande cheminée":["1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4","1/4 ÷ 2 = 1/8"]
 };
 
 /* ===== Points de cours (chantier « Comprendre », lot 1 — SPEC-COMPRENDRE-LOT1.md §5,

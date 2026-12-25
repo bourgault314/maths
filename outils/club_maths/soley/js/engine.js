@@ -985,14 +985,18 @@ const seuilDe=wid=>Math.ceil(5*idxSeuil(wid).length/8);
 const monteeFaite=wid=>reussisMonde(wid)>=seuilDe(wid)
   &&decouvertesReussies(wid)>=decouvertesMonde(wid).length;
 function portesDeMonde(wid){
-  const wi=WORLDS.findIndex(w=>w.id===wid);
+  const cote=WORLDS.find(w=>w.id===wid&&w.aCote);
+  if(cote)return [cote.aCote];
+  const wi=CHEMIN.findIndex(w=>w.id===wid);
   if(wi<=0)return [];
-  const p=[WORLDS[wi-1].id];
+  const p=[CHEMIN[wi-1].id];
   /* seconde porte SEULEMENT si le prédécesseur immédiat est un champ : sinon les
      deux chemins seraient le même, et la carte annoncerait deux fois la condition */
-  if(!WORLDS[wi-1].ecole)for(let k=wi-2;k>=0;k--)if(WORLDS[k].ecole){p.push(WORLDS[k].id);break;}
+  if(!CHEMIN[wi-1].ecole)for(let k=wi-2;k>=0;k--)if(CHEMIN[k].ecole){p.push(CHEMIN[k].id);break;}
   return p;
 }
+/* le monde qui suit sur le sentier (rien après Mafate, ni après un monde à côté du chemin) */
+const mondeSuivant=wid=>{const k=CHEMIN.findIndex(w=>w.id===wid);return k<0?undefined:CHEMIN[k+1];};
 function mondeDeverrouille(wid){
   if(modeClasse)return true;
   const p=portesDeMonde(wid);
@@ -1243,7 +1247,7 @@ function startCelebration(sim){
     const coursANouveau=!bloque&&!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
     if(coursANouveau)voirCours(idCours);
     const isLastOfWorld=niveauSuivant(cur)===null;
-    const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
+    const wSuiv=mondeSuivant(L.w);
     document.getElementById('splash').classList.remove('show');
     const e=etoiles(cur);
     document.getElementById('winstars').innerHTML=soleilRang(e,3,26);

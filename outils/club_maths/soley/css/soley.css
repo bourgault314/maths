@@ -98,6 +98,26 @@
     background:radial-gradient(circle at 40% 32%,#fff,var(--teinte,#fff3c4) 70%);box-shadow:inset 0 2px 5px #0003;}
   .mdisque .wico{width:46px;height:46px;display:block;}
   .wrow:active .medaille{transform:scale(.94);}
+  /* un monde à côté du chemin (la vieille usine, 25/12/2026) : un petit point, son nom dessous, plus petit que ceux du sentier */
+  .etape.a-cote{left:var(--x);transform:translate(-50%,-24px);}
+  .a-cote .wrow{flex-direction:column;align-items:center;gap:4px;min-height:0;text-align:center;}
+  .a-cote .medaille{flex:0 0 48px;width:48px;height:48px;box-shadow:0 3px 0 #8a4f18,0 5px 12px #0008;}
+  .a-cote .mdisque{width:37px;height:37px;}
+  .a-cote .mdisque .wico{width:29px;height:29px;}
+  .a-cote .plaque{align-items:center;gap:1px;padding:3px 9px 4px;border-radius:11px;border-width:1.5px;}
+  .a-cote .wrow .wname{font-size:12.5px;}
+  .a-cote .wmeta{font-size:11px;gap:3px 8px;}
+  .a-cote .pal{display:none;}
+  .a-cote .wrow.locked .medaille{box-shadow:0 3px 0 #3d4357,0 5px 12px #0008;}
+  .a-cote .mcadenas{width:20px;height:20px;border-width:1.5px;} .a-cote .mcadenas svg{width:10px;height:10px;}
+  .a-cote .wrow.locked .plaque{max-width:190px;}
+  /* carte étroite : le nom seul (l'anneau dit déjà où l'on en est), pour ne pas toucher l'étiquette des cannes */
+  @media (max-width:375px),(orientation:landscape) and (max-height:520px){
+    .a-cote .wmeta{display:none;} .a-cote .wrow{gap:2px;} .a-cote .wrow .wname{font-size:11.5px;}
+    .a-cote .medaille{flex-basis:42px;width:42px;height:42px;} .a-cote .mdisque{width:32px;height:32px;} .a-cote .mdisque .wico{width:25px;height:25px;}
+    .etape.a-cote{transform:translate(-50%,-21px);}
+  }
+  .usine-feux{display:none;} .usine-allumee .usine-feux{display:inline;}
   .plaque{display:flex;flex-direction:column;gap:3px;min-width:0;background:#141c3cee;border:2px solid #ffc94d77;
     border-radius:14px;padding:6px 11px 7px;box-shadow:0 5px 14px #0008;}
   .cote-d .plaque{align-items:flex-end;}

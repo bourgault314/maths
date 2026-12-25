@@ -53,6 +53,9 @@ const CIEL=160;
 const CARTE={L:400,H:2080+CIEL,bas:1890+CIEL,pas:215};
 const yMonde=i=>CARTE.bas-i*CARTE.pas;
 const xMonde=i=>i%2?288:112;
+/* les mondes à côté du chemin : un petit point, posé près de leur dessin */
+const A_COTE={usine:{x:150,y:1573+CIEL}};
+const placeMonde=(w,i)=>w.aCote?A_COTE[w.id]:{x:xMonde(i),y:yMonde(i)};
 /* Icônes des médaillons (46 × 46), posées sur un disque teinté par monde (soley.css,
    `--teinte`). Le lagon n'est plus une vignette carrée : toutes les icônes ont la
    même grammaire — une silhouette lisible, contour sombre commun. */
@@ -135,11 +138,16 @@ const ICONES_MONDES={
     <path d="M11.6 28.2L23.1 18.6L34.6 28.2Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.4" stroke-linejoin="round"/>
     <path d="M14.6 29.2l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.6-1.8" fill="none" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/>
     <rect x="21.2" y="32.4" width="3.8" height="6.6" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".9"/>
-    <rect x="16.4" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/><rect x="26.8" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/>`
+    <rect x="16.4" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/><rect x="26.8" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/>`,
+  /* la vieille usine : la grande cheminée de briques, la halle au toit de tôle, une fenêtre allumée */
+  usine:`<path d="M31 41L32.4 6H38.6L40 41Z" fill="#c26a50" stroke="#4a1f17" stroke-width="1.8" stroke-linejoin="round"/><path d="M36 41L36.4 6H38.6L40 41Z" fill="#96483a"/>
+    <path d="M32 14H39M31.8 21H39.2M31.6 28H39.6" stroke="#4a1f17" stroke-width="1" opacity=".55"/><rect x="30.8" y="3.4" width="9.4" height="3.6" rx="1" fill="#e3d3b8" stroke="#4a1f17" stroke-width="1.5"/>
+    <rect x="5" y="24" width="28" height="18" fill="#ecdcb8" stroke="#4a1f17" stroke-width="1.8"/><path d="M2.6 25L9 14.6H29L35.4 25Z" fill="#a9553a" stroke="#4a1f17" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15.4L8.6 24.4M17 15.4L15.4 24.4M22 15.4L22.8 24.4M26.6 15.4L30 24.4" stroke="#6f3222" stroke-width="1.1"/>
+    <path d="M8.6 38V32.4Q11 28.6 13.4 32.4V38ZM24.6 38V32.4Q27 28.6 29.4 32.4V38Z" fill="#ffd23c" stroke="#4a1f17" stroke-width="1.3"/><path d="M15.8 42V33.4Q19 28.4 22.2 33.4V42Z" fill="#4a2c22" stroke="#4a1f17" stroke-width="1.3"/>`
 };
 /* teinte du disque de chaque médaillon (claire, pour que l'icône ressorte) */
 const TEINTES={lagon:'#bff3ef',canne:'#e3f1bf',pitons:'#dfe3f7',foret:'#cdebc6',volcan:'#ffd9c2',
-  soleils:'#fff1c9',marche:'#ffe3d6',tunnels:'#e4dcef',mafate:'#d6efdc'};
+  soleils:'#fff1c9',marche:'#ffe3d6',tunnels:'#e4dcef',mafate:'#d6efdc',usine:'#f3d3c2'};
 
 /* --------- le paysage (statique : calculé une fois) --------- */
 /* Lot « carte péi » (17/12/2026, retours de Gwenael sur la carte) : chaque monde est une
@@ -253,7 +261,7 @@ function decorMontee(){
   const mel=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   /* où passe le sentier à la hauteur y (repère du décor) : la même Catmull-Rom que
      `morceauxSentier`, pour ouvrir un chemin de cannes ou un tunnel exactement dessous */
-  const PS=[[250,CARTE.H+30-CIEL]].concat(WORLDS.map((w,i)=>[xMonde(i),yMonde(i)-CIEL]));
+  const PS=[[250,CARTE.H+30-CIEL]].concat(CHEMIN.map((w,i)=>[xMonde(i),yMonde(i)-CIEL]));
   const sentier=y=>{
     let k=1;while(k<PS.length-1&&PS[k+1][1]>y)k++;
     if(y>PS[1][1])k=0;
@@ -1677,6 +1685,40 @@ function decorMontee(){
       let j='';for(let k=1;k<7;k++){const yy=y-H*k/7, ww=l+(t-l)*k/7;j+=`M${n(x-ww)} ${n(yy)}h${n(2*ww)}`;}
       return c+`<path d="${j}" stroke="#75675a" stroke-width="${n(.7*e)}" opacity=".7"/>`;
     };
+    /* LA VIEILLE USINE (Gwenael, 25/12/2026), à côté du chemin : la halle de pierre au toit de tôle rouillée, le moulin
+       au grand pignon, la cheminée de briques, la roue du moulin couchée contre le mur. Ses fenêtres (`usine-feux`)
+       ne s'allument que lorsque l'élève a remis la machine en marche. x, y : le coin bas gauche. */
+    const vieilleUsine=(x,y)=>{
+      const T='#4a2a1c', q=tirage(71);
+      const arc=(a,b,l,h)=>`M${a} ${b}v${n(-h+l*.5)}q${n(l/2)} ${n(-l*.75)} ${l} 0v${n(h-l*.5)}Z`;
+      const FEN=[40,50,60,70,80].map(a=>arc(a,-7.500,5,12)).join('')+arc(10,-21,5,8);
+      let s=`<g transform="translate(${x} ${y})" stroke-linejoin="round"><path d="M-22 3.500V-28Q30-37 128-30V3.500Z" fill="#a8764c"/><path d="M-22 3.500V-6Q50-11 128-5V3.500Z" fill="#bd8c5e"/><path d="M-10-3h9M20 1.500h12M58-1h10M112 .5h9M84 2h8M-16 1h6" stroke="#8f6040" stroke-width="1" stroke-linecap="round"/>`;
+      /* la cheminée : socle, fût qui s'affine, couronne ; des herbes ont poussé en haut */
+      s+=`<path d="M98.500-12L100.600-82H107.400L109.500-12Z" fill="#c26a50" stroke="${T}" stroke-width="1"/><path d="M104.600-12L105-82H107.400L109.500-12Z" fill="#94493a"/>`;
+      let j='';for(let k=0;k<13;k++){const yy=-16-k*5, w=5.300-k*.15;j+=`M${n(104-w)} ${yy}h${n(2*w)}`;for(let i=0;i<3;i++)j+=`M${n(104-w+2+i*3+(k%2)*1.500)} ${yy}v-5`;}
+      s+=`<path d="${j}" stroke="${T}" stroke-width=".45" opacity=".5"/><path d="M99.200-34h9.600M99.900-58h8.200" stroke="#3f3a3a" stroke-width="1.300"/><path d="M99-82h10v-3h-1.200v-2.600h-7.600v2.600h-1.200Z" fill="#e0cfb2" stroke="${T}" stroke-width=".9"/><path d="M101.500-87.500q-1-3-3-3.500M102.500-87.500q0-3.500 1-5M104-87.500q1.500-3 3.500-3" fill="none" stroke="#5f9a38" stroke-width="1" stroke-linecap="round"/>`+
+        `<path d="M95.500 0V-13H112.500V0Z" fill="#d9c7a4" stroke="${T}" stroke-width="1"/><path d="${arc(101,0,6,9)}" fill="#3a2620" stroke="${T}" stroke-width=".7"/>`;
+      /* la halle : long mur de pierre chaulée, toit de tôle à lanterneau, quelques tôles manquent */
+      s+=`<rect x="27" y="-25" width="68" height="25" fill="#e6d6b4" stroke="${T}" stroke-width="1"/>`;
+      let p='';for(let k=0;k<26;k++)p+=`M${n(29+q()*62)} ${n(-3-q()*20)}h${n(1.500+q()*2)}`;
+      s+=`<path d="${p}" stroke="#b9a27c" stroke-width="1" stroke-linecap="round"/><path d="M27 0V-3.500H95V0Z" fill="#b7a183"/>`+
+        `<path d="M23-25L31-42H91L99-25Z" fill="#a9553a" stroke="${T}" stroke-width="1"/><path d="M31-42H61L56-25H23Z" fill="#bd6846"/>`;
+      let t='';for(let k=1;k<15;k++){const u=k/15;t+=`M${n(31+60*u)} -42L${n(23+76*u)} -25`;}
+      s+=`<path d="${t}" stroke="#7a3a26" stroke-width=".7"/><path d="M28.500-36.500h65M25.500-30.500h71" stroke="#7a3a26" stroke-width=".5" opacity=".7"/>`+
+        `<path d="M70.500-36.500L71.300-30.500H77L75.600-36.500Z" fill="#33211c"/><path d="M71.500-34h4.500" stroke="#8a6a48" stroke-width=".8"/><path d="M40-36.500L38.200-30.500H43.400L44.800-36.500Z" fill="#8f9aa3" stroke="#5c666e" stroke-width=".5"/>`+
+        `<rect x="46" y="-46.500" width="30" height="5.500" fill="#5a3a2c" stroke="${T}" stroke-width=".8"/><path d="M49-46v4.500M53-46v4.500M57-46v4.500M61-46v4.500M65-46v4.500M69-46v4.500M73-46v4.500" stroke="#c9a985" stroke-width=".8"/><path d="M43.500-46L48-51H74L78.500-46Z" fill="#bd6846" stroke="${T}" stroke-width=".9"/>`;
+      /* le moulin : le pignon, sa grande porte et son œil-de-bœuf */
+      s+=`<path d="M1 0V-27L14.500-44L28 -27V0Z" fill="#efe1c2" stroke="${T}" stroke-width="1"/><path d="M-2.500-25L14.500-47L31.500-25" fill="none" stroke="${T}" stroke-width="4.200" stroke-linecap="round"/><path d="M-2.500-25L14.500-47L31.500-25" fill="none" stroke="#bd6846" stroke-width="2.600" stroke-linecap="round"/><path d="M1 0V-3.500H28V0Z" fill="#b7a183"/>`+
+        `<circle cx="14.500" cy="-34" r="3" fill="#3a2620" stroke="${T}" stroke-width=".8"/><path d="${arc(7.500,0,14,17)}" fill="#3a2620" stroke="${T}" stroke-width=".9"/><path d="M8 0V-11.500L12.500-9.500V0Z" fill="#6f7f4a" stroke="${T}" stroke-width=".7"/>`+
+        `<path d="${FEN}" fill="#3a2620" stroke="${T}" stroke-width=".8"/>`.replace(arc(10,-21,5,8),'');
+      s+=`<g class="usine-feux"><circle cx="14.500" cy="-34" r="2.600" fill="#ffd23c"/><path d="M12.500 0V-15.500Q14.500-17 16.500-15.500Q20.500-14 21 -10V0Z" fill="#ffc94d"/><path d="${[40,50,60,70,80].map(a=>arc(a+.5,-8,4,11)).join('')}" fill="#ffd95a"/></g>`+
+        `<path d="M42.500-7.500v-11.500M52.500-7.500v-11.500M62.500-7.500v-11.500M72.500-7.500v-11.500M82.500-7.500v-11.500M40-13h5M50-13h5M60-13h5M70-13h5M80-13h5" stroke="${T}" stroke-width=".6"/>`;
+      /* le lierre, et la roue dentée du vieux moulin posée contre le mur */
+      s+=`<path d="M94.500-2q-3-7-.5-13t-3-11" fill="none" stroke="#4d8a3a" stroke-width="2.600" stroke-linecap="round"/><path d="M92-6h.01M95-9h.01M91.500-14h.01M95-17h.01M90-21h.01M93.500-24h.01M88.500-26h.01" stroke="#7fb648" stroke-width="2.600" stroke-linecap="round"/>`;
+      let d='';for(let k=0;k<10;k++){const a=k*Math.PI/5;d+=`M${n(33.500+5.500*Math.cos(a))} ${n(-6+5.500*Math.sin(a))}L${n(33.500+7.300*Math.cos(a))} ${n(-6+7.300*Math.sin(a))}`;}
+      s+=`<path d="${d}" stroke="#3c434b" stroke-width="2"/><circle cx="33.500" cy="-6" r="5" fill="none" stroke="#3c434b" stroke-width="2.600"/><path d="M29-6h9M33.500-10.500v9" stroke="#3c434b" stroke-width="1.300"/><circle cx="33.500" cy="-6" r="1.500" fill="#8b95a1"/>`;
+      return s+'</g>';
+    };
     /* le sol : un talus d'herbe sous les pitons, puis la terre rouge des chemins */
     let s=bande(tirage(53),HAUT,7,64,false,1580,'#6f9c4c')+`<rect x="${X0}" y="${HAUT}" width="${W}" height="${1770-HAUT}" fill="${TERRE}"/>`;
     const deco={0:[['a',-610,.5],['a',-52,.42],['a',-40,.52],['a',-27,.4],['f',-232,.5],['a',96,.46],['a',548,.44],['a',930,.5]],
@@ -1693,7 +1735,7 @@ function decorMontee(){
       /* arbres et cheminée plantés sur le chemin, derrière cette rangée */
       for(const [q,x,ee] of (deco[r]||[]))s+=(q==='f'?flamboyant:q==='c'?cheminee:arbre)(x,yb-rg.h-rg.c+2,ee);
       /* Gwenael marche au loin, tout petit, entre deux rangées */
-      if(r===2)s+=`<g transform="translate(150 ${yh+3})"><g${an('mt-lui-va',96,20)}><g${an('mt-lui-tourne',96,20)}><g transform="scale(.36)">${jambes('#3d4a63',1.800,1.500)}<rect x="-2.700" y="-12.600" width="5.400" height="8.200" rx="1.800" fill="#ff8a2a" stroke="#3a1d12" stroke-width=".5"/>${bras(2.500,PEAU_G)}${crane(0,-15,1.050)}</g></g></g></g>`;
+      if(r===2)s+=`<g transform="translate(390 ${yh+3})"><g${an('mt-lui-va',96,20)}><g${an('mt-lui-tourne',96,20)}><g transform="scale(.36)">${jambes('#3d4a63',1.800,1.500)}<rect x="-2.700" y="-12.600" width="5.400" height="8.200" rx="1.800" fill="#ff8a2a" stroke="#3a1d12" stroke-width=".5"/>${bras(2.500,PEAU_G)}${crane(0,-15,1.050)}</g></g></g></g>`;
       /* les carreaux, à gauche et à droite de l'allée. Tous les carreaux d'un même genre
          tiennent dans UN tracé par rangée (tapis, mur, ombre) : peu d'éléments, peu d'octets */
       const P=[], larg=()=>(70+rnd()*120)*(.62+.55*e), trou=()=>(5+8*e)*(.7+rnd()*.6);
@@ -1741,6 +1783,7 @@ function decorMontee(){
       if(tas1)s+=`<path d="${tas1}" stroke="#b8923e" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/><path d="${tas2}" stroke="#8e6f4a" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/>`;
       if(r>=3)s+=`<g transform="translate(0 ${n(yb-h+3*e)}) scale(${e3})">`+FR.map((f,i)=>f?`<g${an('mt-vent',5.2,n([3.4667,1.7333,0][i]))}>${f}</g>`:'').join('')+
         (r===4?Object.entries(COUPES).map(([k,o],i)=>evt('coupe-'+k,100,`<g${an('mt-vent',5.2,[1.7333,3.4667][i])}>${o.f}</g>`,' inverse')).join(''):'')+'</g>';
+      if(r===2)s+=vieilleUsine(4,yb-3);
       /* la brume des lointains : un voile de plus sur tout ce qui est derrière */
       if(voile[r])s+=`<rect x="${X0}" y="${HAUT-8}" width="${W}" height="${yb+3-HAUT+8}" fill="url(#mt-voile)" opacity="${voile[r]}"/>`;
     });
@@ -1997,7 +2040,7 @@ function decorMontee(){
    (un par étape) pour peindre en or la partie déjà parcourue */
 function morceauxSentier(){
   const P=[[250,CARTE.H+30]];   /* il descend jusqu'au médaillon sous-marin, posé juste sous la carte */
-  WORLDS.forEach((w,i)=>P.push([xMonde(i),yMonde(i)]));   /* le sentier s'arrête à Mafate : au-dessus, il n'y a plus que le ciel */
+  CHEMIN.forEach((w,i)=>P.push([xMonde(i),yMonde(i)]));   /* le sentier s'arrête à Mafate : au-dessus, il n'y a plus que le ciel */
   const m=[];
   for(let k=0;k<P.length-1;k++){
     const p0=P[Math.max(0,k-1)],p1=P[k],p2=P[k+1],p3=P[Math.min(P.length-1,k+2)];
@@ -2010,7 +2053,7 @@ function morceauxSentier(){
    compte pas : il ouvre tout sans rien changer au voyage de l'élève). */
 function mondeEnCours(){
   let k=0;
-  WORLDS.forEach((w,i)=>{const p=portesDeMonde(w.id);if(i===0||p.some(monteeFaite))k=i;});
+  CHEMIN.forEach((w,i)=>{const p=portesDeMonde(w.id);if(i===0||p.some(monteeFaite))k=i;});
   return k;
 }
 /* Le paysage s'anime monde par monde (idée de Gwenael, 17/12/2026) : la zone d'un monde
@@ -2148,6 +2191,7 @@ function eveillerZones(ouverts){
   const zones={};
   decorNoeud.querySelectorAll('.zone').forEach(z=>{zones[z.dataset.z]=z;});
   WORLDS.forEach((w,i)=>{if(zones[w.id]){zones[w.id].classList.toggle('endormi',!ouverts[i]);GRIS.mettre(zones[w.id],!ouverts[i]);}});
+  decorNoeud.classList.toggle('usine-allumee',monteeFaite('usine'));   /* la machine remarche : les fenêtres s'allument */
   if(veilleurZones)veilleurZones.disconnect();
   Object.keys(HASARD.etats).forEach(id=>HASARD.arreter(id));
   if(!('IntersectionObserver' in window)){Object.values(zones).forEach(z=>z.classList.remove('hors-vue'));return;}
@@ -2220,12 +2264,12 @@ function renderHome(){
     /* monde ouvert : ce qui reste à réussir est gris CLAIR, cerné de brun (Gwenael, 24/12/2026 : l'ancien doré foncé passait pour une ombre) */
     const cercle=(t,l,plus='')=>`<circle cx="46" cy="46" r="${R}" fill="none" stroke="${t}" stroke-width="${l}"${plus}/>`;
     const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true">${ouvert?cercle('#7a4a1a',7)+cercle('#e3e6ec',5):cercle('#00000055',5)}${ouvert&&f>0?cercle('#ffb61f',5,`${f<1?' stroke-linecap="round"':''} stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"`):''}</svg>`;
-    const cote=wi%2?'cote-d':'cote-g';
+    const cote=w.aCote?'a-cote':wi%2?'cote-d':'cote-g', lieu=placeMonde(w,wi);
     const etat=[cote,w.id==='volcan'?'sous':'',ouvert?'ouvert':'ferme',wi===enCours?'encours':'',nd2===idxs.length?'fini':''].join(' ');
     const label=ouvert
       ?`${w.label}, ${w.pal} : ${nd2} niveau${nd2>1?'x':''} réussi${nd2>1?'s':''} sur ${idxs.length}, ${e2} petit${e2>1?'s':''} soleil${e2>1?'s':''} sur ${idxs.length*3}`
       :`${w.label}, fermé. ${condTexte}`;
-    return `<div class="etape ${etat}" style="top:${pc(yMonde(wi)/CARTE.H)};--x:${pc(xMonde(wi)/CARTE.L)}">
+    return `<div class="etape ${etat}" style="top:${pc(lieu.y/CARTE.H)};--x:${pc(lieu.x/CARTE.L)}">
       <button type="button" class="wrow ${ouvert?'':'locked'}" data-w="${w.id}" ${ouvert?'':'aria-expanded="false"'} aria-label="${label.replace(/"/g,'&quot;')}">
         <span class="medaille" style="--teinte:${TEINTES[w.id]||'#fff3c4'}">${anneau}<span class="mdisque"><svg class="wico" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">${icons[w.id]||''}</svg></span>${ouvert?'':`<span class="mcadenas">${cadenas}</span>`}</span>
         <span class="plaque">
@@ -2239,8 +2283,8 @@ function renderHome(){
   }).join('');
   /* une vigie invisible par monde, haute comme sa zone du paysage : c'est elle que l'on
      guette pour savoir si la zone est à l'écran (voir `eveillerZones`) */
-  const vigies=WORLDS.map((w,wi)=>{
-    const haut=wi===WORLDS.length-1?0:yMonde(wi)-140, bas=wi===0?CARTE.H:yMonde(wi)+140;
+  const vigies=CHEMIN.map((w,wi)=>{
+    const haut=wi===CHEMIN.length-1?0:yMonde(wi)-140, bas=wi===0?CARTE.H:yMonde(wi)+140;
     return `<i class="vigie" data-z="${w.id}" style="top:${pc(haut/CARTE.H)};height:${pc((bas-haut)/CARTE.H)}"></i>`;
   }).join('');
   const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/><line x1="50" y1="91" x2="50" y2="104"/><line x1="18" y1="86" x2="27" y2="77"/><line x1="82" y1="86" x2="73" y2="77"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
@@ -2437,7 +2481,7 @@ function openLevel(i){
   if(jeuBloque())return;
   clearCeleb();
   if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
-  cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
+  cur=i;VIRGULE=!!LV[i].virgule;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
   suiviNoter('ouverture',lvId(i));
   commencerTravail(i);
   document.getElementById('boardbox').classList.remove('shake');   /* niveau quitté en pleine secousse */
@@ -2913,7 +2957,7 @@ document.addEventListener('keydown',ev=>{
 document.getElementById('nextbtn').addEventListener('click',()=>{
   const L=LV[cur],suiv=niveauSuivant(cur);
   if(suiv===null){
-    const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
+    const wSuiv=mondeSuivant(L.w);
     if(wSuiv&&mondeDeverrouille(wSuiv.id))openWorld(wSuiv.id);
     else if(wSuiv)openWorld(L.w); /* monde suivant verrouillé : retour à la liste, la condition y est visible */
     else{renderHome();show('home');}

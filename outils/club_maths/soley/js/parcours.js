@@ -160,7 +160,7 @@
 
   // ---------------------------------------------------------------- Les mondes
   // L'ordre est celui de WORLDS (levels.js) ; le code de deux lettres préfixe
-  // les identifiants de niveau. Le RANG (1 à 9) sert à `dernier`. Un monde
+  // les identifiants de niveau. Le RANG (1 à 10) sert à `dernier`. Un monde
   // ajouté prend le rang suivant, jamais celui d'un autre.
   const MONDES = Object.freeze([
     Object.freeze({id: "lagon", code: "lg", rang: 1, nom: "Le lagon"}),
@@ -171,7 +171,9 @@
     Object.freeze({id: "soleils", code: "so", rang: 6, nom: "Les soleils"}),
     Object.freeze({id: "marche", code: "ma", rang: 7, nom: "Le marché"}),
     Object.freeze({id: "tunnels", code: "tu", rang: 8, nom: "Les tunnels de lave"}),
-    Object.freeze({id: "mafate", code: "mf", rang: 9, nom: "Mafate"})
+    Object.freeze({id: "mafate", code: "mf", rang: 9, nom: "Mafate"}),
+    // à côté du chemin (levels.js, `aCote`) : facultatif, il n'ouvre aucun monde
+    Object.freeze({id: "usine", code: "us", rang: 10, nom: "La vieille usine"})
   ]);
 
   // ------------------------------------------------------------ Les points de cours
@@ -227,6 +229,8 @@
     ["lg09", "lagon", "Les six sixièmes", 0, 3, "sixieme", 0, 0],
     ["lg10", "lagon", "Le tiers de la moitié", 1, 6, "", 0, 0],
     ["lg11", "lagon", "La moitié du quart", 1, 5, "recouper", 0, 0],
+    ["lg12", "lagon", "Le détour du corail", 1, 5, "", 1, 0],
+    ["lg13", "lagon", "Le cœur", 1, 7, "", 1, 0],
     ["cn01", "canne", "Premier coup de sabre", 1, 5, "", 0, 0],
     ["cn02", "canne", "Le letchi difficile", 1, 3, "", 0, 0],
     ["cn03", "canne", "La part perdue devient le trésor", 1, 5, "", 0, 0],
@@ -250,13 +254,13 @@
     ["fo01", "foret", "Recoller les morceaux", 2, 6, "", 0, 0],
     ["fo02", "foret", "Deux tiers", 1, 4, "somme", 0, 0],
     ["fo09", "foret", "La clairière", 3, 7, "", 0, 0],
-    ["fo03", "foret", "La passe étroite", 1, 8, "", 0, 0],
+    ["fo03", "foret", "La passe étroite", 1, 7, "", 0, 0],
     ["fo04", "foret", "Trois quarts", 1, 6, "denominateur", 0, 0],
     ["fo05", "foret", "Les huitièmes", 1, 8, "", 0, 0],
     ["fo08", "foret", "Le champ de fougères", 1, 7, "", 0, 0],
     ["fo10", "foret", "Le tamis", 2, 7, "", 0, 0],
     ["fo11", "foret", "La forêt de Bélouve", 1, 10, "", 1, 0],
-    ["fo06", "foret", "Cinq sixièmes", 1, 10, "", 1, 0],
+    ["fo06", "foret", "Cinq sixièmes", 1, 7, "", 1, 0],
     ["fo07", "foret", "Les douzièmes", 1, 10, "", 1, 0],
     ["vo01", "volcan", "La loupe", 1, 2, "", 0, 0],
     ["vo02", "volcan", "Trois demis", 2, 4, "", 0, 0],
@@ -271,7 +275,7 @@
     ["so01", "soleils", "Un soleil qui vaut 2", 1, 1, "", 0, 0],
     ["so02", "soleils", "Deux tiers d'un coup", 1, 1, "", 0, 0],
     ["so03", "soleils", "Deux soleils", 2, 3, "", 0, 0],
-    ["so04", "soleils", "Un et demi", 2, 6, "", 0, 0],
+    ["so04", "soleils", "Un et demi", 2, 5, "", 0, 0],
     ["so05", "soleils", "Trois petits soleils", 3, 4, "", 0, 0],
     ["so09", "soleils", "Le demi et le tiers", 1, 6, "", 0, 0],
     ["so06", "soleils", "Quatre tiers", 1, 8, "", 0, 0],
@@ -281,32 +285,45 @@
     ["so11", "soleils", "Le rayon vert", 1, 9, "", 1, 0],
     ["ma01", "marche", "Écritures décimales", 1, 5, "", 0, 0],
     ["ma02", "marche", "Les pourcentages", 1, 5, "", 0, 0],
-    ["ma03", "marche", "L'étiquette 0,75", 1, 6, "", 0, 0],
+    ["ma11", "marche", "Rendre la monnaie", 1, 8, "", 0, 0],
     ["ma04", "marche", "Remise de 25 %", 1, 6, "", 0, 0],
     ["ma05", "marche", "L'addition du marché", 1, 7, "", 0, 0],
     ["ma06", "marche", "Le grand marché", 1, 7, "", 0, 0],
-    ["ma07", "marche", "La balance", 1, 7, "", 0, 0],
+    ["ma07", "marche", "La balance", 1, 6, "", 0, 0],
     ["ma08", "marche", "Le marché rusé", 1, 7, "", 0, 0],
     ["ma09", "marche", "Le marché de nuit", 1, 9, "", 1, 0],
     ["ma10", "marche", "Le compte juste", 2, 8, "", 1, 0],
-    ["tu09", "tunnels", "Le tiers et le sixième", 2, 8, "", 0, 0],
+    ["tu09", "tunnels", "Le tiers et le sixième", 1, 6, "", 0, 0],
     ["tu10", "tunnels", "Le tiers oublié", 1, 7, "", 0, 0],
-    ["tu11", "tunnels", "Trop gros pour passer", 1, 6, "", 0, 0],
+    ["tu19", "tunnels", "Droit au but", 1, 6, "", 0, 0],
+    ["tu11", "tunnels", "Trop gros pour passer", 1, 7, "", 0, 0],
     ["tu12", "tunnels", "Deux façons de faire 2/3", 1, 8, "", 0, 0],
     ["tu13", "tunnels", "La loupe au bon moment", 1, 8, "", 0, 0],
-    ["tu14", "tunnels", "À chacun son soleil", 1, 8, "", 0, 0],
-    ["tu15", "tunnels", "La virgule sous la roche", 1, 8, "", 0, 0],
-    ["tu16", "tunnels", "La galerie des sixièmes", 1, 7, "", 0, 0],
+    ["tu14", "tunnels", "À chacun son soleil", 1, 6, "", 0, 0],
+    ["tu15", "tunnels", "La virgule sous la roche", 1, 6, "", 0, 0],
+    ["tu16", "tunnels", "La galerie des sixièmes", 1, 6, "", 0, 0],
+    ["tu20", "tunnels", "L'escargot", 1, 5, "", 1, 0],
+    ["tu21", "tunnels", "Le chat", 1, 7, "", 1, 0],
     ["tu17", "tunnels", "Le prisme pris dans la lave", 1, 10, "", 1, 0],
     ["tu18", "tunnels", "Il manque un prisme", 1, 8, "", 1, 0],
     ["mf08", "mafate", "Le rempart carré", 1, 9, "", 1, 0],
     ["mf09", "mafate", "Aurère", 1, 8, "", 1, 0],
     ["mf10", "mafate", "La Nouvelle", 1, 8, "", 1, 0],
     ["mf11", "mafate", "Îlet à Bourse", 1, 9, "", 1, 0],
-    ["mf12", "mafate", "Les seizièmes", 1, 8, "", 1, 0],
+    ["mf12", "mafate", "Les seizièmes", 1, 7, "", 1, 0],
     ["mf13", "mafate", "Roche Plate", 1, 9, "", 1, 0],
     ["mf14", "mafate", "Les deux versants", 1, 10, "", 1, 0],
     ["mf15", "mafate", "Le tour du cirque", 2, 12, "", 1, 0],
+    ["us01", "usine", "Allume l'usine", 1, 5, "", 0, 0],
+    ["us02", "usine", "La première panne", 1, 4, "", 0, 0],
+    ["us03", "usine", "La case du fond", 1, 4, "", 0, 0],
+    ["us04", "usine", "Les fils croisés", 1, 5, "", 0, 0],
+    ["us05", "usine", "Le court-circuit", 1, 5, "", 0, 0],
+    ["us06", "usine", "Les quatre coins", 1, 5, "", 1, 0],
+    ["us07", "usine", "Deux pannes", 1, 4, "", 1, 0],
+    ["us08", "usine", "Le peigne", 1, 5, "", 1, 0],
+    ["us09", "usine", "La grande cheminée", 1, 5, "", 1, 0],
+    ["ma03", "marche", "L'étiquette 0,75", 1, 6, "", 0, 1],
     ["tu01", "tunnels", "Le serpent", 3, 4, "", 0, 1],
     ["tu02", "tunnels", "La fourche", 3, 5, "", 0, 1],
     ["tu03", "tunnels", "Le tourbillon", 4, 6, "", 0, 1],
@@ -875,7 +892,7 @@
 
   // ------------------------------------------------------------ Les résumés
   // Les mondes ouverts à la classe : des identifiants (« lagon ») ou les
-  // numéros que rendent les réglages du serveur (1 à 9, le rang). Rien = tous.
+  // numéros que rendent les réglages du serveur (1 à 10, le rang). Rien = tous.
   function mondesOuverts(mondes) {
     if (!Array.isArray(mondes) || !mondes.length) return null;
     const ouverts = new Set();
