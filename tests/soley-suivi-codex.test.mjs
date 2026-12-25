@@ -706,7 +706,7 @@ test("Codex 19 — niveau renommé : les scores d'une clé sans réussite ne rej
   const s = propre({done: {"lagon:Premier rayon": true}, fruits: {"lagon:Vieux nom": 2, "lagon:Premier rayon": 1},
     pieces: {"lagon:Vieux nom": 1, "lagon:Premier rayon": 5}});
   assert.deepEqual(s.fruits, {"lagon:Premier rayon": 1}, "les fruits de l'ancienne clé, sans sa réussite, ne comptent pas");
-  assert.deepEqual(s.pieces, {"lagon:Premier rayon": 5});
+  assert.deepEqual(s.pieces, {}, "un fruit sur deux : le compte de pièces ne vaut rien (25/12/2026)");
   const t = propre({done: {"lagon:Vieux nom": true}, fruits: {"lagon:Vieux nom": 2, "lagon:Premier rayon": 1},
     pieces: {"lagon:Premier rayon": 1}});
   assert.deepEqual(t, {done: {"lagon:Premier rayon": true}, cours: {}, fruits: {"lagon:Premier rayon": 2}, pieces: {}});

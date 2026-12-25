@@ -121,3 +121,19 @@ test("« Relie » : les étoiles par cœur qui en ont, sans répéter une questi
     assert.equal(new Set(questions.map(x => x.cleBase || x.cle)).size, questions.length);
   });
 });
+
+test("« Deux unités voisines » : J'apprends pose d'autres nombres que 1 et 10, comme Je tente", () => {
+  const G = charger("../outils/conversions/conversions_generateurs.js");
+  const autre = q => !["1", "10"].includes(q.donnees.valeur);
+  for (let graine = 1; graine <= 200; graine += 1) {
+    const {sortes, questions} = G.lecon("P3", {graine});
+    assert.equal(new Set(questions.map(x => x.cle)).size, questions.length);
+    sortes.forEach(id => {
+      const siennes = questions.filter(x => x.sorteLecon === id);
+      assert.equal(siennes.length, 6);
+      // La première, avec l'outil, facile ; les deux suivantes, un autre nombre.
+      assert.deepEqual(siennes.slice(0, 3).map(autre), [false, true, true], `${id}, graine ${graine}`);
+      assert.ok(siennes.slice(3).some(x => !autre(x)), "1 et 10 reviennent sans aide");
+    });
+  }
+});

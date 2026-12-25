@@ -163,3 +163,17 @@ function lancerMainGuide(i){
   /* le temps que le plateau prenne sa taille (relayout, boîte mesurée) */
   mainG.t=setTimeout(tourMainGuide,700);
 }
+/* LA MAIN DE LA CARTE (25/12/2026, essai du père de Gwenael : « première fois qu'il arrive sur l'écran, il faut lui
+   montrer le petit doigt et cliquer sur le premier monde »). Aucun niveau du jeu réussi et aucun monde encore ouvert :
+   la main touche le médaillon du lagon. Elle est posée SUR la carte et la suit quand on la fait défiler ; elle ne gêne
+   aucun toucher et part dès qu'il entre dans un monde. ui.js l'appelle à chaque dessin de la carte ; le premier dessin
+   a lieu avant ce fichier, d'où l'appel ci-dessous. */
+function mainDeLaCarte(){
+  document.querySelectorAll('.cartemain').forEach(e=>e.remove());
+  const m=document.querySelector('.wrow[data-w="lagon"] .medaille');
+  if(!m||modeClasse||mondeVisite||LV.some((l,i)=>save.done[lvId(i)]))return;
+  const d=document.createElement('span');
+  d.className='cartemain';d.setAttribute('aria-hidden','true');d.innerHTML=mainGuideSVG();
+  m.appendChild(d);
+}
+mainDeLaCarte();

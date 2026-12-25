@@ -38,6 +38,8 @@
   const TYPE_COULEUR = "mathsgo-fenetre-couleur";
   // Un script de l'appli n'est pas arrivé : elle se montre, mais ne marche pas.
   const TYPE_INCOMPLETE = "mathsgo-fenetre-incomplete";
+  // L'appli demande la page à sa taille normale (Solèy, à l'entrée d'un niveau).
+  const TYPE_TAILLE = "mathsgo-fenetre-taille";
 
   // --- 2. Mon espace, revenu dans le cadre --------------------------------
   if (window.parent && window.parent !== window) {
@@ -107,6 +109,22 @@
     balise.content = couleur;
   }
 
+  // Le zoom (25/12/2026, iPad de Gwenaël). Debout puis couché, l'iPad garde la
+  // largeur de page qu'il montrait : tout était agrandi de 4/3, bords coupés.
+  // L'appli est dans un cadre, c'est CETTE page qui zoome : elle revient à sa
+  // taille quand l'écran tourne. La limite n'est posée qu'un instant : agrandir
+  // avec deux doigts reste permis.
+  let tailleMinuteur = 0, viewport = "";
+  function remettreATaille() {
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) return;
+    viewport = viewport || meta.content;
+    meta.content = viewport + ", maximum-scale=1";
+    window.clearTimeout(tailleMinuteur);
+    tailleMinuteur = window.setTimeout(() => { meta.content = viewport; }, 700);
+  }
+  window.addEventListener("orientationchange", remettreATaille);
+
   function annoncer(nom, detail) { document.dispatchEvent(new CustomEvent(nom, {detail: detail || null})); }
 
   // « adresse » : celle où l'appli a voulu revenir ; "" pour le geste
@@ -117,6 +135,7 @@
     ouverte = null;
     if (depart) adresse = "?oublier=1";
     teinterLeHaut(null);
+    remettreATaille();
     // Le cadre disparaît tout de suite, mais l'appli se ferme comme une page
     // qu'on quitte : elle envoie sa dernière réponse. Retiré deux secondes après.
     boite.hidden = true;
@@ -247,6 +266,7 @@
       mettreLaCouleur(moi);
       return;
     }
+    if (type === TYPE_TAILLE && event.origin === new URL(SITE).origin && duCadre) { remettreATaille(); return; }
     if (type === TYPE_DEPART && event.origin === new URL(SITE).origin && duCadre) {
       if (moi.depart) return;
       moi.depart = true;
