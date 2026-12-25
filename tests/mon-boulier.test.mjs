@@ -8,7 +8,7 @@ const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
 const E = require("../outils/bouliers/rekenrek/mon_boulier/evaluations.js");
 const HISTOIRES = require("../outils/bouliers/rekenrek/mon_boulier/histoires.js");
 const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
-  DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE } = M;
+  DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER } = M;
 
 function hasard(graine) {
   let x = graine;
@@ -170,15 +170,15 @@ test("sans le boulier : à partir du CP seulement ; chaque palier a ses activit�
   assert.deepEqual(M.portes(1, CACHEES), ["billes", "billes-tete"]);
   assert.deepEqual(M.groupes(10), ["compte", "ecrit", "compare", "cherche"], "pas de signes d'opération en grande section");
   assert.deepEqual(M.groupes(100, 1), Object.keys(M.MENUS));
-  assert.deepEqual(M.activites(5, "compte"), [COMPTER, CONSTRUIRE, SUITE, RANG]);
-  assert.deepEqual(M.activites(10, "compte"), [COMPTER, CONSTRUIRE, CONTINUER, SUITE, RANG]);
+  assert.deepEqual(M.activites(5, "compte"), [COMPTER, MONTRER, CONSTRUIRE, SUITE, RANG]);
+  assert.deepEqual(M.activites(10, "compte"), [COMPTER, MONTRER, CONSTRUIRE, CONTINUER, SUITE, RANG]);
   assert.deepEqual(M.activites(10, "compare"), [VOISIN, COMPARER, DROITE]);
   assert.deepEqual(M.activites(10, "cherche"), [CACHEES, DOUBLES, PROBLEMES]);
   assert.deepEqual(M.activites(100, "calcule", 1), [AJOUTER, ENLEVER], "les tables attendent le CE1");
   assert.deepEqual(M.activites(100, "calcule", 2), M.MENUS.calcule);
   assert.deepEqual(M.activites(59, "cherche", 1), [DOUBLES, MOITIES, PROBLEMES]);
   // Aucune activité n'est oubliée ni rangée deux fois, et un groupe n'est jamais réduit à une case.
-  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 24 }, (_, a) => a));
+  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 25 }, (_, a) => a));
   M.CLASSES.forEach((c, classe) => c.paliers.forEach((p) => M.groupes(p, classe).forEach((g) => assert.ok(M.activites(p, g, classe).length >= 2, `${classe} ${p} ${g}`))));
 });
 
@@ -476,10 +476,28 @@ test("le journal garde l'aide et les poussées", () => {
 const toutesLesEvaluations = () => M.CLASSES.flatMap(({ paliers }, c) => paliers.flatMap((p) => Object.values(M.MENUS).flat().flatMap((a) => E.pour(c, p, a))));
 const sansTete = (m) => m.replace("-tete", "");
 
+test("doigts et dés : le compte y est, avec une main ou deux, et l'image change", () => {
+  for (const palier of [5, 10]) for (const porte of M.portes(0, MONTRER, palier)) {
+    const vues = toutes(MONTRER, porte, palier);
+    for (const { nombre, attendu, parts, images } of vues) {
+      assert.equal(attendu, nombre);
+      assert.equal(parts.reduce((a, b) => a + b), nombre);
+      assert.ok(parts.every((n) => n >= 1 && n <= (porte === "de" ? 6 : 5)));
+      assert.deepEqual(images.map((x) => x.points ?? x.doigts.length), parts);
+      assert.ok(images.every((x) => porte === "de" || new Set(x.doigts).size === x.doigts.length));
+      if (porte === "de") assert.equal(parts.length, nombre > 6 ? 2 : 1);
+    }
+    for (let n = 2; n <= palier; n += 1) {
+      const allures = new Set(vues.filter((s) => s.nombre === n).map((s) => JSON.stringify(s.images)));
+      assert.ok(allures.size >= 2 || (porte === "doigts" && n === 10), `${porte} ${n} : toujours la même image`);
+    }
+  }
+});
+
 test("les évaluations : une seule règle, dix questions et huit bonnes réponses, rien jusqu'à 5", () => {
   assert.deepEqual(M.REGLES.evaluation, { questions: 10, valide: 8 });
   const combien = (c, p) => toutesLesEvaluations().filter((e) => e.classe === c && e.palier === p).length;
-  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 16, 24, 25, 23, 24, 26, 35]);
+  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 18, 26, 25, 23, 24, 26, 35]);
   assert.equal(new Set(E.EVALUATIONS.map((e) => e.id)).size, E.EVALUATIONS.length);
   for (const e of toutesLesEvaluations()) {
     assert.equal(e.familles.reduce((n, f) => n + f.combien, 0), 10, e.id);
@@ -534,7 +552,7 @@ test("les évaluations : tout ce qui est demandé existe à l'entraînement, dan
 
 test("les numéros du suivi : toutes les façons de jouer sont dans la liste, une seule fois", () => {
   assert.equal(new Set(E.FACONS).size, E.FACONS.length);
-  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id], [96, "oreille", "toutes-tete", 38, "construis-oreille", "tables"]);
+  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id, E.EVALUATIONS[39].id], [98, "oreille", "toutes-tete", 40, "construis-oreille", "tables", "doigts"]);
   for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of Object.values(M.MENUS).flat()) {
     if (!M.activites(p, Object.keys(M.MENUS).find((m) => M.MENUS[m].includes(a)), c).includes(a)) continue;
     for (const m of M.portes(c, a, p)) assert.ok(E.FACONS.includes(m) && (!M.SANS_BOULIER.includes(a) || E.FACONS.includes(`${m}-tete`)), m);

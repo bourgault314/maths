@@ -10,7 +10,7 @@
 
   const M = typeof module === "object" && module.exports ? require("./core.js") : global.MonBoulier;
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER } = M;
   const REGLE = M.REGLES.evaluation;
 
   const u = (n) => n % 10;
@@ -101,6 +101,8 @@
     : [F(["passage"], 4, undefined, PIEGE), F(["dizaines"], c === 2 ? 2 : 4), c === 2 ? F(["deux"], 4, undefined, PIEGE) : F(["unites"], 2)]), { ...CP, prets: (p) => [melange(p)] });
   for (const t of [2, 5, 10, 3, 4, 6, 7, 8, 9]) ajouter(`table-${t}`, TABLES, [100], [`table-${t}`], tout, CE);
   ajouter("tables", TABLES, [100], ["toutes", "trou"], () => [F(["toutes"], 4, difficile, PIEGE), F(["trou"], 4, undefined, PIEGE), F(["toutes"], 2, (s) => !difficile(s))], { ...CE, prets: () => [["toutes"], ["trou"]] });
+  ajouter("des", MONTRER, [10], ["de"], tout);
+  ajouter("doigts", MONTRER, [10], ["doigts"], tout);
 
   // Toutes les façons de jouer que le journal et les évaluations peuvent noter (« m »). Le suivi n'enregistre que
   // leur numéro dans cette liste, et celui de l'évaluation dans EVALUATIONS : ajouter à la fin, ne rien déplacer.
@@ -115,6 +117,7 @@
     "tout-tete", "melange-tete", "seul-tete", "dix-tete", "passage-tete", "neuf-tete", "unites-tete", "dizaines-tete",
     "suivante-tete", "deux-tete", "dixneuf-tete", "grandes-tete", "table-2-tete", "table-5-tete", "table-10-tete",
     "table-3-tete", "table-4-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "toutes-tete",
+    "de", "doigts",
   ];
 
   // Les évaluations d'une activité, pour une classe et un palier. De tête quand la classe le propose, boulier caché

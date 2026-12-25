@@ -28,7 +28,8 @@
 
   const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7,
     CONTINUER = 8, SUITE = 9, RANG = 10, PROBLEMES = 11, TRACER = 12, DOUBLES = 13,
-    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22, MANUSCRIT = 23;
+    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22, MANUSCRIT = 23,
+    MONTRER = 24; // doigts et dés ; 25 : l'addition posée
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
@@ -46,13 +47,14 @@
     [PARITE]: ["seul"],
     [TABLES]: [2, 5, 10, 3, 4, 6, 7, 8, 9].map((t) => `table-${t}`).concat(["toutes", "trou"]),
     [TRACER]: ["seul"],
+    [MONTRER]: ["de", "doigts"],
     [DOUBLES]: ["billes", "billes-tete"],
   };
 
   // Cinq groupes, chacun dans l'ordre où l'on apprend : peu de cases à l'écran, pour qui ne lit pas encore.
   // Les numéros des activités sont dans le journal : ils ne changent pas.
   const MENUS = {
-    compte: [COMPTER, CONSTRUIRE, CONTINUER, SUITE, RANG, DIZAINES],
+    compte: [COMPTER, MONTRER, CONSTRUIRE, CONTINUER, SUITE, RANG, DIZAINES],
     ecrit: [LIRE, ECRIRE, TRACER, MANUSCRIT, FLASH],
     compare: [VOISIN, COMPARER, SIGNES, RANGER, DROITE],
     cherche: [CACHEES, DOUBLES, MOITIES, PARITE, PROBLEMES],
@@ -60,7 +62,7 @@
   };
   // Où chaque activité a du sens : [du palier, au palier, à partir de la classe].
   const LIMITES = {
-    [CONTINUER]: [10, 100], [COMPARER]: [5, 20], [RANG]: [5, 20], [TRACER]: [5, 10], [DOUBLES]: [10, 100], [DIZAINES]: [20, 100, 1],
+    [CONTINUER]: [10, 100], [COMPARER]: [5, 20], [RANG]: [5, 20], [TRACER]: [5, 10], [MONTRER]: [5, 10], [DOUBLES]: [10, 100], [DIZAINES]: [20, 100, 1],
     [SIGNES]: [10, 100, 1], [RANGER]: [10, 100, 1], [AJOUTER]: [10, 100, 1], [ENLEVER]: [10, 100, 1], [MOITIES]: [10, 100, 1], [TABLES]: [100, 100, 2], [PARITE]: [20, 100, 2],
   };
 
@@ -282,6 +284,27 @@
     return questionSuivante({ palier, activite, porte, nombres, pieges, paquet: (avant ? avant.paquet : battre(nombres, pieges, hasard)).concat(dabord.filter((n) => nombres.includes(n)).reverse()), tire: avant ? avant.tire : null, recents: avant ? avant.recents : [], rates: avant ? avant.rates : [], bonnes: 0, erreurs: 0 }, hasard);
   }
 
+  // Doigts levés pour montrer n avec une main : les façons qu'on voit vraiment (0 : le pouce, 4 : l'auriculaire).
+  const DOIGTS = [[], [[0], [1]], [[0, 1], [1, 2]], [[0, 1, 2], [1, 2, 3], [2, 3, 4]], [[1, 2, 3, 4], [0, 1, 2, 3]], [[0, 1, 2, 3, 4]]];
+  // Les images changent à chaque question : la main gauche ou la droite, d'autres doigts, un dé tourné.
+  // Au-delà de cinq, il faut les deux mains ; une fois sur deux, l'une des deux est pleine (8, c'est 5 et 3).
+  function montrer(serie, hasard) {
+    const { nombre, porte } = serie;
+    const auHasard = (liste) => liste[Math.floor(hasard() * liste.length)];
+    const plus = porte === "de" ? 6 : 5;
+    const deux = nombre > plus || (porte === "doigts" && nombre > 1 && hasard() < 0.3);
+    let a = nombre;
+    if (deux) {
+      const possibles = de(Math.max(1, nombre - plus), Math.min(plus, nombre - 1));
+      a = porte === "doigts" && nombre > 5 && hasard() < 0.5 ? auHasard([5, nombre - 5]) : auHasard(possibles);
+    }
+    const parts = deux ? [a, nombre - a] : [a];
+    const miroir = hasard() < 0.5;
+    serie.parts = parts;
+    // Deux mains : les pouces l'un vers l'autre, comme quand quelqu'un nous montre ses paumes.
+    serie.images = parts.map((n, i) => (porte === "de" ? { points: n, tourne: hasard() < 0.5 } : { doigts: auHasard(DOIGTS[n]), miroir: deux ? i === 0 : miroir }));
+  }
+
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
   function poser(serie, hasard) {
     const { activite, palier } = serie;
@@ -337,6 +360,7 @@
       if (porte === "entre") serie.attendu = serie.debut;
     }
     if (activite === MOITIES) serie.attendu = nombre / 2;
+    if (activite === MONTRER) montrer(serie, hasard);
     if (activite === PARITE) serie.attendu = nombre % 2; // 0 : pair, 1 : impair
     if ([AJOUTER, ENLEVER, TABLES].includes(activite) || (activite === PROBLEMES && porte === "fois")) {
       const [a, b] = [Math.floor(nombre / 1000), nombre % 1000];
@@ -706,7 +730,7 @@
 
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
-    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT,
+    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER,
     MENUS, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, choixDizaines, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
