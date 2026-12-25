@@ -133,7 +133,7 @@ test("les cases : une par empreinte du code, jamais le code en clair ; AUCUNE ca
 test("les réglages de la classe (étape 4) : rangés dans l'onglet, liés au code ; dans le doute, tout ouvert", () => {
   assert.deepEqual(P.reglagesDeClasse(null), {mondes: null, progression: null});
   assert.deepEqual(P.reglagesDeClasse({soley: {mondes: [3, 1, 3, 12, "2"], progression: false}}), {mondes: [1, 3], progression: false});
-  assert.deepEqual(P.reglagesDeClasse({soley: {mondes: [1, 2, 3, 4, 5, 6, 7, 8, 9]}}), {mondes: null, progression: null});
+  assert.deepEqual(P.reglagesDeClasse({soley: {mondes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}}), {mondes: null, progression: null});
   assert.deepEqual(P.reglagesDeClasse({coffres: {niveaux: [1]}}), {mondes: null, progression: null});
   const session = fauxStockage();
   assert.equal(P.sauverReglagesOnglet(session, A, {soley: {mondes: [2]}}), true);

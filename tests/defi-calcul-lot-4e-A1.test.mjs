@@ -53,7 +53,7 @@ const fiche = id => CORE.MODULES.find(m => m.id === id);
 test("l'étage 8 « La 4e », ceinture marron : déclaré, une ligne de cinq étoiles, palier 8", () => {
   assert.deepEqual(CORE.PALIERS[7], {n: 8, nom: "La 4e", classes: "4e"});
   assert.equal(CORE.CEINTURES[8].nom, "Ceinture marron");
-  assert.deepEqual(CORE.LIGNES[8].map(([nom, cles]) => [nom, [...cles]]), [["Relatifs : × et ÷", [...ETOILES, "R8-1"]], ["Fractions : × et ÷", ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4"]], ["Puissances", ["X2-1", "X2-2", "X7-1", "X7-2"]], ["Puissances de 10 et racines", ["X4-1", "X4-2", "X3-1", "X3-2"]], ["Pourcentages", ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"]], ["La lettre et les équations", ["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"]], ["Mots et problèmes", ["O1-4", "O8-1", "O8-2"]]]); // (lot 4e-A2 : la deuxième ligne après ; lot 4e-B1 : deux de plus) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout de la ligne)
+  assert.deepEqual(CORE.LIGNES[8].map(([nom, cles]) => [nom, [...cles]]), [["Relatifs : × et ÷", [...ETOILES, "R8-1"]], ["Fractions : × et ÷", ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4"]], ["Puissances", ["X2-1", "X2-2", "X7-1", "X7-2"]], ["Puissances de 10 et racines", ["X4-1", "X4-2", "X3-1", "X3-2"]], ["Pourcentages et proportionnalité", ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"]], ["Calcul littéral et équations", ["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"]], ["Mots et problèmes", ["O1-4", "O8-1", "O8-2"]]]); // (lot 4e-A2 : la deuxième ligne après ; lot 4e-B1 : deux de plus) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout de la ligne)
   ETOILES.forEach(cle => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -124,8 +124,8 @@ test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en t
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261225-7/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261225-8/);
 });
 
 // ------------------------------------------------------------- la règle 32
@@ -229,7 +229,7 @@ test("« Diviser » : les deux quotients négatifs de la carte, la case à gauch
   }
 });
 
-test("« Plusieurs facteurs » (correctif du 05/12) : trois, quatre et cinq facteurs, de petits nombres, de 1 à n négatifs, le produit jusqu'à 100", () => {
+test("« Multiplier plusieurs relatifs » (correctif du 05/12) : trois, quatre et cinq facteurs, de petits nombres, de 1 à n négatifs, le produit jusqu'à 100", () => {
   const vus = new Set();
   tous("R5-3").forEach(c => {
     const fs = c.donnees.facteurs;
@@ -247,7 +247,7 @@ test("« Plusieurs facteurs » (correctif du 05/12) : trois, quatre et cinq fact
   ["4:1", "4:2", "4:3", "4:4", "5:1", "5:2", "5:3", "5:4", "5:5"].forEach(k => assert.ok(vus.has(k), `${k} négatifs`));
 });
 
-test("Correctif du 05/12 : chaque « Je tente » de « Plusieurs facteurs » a trois, quatre et cinq facteurs, deux réponses de chaque signe, jamais deux fois le même produit au signe près", () => {
+test("Correctif du 05/12 : chaque « Je tente » de « Multiplier plusieurs relatifs » a trois, quatre et cinq facteurs, deux réponses de chaque signe, jamais deux fois le même produit au signe près", () => {
   for (let g = 1; g <= 300; g += 1) {
     const t = CORE.genererTentative("R5-3", {graine: g});
     [3, 4, 5].forEach(n => assert.equal(t.filter(c => c.donnees.facteurs.length === n).length, 2, `#${g} : ${n} facteurs`));

@@ -13910,6 +13910,43 @@ verifier("travail-du-jour — seance_finie : une séance complète, aujourd'hui,
     egal(true, seance_finie('defi-conversions', $lire(['seances' => [$s($j, 350), $s($j, 250)]]), $j));
     egal(false, seance_finie('defi-conversions', $lire(['seances' => [$s($j, 350), $s('2026-12-23', 900)]]), $j));
     egal(false, seance_finie('defi-conversions', $lire(['seances' => ['x', [], [$j]]]), $j), 'abîmé');
+    egal([false, true], [seance_finie('defi-conversions', $lire(['seances' => [$s($j, 899)]]), $j, 15), seance_finie('defi-conversions', $lire(['seances' => [$s($j, 900)]]), $j, 15)], 'réglée à 15 minutes');
+});
+
+verifier("réglages de Défi conversions — la classe, puis un élève : 15 minutes, la dernière ceinture, celle du départ ; le travail du jour attend 15 minutes", function () use (&$jetonS1) {
+    egal(['minutes' => [10, 15], 'etage' => [6, 1, 2, 3, 4, 5], 'depart' => [1, 2, 3, 4, 5, 6]], choix_individuels('defi-conversions'), 'les trois, aussi pour un élève');
+    $c = b3c_classe('reglages-conversions', ['defi-calcul', 'defi-conversions', 'soley'], 2, $jetonS1);
+    [$lea, $noe] = $c['eleves'];
+    $lus = fn(array $e) => identite($e['code'])['json']['reglages']['defi-conversions'] ?? null;
+    $reste = fn(array $e) => identite($e['code'])['json']['aFaire']['cles'];
+    egal([null, null], [$lus($lea), $lus($noe)], 'sans réglage : rien d’écrit');
+    egal(200, ecrire_jour($c['id'], ['jour' => ['defi-conversions'], 'reglages' => ['soley' => ['ouverture' => SOLEY_APRES_JOUR]]], $jetonS1)['code']);
+    // Léa et Noé ont travaillé douze minutes aujourd'hui.
+    foreach ([$lea, $noe] as $e) {
+        $r = appel('/api/parcours.php', ['code' => $e['code'], 'appli' => 'defi-conversions', 'base_revision' => 0, 'parcours' => ['version' => 5, 'epoque' => 0,
+            'etoiles' => new stdClass(), 'faits' => new stdClass(), 'ceintures' => [null, null, null, null, null, null],
+            'seances' => ['1' => [jour_reunion(), 8, 6, 0, 0, 0, 0, 0, 720, 5, 1]], 'rates' => new stdClass(), 'gestes' => [], 'carnet' => [], 'types' => []]]);
+        egal(200, $r['code'], 'le travail est rangé');
+    }
+    egal([[], []], [$reste($lea), $reste($noe)], '10 minutes demandées, 12 faites : fini');
+    egal(false, array_key_exists('ferme', tuile_soley($lea['code'])), 'Solèy ouvert');
+    // La classe à 15 minutes, de la ceinture verte à la bleue ; Noé garde 10 minutes.
+    egal(200, modifier_classe($c['id'], ['reglages' => ['defi-conversions' => ['minutes' => 15, 'etage' => 4, 'depart' => 3]]], $jetonS1)['code']);
+    egal(200, appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => $noe['id'], 'avant' => new stdClass(),
+        'reglages' => ['defi-conversions' => ['minutes' => 10, 'depart' => 1]]], ['jeton' => $jetonS1])['code']);
+    egal(['minutes' => 15, 'etage' => 4, 'depart' => 3], $lus($lea));
+    egal(['minutes' => 10, 'etage' => 4, 'depart' => 1], $lus($noe), 'les siens l’emportent, le reste vient de la classe');
+    egal([['defi-conversions'], []], [$reste($lea), $reste($noe)], '12 minutes : pas fini pour 15, fini pour 10');
+    egal(true, array_key_exists('ferme', tuile_soley($lea['code'])), 'Solèy attend les 15 minutes de Léa');
+    egal(false, array_key_exists('ferme', tuile_soley($noe['code'])));
+    // Rendue au défaut : rien d'écrit, le réglage de Noé reste.
+    egal(200, modifier_classe($c['id'], ['reglages' => ['defi-conversions' => ['minutes' => 10, 'etage' => 6, 'depart' => 1]]], $jetonS1)['code']);
+    egal([null, ['minutes' => 10, 'depart' => 1]], [$lus($lea), $lus($noe)]);
+    foreach ([['minutes' => 12], ['etage' => 7], ['depart' => 0], ['etage' => '4'], ['point' => 1]] as $faux) {
+        egal(400, modifier_classe($c['id'], ['reglages' => ['defi-conversions' => $faux]], $jetonS1)['code'], json_encode($faux));
+    }
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $c['id']], ['jeton' => $jetonS1]);
+    vider_compteurs();
 });
 
 verifier("travail-du-jour — le professeur coche des séances, Solèy les attend ; l'élève reçoit ce qui lui reste (« aFaire »)", function () use (&$jetonS1) {

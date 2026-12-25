@@ -50,7 +50,7 @@ test("2 — la carte d'avant n'est pas posée deux fois, quel que soit l'ordre d
   assert.deepEqual(aLEnvers, dansLOrdre);
 });
 
-test("3 — « Milliers dans les grands nombres » : toutes les sortes reviennent, « − 10 » comprise", () => {
+test("3 — « Grands nombres : ajouter, soustraire 600, 4 000… » : toutes les sortes reviennent, « − 10 » comprise", () => {
   const vues = new Map();
   for (let e = 0; e < 6; e += 1) {
     const empreinte = CORE.empreinteDeRetours(`a34-${e}`);

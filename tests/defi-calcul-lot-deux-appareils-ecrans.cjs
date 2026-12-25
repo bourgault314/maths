@@ -140,7 +140,7 @@ async function cas(nom, f) {
     await s.ctx.close();
   });
 
-  await cas("409 : la tablette (sans connexion) et l'ordinateur du collège ratent chacun « Je tente » sur « Ajouter un chiffre sans passage » — après le 409, le serveur garde un essai, le dernier aujourd'hui (lot simplifié)", async () => {
+  await cas("409 : la tablette (sans connexion) et l'ordinateur du collège ratent chacun « Je tente » sur « Ajouter 1, 2… 9 sans passer la dizaine » — après le 409, le serveur garde un essai, le dernier aujourd'hui (lot simplifié)", async () => {
     // (Rien de dû : le premier paquet de Mes calculs du jour ne passe pas devant la carte.)
     const serveur = suivi(null);
     const reseau = {coupe: false};

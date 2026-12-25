@@ -51,13 +51,13 @@ test("M4-9, D11-2, D13, D15 : construits à leur taille réservée, rien ne chan
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
   assert.match(source, /const VERSION = 36;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
   assert.deepEqual(P.CODES.slice(0, 103).slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
-  assert.equal(CORE.niveauDe("M4-9").niveau.nom, "Décomposer avec les tables");
+  assert.equal(CORE.niveauDe("M4-9").niveau.nom, "Écrire un nombre comme un produit");
   assert.equal(espaces(CORE.niveauDe("D15-1").niveau.nom), "Diviser par 0,1 ; 0,5 ; 0,25");
 });
 
-test("« Décomposer avec les tables » au bout de sa ligne ; la ligne « Décimaux : × et ÷ », dans l'ordre de la carte v3", () => {
+test("« Écrire un nombre comme un produit » au bout de sa ligne ; la ligne « Décimaux : × et ÷ », dans l'ordre de la carte v3", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations", "Mots et problèmes"]); // (lot 5e-C1 : deux lignes de plus)
+  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions, pourcentages, proportionnalité", "Calcul littéral et équations", "Mots et problèmes"]); // (lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[2][1]], ["X1-1", "X1-2", "X1-3", "M4-9"]);
   assert.deepEqual([...lignes[3][1]], [...DECIMAUX, "D14-2"]); // (lot « compléter le cycle 4 » : « Décimaux : les quatre opérations » au bout)
   assert.deepEqual(sansManques(CORE.ORDRE).slice(-112, -107) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première », B : huit de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : cinq de plus ; lot 4e-A2 : sept) // (lot 5e-C1 : cinq de plus après ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
@@ -314,7 +314,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé ; 
   assert.equal(CORE.ecrireReponse(c, [7, 9]), "7/9");
 });
 
-test("« Décomposer avec les tables » ne propose jamais de revoir une table dans Défi tables", () => {
+test("« Écrire un nombre comme un produit » ne propose jamais de revoir une table dans Défi tables", () => {
   const c = tenter("M4-9", 1)[0];
   const reponses = [1, 2, 3].map(() => ({juste: false, calcul: c}));
   assert.equal(CORE.tableARevoir(reponses), null);

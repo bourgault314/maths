@@ -178,12 +178,12 @@ function phpPresent() {
     assert.match(m.reprendre.replace(/\u00a0|\u202f/g, " "), /compté sur 27 parcours reçus \(29 élèves dans la classe\)/, `${format} : sur les parcours reçus`);
     assert.match(m.reprendre, /Télécharger le tableau \(sans aucun prénom\)/, `${format} : le tableau à télécharger`);
     // « À aider »
-    assert.equal(m.aider["Noé"], "Bloque : Sommes jusqu’à 5\u00a0; Compléments à la dizaine", `${format} : Noé bloque, les vrais noms des étoiles`);
+    assert.equal(m.aider["Noé"], "Bloque : Sommes jusqu’à 5\u00a0; Compléter\u00a0: de 73 à 80", `${format} : Noé bloque, les vrais noms des étoiles`);
     assert.doesNotMatch(m.aider["Lou"], /Bloque|regagner/, `${format} : Lou, qui a tout le CP, ne bloque pas (${m.aider["Lou"]})`);
     assert.match(m.aider["Ilona"], /^Rien depuis lun\. 09\/11$/, `${format} : Ilona, rien dans la période`);
     // La fiche et la bulle
     // (Lot « la fiche d'un élève », 15/12/2026 : « Où ça bloque », une carte par étoile.)
-    assert.match(m.ficheNoe.texte, /Où ça bloque[\s\S]*Compléments à la dizaine[\s\S]*J’apprends arrêté 4\sfois, la dernière fois sam\. 14\/11\./, `${format} : fiche de Noé, J'apprends arrêté`);
+    assert.match(m.ficheNoe.texte, /Où ça bloque[\s\S]*Compléter\s: de 73 à 80[\s\S]*J’apprends arrêté 4\sfois, la dernière fois sam\. 14\/11\./, `${format} : fiche de Noé, J'apprends arrêté`);
     assert.match(m.ficheNoe.texte, /Sommes jusqu’à 5[\s\S]*« Je tente » raté 2\sfois, la dernière fois ven\. 06\/11\./, `${format} : fiche de Noé, « Je tente » raté`);
     assert.doesNotMatch(m.ficheNoe.texte, /seulement J’apprends|se rejoue|revient dans ses étoiles/);
     assert.match(m.fichePerdue.texte, /Gagnée lun\. 02\/11, puis partie au retour lun\. 09\/11\. Elle se regagne à « Je tente »\./, `${format} : fiche d'Ilona`);

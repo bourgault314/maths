@@ -209,7 +209,7 @@ try {
     $reponse['jour'] = jour_de_l_eleve($eleve, $acces);
     $seances = seances_du_jour_de_l_eleve($eleve, $acces);
     $reponse['aFaire'] = ['jour' => $aujourdhui, 'seances' => $seances,
-        'cles' => seances_qui_restent($pdo, (int)$eleve['id'], $seances, $aujourdhui)];
+        'cles' => seances_qui_restent($pdo, (int)$eleve['id'], $seances, $aujourdhui, $acces['reglages'])];
     // Solèy (étape 3, 18/12/2026) : fermé à cet élève maintenant (le réglage
     // « ouverture » de sa classe), sa tuile le dit — « ferme », la phrase
     // que l'élève lit (« Solèy s'ouvre après ta séance de Défi calcul. ») —

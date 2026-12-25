@@ -28,8 +28,8 @@ const espaces = t => String(t).replace(/[\u00a0\u202f]/g, " ");
 const SERIES = 2000;
 const NEUVES = ["E3-1", "L4-1", "P8-1", "R8-1"];
 const ETOILES = [...NEUVES, "E1-4", "X5-1"];
-const NOMS = {"E3-1": "Équations avec des parenthèses", "L4-1": "Développer et réduire", "P8-1": "Ratios : simplifier, l’écart",
-  "R8-1": "Enchaîner avec des décimaux", "E1-4": "Équations avec des relatifs", "X5-1": "Exposants négatifs"};
+const NOMS = {"E3-1": "Équations avec des parenthèses", "L4-1": "Développer et réduire", "P8-1": "Ratios : simplifier, trouver une part",
+  "R8-1": "Relatifs décimaux : plusieurs opérations", "E1-4": "Équations avec des relatifs", "X5-1": "Exposants négatifs"};
 const LONGUEURS = {"E3-1": 6, "L4-1": 8, "P8-1": 6, "R8-1": 6, "E1-4": 9, "X5-1": 7};
 const TOURS = {"E3-1": 6, "L4-1": 7, "P8-1": 5, "R8-1": 4, "E1-4": 8, "X5-1": 6};
 const cleReponse = c => JSON.stringify(c.attendus || c.reponse);
@@ -45,9 +45,9 @@ function tous(cle, n = 40) {
 
 // ------------------------------------------------------------- la carte
 
-test("la carte : « La 3e » a ses étoiles, les neuves à leur place ; « Enchaîner avec des décimaux » au bout de « Relatifs : × et ÷ »", () => {
+test("la carte : « La 3e » a ses étoiles, les neuves à leur place ; « Relatifs décimaux : plusieurs opérations » au bout de « Relatifs : × et ÷ »", () => {
   const lignes = Object.fromEntries(CORE.LIGNES[9].map(([nom, cles]) => [espaces(nom), [...cles]]));
-  assert.deepEqual(lignes["Racines et équations"], ["E1-4", "E3-1", "E4-3", "E1-6", "E1-5"]);
+  assert.deepEqual(lignes["Équations et inéquations"], ["E1-4", "E3-1", "E4-3", "E1-6", "E1-5"]);
   assert.deepEqual(lignes["Calcul littéral"], ["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"]);
   assert.deepEqual(lignes["Pourcentages et ratios"], ["P4-4", "P5-1", "P8-1"]);
   const r = CORE.LIGNES[8].find(([, cles]) => cles.includes("R8-1"));
@@ -79,8 +79,8 @@ test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-4`)));
+  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(etapes-animees|noms-des-etoiles|cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les étoiles neuves et changées", () => {

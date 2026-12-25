@@ -23,8 +23,8 @@ const SERIES = 2000;
 // (Lot « les mots des programmes » : le texte serré du journal, comme pour le repère.)
 const serre = t => String(t).replace(/, /g, ",").replace(/[ \u00a0]; /g, ";").replace(/[ \u00a0]: /g, ":");
 const ETOILES = ["V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2"];
-const NOMS = ["Taux de variation", "Dériver les fonctions usuelles", "Dériver un polynôme", "Nombre dérivé", "Produit et quotient", "Équation de la tangente",
-  "L’exponentielle : les règles", "Dériver avec l’exponentielle"];
+const NOMS = ["Taux de variation", "Dériver les fonctions usuelles", "Dériver un polynôme", "Nombre dérivé", "Dériver un produit, un quotient, une puissance", "Équation de la tangente",
+  "Exponentielle : règles de calcul, équations", "Dériver avec l’exponentielle"];
 const LONGUEURS = {"V1-1": 6, "V1-2": 7, "V1-3": 7, "V1-4": 6, "V1-5": 8, "V1-6": 6, "V2-1": 8, "V2-2": 7};
 const TOURS = [5, 5, 5, 4, 5, 5, 8, 4];
 const SIGNEES = ETOILES;
@@ -93,8 +93,8 @@ test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, «
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; le serveur : plus de place pour les clés", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261225-7/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261225-8/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");

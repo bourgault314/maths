@@ -45,7 +45,7 @@ test("lot 7e : × 1 000 au CM1, et son annonce", () => {
   assert.ok(m21.every(c => [10, 100].includes(c.donnees.p) && c.reponse <= 10000));
   assert.deepEqual(CORE.sortesDe("M2-1").map(s => s.nom), ["× 10", "× 100"]);
   assert.equal(net(CORE.nomCompetence("M2-1")), "× 10, × 100");
-  assert.equal(net(CORE.nomCompetence("M2-2")), "× 1 000, trous, divisions");
+  assert.equal(net(CORE.nomCompetence("M2-2")), "Multiplier, diviser par 10, 100, 1 000");
   const mille = tirage("M2-2").filter(c => c.donnees.p === 1000);
   assert.ok(mille.length > 20);
   // (Lot C4c : la leçon montre × 1 000 ; le produit n'est plus annoncé.)
@@ -95,14 +95,14 @@ test("lot 7e : les bilans faux sont corrigés", () => {
   assert.match(bilan("A3-2"), /les unités ne bougent pas : 74 \+ 8 = 82\. 746 \+ 80 = 826\.$/);
   // Les familles entières (19, 29, 39 ; 98 et 99) et le rang qui change.
   assert.match(bilan("A5-2"), /^Pour ajouter 19, 29 ou 39/);
-  assert.match(bilan("A6-3"), /^Pour retrancher 8, 18, 28 ou 38/);
-  assert.match(bilan("A5-4"), /pour 98, je retranche 2/);
-  assert.match(bilan("D4-1"), /^Sans retenue, seul le chiffre du rang ajouté \(ou retiré\) change/);
+  assert.match(bilan("A6-3"), /^Pour soustraire 8, 18, 28 ou 38/);
+  assert.match(bilan("A5-4"), /pour 98, je soustrais 2/);
+  assert.match(bilan("D4-1"), /^Sans retenue, seul le chiffre du rang ajouté \(ou soustrait\) change/);
   assert.match(bilan("D1-1"), /^Le chiffre des unités, puis la virgule/);
   assert.doesNotMatch(bilan("D2-3") + bilan("D3-3"), /case reste vide/);
   // Le nom d'A3-3 suit ses calculs. (Lot 6 « programmes 2 », choix de
   // Gwenaël : les nombres à 4 chiffres, en passant le millier ou non.)
-  assert.equal(net(CORE.nomCompetence("A3-3")), "Dizaines, centaines : nombres à 4 chiffres");
+  assert.equal(net(CORE.nomCompetence("A3-3")), "Jusqu’à 10 000 : ajouter, soustraire 90, 500…");
   assert.ok(tirage("A3-3").every(c => c.donnees.n > 1000 || Math.floor(c.donnees.n / 1000) !== Math.floor(c.reponse / 1000)));
 });
 

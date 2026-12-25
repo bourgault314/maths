@@ -112,7 +112,9 @@ REFAIRE = r"""() => {
     ['s', 'm', 'k', 'f', 'g', 'u'].forEach(c => { if (o[c]) o[c] = o[c].map(String).sort(); });
     return JSON.stringify(o, Object.keys(o).sort()); };
   window.confirm = () => true;
-  const jeu = LV.slice(0, A.SLOT);
+  /* sans la vieille usine (25/12/2026) : ses machines dépassent exprès l'atelier de l'élève
+     (six maisons, quatre pièces scellées au plus) et il ne propose pas son décor */
+  const jeu = LV.slice(0, A.SLOT).filter(l => !WORLDS.find(w => w.id === l.w).aCote);
   jeu.forEach(l => { try {
     const but = JSON.parse(JSON.stringify(Object.assign({ gates: [], fixed: [] }, l)));
     /* « 2/4 » est, dans un lien, la fraction telle qu'on l'écrit */

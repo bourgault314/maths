@@ -237,7 +237,7 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
         await s.ctx.close();
       });
     }
-    await cas(`${format} « Simplifier par une table » : une fraction pas irréductible refusée sans compter, puis la bonne`, async () => {
+    await cas(`${format} « Simplifier une fraction » : une fraction pas irréductible refusée sans compter, puis la bonne`, async () => {
       const c = trouver("F7-1", x => x.forme === "fs-table" && x.fq.k % 2 === 0 && x.fq.k > 2);
       assert.ok(c);
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
