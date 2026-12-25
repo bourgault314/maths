@@ -35,7 +35,7 @@ const allowedGroups = new Set([
 
 const expectedGroupCounts = {
   manipuler: 46, // + Le volume du pavé droit et du cube (26/11/2026), + Un nombre, trois écritures — au tableau (03/12/2026)
-  entrainer: 32, // + Flash Anzan (22/10/2026), + Défi conversions (07/12/2026)
+  entrainer: 33, // + Flash Anzan (22/10/2026), + Défi conversions (07/12/2026)
   generer: 34,
   imprimer: 31, // + le gabarit « Un nombre, trois écritures » (01/12/2026)
   activites: 15, // + le Module Attention (11/11/2026)
@@ -46,7 +46,7 @@ const expectedGroupCounts = {
 
 const expectedVisibleCardCounts = {
   manipuler: 42, // + Le volume du pavé droit et du cube (26/11/2026), + Un nombre, trois écritures — au tableau (03/12/2026)
-  entrainer: 30, // + Défi conversions (07/12/2026)
+  entrainer: 31, // + Défi conversions (07/12/2026)
   generer: 34,
   imprimer: 28, // + le gabarit « Un nombre, trois écritures » (01/12/2026)
   activites: 13, // + le Module Attention (11/11/2026)
@@ -67,10 +67,10 @@ function assertPathsInGroup(group, paths) {
   }
 }
 
-test("le catalogue conserve 196 entrées dont 186 publiées", () => {
+test("le catalogue conserve 197 entrées dont 187 publiées", () => {
   assert.equal(catalogue.schemaVersion, 5);
-  assert.equal(resources.length, 196); // + Trois pyramides, un cube (23/12/2026), + Défi conversions (07/12/2026), + la page Papiers à imprimer (12/11/2026), + Le volume du pavé droit et du cube (26/11/2026), + le gabarit « Un nombre, trois écritures » (01/12/2026), + son outil au tableau (03/12/2026)
-  assert.equal(published.length, 186);
+  assert.equal(resources.length, 197); // + Mon boulier (25/12/2026), + Trois pyramides, un cube (23/12/2026), + Défi conversions (07/12/2026), + la page Papiers à imprimer (12/11/2026), + Le volume du pavé droit et du cube (26/11/2026), + le gabarit « Un nombre, trois écritures » (01/12/2026), + son outil au tableau (03/12/2026)
+  assert.equal(published.length, 187);
   assert.equal(new Set(resources.map((resource) => resource.path)).size, resources.length, "Chaque chemin doit être unique.");
 });
 
@@ -431,7 +431,7 @@ test("les familles regroupent toutes leurs variantes sans perte ni chevauchement
   for (const family of families) visibleCardsByGroup[family.group] += 1;
 
   assert.equal(representedResourceCount, published.length, "Aucune variante publiée ne doit disparaître du catalogue.");
-  assert.equal(visibleCardCount, 168, "Les 186 ressources doivent être représentées par 168 cartes après regroupement.");
+  assert.equal(visibleCardCount, 169, "Les 187 ressources doivent être représentées par 169 cartes après regroupement.");
   assert.deepEqual(visibleCardsByGroup, expectedVisibleCardCounts);
 });
 
