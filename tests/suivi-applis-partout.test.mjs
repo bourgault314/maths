@@ -30,8 +30,8 @@ function fonction(source, nom) {
   return source.slice(debut, source.indexOf("\n  }\n", debut));
 }
 
-test("le catalogue est lu : les huit applis ouvertes", () => {
-  assert.deepEqual(ouvertes.map(e => e.cle).sort(), ["cours", "coffres", "defi-calcul", "defi-conversions", "defi-tables", "flash-anzan", "soley", "splat"].sort());
+test("le catalogue est lu : les neuf applis ouvertes", () => {
+  assert.deepEqual(ouvertes.map(e => e.cle).sort(), ["cours", "coffres", "defi-calcul", "defi-conversions", "defi-tables", "flash-anzan", "mon-boulier", "soley", "splat"].sort());
 });
 
 test("page du professeur : onglet, liste, dessin, couleur, « Progression », « À féliciter » et « Activité » pour chaque appli", () => {
