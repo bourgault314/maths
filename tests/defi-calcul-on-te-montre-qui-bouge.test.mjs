@@ -140,7 +140,10 @@ test("les tuiles dans une pile : deux ou trois étapes, aucune tuile perdue, la 
   for (const cle of ["L5-1", "L5-2", "L5-3"]) {
     let combien = 0;
     for (let graine = 1; graine <= 40; graine += 1) for (const calcul of AVEC_LETTRES.genererTentative(cle, {graine})) {
-      const image = AVEC_LETTRES.autresFaconsDe(calcul).map(f => AVEC_LETTRES.imageDeFacon(calcul, f)).concat(AVEC_LETTRES.imageDe(calcul)).find(f => ANIMATIONS.etapesDe(f));
+      const image = AVEC_LETTRES.autresFaconsDe(calcul).map(f => AVEC_LETTRES.imageDeFacon(calcul, f)).concat(AVEC_LETTRES.imageDe(calcul))
+        // (25/12 : toutes les piles ont leurs étapes, ligne par ligne ; ici,
+        // celles des tuiles, qui ont leurs phrases.)
+        .find(f => f && (f.blocs || []).some(b => b.tuiles || b.aire) && (ANIMATIONS.etapesDe(f) || []).some(e => e.phrase));
       if (!image) continue;
       combien += 1;
       const etapes = ANIMATIONS.etapesDe(image);

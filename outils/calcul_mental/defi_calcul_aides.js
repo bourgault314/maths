@@ -82,7 +82,9 @@
     delete consigne.dataset.fige;
     consigne.style.minHeight = "";
   }
-  function suiviRefus() {
+  // (`guide` : « On fait ensemble », le geste à faire brille dès le début ;
+  // la consigne garde ses mots tant que `insiste` est faux.)
+  function suiviRefus(guide = false) {
     let refus = 0;
     let montre = false;
     return {
@@ -94,7 +96,8 @@
         return true;
       },
       accepte() { refus = 0; montre = false; },
-      get montre() { return montre; },
+      get montre() { return guide || montre; },
+      get insiste() { return montre; },
       get refus() { return refus; }
     };
   }
@@ -188,7 +191,7 @@
       taille: 0, ecart: PERLES.ecart, etats: etatsDepart, etape: 0, finie: !gestes.length, dix: new Set(),
       drag: null, dom: null, observer: null, image: 0, refus: 0, curseur: null
     };
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
 
     const bloc = document.createElement("div");
@@ -745,7 +748,14 @@
     arcMin: 12, arcMax: 24
   });
   const DROITE_BOULIER_SERREE = Object.freeze(Object.assign({}, DROITE_BOULIER, {sautMin: 52, serree: true}));
-  const geometrieDroite = o => (!o.boulier ? DROITE : o.sauts.length > 4 ? DROITE_BOULIER_SERREE : DROITE_BOULIER);
+  // (« On fait ensemble », 25/12/2026 : plus étroite, donc écrite plus gros au
+  // téléphone, où il n'y a qu'elle à l'écran.)
+  const DROITE_FILM = Object.freeze({
+    largeur: 392, y: 104, hauteur: 160, hauteurDirect: 196,
+    gauche: 40, droite: 350, droiteRetour: 344, sautMin: 66,
+    arcMin: 15, arcMax: 46
+  });
+  const geometrieDroite = o => (Number.isInteger(o.film) ? DROITE_FILM : !o.boulier ? DROITE : o.sauts.length > 4 ? DROITE_BOULIER_SERREE : DROITE_BOULIER);
   const ESPACE_FINE = " ";
 
   // (Lot 7b : un décimal s'écrit avec sa virgule — 13,6 ; 0,05 — arrondi au
@@ -823,6 +833,9 @@
   //              ceux d'après ne sont pas encore dessinés (leur place reste),
   //              et le saut direct attend la fin
   //   directEnCours : la fin, le saut direct se trace, tous les sauts pâles
+  //   film     : (« On fait ensemble », 25/12/2026) combien de sauts sont
+  //              faits ; le dernier se trace, ceux d'avant restent nets.
+  //              `fige` : le dessin fini de « À retenir », rien ne se trace.
   function droiteSauts(o) {
     const g = geometrieDroite(o);
     const plan = planDroite(o);
@@ -836,6 +849,7 @@
     const fleche = (nom, couleur) => `<marker id="${id}-${nom}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 0L10 5L0 10z" fill="${couleur}"/></marker>`;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDroite(o)}"><defs>${fleche("b", "#0755b8")}${fleche("n", "#143451")}${fleche("o", "#9a4a00")}</defs>`
       + `<line x1="14" y1="${y}" x2="${W - 14}" y2="${y}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
+    const enFilm = Number.isInteger(o.film);
     const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
     const enCours = Array.isArray(o.enCours) ? o.enCours : [];
     // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël : plus
@@ -850,10 +864,10 @@
       : lesInconnues.length + lesMasques.length === 1 ? (lesInconnues.length ? `p${lesInconnues[0]}` : `s${lesMasques[0]}`) : "";
     const premierEnCours = enCours.length ? Math.min(...enCours) : Infinity;
     o.sauts.forEach((saut, index) => {
-      if (saut.cache) return;
+      if (saut.cache || (enFilm && index + 1 > o.film)) return;
       // (Lot « la flèche en cours » : un saut d'après n'est pas encore là.)
       if (suivi && !o.directEnCours && index + 1 > Math.max(0, ...enCours)) return;
-      const etat = !suivi || o.directMasque ? "" : enCours.includes(index + 1) ? "trace" : index + 1 < premierEnCours || o.directEnCours ? "pale" : "";
+      const etat = enFilm ? (index + 1 === o.film && !o.fige ? "trace" : "") : !suivi || o.directMasque ? "" : enCours.includes(index + 1) ? "trace" : index + 1 < premierEnCours || o.directEnCours ? "pale" : "";
       const retour = saut.val < 0;
       const xa = plan.x[index];
       const xb = plan.x[index + 1];
@@ -894,7 +908,10 @@
       const dessus = detour && !o.boulier;
       const audessus = detour && o.boulier;
       const lx = dessus || audessus ? Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, mx)) : mx;
-      const ly = dessus ? y - 8 - h - T.haut / 2 - 4 : audessus ? y - 8 - h - T.haut - 4 : y - 8 - h;
+      // (« On fait ensemble » : un petit saut a son étiquette au-dessus de son
+      // arc, qui reste visible quand il se trace.)
+      const petit = enFilm && !detour && Math.abs(x2 - x1) < lw + 34;
+      const ly = dessus || petit ? y - 8 - h - T.haut / 2 - 4 : audessus ? y - 8 - h - T.haut - 4 : y - 8 - h;
       s += `<rect x="${lx - lw / 2}" y="${ly - T.haut / 2 - 2}" width="${lw}" height="${T.haut}" rx="${T.haut / 2}" fill="${retour ? "#fff3e0" : "#eaf2ff"}" stroke="${couleur}" stroke-width="${gras ? 3 : 2}"/>`;
       if (masque) {
         // « + □ » : le signe, puis une case vide à la place du nombre.
@@ -935,7 +952,7 @@
       s += `<line x1="${plan.xRepere}" y1="${y - 13}" x2="${plan.xRepere}" y2="${y + 13}" stroke="#143451" stroke-width="3.5" stroke-linecap="round"/>`
         + `<text x="${plan.xRepere}" y="${y + 32}" text-anchor="middle" font-size="16" fill="#5b7286">${nombre(o.repere)}</text>`;
     }
-    if (o.direct && !o.directCache && (!suivi || o.directEnCours)) {
+    if (o.direct && !o.directCache && (!enFilm || o.film === o.sauts.length) && (!suivi || o.directEnCours)) {
       const x1 = plan.x[0];
       const x2 = plan.x[plan.x.length - 1];
       const yy = y + 52;
@@ -945,12 +962,14 @@
       const miroir = remplir === "d" ? ' class="dc-miroir" data-case="seul" data-vide="?"' : "";
       const texte = o.directMasque ? `${o.direct < 0 ? "−" : "+"} <tspan${miroir}>?</tspan>` : etiquetteSaut({val: o.direct});
       const arc = `d="M${x1} ${yy} Q${mx} ${yy + 44} ${x2} ${yy}" fill="none"`;
+      const vient = enFilm && !o.fige;
+      s += vient ? '<g class="dc-fl-bout">' : "";
       s += (o.directEnCours
         ? `<path class="dc-fl-trace dc-fl-vite" pathLength="1" ${arc} stroke="#143451" stroke-width="5.5"/><path class="dc-fl-bout dc-fl-vite" ${arc} stroke="none" marker-end="url(#${id}-n)"/><g class="dc-fl-bout dc-fl-vite">`
         : `<path ${arc} stroke="#143451" stroke-width="3.5" marker-end="url(#${id}-n)"/>`)
         + `<rect x="${mx - lw / 2}" y="${yy + 9}" width="${lw}" height="26" rx="13" fill="#fff" stroke="#143451" stroke-width="2"/>`
         + `<text x="${mx}" y="${yy + 28}" text-anchor="middle" font-size="17" fill="#143451">${texte}</text>`
-        + (o.directEnCours ? "</g>" : "");
+        + (o.directEnCours || vient ? "</g>" : "");
     }
     return s + "</svg>";
   }
@@ -965,7 +984,7 @@
     // (Relecture Codex du lot T1 : ni un saut d'après la flèche en cours.)
     const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
     const dernier = Array.isArray(o.enCours) ? Math.max(0, ...o.enCours) : 0;
-    const morceaux = o.sauts.filter((saut, index) => !saut.cache && !(suivi && !o.directEnCours && index + 1 > dernier)).map(saut => {
+    const morceaux = o.sauts.filter((saut, index) => !saut.cache && !(Number.isInteger(o.film) && index + 1 > o.film) && !(suivi && !o.directEnCours && index + 1 > dernier)).map(saut => {
       const index = o.sauts.indexOf(saut);
       const arrivee = o.inconnue === index + 1 || inconnues.includes(index + 1) || caches.includes(index + 1) || vides.includes(index + 1) ? "un nombre à trouver" : nombre(plan.valeurs[index + 1]);
       return `${saut.val < 0 ? "moins" : "plus"} ${saut.masque || saut.vide ? "un nombre à trouver" : nombre(saut.val)} : ${arrivee}`;
@@ -1167,7 +1186,7 @@
     const virgule = colonnes.includes(-1);
     const base = chiffresDansColonnes(depart, colonnes);
     const etat = {decalage: 0, fini: false, pas: 1, departX: 0, departPx: 0, px: 0, refus: 0, observer: null, glisse: false};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
 
     const bloc = document.createElement("div");
@@ -1313,7 +1332,7 @@
     // Lot 7-0 : le geste montré — le chiffre des unités et sa colonne
     // d'arrivée brillent.
     const MONTRE_GLISSE = "Glisse vers la colonne qui brille.";
-    const consigneCourante = () => (suivi.montre ? MONTRE_GLISSE : texteConsigne);
+    const consigneCourante = () => (suivi.insiste ? MONTRE_GLISSE : texteConsigne);
     function montrerGeste() {
       const cible = titres[indexUnites - attendu];
       [source, cible].forEach(element => { if (element) element.classList.toggle("dc-montre", suivi.montre && !etat.fini); });
@@ -1335,7 +1354,7 @@
         annonce.annoncer(consigne.textContent);
         return;
       }
-      consigne.textContent = suivi.montre ? consigneCourante() : texteRefus || texteConsigne;
+      consigne.textContent = suivi.insiste ? consigneCourante() : texteRefus || texteConsigne;
       consigne.classList.remove("est-refus");
       void consigne.offsetWidth;
       consigne.classList.add("est-refus");
@@ -1356,9 +1375,9 @@
       }
       leverRefus();
       suivi.accepte(); libererConsigne(consigne);
-      montrerGeste();
       consigne.textContent = texteConsigne;
       etat.fini = true;
+      montrerGeste();
       bloc.classList.add("est-finie");
       barre.setAttribute("aria-disabled", "true");
       source.removeAttribute("tabindex");
@@ -1455,6 +1474,7 @@
       etat.observer.observe(grille);
     }
     ecrireTraces();
+    montrerGeste();
     mesurer();
 
     return {
@@ -3393,7 +3413,9 @@
   function toucherCalcul(zone, options) {
     const {lignes, consigne: texteConsigne, refus: texteRefus = null, surFini = null, sansReponse = false} = options;
     const etat = {ligne: 0, faits: new Set(), fini: false, refus: 0, etape: 0};
-    const suivi = suiviRefus();
+    // (Un résultat négatif garde son signe : −4 × 5 = −20.)
+    const relatif = v => `${v < 0 ? "−" : ""}${nombre(v)}`;
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-toucher";
@@ -3430,7 +3452,7 @@
         const accolade = l.sous.findIndex(([a]) => a === k);
         if (accolade >= 0 && etat.faits.has(accolade)) {
           if (sansReponse) morceaux.push({groupe: l.jetons.slice(l.sous[accolade][0], l.sous[accolade][1] + 1)});
-          else morceaux.push({texte: nombre(l.valeurs[accolade]), trouve: true});
+          else morceaux.push({texte: relatif(l.valeurs[accolade]), trouve: true});
           k = l.sous[accolade][1];
           continue;
         }
@@ -3475,7 +3497,7 @@
       }));
     }
     const MONTRE_TOUCHER = "Touche le calcul qui brille.";
-    const consigneCourante = () => (suivi.montre ? MONTRE_TOUCHER : texteConsigne);
+    const consigneCourante = () => (suivi.insiste ? MONTRE_TOUCHER : texteConsigne);
     function leverRefus() {
       clearTimeout(etat.refus);
       etat.refus = 0;
@@ -3493,7 +3515,7 @@
         annonce.annoncer(consigne.textContent);
         return;
       }
-      consigne.textContent = suivi.montre ? consigneCourante() : texteRefus || texteConsigne;
+      consigne.textContent = suivi.insiste ? consigneCourante() : texteRefus || texteConsigne;
       consigne.classList.remove("est-refus");
       void consigne.offsetWidth;
       consigne.classList.add("est-refus");
@@ -3510,12 +3532,12 @@
       if (k < 0) { refuser(); return; }
       leverRefus();
       suivi.accepte(); libererConsigne(consigne);
-      consigne.textContent = texteConsigne;
+      consigne.textContent = options.guide ? "Puis touche le calcul qui reste." : texteConsigne;
       etat.faits.add(k);
       etat.etape += 1;
       if (sansReponse) annonce.annoncer(`${texteAccolade(l, k)} : d’abord`);
       else {
-        ecrites.push(`${texteAccolade(l, k)} = ${nombre(l.valeurs[k])}`);
+        ecrites.push(`${texteAccolade(l, k)} = ${relatif(l.valeurs[k])}`);
         annonce.annoncer(ecrites[ecrites.length - 1]);
       }
       if (etat.faits.size === l.sous.length) {
@@ -3956,10 +3978,15 @@
 
   // Une fraction en SVG, écrite comme sur le cahier : le numérateur, la
   // barre, le dénominateur. `num` peut être « ? » (la case à trouver).
-  function fractionSvg(x, y, num, den, {taille = 20, encre = "#143451", cherche = false} = {}) {
+  // `dans` : la largeur de la part où elle est écrite. Sa barre garde un vrai
+  // espace de chaque côté (Gwenaël, 25/12/2026 : celles des douzièmes se
+  // touchaient et coupaient tout le rectangle en deux).
+  const barreDansLaPart = (w, chiffres, taille, dans) => (dans ? Math.min(w, Math.max(chiffres * taille * .6, dans * .68 - 2)) : w);
+  function fractionSvg(x, y, num, den, {taille = 20, encre = "#143451", cherche = false, dans = 0} = {}) {
     const n = String(num);
     const d = String(den);
-    const w = Math.max(n.length, d.length) * taille * .62 + 6;
+    const long = Math.max(n.length, d.length);
+    const w = barreDansLaPart(long * taille * .62 + 6, long, taille, dans);
     return `<text x="${x}" y="${y - 5}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${cherche && n === "?" ? "#0755b8" : encre}">${n}</text>`
       + `<line x1="${x - w / 2}" y1="${y}" x2="${x + w / 2}" y2="${y}" stroke="${encre}" stroke-width="2.2" stroke-linecap="round"/>`
       + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${cherche && d === "?" ? "#0755b8" : encre}">${d}</text>`;
@@ -4192,7 +4219,7 @@
   function carreManip(zone, options) {
     const {unites = 0, dixiemes = 0, centiemes = 0, consigne: texteConsigne, traces = [], surFini = null, sansReponse = false} = options;
     const etat = {dixiemes: 0, centiemes: 0, fini: false, refus: 0, etape: 0};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-carre-manip";
@@ -4283,8 +4310,9 @@
       const apres = carreGeste(etat, {dixiemes, centiemes});
       if (!apres) { refuser(); return; }
       leverRefus();
-      if (suivi.montre) { ecrireTexte(consigne, texteConsigne); grand.classList.remove("dc-montre"); }
+      if (suivi.montre) ecrireTexte(consigne, texteConsigne);
       suivi.accepte(); libererConsigne(consigne);
+      grand.classList.remove("dc-montre");
       etat.dixiemes = apres.dixiemes;
       etat.centiemes = apres.centiemes;
       etat.etape += 1;
@@ -4305,6 +4333,7 @@
     });
     // Rien à colorier (4 = … : n'arrive pas, la fiche ne le propose pas).
     if (!dixiemes && !centiemes) etat.fini = true;
+    grand.classList.toggle("dc-montre", suivi.montre && !etat.fini);
     dessiner();
     return {
       outil: "carre",
@@ -4472,7 +4501,7 @@
   function carresOpManip(zone, options) {
     const {op, carres = 1, bleu = 0, autre = 0, dixiemes = 0, centiemes = 0, consigne: texteConsigne, traces = [], surFini = null, sansReponse = false} = options;
     const etat = {fait: 0, fini: false, refus: 0, etape: 0};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-carre-manip dc-carre-op-manip";
@@ -4510,7 +4539,8 @@
         ecrireTexte(pilule, traces[traces.length - 1].texte);
       } else if (etat.fait) {
         pilule.className = "ici";
-        pilule.textContent = `${casesEnMots(etat.fait).replace(/^1 carré entier/, "1 unité")}…`;
+        const [d, c] = [Math.floor(etat.fait / 10), etat.fait % 10];
+        pilule.textContent = `${[d ? accorder(d, "dixième", "dixièmes") : "", c ? accorder(c, "centième", "centièmes") : ""].filter(Boolean).join(" et ")}…`;
       }
       trace.replaceChildren(...(pilule.className ? [pilule] : []));
     }
@@ -4544,8 +4574,9 @@
       const apres = carreOpGeste(etat.fait, {autre, dixiemes, centiemes}, op, bleu);
       if (apres === null) { refuser(); return; }
       leverRefus();
-      if (suivi.montre) { ecrireTexte(consigne, texteConsigne); grand.classList.remove("dc-montre"); }
+      if (suivi.montre) ecrireTexte(consigne, texteConsigne);
       suivi.accepte(); libererConsigne(consigne);
+      grand.classList.remove("dc-montre");
       etat.fait = apres;
       etat.etape += 1;
       if (etat.fait >= autre) {
@@ -4564,6 +4595,7 @@
       toucher();
     });
     if (!autre) etat.fini = true;
+    grand.classList.toggle("dc-montre", suivi.montre && !etat.fini);
     dessiner();
     return {
       outil: "carre-op",
@@ -4655,7 +4687,7 @@
     return null;
   }
   function jetonsManip(zone, options) {
-    const {depart, signe = 1, colonnes, pas = null, traces = [], surFini = null, sansReponse = false} = options;
+    const {depart, signe = 1, colonnes, pas = null, traces = [], surFini = null, guide = false, sansReponse = false} = options;
     const regle = Object.assign({rang: options.rang, chiffre: options.chiffre, signe, colonnes}, pas ? {pas} : {});
     // (Les mêmes gestes avec de la monnaie : `pieces`.)
     const monnaie = options.pieces === true;
@@ -4667,7 +4699,7 @@
     const enCours = () => jetonsPas(jeu, Object.assign({consigne: options.consigne}, regle));
     const compte = {get: r => jeu.comptes[r]};
     const etat = {get phase() { return jeu.phase; }, get echange() { return jeu.echange; }, get fini() { return jeu.phase === "fini"; }, refus: 0, etape: 0, venus: new Map(), partis: new Map(), echanges: []};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = `dc-jetons colonnes-${colonnes.length}${monnaie ? " dc-monnaie" : ""}`;
@@ -4713,7 +4745,18 @@
     const dit = r => (r === 3 ? "1\u00a0000" : VALEURS[r]);
     // (Fini par un échange : ce qui vient de se passer, « 10 jetons de 1 = 1
     // jeton de 10 », pas la consigne d'avant.)
-    const texteNormal = () => (etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
+    // (Fini, ensemble : ce que l'élève lit dans le tableau, « Il reste
+    // 4 centaines, 5 dizaines et 6 unités. »)
+    const phraseLue = () => {
+      const n = r => compte.get(r) || 0;
+      const euros = 10 * n(1) + n(0), centimes = 10 * n(-1) + n(-2);
+      const morceaux = monnaie
+        ? [euros ? `${euros}\u00a0€` : "", centimes ? `${centimes}\u00a0c` : ""].filter(Boolean)
+        : colonnes.filter(n).map(r => accorder(n(r), RANGS[r].toLowerCase().replace(/s$/, ""), RANGS[r].toLowerCase()).replace(" ", "\u00a0"));
+      const liste = morceaux.length > 1 ? `${morceaux.slice(0, -1).join(", ")} et ${morceaux[morceaux.length - 1]}` : morceaux[0] || "0";
+      return `${signe > 0 ? "En tout" : "Il reste"} : ${liste}.`;
+    };
+    const texteNormal = () => (guide && etat.fini ? phraseLue() : etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
       ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)} : touche le paquet de 10.`
       : etat.phase === "casse"
         ? monnaie
@@ -4721,7 +4764,7 @@
           : `Pas assez de jetons de ${dit(enCours().rang)}. Échange un jeton de ${dit(etat.echange)} contre ${nomme(10, etat.echange - 1)}.`
         : enCours().consigne);
     // Lot 7-0 : le geste montré — le jeton de la réserve, ou le paquet.
-    const texteDeLaConsigne = () => (suivi.montre && !etat.fini
+    const texteDeLaConsigne = () => (suivi.insiste && !etat.fini
       ? (etat.phase === "echange" ? "Touche le paquet qui brille." : monnaie ? `Touche ${(etat.phase === "casse" ? etat.echange : enCours().rang) === 1 ? "le billet" : "la pièce"} qui brille.` : "Touche le jeton qui brille.")
       : texteNormal());
     function dessiner() {
@@ -4784,7 +4827,15 @@
         bouton.classList.toggle("dc-montre", suivi.montre && !etat.fini && etat.phase === "reserve" && Number(bouton.dataset.rang) === enCours().rang);
       });
       const pilules = [];
-      if (sansReponse) {
+      if (guide) {
+        // (L’échange qui vient d’être fait reste écrit.)
+        pilules.push(...(etat.vientDEchanger ? etat.echanges.slice(-1) : []).map(texte => {
+          const b = document.createElement("b");
+          b.className = "ici";
+          b.textContent = texte;
+          return b;
+        }));
+      } else if (sansReponse) {
         // Rien sous le tableau : l'élève lit les jetons.
       } else if (etat.fini && traces.length) {
         const b = document.createElement("b");
@@ -4831,6 +4882,7 @@
       suivi.accepte(); libererConsigne(consigne);
       etat.etape += 1;
       jeu = apres;
+      etat.vientDEchanger = false;
       etat.venus.clear();
       etat.partis.clear();
       if (signe > 0) etat.venus.set(rang, chiffre);
@@ -4905,6 +4957,7 @@
       jeu = apres;
       etat.venus.set(rang, 0);
       etat.venus.set(rang + 1, 1);
+      etat.vientDEchanger = true;
       etat.echanges.push(`${nomme(10, rang)} = ${nomme(1, rang + 1)}`);
       if (etat.fini) bloc.classList.add("est-finie");
       const attente = avecRassemblement(rang, dessiner);
@@ -4926,6 +4979,7 @@
       jeu = apres;
       etat.venus.clear();
       etat.venus.set(rang - 1, 10);
+      etat.vientDEchanger = true;
       etat.echanges.push(`${nomme(1, rang)} = ${nomme(10, rang - 1)}`);
       avecOuverture(rang, dessiner);
       annonce.annoncer(etat.echanges[etat.echanges.length - 1]);
@@ -5005,14 +5059,15 @@
     : `<text class="dc-miroir" data-case="${numero}"${contenu ? "" : ' data-vide=""'} ${attributs}>${contenu}</text>`)));
   // (Lot « des cases, plus de ? » : `cases` — un « ? » devient une petite
   // case vide, à la place du nombre.)
-  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre, cases = false} = {}) {
+  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre, cases = false, dans = 0} = {}) {
     const t = String(texte);
     const m = /^(\?|\d+)\/(\?|\d+)$/.exec(t);
     const couleur = valeur => (valeur === "?" ? FRACTIONS.cherche : encre);
     const montre = valeur => (cases && valeur === "?" ? "" : valeur);
     const petiteCase = (cy, valeur) => (cases && valeur === "?" ? `<rect data-cherche="" x="${x - taille * .7}" y="${(cy - taille * .88).toFixed(2)}" width="${(taille * 1.4).toFixed(2)}" height="${(taille * 1.08).toFixed(2)}" rx="4" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2"/>` : "");
     if (!m) return petiteCase(y + taille * .36, t) + `<text x="${x}" y="${y + taille * .36}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(t)}">${montre(t)}</text>`;
-    const w = Math.max(m[1].length, m[2].length, cases ? 2 : 0) * taille * .62 + 6;
+    const long = Math.max(m[1].length, m[2].length, cases ? 2 : 0);
+    const w = barreDansLaPart(long * taille * .62 + 6, long, taille, dans);
     return petiteCase(y - 3, m[1]) + `<text x="${x}" y="${y - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[1])}">${montre(m[1])}</text>`
       + `<line x1="${x - w / 2}" y1="${y + 1}" x2="${x + w / 2}" y2="${y + 1}" stroke="${encre}" stroke-width="2"/>`
       + petiteCase(y + taille + 1, m[2]) + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[2])}">${montre(m[2])}</text>`;
@@ -5436,7 +5491,7 @@
       const {x, w} = places[i];
       const fond = p.enleve ? "#fff" : couleurBande(p.d === 1 ? p.de : p.d);
       s += `<rect data-piece="${i}" x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${fond}" stroke="${p.enleve ? FRACTIONS.enleve : "#111827"}" stroke-width="${p.enleve ? 2 : 1.4}"${p.enleve ? ' stroke-dasharray="6 4"' : ""}/>`;
-      if (w >= 16) s += `<g pointer-events="none">${etiquetteSvg(x + w / 2, y + h / 2, p.d === 1 ? "1" : `1/${p.d}`, {taille: w < 26 ? 11 : w < 34 ? 13 : 16, encre: p.enleve ? FRACTIONS.enleve : encreBande(p.d === 1 ? p.de : p.d)})}</g>`;
+      if (w >= 16) s += `<g pointer-events="none">${etiquetteSvg(x + w / 2, y + h / 2, p.d === 1 ? "1" : `1/${p.d}`, {taille: w < 26 ? 11 : w < 34 ? 13 : 16, dans: w, encre: p.enleve ? FRACTIONS.enleve : encreBande(p.d === 1 ? p.de : p.d)})}</g>`;
       // Les bandes qui viennent d'arriver : un éclair vert qui s'efface
       // (lot « bandes et croix ») — jamais quand c'est fini, et l'outil
       // l'oublie aussitôt dessiné (un nouveau dessin ne le remontre pas).
@@ -5474,7 +5529,7 @@
         if (reserveVide) { x += largeurs[k] + 14; return; }
         if (montre && montre.geste === "poser" && montre.d === d) s += `<rect class="dc-montre" x="${(x - 5).toFixed(2)}" y="${yr - 5}" width="${(largeurs[k] + 10).toFixed(2)}" height="${h + 6}" rx="8" fill="none" stroke="#f58220" stroke-width="5" pointer-events="none"/>`;
         s += `<g data-reserve="${d}" class="dc-bande-reserve"><rect x="${x.toFixed(2)}" y="${yr}" width="${largeurs[k].toFixed(2)}" height="${h - 4}" fill="${couleurBande(d)}" stroke="#111827" stroke-width="1.4"/>`
-          + `<g pointer-events="none">${etiquetteSvg(x + largeurs[k] / 2, yr + (h - 4) / 2, `1/${d}`, {taille: largeurs[k] < 34 ? 12 : 16, encre: encreBande(d)})}</g></g>`;
+          + `<g pointer-events="none">${etiquetteSvg(x + largeurs[k] / 2, yr + (h - 4) / 2, `1/${d}`, {taille: largeurs[k] < 34 ? 12 : 16, dans: largeurs[k], encre: encreBande(d)})}</g></g>`;
         x += largeurs[k] + 14;
       });
       H = yr + h;
@@ -5510,7 +5565,7 @@
     const {a, grad = 1, depart = [], etapes, reserve = [], traces = [], surFini = null, decimaux = false, arrivee = null, ecritures = null, surEcriture = null, sansReponse = false} = options;
     let jeu = bandesDepart(depart);
     const etat = {refus: 0, premier: true};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-bandes";
@@ -5560,7 +5615,7 @@
       const e = attendue();
       // Fini : la consigne s'efface, la trace écrit le calcul.
       // Lot 7-0 : le geste montré — la bande à toucher brille.
-      ecrireTexte(consigne, jeu.fini ? "" : suivi.montre ? (e.geste === "enlever" ? "Touche une bande qui brille." : "Touche la bande qui brille.") : e.consigne);
+      ecrireTexte(consigne, jeu.fini ? "" : suivi.insiste ? (e.geste === "enlever" ? "Touche une bande qui brille." : "Touche la bande qui brille.") : e.consigne);
       // La réserve, tant qu'il y a une bande à poser (la même place après :
       // rien ne bouge, elle est seulement vide).
       const poser = etapes.some(x => x.geste === "poser");
@@ -5680,7 +5735,7 @@
     if (frac) {
       const t = Math.min(grand ? 20 : 15, (h - 10) / 2.2, (w - 6) / (Math.max(frac[1].length, frac[2].length) * .62 + .4));
       return `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${PARTS.clair}"/>`
-        + etiquetteSvg(x + w / 2, y + h / 2 - 2, texte, {taille: Number(t.toFixed(1)), encre: couleur});
+        + etiquetteSvg(x + w / 2, y + h / 2 - 2, texte, {taille: Number(t.toFixed(1)), encre: couleur, dans: w});
     }
     const taille = Math.min(24, (w - 8) / (Math.max(1, String(texte).length) * .6));
     return `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${PARTS.clair}"/>`
@@ -5875,7 +5930,7 @@
     const {n, d, tout, consigne: texteConsigne, consigneFin = "", traces = [], surFini = null, prendre = 0, consignePrendre = "", sansReponse = false} = options;
     let jeu = billesDepart();
     const etat = {refus: 0, premier: true};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-bandes dc-billes";
@@ -5899,7 +5954,7 @@
       // Lot 7-0 : le geste montré — le tas brille.
       // (Lot 7c : après le partage, on prend les parts — une case touchée.)
       const aPrendre = prendre >= 2 && jeu.tours * d === n;
-      ecrireTexte(consigne, jeu.fini ? consigneFin : aPrendre ? (suivi.montre ? "Touche la case qui brille." : consignePrendre) : suivi.montre ? "Touche le tas qui brille." : texteConsigne);
+      ecrireTexte(consigne, jeu.fini ? consigneFin : aPrendre ? (suivi.insiste ? "Touche la case qui brille." : consignePrendre) : suivi.insiste ? "Touche le tas qui brille." : texteConsigne);
       scene.innerHTML = billesSvg({n, d, tout, tours: jeu.tours, fini: jeu.fini, cible: true, montre: suivi.montre, prendre, prises: jeu.prises || []});
       scene.setAttribute("aria-label", `${decrireBilles({n, d, tours: jeu.tours, fini: jeu.fini, prendre, prises: jeu.prises || []})}${jeu.fini ? "" : aPrendre ? " Touche une case." : " Touche le tas."}`);
       const pilule = document.createElement("b");
@@ -6542,7 +6597,7 @@
       for (let k = 0; k < p.c; k += 1) {
         const x = 40 + k * w;
         s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${w.toFixed(1)}" height="${h}" fill="${FQ.clair}" stroke="${FQ.encre}" stroke-width="1.6"/>`;
-        if (w >= 30) s += fractionSvg(x + w / 2, yy + 14, 1, p.d, {taille: 11});
+        if (w >= 30) s += fractionSvg(x + w / 2, yy + 14, 1, p.d, {taille: 11, dans: w});
       }
     }
     const H = p.n * (h + 6) + 8;
@@ -6559,7 +6614,7 @@
     for (let k = 1; k < u.n; k += 1) s += `<line x1="${(g + k * pw).toFixed(1)}" y1="${y0}" x2="${(g + k * pw).toFixed(1)}" y2="${y0 + h}" stroke="${FQ.encre}" stroke-width="1.6"/>`;
     // (`part` : l'inverse d'un entier — la part, 1/6, est ce qu'on cherche.)
     const partCachee = u.part !== undefined && chaineEtat(o, u.part) === "cherche";
-    if (pw >= 26 && !partCachee) for (let k = 0; k < u.n; k += 1) s += fractionSvg(g + (k + .5) * pw, y0 + 19, 1, u.n, {taille: pw >= 40 ? 14 : 11});
+    if (pw >= 26 && !partCachee) for (let k = 0; k < u.n; k += 1) s += fractionSvg(g + (k + .5) * pw, y0 + 19, 1, u.n, {taille: pw >= 40 ? 14 : 11, dans: pw});
     s += `<rect x="${g}" y="${y0}" width="${L}" height="${h}" fill="none" stroke="${FQ.encre}" stroke-width="2.6"/>`;
     s += `<text x="${g}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">0</text><text x="${g + L}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">1</text>`;
     const etat = chaineEtat(o, u.cache);
@@ -7279,6 +7334,14 @@
   function pasRelatifs(valeurs) {
     return [1, 0.5, 0.25, 0.1].find(p => valeurs.every(v => Math.abs(v / p - Math.round(v / p)) < 1e-6)) || 0.1;
   }
+  // UN DESSIN PAS À PAS (« On fait ensemble », 25/12/2026) : `film`, le pas
+  // montré ; un morceau qui porte un `pas` plus loin n'est pas encore là, celui
+  // du pas montré arrive (une flèche se trace). Rien ne change de place. Sans
+  // `film`, le dessin est entier, comme avant ; `fige` : rien ne bouge.
+  const plusTard = (o, pas) => Number.isInteger(o.film) && pas !== undefined && pas > o.film;
+  const arrive = (o, pas) => Number.isInteger(o.film) && pas === o.film && !o.fige && pas > 0;
+  const auPas = (o, pas, dessin, classe = "dc-vient") => (plusTard(o, pas) ? "" : arrive(o, pas) ? `<g class="${classe}">${dessin}</g>` : dessin);
+  const seTrace = (o, pas) => (arrive(o, pas) ? ' class="dc-fl-trace" pathLength="1"' : "");
   function droiteRelatifs(o) {
     const W = REL.largeur;
     const cache = Boolean(o.masque);
@@ -7336,34 +7399,40 @@
       return t;
     };
     // Les sauts : un arc au-dessus, son étiquette (« − 4 », « + ? »).
-    const arc = (a, b, texte, etat = "", dessus = 0) => {
+    const arc = (a, b, texte, etat = "", dessus = 0, rang = undefined) => {
+      if (plusTard(o, rang)) return "";
       const xa = X(a);
       const xb = X(b);
       const m = (xa + xb) / 2;
       const h = Math.min(52, 20 + Math.abs(xb - xa) * 0.22) + dessus;
       const retour = b < a;
       const x2 = retour ? xb + 5 : xb - 5;
+      if (arrive(o, rang)) {
+        const d = `d="M${xa} ${y - 10} Q${m} ${y - 10 - 2 * h} ${x2} ${y - 10}" fill="none"`;
+        return `<path class="dc-fl-trace" pathLength="1" ${d} stroke="${REL.bleu}" stroke-width="4"/><path class="dc-fl-bout" ${d} stroke="none" marker-end="url(#${id}-b)"/>`
+          + (texte === null ? "" : `<g class="dc-fl-bout">${pastille(m, y - 10 - h - 4, texte, etat, 17)}</g>`);
+      }
       return `<path d="M${xa} ${y - 10} Q${m} ${y - 10 - 2 * h} ${x2} ${y - 10}" fill="none" stroke="${REL.bleu}" stroke-width="3"${retour ? ' stroke-dasharray="7 4"' : ""} marker-end="url(#${id}-b)"/>`
         + (texte === null ? "" : pastille(m, y - 10 - h - 4, texte, etat, 17));
     };
     if (o.oppose) {
       // L'opposé : deux arcs depuis 0, de même longueur, de chaque côté.
-      s += arc(0, o.n, `${nombre(Math.abs(o.n))} pas`) + arc(0, -o.n, `${nombre(Math.abs(o.n))} pas`);
-      s += point(o.n) + point(-o.n, {cherche: chercheCache, trouve: cache && !chercheCache});
+      s += arc(0, o.n, `${nombre(Math.abs(o.n))} pas`, "", 0, 1) + arc(0, -o.n, `${nombre(Math.abs(o.n))} pas`, "", 0, 2);
+      s += point(o.n) + auPas(o, 2, point(-o.n, {cherche: chercheCache, trouve: cache && !chercheCache}), "dc-fl-bout");
       return s + "</svg>";
     }
     if (o.trouDepart) {
       // « □ − 7 = −12 » : on part d'un nombre caché, on arrive au nombre donné.
       const [[a, b]] = sauts;
-      s += arc(a, b, (o.etiquettes || [sautTexte(b - a)])[0]);
-      s += point(b) + point(a, {cherche: chercheCache, trouve: cache && !chercheCache});
+      s += arc(a, b, (o.etiquettes || [sautTexte(b - a)])[0], "", 0, 1);
+      s += point(b) + auPas(o, 2, point(a, {cherche: chercheCache, trouve: cache && !chercheCache}));
       return s + "</svg>";
     }
     if (o.trouSaut) {
       // « −3 + □ = 5 » : les deux points sont donnés ; les sauts à trouver
       // (étape 0 : « ? » ; étape 1 : leurs longueurs ; la fin : le saut
       // entier, sous l'axe).
-      sauts.forEach(([a, b]) => { s += arc(a, b, etape >= 1 ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && etape >= 1 ? "trouve" : ""); });
+      sauts.forEach(([a, b], k) => { s += arc(a, b, etape >= 1 ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && etape >= 1 ? "trouve" : "", 0, k + 1); });
       s += point(o.depart) + point(o.arrivee);
       // (Le saut entier, sous l'axe, entre les deux points : au-dessus, il
       // cachait les étiquettes des sauts.)
@@ -7374,11 +7443,11 @@
           const texte = `− □ = ${sautTexte(o.arrivee - o.depart)}${fini ? `, donc □ = ${relatif(o.total)}` : ""}`;
           const w = Math.max(40, texte.length * 17 * 0.6 + 18);
           const xm = Math.min(Math.max((X(o.depart) + X(o.arrivee)) / 2, w / 2 + 6), W - w / 2 - 6);
-          s += pastille(xm, y + 74, texte, fini && cache ? "trouve" : "", 17);
+          s += auPas(o, sauts.length + 1, pastille(xm, y + 74, texte, fini && cache ? "trouve" : "", 17));
         }
         return s + "</svg>";
       }
-      if (fini) s += pastille((X(o.depart) + X(o.arrivee)) / 2, y + 74, `en tout : ${sautTexte(o.total)}`, cache ? "trouve" : "", 17);
+      if (fini) s += auPas(o, sauts.length + 1, pastille((X(o.depart) + X(o.arrivee)) / 2, y + 74, `en tout : ${sautTexte(o.total)}`, cache ? "trouve" : "", 17));
       return s + "</svg>";
     }
     // Une somme : le départ, (0), l'arrivée.
@@ -7391,9 +7460,9 @@
       const vu = !cache || k === 0 || etape >= 1;
       // (`dernierSaut: "cache"` : de 0 à l'arrivée, le saut est la réponse.)
       if (o.dernierSaut === "cache" && cache && !fini && k > 0) { s += arc(a, b, null, "", k === hautDe ? 26 : 0); return; }
-      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "", k === hautDe ? 26 : 0);
+      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "", k === hautDe ? 26 : 0, k + 1);
     });
-    s += point(o.depart) + point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache});
+    s += point(o.depart) + auPas(o, sauts.length, point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache}), "dc-fl-bout");
     return s + "</svg>";
   }
   function decrireDroiteRelatifs(o) {
@@ -7917,17 +7986,24 @@
     // (Relecture du 24/12/2026 : on cherche d'abord 5 × 5 ; ce nombre s'écrit
     // dans « 5 × 5 × 5 = ? × 5 », pas à la place du résultat.)
     const dabord = !o.cote && cache && !finiVu && etapes === 0 && Boolean(o.deuxTemps);
-    const milieu = !o.cote && cache && !finiVu && (etapes >= 1 || dabord) ? ` = ${nombre(n * n)} × ${nombre(n)}` : "";
+    const milieu = !o.cote && (o.couche !== undefined || (cache && !finiVu && (etapes >= 1 || dabord))) ? ` = ${nombre(n * n)} × ${nombre(n)}` : "";
     const ligne = o.cote ? "" : `${nombre(n)} × ${nombre(n)} × ${nombre(n)}${milieu} =`;
     const ligneVue = dabord ? `${nombre(n)} × ${nombre(n)} × ${nombre(n)} = <tspan fill="#0755b8">?</tspan> × ${nombre(n)}` : ligne;
     const W = Math.max(x0 + E + dx + 24, mx + Math.max(ligne.length, longue / 10.4) * 5.6 + 80);
     const H = y0 + E + 64;
     const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     let s = `<svg class="dc-cube" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${decrireCube(o)}">`;
+    if (o.monte) return s + cubeQuiMonte(o, {x0, y0, dx, dy, mx}) + "</svg>";
     s += `<path d="M${p(x0, y0)} L${p(x0 + dx, y0 - dy)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E, y0)} Z" fill="${CUBE.dessus}"/>`;
     s += `<path d="M${p(x0 + E, y0)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E + dx, y0 + E - dy)} L${p(x0 + E, y0 + E)} Z" fill="${CUBE.cote}"/>`;
     s += `<rect x="${x0}" y="${y0}" width="${E}" height="${E}" fill="${CUBE.face}"/>`;
     const c = E / n;
+    // (`couche`, pas à pas : la couche du haut est plus foncée.)
+    if (o.couche) {
+      s += `<path d="M${p(x0, y0)} L${p(x0 + dx, y0 - dy)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E, y0)} Z" fill="#a9c5ee"/>`
+        + `<path d="M${p(x0 + E, y0)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E + dx, y0 + c - dy)} L${p(x0 + E, y0 + c)} Z" fill="#7da5de"/>`
+        + `<rect x="${x0}" y="${y0}" width="${E}" height="${c}" fill="#93b5e7"/>`;
+    }
     let g = "";
     for (let k = 1; k < n; k += 1) {
       g += `M${p(x0 + k * c, y0)} L${p(x0 + k * c, y0 + E)} M${p(x0, y0 + k * c)} L${p(x0 + E, y0 + k * c)}`;
@@ -7951,6 +8027,34 @@
         + (dabord ? "" : pastille(mx + 64, y, finiVu ? nombre(n ** 3) : "?", etat(finiVu), 20));
     }
     return s + "</svg>";
+  }
+  // Le cube en train de se construire (Gwenaël, 25/12/2026 : « la construction
+  // du premier niveau, puis des autres »). `monte` : {rangees} de la première
+  // couche, ou {couches} posées ; ce qui vient d'arriver est plus foncé.
+  function cubeQuiMonte(o, {x0, y0, dx, dy, mx}) {
+    const {arete: E} = CUBE;
+    const n = o.n, c = E / n, {rangees = n, couches = 1} = o.monte;
+    const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    // Un pavé posé : `bas` et `haut` en couches, `loin` et `pres` en rangées
+    // depuis le fond.
+    const pave = (bas, haut, loin, pres, neuf) => {
+      const [f, d, k] = neuf ? ["#93b5e7", "#a9c5ee", "#7da5de"] : [CUBE.face, CUBE.dessus, CUBE.cote];
+      const at = (i, etage, rang) => p(x0 + i * c + (n - rang) * dx / n, y0 + E - etage * c - (n - rang) * dy / n);
+      const plan = (points, fond) => `<path d="M${points.join(" L")} Z" fill="${fond}" stroke="${CUBE.bord}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      let g = "";
+      for (let i = 1; i < n; i += 1) g += `M${at(i, bas, pres)} L${at(i, haut, pres)} L${at(i, haut, loin)} `;
+      for (let e = bas + 1; e < haut; e += 1) g += `M${at(0, e, pres)} L${at(n, e, pres)} L${at(n, e, loin)} `;
+      for (let r = loin + 1; r < pres; r += 1) g += `M${at(0, haut, r)} L${at(n, haut, r)} L${at(n, bas, r)} `;
+      return plan([at(0, bas, pres), at(n, bas, pres), at(n, haut, pres), at(0, haut, pres)], f)
+        + plan([at(0, haut, pres), at(n, haut, pres), at(n, haut, loin), at(0, haut, loin)], d)
+        + plan([at(n, bas, pres), at(n, haut, pres), at(n, haut, loin), at(n, bas, loin)], k)
+        + `<path d="${g}" stroke="${CUBE.trait}" stroke-width="1" fill="none"/>`;
+    };
+    const arrive = dessin => `<g class="dc-tombe">${dessin}</g>`;
+    const compte = couches > 1 ? `${couches} couches de ${nombre(n * n)}` : rangees < n ? `${rangees} rangée${rangees > 1 ? "s" : ""} de ${n}` : `${n} × ${n} = ${nombre(n * n)}`;
+    const s = couches > 1 ? pave(0, couches - 1, 0, n, false) + arrive(pave(couches - 1, couches, 0, n, true))
+      : (rangees > 1 ? pave(0, 1, 0, rangees - 1, false) : "") + arrive(pave(0, 1, rangees - 1, rangees, true));
+    return s + `<text x="${mx}" y="${y0 + E + 43}" text-anchor="middle" font-size="20" font-weight="700" fill="${CUBE.bord}">${compte}</text>`;
   }
   function decrireCube(o) {
     const vu = !o.masque || Boolean(o.fini);
@@ -8197,14 +8301,19 @@
       const x1 = gauche + k * pas;
       const x2 = x1 + pas;
       const haut = Math.min(30, pas * 0.6 + 8);
-      s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
+      // (Pas à pas : `film`, combien de sauts ; ceux d'après `avant` se tracent
+      // l'un après l'autre.)
+      if (o.film !== undefined && k >= o.film) break;
+      const neuf = o.film !== undefined && !o.fige && k >= (o.avant || 0);
+      const attente = neuf ? `animation-delay:${Math.round((k - (o.avant || 0)) * Math.min(260, 1500 / n))}ms;animation-duration:.3s` : "";
+      s += `<path${neuf ? ` class="dc-fl-trace" pathLength="1" style="${attente}"` : ""} d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
       // (2e relecture de Codex, point 10 : `cacheNumero`, le numéro d'un saut
       // qui écrirait la réponse — 0,75 ÷ 0,25 : le 3e saut — n'est pas écrit.)
       // (Trop de sauts : les numéros se touchaient. Un seul par unité, « 4, 8,
       // 12… », ou de 5 en 5.)
-      if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
+      if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text${neuf ? ` class="dc-vient" style="${attente}"` : ""} x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
     }
-    s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : o.remplir ? '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>' : "?"} sauts de ${nombre(o.pas)}</text>`;
+    if (o.film === undefined || o.film >= n) s += `<text${o.film !== undefined && !o.fige ? ' class="dc-fl-bout"' : ""} x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : o.remplir ? '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>' : "?"} sauts de ${nombre(o.pas)}</text>`;
     return s + "</svg>";
   }
   function decrireSautsComptes(o) {
@@ -8328,7 +8437,7 @@
         // (Le geste : toucher les parts communes sous la fraction ; les
         // autres parts répondent « pas celle-là ».)
         g += r.commun && o.geste ? `<g ${touche ? "data-geste-fait" : i < cibleGeste ? "data-geste" : "data-geste-faux"}="c${i}">${rect}</g>` : rect;
-        if (r.etiquettes && w >= 22) g += etiquetteSvg(x + w / 2, y + h / 2 - 3, `1/${r.d}`, {taille: w < 30 ? 12 : 14, encre: i < r.pris ? encreBande(r.d) : encre});
+        if (r.etiquettes && w >= 22) g += etiquetteSvg(x + w / 2, y + h / 2 - 3, `1/${r.d}`, {taille: w < 30 ? 12 : 14, dans: w, encre: i < r.pris ? encreBande(r.d) : encre});
       }
       // (Deux unités : le trait de l'unité, plus épais.)
       for (let u = 1; u < a; u += 1) g += `<line x1="${(x0 + u * L / a).toFixed(2)}" y1="${y}" x2="${(x0 + u * L / a).toFixed(2)}" y2="${y + h}" stroke="${encre}" stroke-width="3.2"/>`;
@@ -8554,7 +8663,7 @@
       if (voisin) {
         const i = r - k;
         const etat = !o.masque ? "" : vu(i) ? "trouve" : "cherche";
-        s += `<text x="${X(r)}" y="${y + 38}" text-anchor="middle" font-size="22" font-weight="800" fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : r}</text>`;
+        s += auPas(o, i + 1, `<text x="${X(r)}" y="${y + 38}" text-anchor="middle" font-size="22" font-weight="800" fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : r}</text>`);
       }
     }
     // Le nombre : une croix sur la droite, son nom au-dessus (un trait le
@@ -8564,7 +8673,7 @@
     s += `<line x1="${xn}" y1="${y - 52}" x2="${xn}" y2="${y - 40}" stroke="${FQ.encre}" stroke-width="1.6" stroke-dasharray="4 3"/>`
       + `<text x="${xn}" y="${y - 58}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">${nombre(n)}</text>`
       + `<path d="M${xn - 7} ${y - 7} L${xn + 7} ${y + 7} M${xn - 7} ${y + 7} L${xn + 7} ${y - 7}" stroke="${FQ.encre}" stroke-width="3.2" stroke-linecap="round"/>`;
-    if (!o.masque || o.fini) s += `<text x="${xn}" y="${y + 66}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">√${nombre(n)}</text>`;
+    if (!o.masque || o.fini) s += auPas(o, 3, `<text x="${xn}" y="${y + 66}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">√${nombre(n)}</text>`);
     const H = y + 76;
     return `<svg class="dc-droite-carres" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDroiteCarres(o)}">${s}</svg>`;
   }
@@ -9069,10 +9178,11 @@
         s += `<line x1="${n(x)}" y1="${yH - 9}" x2="${n(x)}" y2="${yH + 9}" stroke="${T3D.encre}" stroke-width="2.4"/>`
           + `<line x1="${n(x)}" y1="${yB - 9}" x2="${n(x)}" y2="${yB + 9}" stroke="${T3D.encre}" stroke-width="2.4"/>`
           + `<line x1="${n(x)}" y1="${yH + 14}" x2="${n(x)}" y2="${yB - 14}" stroke="${T3D.gris}" stroke-width="1.2" stroke-dasharray="3 4"/>`
-          + t3Morceaux(o, p.h, x, yH - 15, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s
-          + t3Morceaux(o, p.b, x, yB + 33, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s;
+          + auPas(o, (p.pas || [])[0], t3Morceaux(o, p.h, x, yH - 15, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s)
+          + auPas(o, (p.pas || [])[1], t3Morceaux(o, p.b, x, yB + 33, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s, "dc-fl-bout");
       });
       fl.forEach(f => {
+        if (plusTard(o, f.pas)) return;
         const xa = X(d.points[f.de].v);
         const xb = X(d.points[f.a].v);
         const dir = xb > xa ? 1 : -1;
@@ -9082,7 +9192,7 @@
         const yb = f.haut ? yH - 38 - rang * 22 : yB + 42 + rang * 22;
         const sens = f.haut ? -1 : 1;
         const yc = yb + sens * Math.min(26, 10 + Math.abs(x2 - x1) / 6);
-        s += `<path d="M ${n(x1)} ${yb} Q ${n((x1 + x2) / 2)} ${n(yc)} ${n(x2)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
+        s += `<path${seTrace(o, f.pas)} d="M ${n(x1)} ${yb} Q ${n((x1 + x2) / 2)} ${n(yc)} ${n(x2)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
         const tx = x2 - (x1 + x2) / 2;
         const ty = yb - yc;
         const tl = Math.hypot(tx, ty) || 1;
@@ -9091,8 +9201,8 @@
         const ah = 7;
         const bx = x2 - ux * ah;
         const by = yb - uy * ah;
-        s += `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(x2)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
-          + t3Morceaux(o, f.op, (x1 + x2) / 2, f.haut ? (yb + yc) / 2 - 8 : (yb + yc) / 2 + 22, {taille: 18, encre: T3F.couleur}).s;
+        s += auPas(o, f.pas, `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(x2)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+          + t3Morceaux(o, f.op, (x1 + x2) / 2, f.haut ? (yb + yc) / 2 - 8 : (yb + yc) / 2 + 22, {taille: 18, encre: T3F.couleur}).s, "dc-fl-bout");
       });
       return s;
     }};
@@ -9115,17 +9225,18 @@
           const x = x0 + cw * i;
           const yy = y + ch * j;
           s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${cw}" height="${ch}" fill="#fff" stroke="${T3D.encre}" stroke-width="2"/>`
-            + t3Morceaux(o, m, x + cw / 2, yy + 32, {taille}).s;
+            + auPas(o, (c.pas || [])[j], t3Morceaux(o, m, x + cw / 2, yy + 32, {taille}).s, j || (c.pas || [])[1] === undefined ? "dc-fl-bout" : "dc-vient");
         });
       });
       fl.forEach(f => {
+        if (plusTard(o, f.pas)) return;
         const xa = x0 + cw * f.de + cw / 2 + 8;
         const xb = x0 + cw * f.a + cw / 2 - 8;
         const yb = f.haut ? y - 4 : y + 2 * ch + 4;
         const sens = f.haut ? -1 : 1;
         const yc = yb + sens * 30;
         const n = v => v.toFixed(1);
-        s += `<path d="M ${n(xa)} ${yb} Q ${n((xa + xb) / 2)} ${n(yc)} ${n(xb)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
+        s += `<path${seTrace(o, f.pas)} d="M ${n(xa)} ${yb} Q ${n((xa + xb) / 2)} ${n(yc)} ${n(xb)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
         // La pointe, posée sur la tangente d'arrivée.
         const tx = xb - (xa + xb) / 2;
         const ty = yb - yc;
@@ -9135,8 +9246,8 @@
         const ah = 7;
         const bx = xb - ux * ah;
         const by = yb - uy * ah;
-        s += `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(xb)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
-          + t3Morceaux(o, f.op, (xa + xb) / 2, f.haut ? yc + 2 : yc + 12, {taille: 18, encre: T3F.couleur}).s;
+        s += auPas(o, f.pas, `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(xb)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+          + t3Morceaux(o, f.op, (xa + xb) / 2, f.haut ? yc + 2 : yc + 12, {taille: 18, encre: T3F.couleur}).s, "dc-fl-bout");
       });
       return s;
     }};
@@ -9173,7 +9284,10 @@
   // et moins grasses — 19 px, graisse 700 au lieu de 17 px, 800 — et le ÷ de
   // la police SignesNets : « ÷ (−5) » ne ressemble plus à « + 5 ».)
   const T3F = Object.freeze({taille: 24, pas: 46, note: 24, etiquette: 19, ecart: 17, poidsEtiquette: 700, marge: 10, couleur: "#b45309"});
+  // (« On te montre » avance pas à pas : dans un bloc, `pas` dit l'étape où
+  // arrive chaque ligne, chaque nombre trouvé.)
   function t3pFleches(o, f) {
+    const pas = f.pas || [];
     const wg = f.lignes.map(l => t3pLargeur(l.g, T3F.taille));
     const wd = f.lignes.map(l => t3pLargeur(l.d, T3F.taille));
     const ops = f.ops || [];
@@ -9227,6 +9341,12 @@
       };
       f.lignes.forEach((l, i) => {
         const yy = y0 + ys[i];
+        if (pas[i] !== undefined) {
+          s += auPas(o, pas[i], t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s
+            + (l.s ? t3Morceaux(o, l.s, cx, yy, {taille: T3F.taille}).s : t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille}))
+            + t3Morceaux(o, l.d, cx + T3F.ecart + vue(l.d) / 2, yy, {taille: T3F.taille}).s);
+          return;
+        }
         if (tape && !l.s && (enCase(l.g) || enCase(l.d))) {
           s += (enCase(l.g) ? dansCase(l.g, "g", yy) : t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s)
             + t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille})
@@ -9259,11 +9379,11 @@
         if (!op || i + 1 >= f.lignes.length) return;
         const y1 = y0 + ys[i] - 14;
         const y2 = y0 + ys[i + 1] - 14;
-        if (op.note) { s += t3Texte(cx, y0 + ys[i] + 21, op.note, {taille: 15, encre: T3D.vert}); return; }
+        if (op.note) { s += auPas(o, pas[i + 1], t3Texte(cx, y0 + ys[i] + 21, op.note, {taille: 15, encre: T3D.vert})); return; }
         const ym = (y1 + y2) / 2;
-        s += fleche(xl, y1, y2, -1) + fleche(xr, y1, y2, 1)
+        s += auPas(o, pas[i + 1], fleche(xl, y1, y2, -1) + fleche(xr, y1, y2, 1)
           + t3Texte(xl - bulge - 4, ym + 6, op.g, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "end", poids: T3F.poidsEtiquette})
-          + t3Texte(xr + bulge + 4, ym + 6, op.d, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "start", poids: T3F.poidsEtiquette});
+          + t3Texte(xr + bulge + 4, ym + 6, op.d, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "start", poids: T3F.poidsEtiquette}));
       });
       return s;
     }};
@@ -9374,18 +9494,20 @@
       const x0 = cx - large / 2;
       const y = y0 + ht;
       let s = g.titre ? t3Morceaux(o, g.titre, cx, y0 + 25, {taille}).s : "";
-      const cel = (i, j, morceaux, {tete = false, orange = false} = {}) => {
+      const pas = g.pas || {};
+      const cel = (i, j, morceaux, {tete = false, orange = false, quand} = {}) => {
         const lc = i === 0 ? cw0 : cw;
         const x = x0 + (i === 0 ? 0 : cw0 + (cw * (i - 1)));
         const yy = y + ch * j;
         s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${lc}" height="${ch}" fill="${tete ? "#f3f6fa" : orange ? T3D.fond : "#fff"}" stroke="${T3D.encre}" stroke-width="2"/>`
-          + t3Morceaux(o, morceaux, x + lc / 2, yy + 31 + (ch - 46) / 2, {taille, encre: orange ? T3D.orange : T3D.encre}).s;
+          + auPas(o, quand, t3Morceaux(o, morceaux, x + lc / 2, yy + 31 + (ch - 46) / 2, {taille, encre: orange ? T3D.orange : T3D.encre}).s);
       };
-      cel(0, 0, [{t: g.coin || "×"}], {tete: true});
-      g.haut.forEach((m, i) => cel(i + 1, 0, m, {tete: true}));
+      // (Un coin vide, `coin: ""` : des coordonnées, pas une multiplication.)
+      cel(0, 0, [{t: g.coin === undefined ? "×" : g.coin}], {tete: true});
+      g.haut.forEach((m, i) => cel(i + 1, 0, m, {tete: true, quand: pas.tetes}));
       g.gauche.forEach((m, j) => {
-        cel(0, j + 1, m, {tete: true});
-        g.haut.forEach((_, i) => { const k = j * nc + i; cel(i + 1, j + 1, g.cases[k], {orange: (g.orange || []).includes(k)}); });
+        cel(0, j + 1, m, {tete: true, quand: pas.tetes});
+        g.haut.forEach((_, i) => { const k = j * nc + i; cel(i + 1, j + 1, g.cases[k], {orange: (g.orange || []).includes(k), quand: pas.cases}); });
       });
       return s;
     }};
@@ -9410,6 +9532,7 @@
     return {w: W, h: hr * b.rangees.length + acc + 6, draw: (cx, y) => {
       const x0 = cx - (gauche + wbarres + droite) / 2 + gauche;
       let s = "";
+      const pas = b.pas || {};
       const id = `dc-t3-hachure-${(compteurT3 += 1)}`;
       s += `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${T3D.gris}" stroke-width="2"/></pattern></defs>`;
       b.rangees.forEach((r, j) => {
@@ -9429,8 +9552,8 @@
           s += `<rect x="${(x0 + i * cr).toFixed(1)}" y="${yr}" width="${cr.toFixed(1)}" height="${b.haute || 40}" fill="${hachure ? `url(#${id})` : orange ? T3D.fond : "#fff"}" stroke="${orange || hachure ? T3D.orange : T3D.encre}" stroke-width="2"/>`;
           // (Comparer des fractions, Gwenaël, 23/12/2026 : « 1/4 » dans chaque part.)
           if (r.part) s += r.part[1] === 1 ? t3Texte(x0 + i * cr + cr / 2, yr + b.haute / 2 + 8, "1", {taille: 21, encre: orange ? T3D.orange : T3D.encre})
-            : fractionSvg(x0 + i * cr + cr / 2, yr + b.haute / 2, r.part[0], r.part[1], {taille: cr < 34 ? 14 : 17, encre: orange ? "#8a3a05" : T3D.encre});
-          if (r.valeur && cr >= 40) s += t3Morceaux(o, r.valeur, x0 + i * cr + cr / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s;
+            : fractionSvg(x0 + i * cr + cr / 2, yr + b.haute / 2, r.part[0], r.part[1], {taille: cr < 28 ? 13 : cr < 34 ? 14 : 17, dans: cr, encre: orange ? "#8a3a05" : T3D.encre});
+          if (r.valeur && cr >= 40) s += auPas(o, pas.valeur, t3Morceaux(o, r.valeur, x0 + i * cr + cr / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s);
         }
       });
       if (b.accolade) {
@@ -9439,8 +9562,8 @@
         const xa = x0 + a.de * cw + 3;
         const xb = x0 + (a.a + 1) * cw - 3;
         const m = (xa + xb) / 2;
-        s += `<path d="M${xa.toFixed(1)} ${yr} q0 8 8 8 L${(m - 6).toFixed(1)} ${yr + 8} q6 0 6 8 q0 -8 6 -8 L${(xb - 8).toFixed(1)} ${yr + 8} q8 0 8 -8" fill="none" stroke="${T3D.orange}" stroke-width="2.6"/>`
-          + t3Morceaux(o, a.morceaux, m, yr + 40, {taille: 20, encre: T3D.orange}).s;
+        s += auPas(o, pas.accolade, `<path d="M${xa.toFixed(1)} ${yr} q0 8 8 8 L${(m - 6).toFixed(1)} ${yr + 8} q6 0 6 8 q0 -8 6 -8 L${(xb - 8).toFixed(1)} ${yr + 8} q8 0 8 -8" fill="none" stroke="${T3D.orange}" stroke-width="2.6"/>`
+          + t3Morceaux(o, a.morceaux, m, yr + 40, {taille: 20, encre: T3D.orange}).s);
       }
       if (b.total) {
         const ya = y + (b.titresAGauche ? 8 : 30);
@@ -9482,9 +9605,9 @@
       const y = y0 + yl;
       const n1 = v => v.toFixed(1);
       let s = "";
-      if (d.crochets) {
+      if (d.crochets && !plusTard(o, d.pasCrochets)) {
         const [b1, b2] = d.crochets;
-        s += `<line x1="${n1(X(b1))}" y1="${y}" x2="${n1(X(b2))}" y2="${y}" stroke="${T3D.vert}" stroke-width="7" stroke-linecap="butt" opacity=".55"/>`;
+        s += `<line${arrive(o, d.pasCrochets) ? ' class="dc-fl-bout"' : ""} x1="${n1(X(b1))}" y1="${y}" x2="${n1(X(b2))}" y2="${y}" stroke="${T3D.vert}" stroke-width="7" stroke-linecap="butt" opacity=".55"/>`;
       }
       s += `<line x1="${n1(x0 - 14)}" y1="${y}" x2="${n1(x0 + n * u + 18)}" y2="${y}" stroke="${T3D.encre}" stroke-width="2.2"/>`
         + `<path d="M ${n1(x0 + n * u + 10)} ${y - 6} L ${n1(x0 + n * u + 20)} ${y} L ${n1(x0 + n * u + 10)} ${y + 6}" fill="none" stroke="${T3D.encre}" stroke-width="2.2" stroke-linejoin="round"/>`;
@@ -9492,19 +9615,20 @@
         const t = v === 0 ? 9 : 5;
         s += `<line x1="${n1(X(v))}" y1="${y - t}" x2="${n1(X(v))}" y2="${y + t}" stroke="${v === 0 ? T3D.encre : T3D.gris}" stroke-width="${v === 0 ? 2.2 : 1.4}"/>`;
       }
-      if (d.crochets) {
+      if (d.crochets && !plusTard(o, d.pasCrochets)) {
         d.crochets.forEach((b, i) => {
           const x = X(b);
           const sens = i ? -1 : 1;
-          s += `<path d="M ${n1(x + sens * 7)} ${y - 13} L ${n1(x)} ${y - 13} L ${n1(x)} ${y + 13} L ${n1(x + sens * 7)} ${y + 13}" fill="none" stroke="${T3D.vert}" stroke-width="3.2" stroke-linejoin="round"/>`;
+          s += `<path${arrive(o, d.pasCrochets) ? ' class="dc-fl-bout"' : ""} d="M ${n1(x + sens * 7)} ${y - 13} L ${n1(x)} ${y - 13} L ${n1(x)} ${y + 13} L ${n1(x + sens * 7)} ${y + 13}" fill="none" stroke="${T3D.vert}" stroke-width="3.2" stroke-linejoin="round"/>`;
         });
       }
       ponts.forEach(p => {
+        if (plusTard(o, p.pas)) return;
         const xa = X(Math.min(p.de, p.a)) + 3;
         const xb = X(Math.max(p.de, p.a)) - 3;
         const hp = Math.min(30, 10 + (xb - xa) / 4);
-        s += `<path d="M ${n1(xa)} ${y - 8} Q ${n1((xa + xb) / 2)} ${n1(y - 8 - 2 * hp)} ${n1(xb)} ${y - 8}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
-          + t3Morceaux(o, p.nom, (xa + xb) / 2, y - 14 - hp, {taille: 18, encre: T3D.orange}).s;
+        s += `<path${seTrace(o, p.pas)} d="M ${n1(xa)} ${y - 8} Q ${n1((xa + xb) / 2)} ${n1(y - 8 - 2 * hp)} ${n1(xb)} ${y - 8}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + auPas(o, p.pas, t3Morceaux(o, p.nom, (xa + xb) / 2, y - 14 - hp, {taille: 18, encre: T3D.orange}).s, "dc-fl-bout");
       });
       const avec0 = (d.croix || []).some(c => c.v === 0) || Boolean(d.reperes);
       if (!avec0 && d.de <= 0 && d.a >= 0) {
@@ -9517,14 +9641,14 @@
         // (Lot « les manques du collège » : une croix tout près du milieu —
         // 0,555… au centième — son nombre au-dessus n'est pas barré.)
         const pres = (d.croix || []).some(c => c.haut && Math.abs(X(c.v) - x) < 60);
-        s += `<line x1="${n1(x)}" y1="${y - (pres ? 10 : 24)}" x2="${n1(x)}" y2="${y + 12}" stroke="${T3D.gris}" stroke-width="1.8" stroke-dasharray="4 4"/>`
-          + t3Morceaux(o, p.nom || [], x, y + 32, {taille: 15, encre: T3D.gris}).s;
+        s += auPas(o, p.pas, `<line x1="${n1(x)}" y1="${y - (pres ? 10 : 24)}" x2="${n1(x)}" y2="${y + 12}" stroke="${T3D.gris}" stroke-width="1.8" stroke-dasharray="4 4"/>`
+          + t3Morceaux(o, p.nom || [], x, y + 32, {taille: 15, encre: T3D.gris}).s);
       });
       (d.reperes || []).forEach(r => {
         const x = X(r.v);
         const encre = T3P_ENCRES[r.ton] || T3D.gris;
         s += `<line x1="${n1(x)}" y1="${y - (d.gros ? 12 : 10)}" x2="${n1(x)}" y2="${y + (d.gros ? 12 : 10)}" stroke="${d.gros ? T3D.encre : encre}" stroke-width="${r.ton === "rouge" ? 3 : d.gros ? 2.4 : 1.8}"/>`
-          + t3Morceaux(o, r.nom || [], x, y + (d.gros ? 40 : 32), {taille, encre}).s;
+          + auPas(o, r.pas, t3Morceaux(o, r.nom || [], x, y + (d.gros ? 40 : 32), {taille, encre}).s);
       });
       // (Deux nombres en haut, trop près l'un de l'autre : le second monte.)
       const enHautX = [];
@@ -9533,9 +9657,9 @@
         const encre = T3P_ENCRES[c.ton] || T3D.encre;
         const monte = c.haut && enHautX.some(xx => Math.abs(xx - x) < 74) ? 24 : 0;
         if (c.haut) enHautX.push(x);
-        s += `<path d="M ${n1(x - 7)} ${y - 7} L ${n1(x + 7)} ${y + 7} M ${n1(x - 7)} ${y + 7} L ${n1(x + 7)} ${y - 7}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`
+        s += auPas(o, c.pas, `<path d="M ${n1(x - 7)} ${y - 7} L ${n1(x + 7)} ${y + 7} M ${n1(x - 7)} ${y + 7} L ${n1(x + 7)} ${y - 7}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`
           + (monte ? `<line x1="${n1(x)}" y1="${y - 10}" x2="${n1(x)}" y2="${y - 34}" stroke="${encre}" stroke-width="1.2"/>` : "")
-          + t3Morceaux(o, c.nom || [], x, c.haut ? y - 16 - monte : y + 31, {taille, encre}).s;
+          + t3Morceaux(o, c.nom || [], x, c.haut ? y - 16 - monte : y + 31, {taille, encre}).s, c.apresArc ? "dc-fl-bout" : "dc-vient");
       });
       return s;
     }};
@@ -9603,6 +9727,7 @@
         s += `<line x1="${n1(X(a[0]))}" y1="${n1(Y(a[1]))}" x2="${n1(X(b[0]))}" y2="${n1(Y(b[1]))}" stroke="${encre}" stroke-width="${t.pointille ? 2 : 3}"${t.pointille ? ' stroke-dasharray="6 5"' : ""} stroke-linecap="round"/>`;
       });
       (r.marches || []).forEach(m => {
+        if (plusTard(o, r.pas)) return;
         const [a, b] = [m.de, m.a];
         const coin = [b[0], a[1]];
         s += `<path d="M ${n1(X(a[0]))} ${n1(Y(a[1]))} L ${n1(X(coin[0]))} ${n1(Y(coin[1]))} L ${n1(X(b[0]))} ${n1(Y(b[1]))}" fill="none" stroke="${T3D.orange}" stroke-width="3.2" stroke-linejoin="round"/>`;
@@ -9706,7 +9831,7 @@
     const cw = 22;
     return {w: 10 * cw + 20, h: 10 * cw + 14, draw: (cx, y0) => {
       const x0 = cx - 5 * cw;
-      const voit = c.cache === undefined || chaineEtat(o, c.cache) !== "cherche";
+      const voit = !plusTard(o, c.pas) && (c.cache === undefined || chaineEtat(o, c.cache) !== "cherche");
       let s = "";
       for (let k = 0; k < 100; k += 1) {
         const x = x0 + (k % 10) * cw;
@@ -9851,7 +9976,7 @@
     const [, , w, h] = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 0, 0];
     // (Lot « aides concrètes » : `titre`, le nombre écrit au-dessus du dessin.)
     if (bloc.titre) return {w: w + 10, h: h + 38, draw: (cx, y) => t3Texte(cx, y + 26, bloc.titre, {taille: 26}) + `<g transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 34).toFixed(1)})">${m[2]}</g>`};
-    return {w: w + 10, h: h + 8, draw: (cx, y) => `<g transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 4).toFixed(1)})">${m[2]}</g>`};
+    return {w: w + 10, h: h + 8, draw: (cx, y) => `<g${bloc.enLignes ? ' data-en-lignes=""' : ""} transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 4).toFixed(1)})">${m[2]}</g>`};
   }
   // (Lot « ajouts de la 3e » : `cote`, des blocs côte à côte — deux
   // tableaux ; `apparait` : un bloc qui ne se montre qu'une fois ce « ? »
@@ -9900,13 +10025,14 @@
       const x0 = cx - L / 2;
       const X = k => x0 + k * cw;
       const bas = (xa, xb, y, sens, couleur) => { const m = (xa + xb) / 2; return `<path d="M${xa.toFixed(1)} ${y} q0 ${8 * sens} 8 ${8 * sens} L${(m - 6).toFixed(1)} ${y + 8 * sens} q6 0 6 ${8 * sens} q0 ${-8 * sens} 6 ${-8 * sens} L${(xb - 8).toFixed(1)} ${y + 8 * sens} q8 0 8 ${-8 * sens}" fill="none" stroke="${couleur}" stroke-width="2.6"/>`; };
-      const toutVu = !cherche(u.kTout);
+      const pas = u.pas || {};
+      const toutVu = !cherche(u.kTout) && !plusTard(o, pas.tout);
       let s = bas(X(0) + 1, X(u.d) - 1, y0 + yb - 5, -1, T3D.bleu)
         + t3Texte((X(0) + X(u.d)) / 2, y0 + 20, toutVu ? `le tout = ${u.tout}` : "le tout", {taille, encre: T3D.bleu});
       const t = Math.min(20, cw / (String(u.part).length * .62 + .5));
       for (let i = 0; i < N; i += 1) {
         const orange = i < u.n;
-        const vu = orange ? !cherche(u.kPart) : toutVu;
+        const vu = orange ? !cherche(u.kPart) && !plusTard(o, pas.part) : toutVu;
         s += `<rect x="${X(i).toFixed(1)}" y="${y0 + yb}" width="${cw.toFixed(1)}" height="${hb}" fill="${orange ? T3D.fond : "#fff"}" stroke="${orange ? T3D.orange : T3D.encre}" stroke-width="2"/>`
           + t3Texte(X(i) + cw / 2, y0 + yb + 29, vu ? u.part : "", {taille: t, encre: orange ? T3D.orange : T3D.bleu});
       }
@@ -9917,7 +10043,7 @@
       s += bas(X(0) + 1, X(u.n) - 1, y0 + yb + hb + 5, 1, T3D.orange)
         + t3Texte(Math.max(m, cx - W / 2 + demi + 4), y0 + yb + hb + 42, u.dessous, {taille, encre: T3D.orange});
       u.lignes.forEach((l, i) => {
-        if (l.apres !== undefined && cherche(l.apres)) return;
+        if ((l.apres !== undefined && cherche(l.apres)) || plusTard(o, (pas.lignes || [])[i])) return;
         const y = y0 + yl + i * 36 + 24;
         const enCours = cherche(l.cache);
         const derniere = i === u.lignes.length - 1;
@@ -10006,7 +10132,7 @@
     const q = sch.choix ? t3sFige(o) : o;
     return {w: sch.w, h: sch.h + 6, draw: (cx, y0) => {
       const x0 = cx - sch.w / 2;
-      return sch.formes.map(z => {
+      const forme = z => {
         if (z.d) return `<line x1="${(x0 + z.d[0] + 5).toFixed(1)}" y1="${(y0 + z.d[1]).toFixed(1)}" x2="${(x0 + z.d[2] - 5).toFixed(1)}" y2="${(y0 + z.d[1]).toFixed(1)}" stroke="${T3D.orange}" stroke-width="2.4"/>${t3sPointe(x0 + z.d[2], y0 + z.d[1], 0, T3D.orange)}${t3sPointe(x0 + z.d[0], y0 + z.d[1], 180, T3D.orange)}`;
         if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.rond ? ` rx="${Math.min(9, z.r[3] / 3).toFixed(1)}"` : ""}${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>${z.fond === "hache" ? t3sHachures(x0 + z.r[0], y0 + z.r[1], z.r[2], z.r[3]) : ""}`;
         // (Lot « aides concrètes » : `fl`, une flèche d'une case à l'autre.)
@@ -10021,6 +10147,18 @@
         if (z.fl) return `<path d="M${(x0 + z.fl[0]).toFixed(1)} ${(y0 + z.fl[2]).toFixed(1)} H${(x0 + z.fl[1]).toFixed(1)} m-7 -5 l7 5 l-7 5" fill="none" stroke="${T3D.orange}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
         if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         // (`o`, un rond : une bille.)
+        // (« On fait ensemble » : une place vide, et l'endroit à toucher.)
+        // (`pose` : la place que l'élève remplit ; son jeton attend, caché.)
+        if (z.boite) return `<g data-boite="">${z.boite.map(forme).join("")}</g>`;
+        if (z.vide && z.pose !== undefined) {
+          const [x, y] = [(x0 + z.vide[0]).toFixed(1), y0 + z.vide[1]];
+          return `<g data-pose="${z.pose}"><circle cx="${x}" cy="${y.toFixed(1)}" r="${z.vide[2] - 1}" fill="#fff" stroke="#8aa0b2" stroke-width="1.8" stroke-dasharray="4 3"/>`
+            + `<g class="dc-jeton-pose"><circle cx="${x}" cy="${y.toFixed(1)}" r="${z.vide[2]}" fill="${T3D.orange}"/><path d="M${x - 2.4} ${(y - 2.4).toFixed(1)} l3 -2.4 v9.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></g></g>`;
+        }
+        if (z.vide) return `<circle cx="${(x0 + z.vide[0]).toFixed(1)}" cy="${(y0 + z.vide[1]).toFixed(1)}" r="${z.vide[2] - 1}" fill="#fff" stroke="#8aa0b2" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+        if (z.touche) return `<g data-touche="" aria-label="${z.nom}"><rect class="dc-appel" x="${(x0 + z.touche[0] - 4).toFixed(1)}" y="${(y0 + z.touche[1] - 4).toFixed(1)}" width="${z.touche[2] + 8}" height="${z.touche[3] + 8}" rx="9" fill="#fff" fill-opacity="0" stroke="#e8710a" stroke-width="4"/></g>`;
+        if (z.o && z.piece) return `<g data-piece="${z.piece}"${z.de ? ` data-de="${z.de}"` : ""}><circle cx="${(x0 + z.o[0]).toFixed(1)}" cy="${(y0 + z.o[1]).toFixed(1)}" r="${z.o[2]}" fill="${T3P_ENCRES[z.ton] || T3D.bleu}"/>`
+          + `<text x="${(x0 + z.o[0]).toFixed(1)}" y="${(y0 + z.o[1] + 4.3).toFixed(1)}" text-anchor="middle" font-size="${z.nom.length > 2 ? 11.5 : 13}" font-weight="800" fill="#fff">${z.nom}</text></g>`;
         if (z.o) return `<circle cx="${(x0 + z.o[0]).toFixed(1)}" cy="${(y0 + z.o[1]).toFixed(1)}" r="${z.o[2]}" fill="${T3P_ENCRES[z.ton] || T3D.bleu}"/>`
           // (`nom` : ce que vaut le jeton.)
           + (z.nom ? `<text x="${(x0 + z.o[0]).toFixed(1)}" y="${(y0 + z.o[1] + 4.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">${z.nom}</text>` : "");
@@ -10044,7 +10182,8 @@
         const rien = z.m.every(m => chaineEtat(q, m.cache) === "cherche" && (t3Ensuite(q, m) || m.vide));
         return (z.fond && !rien ? `<rect x="${(x + w / 2 - seul / 2).toFixed(1)}" y="${(y0 + z.b[1] - 16).toFixed(1)}" width="${seul.toFixed(1)}" height="30" rx="8" fill="#fff"/>` : "")
           + t3Morceaux(q, z.m, x + w / 2, y0 + z.b[1] + 6.5, {taille: 22, encre: cherche || o.donnee ? T3D.bleu : T3D.vert}).s;
-      }).join("");
+      };
+      return sch.formes.map(z => auPas(o, z.pas, forme(z))).join("");
     }};
   }
   // UNE ACCOLADE sous la partie qui se calcule d'abord (`dabord`), et ce
@@ -10060,8 +10199,8 @@
         const [g, d] = [x, x + large[i]];
         x = d;
         let s = t3Texte((g + d) / 2, y0 + 30, m.t.trim(), {taille, encre: m.dabord ? T3D.bleu : T3D.encre});
-        if (m.signe && chaineEtat(o, u.cache) !== "cherche") s += `<circle cx="${((g + d) / 2).toFixed(1)}" cy="${(y0 + 30 - taille * .36).toFixed(1)}" r="${(taille * .58).toFixed(1)}" fill="none" stroke="${T3D.vert}" stroke-width="2.6"/>`;
-        if (m.dabord) s += t3sAccolade(g + 3, d - 3, y0 + 40, false) + t3Texte((g + d) / 2, y0 + 75, u.dessous, {taille: 19, encre: T3D.bleu});
+        if (m.signe && chaineEtat(o, u.cache) !== "cherche" && !plusTard(o, (u.pas || {}).signe)) s += `<circle cx="${((g + d) / 2).toFixed(1)}" cy="${(y0 + 30 - taille * .36).toFixed(1)}" r="${(taille * .58).toFixed(1)}" fill="none" stroke="${T3D.vert}" stroke-width="2.6"/>`;
+        if (m.dabord) s += auPas(o, (u.pas || {}).dabord, t3sAccolade(g + 3, d - 3, y0 + 40, false) + t3Texte((g + d) / 2, y0 + 75, u.dessous, {taille: 19, encre: T3D.bleu}));
         return s;
       }).join("");
     }};
@@ -10083,12 +10222,13 @@
         // (`quarts` : un petit trait par quart d'heure ; `coupe` : l'axe coupé.)
         for (let k = 1; k < (b.quarts || 1); k += 1) s += `<path d="M ${n(xs[i] + b.l * k / b.quarts)} ${n(y - 6)} v 12" stroke="${T3D.encre}" stroke-width="1.6"/>`;
         if (b.coupe) { const c = (xs[i] + xs[i + 1]) / 2; s += `<path d="M ${n(c - 5)} ${n(y)} h 10" stroke="#fff" stroke-width="5"/><path d="M ${n(c - 9)} ${n(y + 8)} l 8 -16 M ${n(c + 1)} ${n(y + 8)} l 8 -16" fill="none" stroke="${T3D.encre}" stroke-width="2.2"/>`; }
+        if (plusTard(o, b.pas)) return;
         const [a, z] = d.retour ? [xs[i + 1] - 5, xs[i] + 5] : [xs[i] + 5, xs[i + 1] - 5];
         const sens = z > a ? 1 : -1;
         const m = (a + z) / 2;
-        s += `<path d="M ${n(a)} ${n(y - 10)} Q ${n(m)} ${n(y - 52)} ${n(z)} ${n(y - 12)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
-          + `<path d="M ${n(z - sens * 12)} ${n(y - 13)} L ${n(z)} ${n(y - 10)} L ${n(z - sens * 4)} ${n(y - 22)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
-          + t3Morceaux(o, b.n, m, y - 42, {taille: 20, encre: T3D.orange}).s;
+        s += `<path${seTrace(o, b.pas)} d="M ${n(a)} ${n(y - 10)} Q ${n(m)} ${n(y - 52)} ${n(z)} ${n(y - 12)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + auPas(o, b.pas, `<path d="M ${n(z - sens * 12)} ${n(y - 13)} L ${n(z)} ${n(y - 10)} L ${n(z - sens * 4)} ${n(y - 22)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
+          + t3Morceaux(o, b.n, m, y - 42, {taille: 20, encre: T3D.orange}).s, "dc-fl-bout");
       });
       // (Deux heures trop proches : celle du bord s'écarte.)
       const long = d.instants.map(t => chaineLargeur(t.map(m => (m.vu !== undefined ? m.vu : m.t)).join(""), 20));
@@ -10097,7 +10237,7 @@
         return j < 0 || !long[i] || !long[j] ? 0 : (i ? 1 : -1) * Math.max(0, (long[i] + long[j]) / 2 + 10 - Math.abs(xs[i] - xs[j]));
       });
       d.instants.forEach((t, i) => {
-        s += `<line x1="${n(xs[i])}" y1="${n(y - 9)}" x2="${n(xs[i])}" y2="${n(y + 9)}" stroke="${T3D.encre}" stroke-width="2.6"/>` + t3Morceaux(o, t, xs[i] + pousse[i], y + 34, {taille: 20}).s;
+        s += auPas(o, (d.pas || [])[i], `<line x1="${n(xs[i])}" y1="${n(y - 9)}" x2="${n(xs[i])}" y2="${n(y + 9)}" stroke="${T3D.encre}" stroke-width="2.6"/>` + t3Morceaux(o, t, xs[i] + pousse[i], y + 34, {taille: 20}).s, "dc-fl-bout");
       });
       return s;
     }};
@@ -10135,9 +10275,9 @@
         const g = x;
         x += c.l;
         return `<rect x="${g.toFixed(1)}" y="${y}" width="${c.l.toFixed(1)}" height="40" fill="${c.bout ? "#fdecd9" : "#fff"}" stroke="${c.bout ? T3D.orange : T3D.encre}" stroke-width="2.2"/>`
-          + (c.bout ? t3Morceaux(o, c.dedans, g + c.l / 2, y + 28, {taille: 21, encre: T3D.orange}).s : t3Texte(g + c.l / 2, y + 28, c.dedans, {taille: 21})) + (c.haut ? t3Texte(g + c.l / 2, y - 8, c.haut, {taille: 18, encre: T3D.gris}) : "");
+          + (c.bout ? auPas(o, (d.pas || {}).reste, t3Morceaux(o, c.dedans, g + c.l / 2, y + 28, {taille: 21, encre: T3D.orange}).s) : t3Texte(g + c.l / 2, y + 28, c.dedans, {taille: 21})) + (c.haut ? t3Texte(g + c.l / 2, y - 8, c.haut, {taille: 18, encre: T3D.gris}) : "");
       }).join("");
-      return s + t3sAccolade(cx - W / 2 + 3, cx + W / 2 - 3, y + 45, false) + t3Morceaux(o, d.accolade, cx, y + 84, {taille: 21, encre: T3D.orange}).s;
+      return s + t3sAccolade(cx - W / 2 + 3, cx + W / 2 - 3, y + 45, false) + auPas(o, (d.pas || {}).accolade, t3Morceaux(o, d.accolade, cx, y + 84, {taille: 21, encre: T3D.orange}).s);
     }};
   }
   // LE TOUR DU CADRAN QUI SE DÉROULE (Gwenaël, 23/12/2026 : le concret avant
@@ -10438,7 +10578,7 @@
   function t3pDesTours(o) {
     const tours = (o.blocs || []).filter(b => b.tour !== undefined).map(b => b.tour);
     if (!tours.length) return o;
-    const k = !o.masque || o.fini ? Math.max(...tours) : Math.min(o.trouves || 0, Math.max(...tours));
+    const k = Number.isInteger(o.film) ? Math.min(o.film, Math.max(...tours)) : !o.masque || o.fini ? Math.max(...tours) : Math.min(o.trouves || 0, Math.max(...tours));
     return Object.assign({}, o, {blocs: o.blocs.filter(b => b.tour === undefined || b.tour === k)});
   }
   function t3Pile(o) {
@@ -10469,7 +10609,7 @@
       return `<svg class="dc-t3-pile" viewBox="0 0 ${Math.ceil(large + 10 + droite)} ${Math.ceil(H + 12)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
     }
     // (`vide` : la place d'une ligne qui viendra à la dernière étape.)
-    blocs.forEach((b, k) => { if (!o.blocs[k].vide) s += b.draw(W / 2, y); y += b.h; });
+    blocs.forEach((b, k) => { if (!o.blocs[k].vide) s += auPas(o, o.blocs[k].pas, b.draw(W / 2, y)); y += b.h; });
     return `<svg class="dc-t3-pile"${o.ligneEnCours ? ' data-ligne-en-cours=""' : ""} viewBox="0 0 ${W} ${Math.ceil(y + 6)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
   }
   // Les aides de la 3e à la 1re au téléphone (choix de Gwenaël, 24/12/2026 :
@@ -10732,7 +10872,7 @@
       if (p.x) {
         const cherchee = i === premiere;
         const fond = fini ? (o.donne ? "#fff" : vertClair) : cherchee ? clair : "#fff";
-        const texte = fini ? nombre(o.valeur) : cherchee ? "?" : LETTRE_X;
+        const texte = fini ? nombre(o.valeur) : cherchee && !o.enX ? "?" : LETTRE_X;
         const couleur = fini ? vert : cherchee ? bleu : encre;
         s += `<rect x="${x}" y="${y2}" width="${w}" height="${R}" fill="${fond}" stroke="${encre}" stroke-width="2.5"/>`
           + `<text x="${x + w / 2}" y="${y2 + 34}" text-anchor="middle" font-size="${w < 48 ? 19 : 22}" font-weight="700" fill="${couleur}">${texte}</text>`;

@@ -15,6 +15,9 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const TYPES = require("../outils/calcul_mental/defi_calcul_types.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const EN_LIGNE = JSON.parse(lire("./defi-calcul-aides-en-ligne-20261223.json")).etoiles;
+// Enlevé exprès le 25/12 : à A2-6 (248 + □ = 250), les jetons et leurs places
+// vides, puis la droite, remplacent le tableau des rangs.
+EN_LIGNE["A2-6"] = EN_LIGNE["A2-6"].filter(nom => nom !== "tableau-rang");
 const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
 const morceau = (debut, fin) => {
   const i = page.indexOf(debut);

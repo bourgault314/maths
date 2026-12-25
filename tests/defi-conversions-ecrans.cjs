@@ -1168,6 +1168,41 @@ async function scenarioEntraine(navigateur, base, taille) {
   await contexte.close();
 }
 
+// Le contour de l'étoile choisie se voit en entier, sur chaque étoile des six
+// ceintures : .ce-lignes rogne ce qui dépasse d'elle (25/12/2026).
+async function scenarioContour(navigateur, base, taille) {
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille);
+  await page.waitForSelector(".ce-case");
+  for (let ceinture = 0; ceinture < 6; ceinture += 1) {
+    await page.locator(".ce-onglet").nth(ceinture).click();
+    await page.waitForTimeout(300);
+    const defauts = await page.evaluate(() => {
+      const lignes = document.querySelector(".ce-lignes"), cases = [...lignes.querySelectorAll(".ce-case")], r = [];
+      const avant = cases.filter(c => c.classList.contains("suivante"));
+      for (const c of cases) {
+        c.classList.add("suivante");
+        const contour = Math.max(...[...getComputedStyle(c).boxShadow.matchAll(/0px 0px 0px ([\d.]+)px/g)].map(m => Number(m[1])));
+        if (!avant.includes(c)) c.classList.remove("suivante");
+        lignes.scrollTop = c === cases[cases.length - 1] ? lignes.scrollHeight : 0;
+        const b = c.getBoundingClientRect(), l = lignes.getBoundingClientRect();
+        if (!(contour > 0)) r.push("pas de contour");
+        if (b.left - contour < l.left || b.right + contour > l.left + lignes.clientWidth) r.push(`${c.getAttribute("aria-label")} : coupé sur le côté`);
+        if (c === cases[0] && b.top - contour < l.top) r.push("première ligne coupée");
+        if (c === cases[cases.length - 1] && b.bottom + contour > l.bottom) r.push("dernière ligne coupée");
+        for (const v of cases) {
+          const z = v.getBoundingClientRect();
+          if (v !== c && Math.max(z.left - b.right, b.left - z.right, z.top - b.bottom, b.top - z.bottom) < contour + 1) r.push(`${c.getAttribute("aria-label")} : touche sa voisine`);
+        }
+      }
+      lignes.scrollTop = 0;
+      return r;
+    });
+    assert.deepEqual(defauts, [], `${taille.nom} contour de l'étoile choisie, ceinture ${ceinture + 1}`);
+  }
+  assert.deepEqual(erreurs, [], `${taille.nom} contour : erreurs de la page`);
+  await contexte.close();
+}
+
 // Le haut et la carte (24/12/2026, comme Défi calcul) : la case de l'étoile
 // qui a tenu, la ligne du panneau, la classe sous les ceintures, plus de
 // compte par ligne ; balayer d'une ceinture à l'autre ; le voile sur tout.
@@ -1417,6 +1452,7 @@ async function scenarioRepriseATablette(navigateur, base, taille) {
       await scenarioEntraine(navigateur, base, taille);
       await scenarioNeuveParJour(navigateur, base, taille);
       await scenarioBrevet(navigateur, base, taille);
+      await scenarioContour(navigateur, base, taille);
       await scenarioCarteBalayee(navigateur, base, taille);
       await scenarioJArrete(navigateur, base, taille);
       await scenarioJArreteAilleurs(navigateur, base, taille);

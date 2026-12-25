@@ -3158,7 +3158,7 @@ const PAR_ONGLET = {
   "A1-3": [["Droite", t => { const n = lu(t, "# + □ = #", "□ + # = #") || (lu(t, "# = # + □", "# = □ + #") || []).slice().reverse(); return n.length && v(n[0]) < 10 && v(n[1]) > 10 ? `De ${n[0]} à 10, puis de 10 à ${n[1]}.` : null; }],
     ["Perles", t => { const n = lu(t, "# − □ = #"); return n && `J’ai ${n[0]} perles. J’enlève des perles jusqu’à ${n[1]}.`; }]],
   "A2-1": [["Tableau", completerDix]],
-  "A2-6": [["Droite", t => { const n = lu(t, "# + □ = #"); return n && `De ${n[0]} à ${n[1]}, il manque combien ?`; }], ["Tableau", completerDix]],
+  "A2-6": [["Jetons", () => "Touche la boîte pour la remplir. Combien de jetons as-tu posés ?"], ["Droite", t => { const n = lu(t, "# + □ = #"); return n && `De ${n[0]} à ${n[1]}, il manque combien ?`; }]],
   "A3-1": [["Perles Tableau", t => { const n = lu(t, "# + # = □"), [petit, grand] = n ? n.map(v).sort((x, y) => x - y) : []; return petit < 10 && grand % 10 === 0 ? `${grand}, c’est ${dizainesDe(grand / 10)}. ${petit}, c’est ${unites(petit)}.` : null; }]],
   "A3-2": [["Tableau", t => { const n = v((lu(t, "# − # = □", "# + # = □") || [0])[0]), u = n % 10; return n >= 100 ? `${n}, c’est ${dizainesDe((n - u) / 10)}${u ? ` et ${unites(u)}` : ""}.` : null; }]],
   "A10-1": [["Perles Jetons Tableau", t => { const n = lu(t, "# + # = □"), u = n && v(n[0]) % 10; return u && v(n[1]) < 10 ? `${unites(u)}, et encore ${n[1]}.` : null; }]],
