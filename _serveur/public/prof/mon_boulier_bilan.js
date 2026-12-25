@@ -110,7 +110,7 @@
   // Une seule phrase : deux nombres pris l'un pour l'autre, sinon l'erreur qui revient, sinon la dernière. Et l'erreur dont elle parle.
   function preciser(erreurs) {
     const inverse = erreurs.find((e) => NOMBRES_VUS.includes(e.a) && erreurs.some((f) => f.n === e.r && f.r === e.n));
-    if (inverse) return { texte: `Confond ${Math.min(inverse.n, inverse.r)} et ${Math.max(inverse.n, inverse.r)}.`, dite: inverse.n < inverse.r ? inverse : { ...inverse, n: inverse.r } };
+    if (inverse) return { texte: `Confond ${Math.min(inverse.n, inverse.r)} et ${Math.max(inverse.n, inverse.r)}.`, dite: inverse.n < inverse.r ? inverse : { ...inverse, n: inverse.r, k: inverse.r } };
     const fois = new Map();
     erreurs.forEach((e) => { const t = ecrireErreur(e); fois.set(t, (fois.get(t) || 0) + 1); });
     const [texte, combien] = [...fois].reverse().sort((x, y) => y[1] - x[1])[0] || [];
@@ -178,6 +178,7 @@
   // Le nombre tiré, quand la ligne le garde : pour ouvrir l'exercice sur ce qui a été raté.
   function tireDe(l) {
     if ([CONSTRUIRE, LIRE, ECRIRE, FLASH, CONTINUER, MANUSCRIT].includes(l.a)) return l.n;
+    if ([DOUBLES, MOITIES].includes(l.a)) return parseInt(l.o, 10) || null; // 6+6, 12÷2 : le nombre tiré ouvre le calcul
     const calcul = /^(\d+)([+−×])(\d+)$/.exec(l.o || "");
     const trois = /^(\d+)\+(\d)\+(\d+)$/.exec(l.o || "");
     if (trois && l.a === COLONNES) return 1000 * Number(trois[1]) + 10 * Number(trois[3]) + Number(trois[2]);

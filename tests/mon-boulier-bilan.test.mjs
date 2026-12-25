@@ -132,7 +132,7 @@ test("l'addition posée : deux ou trois nombres reviennent entiers, et la retenu
 test("« Faire ensemble » sur un calcul raté commence par ce calcul, à trou ou en table aussi", () => {
   const h = hasard(12);
   let vues = 0;
-  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of [M.AJOUTER, M.ENLEVER, M.TABLES, M.COLONNES]) {
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of [M.AJOUTER, M.ENLEVER, M.TABLES, M.COLONNES, M.DOUBLES, M.MOITIES]) {
     if (!Object.keys(M.MENUS).some((g) => M.activites(p, g, c).includes(a))) continue;
     for (const m of M.portes(c, a, p)) {
       const serie = M.nouvelleSerie(p, h, { activite: a, porte: m, classe: c });
@@ -190,4 +190,15 @@ test("« Faire ensemble » ouvre d'abord le calcul dont parle la phrase, et le c
   assert.match(x.precis, /28 \+ 55/);
   assert.match(x.conseil, /retenue/);
   assert.match(x.lien, /&d=28055\.23022\./);
+});
+
+test("deux nombres pris l'un pour l'autre : l'exercice commence par celui du conseil", () => {
+  const h = hasard(6);
+  const ratee = rate(evaluer(1, 20, M.CONSTRUIRE, "construis-oreille", [], jour(26), h), [[13, 12], [17, 13], [13, 17]]);
+  const [x] = page([], [ratee]).reprendre;
+  assert.match(x.conseil, /treize/);
+  assert.match(x.lien, /&d=13\.17/);
+  const [y] = page([[13, 12], [17, 13], [13, 17], [15, 14], [18, 17]].map(([n, r], i) => l(M.CONSTRUIRE, "oreille", n, jour(26, i), { e: [r] }))).reprendre;
+  assert.match(y.conseil, /treize/);
+  assert.match(y.lien, /&d=13\./);
 });
