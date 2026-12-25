@@ -332,7 +332,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, pas encore`);
   await capture(page, taille, "05-pas-encore");
   let s = await stocke(page);
-  assert.equal(s.version, 4);
+  assert.equal(s.version, 5);
   assert.equal(Object.keys(s.rates).length, 2, "lot F : la réponse fausse et « Je ne sais pas » sont gardées");
   assert.equal(s.etoiles.R1[E.boite], 0);
   assert.equal(s.etoiles.R1[E.tentes], 1, "le « Je tente » raté est compté");
@@ -403,6 +403,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   assert.equal(s.etoiles.R1[E.boite], 2, "« Je tente » donne l'étoile, en boîte 2");
   assert.equal(s.etoiles.R1[E.echeance], P.ajouterJours(JOUR, 1));
   assert.equal(s.etoiles.R1[E.gagnee], JOUR);
+  assert.deepEqual(P.gestes(s).filter(g => g.etoile === "R1").map(g => [g.jour, g.quoi]).sort(), [[JOUR, "gagneeTente"], [JOUR, "tenteRate"]], "le journal des étoiles : le « Je tente » raté, puis l'étoile gagnée");
   assert.equal(await page.getByText("Étoile gagnée").count(), 1);
   assert.equal(await page.getByText("Elle revient demain").count(), 1);
   await tientEntier(page, `${ou}, étoile gagnée`);
@@ -677,6 +678,10 @@ async function scenarioEssai(navigateur, base, taille) {
   const vrai = P.gagner(P.creer(), "C1", P.ajouterJours(JOUR, -1), {parTente: true}).parcours;
   const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: vrai});
   const ou = `${taille.nom} essai`;
+  // (La page ordinaire, ouverte d'abord, a rangé la case d'avant dans celle
+  // d'aujourd'hui : le mode essai ne doit plus y toucher.)
+  const rangee = await page.evaluate(cle => localStorage.getItem(cle), CLE);
+  assert.ok(rangee, `${ou} : l'ouverture range ce qui vient de la case d'avant`);
   await page.goto(`${base}${PAGE}?essai=1`);
   await page.waitForSelector(".bessai");
   assert.equal(await page.locator(".ce-case.gagnee").count(), 0, `${ou} : le vrai parcours n'est pas lu`);
@@ -698,7 +703,7 @@ async function scenarioEssai(navigateur, base, taille) {
   // Les onze repères d'abord (leurs noms et la règle le jour d'après), puis les deux questions de R2.
   assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1sur12");
   assert.deepEqual(await stocke(page), JSON.parse(JSON.stringify(P.normaliser(vrai))), `${ou} : le vrai parcours n'est pas touché`);
-  assert.equal(await page.evaluate(cle => localStorage.getItem(cle), CLE), null, `${ou} : le mode essai n'écrit aucune case`);
+  assert.equal(await page.evaluate(cle => localStorage.getItem(cle), CLE), rangee, `${ou} : le mode essai n'écrit aucune case`);
   await page.goto(`${base}${PAGE}?essai=1`);
   await page.waitForSelector(".bessai");
   await page.locator(".bessai").getByText("Recommencer").click();
@@ -1120,7 +1125,7 @@ async function scenarioEntraine(navigateur, base, taille) {
   await tientEntier(page, `${ou}, la fin`);
   await capture(page, taille, "83-je-m-entraine-fin");
   const apres = await stocke(page);
-  const sansTemps = x => { const c = JSON.parse(typeof x === "string" ? x : JSON.stringify(x)); delete c.seances; delete c.temps; return JSON.stringify([c.etoiles, c.faits, c.ceintures]); };
+  const sansTemps = x => { const c = JSON.parse(typeof x === "string" ? x : JSON.stringify(x)); delete c.seances; delete c.temps; return JSON.stringify([c.etoiles, c.faits, c.ceintures, c.gestes]); };
   assert.equal(sansTemps(apres), sansTemps(avant), `${ou} : rien ne bouge dans les étoiles`);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();

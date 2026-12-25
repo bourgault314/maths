@@ -186,7 +186,7 @@ test("le serveur : les longueurs déclarées, la borne des listes, le plafond d'
   assert.match(applis, /'cycle', 2300, 'entiere'\]/);
   assert.match(progression, /const PROGRESSION_LONGUEUR_MAX = 2500;/);
   assert.doesNotMatch(progression, /min\(1000,/);
-  assert.match(lire("../_serveur/public/infos.php"), /<p>Pour Défi calcul, on garde aussi le journal des étoiles : le jour où l’élève gagne, perd ou regagne une étoile, rate un essai ou arrête une leçon\.[^<]*les jours les plus anciens partent/);
+  assert.match(lire("../_serveur/public/infos.php"), /<p>Pour Défi calcul(?: et Défi conversions)?, on garde aussi le journal des étoiles : le jour où l’élève gagne, perd ou regagne une étoile, (?:la rate quand elle revient, )?rate un essai ou arrête une leçon\.[^<]*les jours les plus anciens partent/);
   assert.ok(P.GESTES.jour + 7810 <= 907810 && (99999 * 100 + 99) * 0 + (100 * 999 + 99 + 1) * 8 - 1 < P.GESTES.jour, "un geste et un jour ne se confondent pas");
 });
 

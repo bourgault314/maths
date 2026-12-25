@@ -41,7 +41,9 @@ const auHasard = q => (G.choixDe(q) ? 1 / G.choixDe(q) : q.forme === "associer" 
 const PETITS = new Set(["R1", "R2", "P1", "D2", "R3", "R4", "R5", "R6", "P2", "P4", "C6", "R7", "R8", "R9", "A1", "A3", "V1", "D4", "D5", "Q5",
   "R10", "V2", "V3", "Q7", "Q8", "Q11", "D6", "G1", "P5", "P6", "P6b", "Q9", "Q9b",
   // (06/12 : les trois étoiles de 3e, des problèmes de brevet écrits un par un.)
-  "Q9c", "Q9d", "Q9e"]);
+  "Q9c", "Q9d", "Q9e",
+  // (24/12 : les prix et les recettes de 6e, écrits un par un.)
+  "Q9f"]);
 // Les étoiles où répondre au hasard à UNE sorte laisse plus d'une chance sur
 // trois de gagner : « Ce que veulent dire les préfixes » (par cœur, quatre
 // réponses proposées). Les 4 étoiles tout en choix n'y sont plus : aucune
