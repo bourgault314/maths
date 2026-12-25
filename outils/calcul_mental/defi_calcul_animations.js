@@ -199,8 +199,9 @@
     const pas = v => `${v < 0 ? "−" : "+"} ${espace(v)}`;
     const detour = sauts.length === 2 && sauts[0].val * sauts[1].val < 0;
     // (Gwenaël, 25/12/2026 : un nombre n'apparaît que lorsque la flèche arrive
-    // dessus. L'arrivée est là dès le début quand l'énoncé la donne : 540 + □ = 700.)
-    const etat = film => Object.freeze(Object.assign({}, image, {film, arriveeConnue: !direct, acquis: film === sauts.length ? image.acquis : []}));
+    // dessus. L'arrivée est là dès le début quand l'énoncé la donne : 540 + □ = 700. Dans 56 − 2 = □, on la cherche.)
+    const cherchee = (image.acquis || []).includes(sauts.length);
+    const etat = film => Object.freeze(Object.assign({}, image, {film, arriveeConnue: !cherchee, acquis: film === sauts.length ? image.acquis : []}));
     const mot = v => `${v < 0 ? "j’enlève" : "j’ajoute"} ${espace(v)}`;
     if (direct && detour) {
       const trop = Math.abs(sauts[1].val);
@@ -213,8 +214,8 @@
     return points.map((p, i) => {
       const fait = i ? `${espace(points[i - 1])} ${pas(sauts[i - 1].val)} = ${espace(p)}.` : `Je pars de ${espace(p)}.`;
       const fin = i === sauts.length;
-      const conclusion = !fin ? "" : direct ? ` ${pas(direct)}, c’est fait.` : somme ? ` ${sauts[0].val < 0 ? "J’ai reculé" : "J’ai avancé"} de ${somme}.` : "";
-      const suite = direct ? ` ${majuscule(fin ? "" : mot(sauts[i].val))}.` : ` Je vais ${i ? "" : "d’abord "}à ${espace(points[i + 1])}.`;
+      const conclusion = !fin ? "" : direct && cherchee ? ` ${pas(direct)}, c’est fait.` : somme ? ` ${sauts[0].val < 0 ? "J’ai reculé" : "J’ai avancé"} de ${somme}.` : "";
+      const suite = cherchee ? ` ${majuscule(fin ? "" : mot(sauts[i].val))}.` : ` Je vais ${i ? "" : "d’abord "}à ${espace(points[i + 1])}.`;
       return {image: etat(i), phrase: `${fait}${fin ? conclusion : suite}`, vus: fin ? 9 : 0, seTrace: true};
     });
   }

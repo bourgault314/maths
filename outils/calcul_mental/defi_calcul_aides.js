@@ -4897,7 +4897,8 @@
     // Après un geste accepté : une colonne de 10 jetons ou plus attend son
     // échange (la plus à droite d'abord, jetonsSuite) ; sinon, c'est fini.
     function toucherReserve(rang) {
-      const {chiffre} = enCours();
+      // (Le sens du pas : 126 + 99, un jeton de 100 en plus, puis un de 1 en moins.)
+      const {chiffre, signe: sens} = enCours();
       const apres = jetonsGeste(jeu, {reserve: rang}, regle);
       bloc.dispatchEvent(new CustomEvent("jeton", {bubbles: true, detail: {rang, accepte: Boolean(apres)}}));
       if (etat.fini) return;
@@ -4909,7 +4910,7 @@
       etat.vientDEchanger = false;
       etat.venus.clear();
       etat.partis.clear();
-      if (signe > 0) etat.venus.set(rang, chiffre);
+      if (sens > 0) etat.venus.set(rang, chiffre);
       else etat.partis.set(rang, chiffre);
       if (etat.fini) bloc.classList.add("est-finie");
       dessiner();

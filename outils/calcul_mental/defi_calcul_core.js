@@ -887,7 +887,7 @@
     const suite = apres === undefined ? [] : [t(" + "), t(nb(apres))];
     const ligne = (z, bout) => [...debut, acc(t(nb(x), "orange"), "de"), t(` ${signe} `), acc(z, "a"), ...bout];
     const trouve = i => revele || k > i;
-    const image = {outil: "decimaux-en-ligne", ligneDizaine: L, valeur: milieu, hauteurMin: 130};
+    const image = {outil: "decimaux-en-ligne", ligneDizaine: L, valeur: milieu, hauteurMin: 154};
     let lignes;
     if (complement) {
       // (Ce que l'énoncé donne, 80 = 70 + 10, est là dès le début : la case
@@ -898,11 +898,10 @@
         {droite: [t(nb(total))]}
       ];
       image.valeur = d;
-      image.hauteurMin = 154;
     } else {
       lignes = [
         {gauche: parts ? parts.gauche : `${nb(n)} ${moins ? "−" : "+"} ${nb(Math.abs(d))}`, droite: ligne(t(nb(y), "orange"), suite)},
-        {droite: [...debut, trouve(0) ? acc(t(nb(milieu), ton(0)), "pointe") : Object.freeze({ici: true, ...(apres === undefined ? {} : {accolade: "pointe"})}), ...suite]}
+        {droite: [...debut, trouve(0) ? acc(t(nb(milieu), ton(0)), "pointe") : Object.freeze({ici: true, accolade: "pointe"}), ...suite]}
       ];
       if (trouve(0)) lignes.push({droite: [trouve(1) ? t(nb(total), ton(1)) : ici]});
     }
@@ -910,9 +909,9 @@
     const consigne = [parts ? parts.dit : coupe];
     return Object.assign(image, {
       consigne: k === 0 && !revele ? consigne : [],
-      ...(complement && !revele && k > 0 ? {placeConsigne: consigne} : {}),
+      ...(!revele && k > 0 ? {placeConsigne: consigne} : {}),
       lignes: Object.freeze(lignes.map(l => Object.freeze(Object.assign({}, l, {droite: Object.freeze(l.droite)}))))
-      // (3 lignes, ou la consigne et 2 lignes : la même hauteur à chaque étape.)
+      // (La place de la phrase et des trois lignes est gardée : rien ne bouge.)
     });
   }
   function tableauEtat(spec, etat) {
@@ -1951,7 +1950,8 @@
     const fin = image.direct || trou ? {directEnCours: true} : {};
     // Lot T1 (choix de Gwenaël du 19/12) : un seul « ? » à la fois, celui de
     // la question en cours ; les autres arrivées à trouver restent un trait
-    // vide (`vides`) jusqu'à leur question.
+    // vide (`vides`) jusqu'à leur question. (Gwenaël, 25/12/2026 : le trait
+    // non plus ne se montre pas avant sa flèche, `caches`.)
     const seul = (rang, trouves = []) => ({inconnues: inconnues.filter(i => i === rang), vides: inconnues.filter(i => i !== rang && !trouves.includes(i))});
     const dessins = trou
       ? [avec({enCours: [1], direct: total, directCache: true}),
@@ -1960,7 +1960,7 @@
         // jamais demandés, ont une étiquette vide.)
         avec({sauts: image.sauts.map((saut, i) => (i === 0 ? {val: saut.val} : saut.masque ? {val: saut.val, vide: true} : saut)), directEnCours: true, direct: total, directMasque: true}),
         avec(Object.assign({sauts: image.sauts.map(saut => ({val: saut.val})), direct: total}, fin))]
-      : [avec(Object.assign(seul(1), {enCours: [1]})),
+      : [avec({inconnues: inconnues.filter(i => i === 1), caches: inconnues.filter(i => i !== 1), enCours: [1]}),
         avec(Object.assign(seul(n, [1]), {acquis: [1], enCours: suite})),
         avec(Object.assign({inconnues: [], acquis: [1, n]}, fin))];
     const premierDonne = trou ? dessins[1] : avec({inconnues: inconnues.filter(i => i !== 1), acquis: []});
@@ -9609,7 +9609,23 @@
   // Le tableau de numération d'un calcul de D4 : le nombre, ce qu'on
   // ajoute (son chiffre à son rang), le résultat ; dans l'aide, les chiffres
   // qui ne changent pas en gris (`garder`), ceux qui changent « ? ».
+  // Avec un échange (8,19 + 0,06), le tableau et ses retenues ne montraient
+  // pas ce qui se passe : on va d'abord au nombre rond, en ligne —
+  // 8,19 + 0,01 + 0,05 = 8,2 + 0,05 = 8,25 (« l'échange se voit », 25/12/2026).
+  function d4EnLigne(calcul) {
+    if (!calcul.retenues.length) return null;
+    const {n, d, rang} = calcul.donnees;
+    const grand = 10 ** (rang + 1);
+    const rond = exact(Math.ceil(exact(n / grand)) * grand);
+    const y = exact(rond - n), apres = exact(d - y);
+    if (!(y > 0) || !(apres > 0)) return null;
+    const egale = calcul.forme === "plus-fraction" ? `${calcul.ecritD} = ${f(d)}. ` : "";
+    const parts = Object.freeze({x: n, signe: "+", y, apres, gauche: `${f(n)} + ${f(d)}`, dit: fr(`${egale}${f(d)}, c’est ${f(y)} + ${f(apres)}.`)});
+    return {enLigne: Object.freeze({n, d, parts}), valeur: rond, etape: {texte: `${f(n)} + ${f(y)} = ${CASE}`, reponse: rond}};
+  }
   function d4Tableau(calcul, {inconnue = false, ligneCachee = false} = {}) {
+    const passage = d4EnLigne(calcul);
+    if (passage) return tableauEtat(passage, inconnue ? "aide" : "trouve");
     const {n, rang, chiffre, r} = calcul.donnees;
     const change = new Set([rang, ...calcul.retenues]);
     const rangsResultat = [...chiffresDuNombre(r).keys()];
@@ -10192,9 +10208,25 @@
     const signe = calcul.module === "D6" ? "+" : "−";
     return u ? `${f(a)} ${signe} ${f(b)} = ${f(u)} + ${f(dec)} = ${f(r)}` : `${f(a)} ${signe} ${f(b)} = ${f(r)}`;
   };
+  // 9 + 4,4 aux jetons : 4 unités, puis 4 dixièmes ; dix unités
+  // s'échangent contre une dizaine.
+  function deuxJetons(calcul) {
+    const {a, b, r} = calcul.donnees;
+    if (Math.max(a, r) >= 100) return null;
+    const plusBas = Math.max(1, decimalesDe(a), decimalesDe(b));
+    const colonnes = [...(Math.max(a, r) >= 10 ? [1] : []), ...entre(0, plusBas).map(i => -i)];
+    const pas = colonnes.map(rang => ({rang, chiffre: chiffreAuRangDecimal(b, rang)})).filter(p => p.chiffre > 0)
+      .map(p => Object.freeze(Object.assign(p, {consigne: fr(`Ajoute ${f(exact(p.chiffre * 10 ** p.rang))} : touche le bon jeton.`)})));
+    const calc = sansCase(calcul.texte);
+    return Object.freeze({
+      outil: "jetons", depart: a, rang: pas[0].rang, chiffre: pas[0].chiffre, signe: 1, colonnes: Object.freeze(colonnes),
+      texte: calc, pas: Object.freeze(pas), consigne: pas[0].consigne, refus: null,
+      traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(r)}`})])
+    });
+  }
   function deuxManipulation(calcul) {
-    // (Un entier et un décimal : pas de carrés à toucher.)
-    if (avecUnEntier(calcul)) return null;
+    // (Un entier et un décimal : pas de carrés à toucher, les jetons.)
+    if (avecUnEntier(calcul)) return deuxJetons(calcul);
     const {a, b, ea, eb, xa, xb, casse, u} = calcul.donnees;
     const image = deuxImage(calcul);
     const enCases = x => (x % 10 ? f(x / 100) : f(x / 100));
@@ -41135,6 +41167,26 @@
       return Object.freeze({outil: "billes", n, d: 2, tout: String(n), texte: calc, consigne: fr("Partage en 2 parts égales : touche le tas."), consigneFin: "", refus: null,
         traces: Object.freeze([Object.freeze({apres: r, attente: `${calc} = …`, texte: `${calc} = ${f(r)}`})])});
     }
+    // 126 + 99 (Gwenaël, 25/12/2026 : « ton idée, 126 plus 99 avec le jeton,
+    // c'est ça qu'il faut utiliser. Et pour soustraire, il faut casser. ») :
+    // un jeton de 100 en plus, un jeton de 1 en moins ; sans unités
+    // (130 + 99), un jeton de 10 se casse en dix. Au-delà de 100, là où le
+    // boulier s'arrête, avant la droite.
+    if (/^(A5-[2-6]|A6-[1-4])$/.test(cle) && !estTrou(calcul)) {
+      const c = depuisLePlusGrand(calcul);
+      const {n, a} = c.donnees, m = c.reponse, plus = c.forme !== "difference";
+      const rond = Math.ceil(a / 10) * 10, trop = rond - a;
+      if (!trop || rond > 100 || Math.max(n, m, n + (plus ? rond : 0)) >= 10000 || Math.min(n, m) < 1) return null;
+      const calc = sansCase(calcul.texte);
+      const [rang, chiffre] = rond === 100 ? [2, 1] : [1, rond / 10];
+      const pas = Object.freeze([
+        Object.freeze({rang, chiffre, signe: plus ? 1 : -1, consigne: fr(`${a}, c’est ${rond} − ${trop}. ${plus ? "Ajoute" : "Retire"} ${rond}.`)}),
+        Object.freeze({rang: 0, chiffre: trop, signe: plus ? -1 : 1, consigne: fr(`C’est ${trop} de trop. ${plus ? "Retire" : "Remets"} ${trop}.`)})
+      ]);
+      return Object.freeze({outil: "jetons", arrondi: Object.freeze({a, rond, trop}), depart: n, rang, chiffre, signe: plus ? 1 : -1,
+        colonnes: Object.freeze(Math.max(n, m, n + (plus ? rond : 0)) >= 1000 ? [3, 2, 1, 0] : [2, 1, 0]), texte: calc, pas, consigne: pas[0].consigne, refus: null,
+        traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(m)}`})])});
+    }
     // (Deux chiffres à ajouter ou à retirer, 850 − 96 : les dizaines, puis les
     // unités, comme les sauts de la droite ; au-delà de 100, là où le boulier
     // s'arrête.)
@@ -41280,6 +41332,10 @@
     if (!m) return null;
     // (Les rangs des décimaux aussi : D4-1 à D4-3. Le compte se fait en
     // millièmes, donc en entiers.)
+    if (m.arrondi) {
+      const {a, rond, trop} = m.arrondi;
+      return fr(`${a}, c’est ${rond} − ${trop} : ${m.signe > 0 ? `j’ajoute ${rond}, puis j’enlève ${trop}` : `j’enlève ${rond}, puis je remets ${trop}`}.`);
+    }
     const noms = {"-3": ["millième", "millièmes"], "-2": ["centième", "centièmes"], "-1": ["dixième", "dixièmes"],
       0: ["unité", "unités"], 1: ["dizaine", "dizaines"], 2: ["centaine", "centaines"], 3: ["millier", "milliers"]};
     const un = rang => `${rang >= 0 && rang < 3 ? "une" : "un"} ${noms[rang][0]}`;
