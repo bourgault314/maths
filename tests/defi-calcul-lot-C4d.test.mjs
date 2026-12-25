@@ -344,5 +344,5 @@ test("les données ne changent pas : version 11 (12 au lot K1 « la carte »), c
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(html, /defi_calcul_core\.js\?v=20261224-11/);
   assert.match(html, /defi_calcul_aides\.js\?v=20261224-11/);
-  assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
+  assert.match(await lire("../_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });
