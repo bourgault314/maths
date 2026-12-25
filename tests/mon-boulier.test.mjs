@@ -24,7 +24,7 @@ test("les nombres en lettres, en français et en anglais", () => {
 });
 
 test("les portes : pas de lettres en grande section, un temps de flash par vitesse", () => {
-  assert.deepEqual(M.portes(0, CONSTRUIRE), ["oreille", "chiffres"]);
+  assert.deepEqual(M.portes(0, CONSTRUIRE), ["oreille", "chiffres", "claps"]);
   assert.deepEqual(M.portes(0, LIRE), ["chiffres"]);
   assert.deepEqual(M.portes(1, ECRIRE), ["oreille", "lettres"]);
   for (const [c, { flash }] of M.CLASSES.entries()) {
@@ -497,7 +497,7 @@ test("doigts et dés : le compte y est, avec une main ou deux, et l'image change
 test("les évaluations : une seule règle, dix questions et huit bonnes réponses, rien jusqu'à 5", () => {
   assert.deepEqual(M.REGLES.evaluation, { questions: 10, valide: 8 });
   const combien = (c, p) => toutesLesEvaluations().filter((e) => e.classe === c && e.palier === p).length;
-  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 18, 26, 25, 23, 25, 26, 36]);
+  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 20, 26, 25, 23, 25, 26, 36]);
   assert.equal(new Set(E.EVALUATIONS.map((e) => e.id)).size, E.EVALUATIONS.length);
   for (const e of toutesLesEvaluations()) {
     assert.equal(e.familles.reduce((n, f) => n + f.combien, 0), 10, e.id);
@@ -552,7 +552,7 @@ test("les évaluations : tout ce qui est demandé existe à l'entraînement, dan
 
 test("les numéros du suivi : toutes les façons de jouer sont dans la liste, une seule fois", () => {
   assert.equal(new Set(E.FACONS).size, E.FACONS.length);
-  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id, E.EVALUATIONS[39].id, E.EVALUATIONS[40].id], [104, "oreille", "toutes-tete", 41, "construis-oreille", "tables", "doigts", "pose"]);
+  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id, E.EVALUATIONS[39].id, E.EVALUATIONS[40].id], [105, "oreille", "toutes-tete", 43, "construis-oreille", "tables", "doigts", "pose"]);
   for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of Object.values(M.MENUS).flat()) {
     if (!M.activites(p, Object.keys(M.MENUS).find((m) => M.MENUS[m].includes(a)), c).includes(a)) continue;
     for (const m of M.portes(c, a, p)) assert.ok(E.FACONS.includes(m) && (!M.SANS_BOULIER.includes(a) || E.FACONS.includes(`${m}-tete`)), m);
@@ -686,9 +686,10 @@ test("de l'entraînement à l'évaluation : huit sur dix du premier coup, dans c
   // Déjà réussie : la suite, puis l'activité suivante quand il n'y a plus rien ici.
   const faite = (e) => ({ t: 1000, c: 0, p: 10, e, s: 8, q: Array.from({ length: 10 }, (_, i) => ({ m: "oreille", k: i + 1, n: i + 1, r: null })) });
   assert.equal(ensuite(lignes(CONSTRUIRE, "oreille", 0), CONSTRUIRE, "oreille", 0, 10, [faite("construis-oreille")]), "après construis-oreille");
-  const [oreille, chiffres] = E.pour(0, 10, CONSTRUIRE);
+  const [oreille, chiffres, claps] = E.pour(0, 10, CONSTRUIRE);
   assert.equal(E.porteApres([faite("construis-oreille")], oreille), "chiffres");
-  assert.equal(E.porteApres([faite("construis-chiffres")], chiffres), null);
+  assert.equal(E.porteApres([faite("construis-chiffres")], chiffres), "claps");
+  assert.equal(E.porteApres([faite("construis-claps")], claps), null);
 });
 
 test("après une évaluation ratée, l'entraînement commence par les nombres ratés", () => {
@@ -713,7 +714,7 @@ test("les évaluations : gardées à part du journal, réussies à huit sur dix 
   assert.ok(E.valide(liste, e)); // un échec ensuite n'enlève rien
   assert.ok(!E.valide(liste, E.pour(1, 10, CONSTRUIRE)[0]));
   assert.ok(!E.activiteValide(liste, 0, 10, CONSTRUIRE));
-  liste.push(faire(4, "construis-chiffres", 0));
+  liste.push(faire(4, "construis-chiffres", 0), faire(5, "construis-claps", 0));
   assert.ok(E.activiteValide(liste, 0, 10, CONSTRUIRE));
   assert.ok(!E.activiteValide(liste, 0, 5, CONSTRUIRE)); // pas d'évaluation : jamais « réussi »
   assert.ok(!E.groupeValide(liste, 0, 10, "compte")); // il manque les autres activités du groupe
@@ -832,7 +833,7 @@ test("l'addition posée se fait colonne par colonne, et l'erreur se reconnaît",
 
 test("l'évaluation de l'addition posée : dix questions neuves, retenue et alignement toujours présents", () => {
   const [e, ...autres] = E.pour(1, 100, COLONNES);
-  assert.deepEqual([autres.length, e.id, E.EVALUATIONS.at(-1).id, E.REGLE.questions, E.REGLE.valide], [0, "pose", "pose", 10, 8]);
+  assert.deepEqual([autres.length, e.id, E.EVALUATIONS[40].id, E.REGLE.questions, E.REGLE.valide], [0, "pose", "pose", 10, 8]);
   const vues = new Map();
   const places = Array(10).fill(0);
   let avant = [];
@@ -849,4 +850,25 @@ test("l'évaluation de l'addition posée : dix questions neuves, retenue et alig
   }
   assert.ok(vues.size > 1200 && Math.max(...vues.values()) < 30, `${vues.size} calculs, au plus ${Math.max(...vues.values())} fois`);
   assert.ok(places.every((n) => n > 50 && n < 140), places.join());
+});
+
+test("les claquements de mains : en grande section seulement, avec leurs deux évaluations", () => {
+  assert.deepEqual([M.portes(0, CONSTRUIRE, 5), M.portes(0, ECRIRE, 10)], [["oreille", "chiffres", "claps"], ["oreille", "claps"]]);
+  for (const c of [1, 2]) for (const p of M.CLASSES[c].paliers) for (const a of [CONSTRUIRE, ECRIRE]) {
+    assert.ok(!M.portes(c, a, p).includes("claps"));
+    assert.ok(E.pour(c, p, a).every((e) => !e.id.endsWith("-claps") && e.portes.length > 0));
+  }
+  assert.deepEqual([E.EVALUATIONS[41].id, E.EVALUATIONS[42].id, E.FACONS[104]], ["construis-claps", "trouve-claps", "claps"]);
+  for (const [a, id] of [[CONSTRUIRE, "construis-claps"], [ECRIRE, "trouve-claps"]]) {
+    const e = E.pour(0, 10, a).find((x) => x.id === id);
+    const places = Array.from({ length: 11 }, () => Array(10).fill(0));
+    let avant = [];
+    for (let i = 0; i < 2000; i += 1) {
+      const q = E.tirer(e, avant);
+      assert.deepEqual(q.map((s) => s.attendu).sort((x, y) => x - y), Array.from({ length: 10 }, (_, k) => k + 1), "de 1 à 10, une fois chacun");
+      q.forEach((s, k) => { places[s.attendu][k] += 1; });
+      avant = q.map((s) => E.ligne(s, null));
+    }
+    assert.ok(places.slice(1).flat().every((n) => n > 130 && n < 275), `chaque nombre peut venir partout : ${places.slice(1).flat().join()}`);
+  }
 });

@@ -23,7 +23,8 @@
       activites: ["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition"],
       pose: (c) => `Pose ${c}`, colonne: { u: "Calcule les unités", d: "Calcule les dizaines" }, aidePose: { place: "Les unités vont sous les unités", retenue: "10 unités, c’est 1 dizaine", retenues: "20 unités, c’est 2 dizaines", d: "N’oublie pas la retenue" }, uneRangee: (n) => (n === 1 ? "1 dizaine" : `${n} dizaines`), cases: { u: "Unités du résultat", r: "Retenue", d: "Dizaines du résultat" }, caseDe: (i, u) => `Nombre ${i}, ${u ? "unités" : "dizaines"}`,
       menus: { compte: "Je compte", ecrit: "Je lis et j’écris", compare: "Je compare", cherche: "Je cherche", calcule: "Je calcule" },
-      portes: { posee: "Déjà posée", aposer: "Je la pose", trois: "Trois nombres", cinq: "À partir de 5", dix: "À partir de 10", dizaines: "De dix en dix", ecoute: "J’écoute la comptine", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux", gauche: "Je touche le canard", droite: "Dans l’autre sens", place: "Quelle est sa place ?", bille: "Jusqu’à vingtième", ajoute: "On ajoute", enleve: "On enlève", partage: "On partage", cherche: "Qu’est-ce qui a changé ?", ecart: "Combien de plus ?", fois: "Plusieurs fois", deplus: "De plus, de moins", piste: "Avance, recule", nombre: "Quel est ce nombre ?", dedans: "Combien dedans ?", croissant: "Du plus petit au plus grand", decroissant: "Du plus grand au plus petit", lire: "Quel nombre ?", placer: "Je le place", entre: "Entre deux dizaines", petits: "Jusqu’à 10", passage: "Je passe la dizaine", presque: "Presque doubles", unites: "Des unités", desDizaines: "Des dizaines", suivante: "Jusqu’à la dizaine", tout: "Tout mélangé", melange: "Tout mélangé", toutes: "Toutes les tables", trou: "Le nombre caché", de: "Les dés", doigts: "Les doigts", oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", apres: "Juste après", avant: "Juste avant", plus: "Le plus", moins: "Le moins", billes: "Avec le boulier" }, tete: "Sans le boulier", vitesses: ["Doucement", "Vite", "Très vite"],
+      ecouteClaps: { pousse: "Écoute les claquements, puis pousse autant de billes", touche: "Écoute les claquements, puis touche le bon nombre" }, reecouter: "Réécouter",
+      portes: { claps: "Les claquements", posee: "Déjà posée", aposer: "Je la pose", trois: "Trois nombres", cinq: "À partir de 5", dix: "À partir de 10", dizaines: "De dix en dix", ecoute: "J’écoute la comptine", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux", gauche: "Je touche le canard", droite: "Dans l’autre sens", place: "Quelle est sa place ?", bille: "Jusqu’à vingtième", ajoute: "On ajoute", enleve: "On enlève", partage: "On partage", cherche: "Qu’est-ce qui a changé ?", ecart: "Combien de plus ?", fois: "Plusieurs fois", deplus: "De plus, de moins", piste: "Avance, recule", nombre: "Quel est ce nombre ?", dedans: "Combien dedans ?", croissant: "Du plus petit au plus grand", decroissant: "Du plus grand au plus petit", lire: "Quel nombre ?", placer: "Je le place", entre: "Entre deux dizaines", petits: "Jusqu’à 10", passage: "Je passe la dizaine", presque: "Presque doubles", unites: "Des unités", desDizaines: "Des dizaines", suivante: "Jusqu’à la dizaine", tout: "Tout mélangé", melange: "Tout mélangé", toutes: "Toutes les tables", trou: "Le nombre caché", de: "Les dés", doigts: "Les doigts", oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", apres: "Juste après", avant: "Juste avant", plus: "Le plus", moins: "Le moins", billes: "Avec le boulier" }, tete: "Sans le boulier", vitesses: ["Doucement", "Vite", "Très vite"],
       seconde: (s) => `${String(s).replace(".", ",")} s`,
       compter: (n) => `Pousse les billes une par une, jusqu’à ${n}`, compterDix: (n) => `Pousse les rangées de dix, jusqu’à ${n}`,
       consignes: [null, "Pousse le bon nombre de billes", "Quel est le nombre ?", "Trouve ce nombre", "Combien de billes as-tu vues ?"],
@@ -68,7 +69,8 @@
       activites: ["I count", "I build", "I read", "I find the number", "Flash", "Neighbours", "I compare", "Hidden beads", "I count on", "Counting song", "In the line", "Little problems", "I trace", "Doubles", "Tens and ones", "Less or more", "I put in order", "The number line", "I add", "I take away", "Halves", "Times tables", "Even or odd", "I write", "Fingers and dice", "I add in columns"],
       pose: (c) => `Set out ${c}`, colonne: { u: "Add the ones", d: "Add the tens" }, aidePose: { place: "Ones go under ones", retenue: "10 ones make 1 ten", retenues: "20 ones make 2 tens", d: "Don’t forget what you carried" }, uneRangee: (n) => (n === 1 ? "1 ten" : `${n} tens`), cases: { u: "Ones of the answer", r: "Carried", d: "Tens of the answer" }, caseDe: (i, u) => `Number ${i}, ${u ? "ones" : "tens"}`,
       menus: { compte: "I count", ecrit: "I read and write", compare: "I compare", cherche: "I work it out", calcule: "I calculate" },
-      portes: { posee: "Already set out", aposer: "I set it out", trois: "Three numbers", cinq: "Starting from 5", dix: "Starting from 10", dizaines: "In tens", ecoute: "I listen to the counting", suite: "What comes next?", rebours: "Backwards", deux: "In twos", gauche: "I touch the duck", droite: "From the other side", place: "Which place is it in?", bille: "Up to twentieth", ajoute: "Adding", enleve: "Taking away", partage: "Sharing", cherche: "What changed?", ecart: "How many more?", fois: "Several times", deplus: "More than, less than", piste: "Forwards, backwards", nombre: "What is this number?", dedans: "How many inside?", croissant: "Smallest to greatest", decroissant: "Greatest to smallest", lire: "Which number?", placer: "I place it", entre: "Between two tens", petits: "Up to 10", passage: "Crossing ten", presque: "Near doubles", unites: "Ones", desDizaines: "Tens", suivante: "Up to the next ten", tout: "All mixed", melange: "All mixed", toutes: "All the tables", trou: "The hidden number", de: "Dice", doigts: "Fingers", oreille: "I listen", chiffres: "In digits", lettres: "In words", apres: "Just after", avant: "Just before", plus: "The most", moins: "The fewest", billes: "With the rekenrek" }, tete: "Without the rekenrek", vitesses: ["Slowly", "Fast", "Very fast"],
+      ecouteClaps: { pousse: "Listen to the claps, then push that many beads", touche: "Listen to the claps, then touch the right number" }, reecouter: "Listen again",
+      portes: { claps: "Claps", posee: "Already set out", aposer: "I set it out", trois: "Three numbers", cinq: "Starting from 5", dix: "Starting from 10", dizaines: "In tens", ecoute: "I listen to the counting", suite: "What comes next?", rebours: "Backwards", deux: "In twos", gauche: "I touch the duck", droite: "From the other side", place: "Which place is it in?", bille: "Up to twentieth", ajoute: "Adding", enleve: "Taking away", partage: "Sharing", cherche: "What changed?", ecart: "How many more?", fois: "Several times", deplus: "More than, less than", piste: "Forwards, backwards", nombre: "What is this number?", dedans: "How many inside?", croissant: "Smallest to greatest", decroissant: "Greatest to smallest", lire: "Which number?", placer: "I place it", entre: "Between two tens", petits: "Up to 10", passage: "Crossing ten", presque: "Near doubles", unites: "Ones", desDizaines: "Tens", suivante: "Up to the next ten", tout: "All mixed", melange: "All mixed", toutes: "All the tables", trou: "The hidden number", de: "Dice", doigts: "Fingers", oreille: "I listen", chiffres: "In digits", lettres: "In words", apres: "Just after", avant: "Just before", plus: "The most", moins: "The fewest", billes: "With the rekenrek" }, tete: "Without the rekenrek", vitesses: ["Slowly", "Fast", "Very fast"],
       seconde: (s) => `${s} s`,
       compter: (n) => `Push the beads one by one, up to ${n}`, compterDix: (n) => `Push the rows of ten, up to ${n}`,
       consignes: [null, "Push the right number of beads", "What is the number?", "Find this number", "How many beads did you see?"],
@@ -193,6 +195,7 @@
 
   synthese?.getVoices(); // certains navigateurs ne préparent la liste qu'à la première demande
   function taire() {
+    arreterClaps();
     paroles = [];
     if (synthese) synthese.cancel();
     racine.querySelectorAll(".lu").forEach((e) => e.classList.remove("lu"));
@@ -233,11 +236,15 @@
 
   // Deux notes douces pour une bonne réponse. Rien pour une erreur.
   let audio = null;
+  // Le son ne démarre qu'après un geste : on le prépare dès que l'enfant touche une case.
+  function preparerSon() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+  }
   function sonner() {
     if (!etat.son) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      audio.resume();
+      preparerSon();
       [[659, 0], [988, 0.11]].forEach(([frequence, quand]) => {
         const debut = audio.currentTime + quand;
         const note = audio.createOscillator();
@@ -252,6 +259,52 @@
         note.stop(debut + 0.34);
       });
     } catch { /* pas de son : la réussite se voit */ }
+  }
+
+  // ---- Les claquements de mains ----
+  const ECART_CLAPS = 750; // en millisecondes : le temps de dire « un », « deux »…
+  let attentes = [];
+  let bruit = null;
+  function arreterClaps() {
+    attentes.forEach((a) => window.clearTimeout(a));
+    attentes = [];
+  }
+  // Un claquement : un souffle très court. Les mains bougent en même temps, si le son de l'appareil est coupé.
+  function claquer() {
+    const mains = racine.querySelector(".claps");
+    if (mains) { mains.classList.remove("bat"); void mains.offsetWidth; mains.classList.add("bat"); }
+    try {
+      if (!bruit) {
+        bruit = audio.createBuffer(1, Math.round(audio.sampleRate * 0.12), audio.sampleRate);
+        const points = bruit.getChannelData(0);
+        for (let i = 0; i < points.length; i += 1) points[i] = (2 * Math.random() - 1) * Math.exp(-i / (audio.sampleRate * 0.018));
+      }
+      const source = audio.createBufferSource();
+      const filtre = audio.createBiquadFilter();
+      const volume = audio.createGain();
+      source.buffer = bruit;
+      filtre.type = "bandpass";
+      filtre.frequency.value = 1300;
+      filtre.Q.value = 0.7;
+      volume.gain.value = 1.6;
+      source.connect(filtre).connect(volume).connect(audio.destination);
+      source.start();
+    } catch { /* pas de son : les mains bougent */ }
+  }
+  function jouerClaps() {
+    arreterClaps();
+    attentes = Array.from({ length: etat.serie.nombre }, (_, i) => window.setTimeout(claquer, 500 + i * ECART_CLAPS));
+  }
+  // La voix finit d'abord sa phrase ; si elle ne dit jamais qu'elle a fini, on n'attend pas plus de huit secondes.
+  function lancerClaps() {
+    if (etat.porte !== "claps" || etat.ecran !== "jeu") return;
+    try { preparerSon(); } catch { /* pas de son : les mains bougent */ }
+    const derniere = paroles.at(-1);
+    if (!derniere) { jouerClaps(); return; }
+    const suite = () => { if (paroles.at(-1) === derniere) { paroles = []; jouerClaps(); } };
+    derniere.addEventListener("end", suite);
+    derniere.addEventListener("error", suite);
+    attentes.push(window.setTimeout(suite, 8000));
   }
 
   // ---- Ce que demande l'activité en cours ----
@@ -299,6 +352,7 @@
     return "";
   }
   function consigne() {
+    if (etat.porte === "claps") return T.ecouteClaps[seulement(CONSTRUIRE) ? "pousse" : "touche"];
     if (seulement(COLONNES)) return etat.serie.etape === "place" ? T.pose(calculPose((n) => n)) : T.colonne[etat.serie.etape];
     if (seulement(COMPTER)) return (parDix() ? T.compterDix : T.compter)(etat.palier);
     if (seulement(VOISIN)) return T[sorte()];
@@ -438,6 +492,7 @@
   function lireLaQuestion() {
     if (etat.porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
     else direSeul(...toutLEnonce());
+    lancerClaps();
   }
 
   // ---- L'évaluation ----
@@ -482,7 +537,7 @@
     // La consigne entière quand elle change ; sinon seulement la question.
     if (avant !== etat.porte) lireLaQuestion();
     else if (etat.porte === "oreille") dire(...enonce());
-    else direSeul(...enonce());
+    else { direSeul(...enonce()); lancerClaps(); }
   }
   function repondreEvaluation(valeur) {
     const { serie, epreuve } = etat;
@@ -592,6 +647,7 @@
     preparer();
     if (etat.porte === "oreille") dire(...enonce());
     else direSeul(...enonce());
+    lancerClaps();
     if (seulement(FLASH)) montrerFlash();
   }
   function montrerFlash() {
@@ -631,6 +687,7 @@
         effacerColonne();
       }
       if (seulement(MANUSCRIT)) dire(etat.avis, T.encore); else direSeul(T.encore, ...(aidePose() ? [aidePose()] : []));
+      lancerClaps(); // on ne peut pas recompter un son : il rejoue
     } else {
       etat.rangees = M.plateau(serie, true);
       etat.flash = "";
@@ -896,6 +953,7 @@
   const MARE = '<svg class="mare" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="30" rx="19" ry="12" fill="#2f7fc4"/><path d="M8 28c3-3 5-3 8 0s5 3 8 0 5-3 8 0M10 35c3-3 5-3 8 0s5 3 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
   const file = (genre) => `<span class="petite-file">${genre === 2 ? "" : MARE}${[0, 1].map((i) => `<span class="${genre === 3 && i === 1 ? "entoure" : ""}">${canard(genre === 2)}</span>`).join("")}${genre === 2 ? MARE : ""}</span>`;
 
+  const MAINS_QUI_CLAQUENT = `<span class="deux-mains" aria-hidden="true">${uneMain({ doigts: [0, 1, 2, 3, 4], miroir: true })}${uneMain({ doigts: [0, 1, 2, 3, 4] })}</span>`;
   function ecranPortes() {
     const choix = etat.ecran === "evaluations";
     const montrees = choix ? evaluations().map((e) => e.portes[0]) : portes();
@@ -916,7 +974,7 @@
           : { petits: "7 − 3", cinq: "8 − 5", dix: "14 − 10", passage: grand() ? "43 − 5" : "13 − 5", neuf: grand() ? "34 − 9" : "15 − 9", unites: "38 − 5", dizaines: "54 − 20", deux: "54 − 23", tout: "? − ?", melange: "? − ?" };
         const mini = (haut, bas, vides = "") => `<svg style="width:15rem;height:11rem" viewBox="0 0 60 44" aria-hidden="true"><g font-size="14" font-weight="700" text-anchor="middle">${haut.map((n, i) => [...String(n).padStart(2)].map((x, k) => `<text x="${30 + 13 * k}" y="${(bas ? 12 : 16) + 13 * i}" fill="${["#0b5c8f", "#08706c", "#a94c00"][i]}">${x}</text>`).join("")).join("")}<text x="15" y="${(bas ? 12 : 16) + 13 * (haut.length - 1)}" fill="#16304f">+</text></g><path d="M10 ${bas ? 42 : 34}h42" stroke="#16304f" stroke-width="2.4" stroke-linecap="round"/>${vides}</svg>`;
         const facePose = { posee: mini([28, 35]), aposer: "28 + 6", trois: mini([28, 8, 56], true) };
-        const face = seulement(MONTRER) ? `<span class="petite-main">${p === "de" ? unDe({ points: 5 }) : uneMain({ doigts: [1, 2, 3] })}</span>` : seulement(COLONNES) ? facePose[base] : SEULES.includes(base) ? grandDessin(etat.activite) : (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, ecart: comparaison(0), fois: grandDessin(TABLES), tout: grandDessin(PROBLEMES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
+        const face = seulement(MONTRER) ? `<span class="petite-main">${p === "de" ? unDe({ points: 5 }) : uneMain({ doigts: [1, 2, 3] })}</span>` : seulement(COLONNES) ? facePose[base] : SEULES.includes(base) ? grandDessin(etat.activite) : (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, ecart: comparaison(0), fois: grandDessin(TABLES), tout: grandDessin(PROBLEMES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", claps: MAINS_QUI_CLAQUENT, oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
           plus: tete ? "7 &gt; 4" : comparaison(0), moins: tete ? "4 &lt; 7" : comparaison(1), billes: seulement(DOUBLES) ? (tete ? "3 + 3" : grandDessin(DOUBLES)) : tete ? "7 + ?" : grandDessin(seulement(MANUSCRIT) ? COMPTER : CACHEES),
           cinq: depart(5, sans), dix: depart(10, sans), dizaines: dizaines ? depart(dizaines, sans) : "10 20 ?",
           ecoute: `<span class="un30">1 2 3… 30</span>`, suite: "4 5 ?", rebours: "6 5 ?", deux: "2 4 ?",
@@ -1061,6 +1119,7 @@
     if (seulement(DOUBLES)) return `<span class="signe">${etat.classe === 0 ? T.etFait(nombre, nombre) : `${nombre} + ${nombre} =`}</span><div class="nombre${fini() ? " juste" : " trou"}" aria-live="polite">${fini() ? attendu : etat.tape || "?"}</div>`;
     let html = "";
     if (etat.porte === "oreille") html += `<button class="ecouter" data-faire="direNombre">${trait(HAUT_PARLEUR, 48, 2.4)}${T.ecouter}</button>`;
+    if (etat.porte === "claps") html += `<button class="ecouter claps" data-faire="ecouterClaps">${MAINS_QUI_CLAQUENT}${T.reecouter}</button>`;
     if (seulement(CONSTRUIRE) && etat.porte === "chiffres") html += `<div class="nombre${fini() ? " juste" : ""}">${nombre}</div>`;
     if ((seulement(CONSTRUIRE) || seulement(ECRIRE) || seulement(MANUSCRIT)) && etat.porte === "lettres") html += `<div class="nombre mot">${mot(nombre)}</div>`;
     if (seulement(CONSTRUIRE) && fini() && etat.porte !== "chiffres") html += `<div class="nombre juste">${nombre}</div>`;
@@ -1405,7 +1464,8 @@
     direGroupe: () => dire(...lectureGroupe()),
     direPortes: () => dire(...lecturePortes()),
     direFete: () => dire(T.bravo, ...lectureFete()),
-    direConsigne: () => dire(...toutLEnonce()),
+    direConsigne: () => { dire(...toutLEnonce()); if (!fini()) lancerClaps(); },
+    ecouterClaps: () => { taire(); lancerClaps(); },
     direNombre: () => dire(mot(etat.serie.nombre)),
   };
   racine.addEventListener("click", (e) => {
@@ -1429,7 +1489,7 @@
     etat.rangees[r] = g.reste;
     if (etat.serie?.etat === "encore") etat.serie.etat = "cherche";
     if (etat.defi) suivreDefi();
-    else if (seulement(CONSTRUIRE)) etat.serie.poussees += 1;
+    else if (seulement(CONSTRUIRE) && etat.porte !== "claps") etat.serie.poussees += 1; // une bille par claquement : c'est permis
     if (seulement(COMPTER)) {
       const n = M.somme(etat.rangees);
       if (n === etat.palier) {
