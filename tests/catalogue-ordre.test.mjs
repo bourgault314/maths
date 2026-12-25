@@ -177,7 +177,7 @@ test("la page Splat : Pour la classe, l’univers, Créer, puis Manipuler ; aill
     "Manipuler et visualiser"
   ]);
   assert.equal(groupsForCollection("").map((groupe) => groupe.id).join(","), "manipuler,entrainer,generer,imprimer,activites,cours,jeux,classe");
-  assert.equal(groupsForCollection("rekenrek")[0].id, "manipuler", "une autre collection garde l’ordre général.");
+  assert.equal(groupsForCollection("montessori")[0].id, "manipuler", "une autre collection garde l’ordre général.");
   assert.equal(collectionLayouts.splat.regroup["outils/livrets_splat.html"], "classe", "sur la page Splat, les livrets montent dans « Pour la classe ».");
   assert.equal(classifications["outils/livrets_splat.html"].primaryGroup, "imprimer", "ailleurs (recherche), les livrets restent « Prêts à imprimer ».");
 });
@@ -282,7 +282,7 @@ test("la vidéo ouvre les références de Gerbert, les deux textes IREM suivent"
   ]);
 });
 
-test("Rekenrek garde l’ordre choisi dans le menu actuel", () => {
+test("hors de sa page (recherche), Rekenrek garde l’ordre général", () => {
   assert.deepEqual(cardsFor("rekenrek", "manipuler"), [
     "Rekenrek interactif",
     "Du Rekenrek au boulier Montessori",
@@ -307,6 +307,32 @@ test("Rekenrek garde l’ordre choisi dans le menu actuel", () => {
     "Rekenrek — perles cachées",
     "Tables de multiplication"
   ]);
+});
+
+test("la page Rekenrek est rangée par thème, sans perdre ni répéter un outil", () => {
+  const { groupsForCollection, collectionLayouts } = loadSplatLayout();
+  const sections = Array.from(collectionLayouts.rekenrek.sections);
+  assert.deepEqual(sections.map((section) => section.label), [
+    "Pour les élèves",
+    "Montrer au tableau",
+    "Construire et lire un nombre",
+    "Compléter à 10, 20 ou 100",
+    "Trouver le voisin, comparer",
+    "S’appuyer sur 5 et sur les doubles",
+    "Passer la dizaine",
+    "Tables et défis",
+    "Pour aller plus loin"
+  ]);
+  assert.deepEqual(Array.from(groupsForCollection("rekenrek").slice(0, sections.length), (groupe) => groupe.id), sections.map((section) => section.id));
+  const ranges = sections.flatMap((section) => Array.from(section.paths));
+  const publies = Array.from(catalogue.resources)
+    .filter((resource) => resource.status === "published")
+    .map((resource) => resource.path)
+    .filter((path) => (classifications[path]?.collections || []).includes("rekenrek"));
+  assert.equal(new Set(ranges).size, ranges.length, "un outil n’apparaît que dans un thème.");
+  // « Mon boulier » a sa place réservée avant même d’être au catalogue.
+  const attendus = new Set([...publies, "outils/bouliers/rekenrek/mon_boulier.html"]);
+  assert.deepEqual([...ranges].sort(), [...attendus].sort(), "tout outil publié du Rekenrek a sa place dans un thème.");
 });
 
 test("les quatre familles de bouliers gardent l’ordre voulu par Gwenaël", () => {

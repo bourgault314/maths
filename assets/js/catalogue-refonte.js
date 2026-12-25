@@ -983,6 +983,8 @@ ${beads(number)}
 
   function cardSortKey(item) {
     if (item.resource) {
+      const section = collectionSection(state.collection, item.resource.path);
+      if (section) return { title: item.resource.title, rang: section.paths.indexOf(item.resource.path) };
       const collectionRank = collectionCardRank(state.collection, item.resource.path);
       if (Number.isFinite(collectionRank)) return { title: item.resource.title, rang: collectionRank };
     }
@@ -1320,16 +1322,80 @@ ${beads(number)}
     splat: {
       groupOrder: ["classe", "jeux", "generer", "manipuler"],
       regroup: { "outils/livrets_splat.html": "classe" }
+    },
+    // Page Rekenrek (25/12/2026, ordre validé par Gwenaël) : rangée par thème, dans l'ordre où on apprend,
+    // les fiches à imprimer avec les outils du même thème. L'ordre des chemins est l'ordre des cartes.
+    // Un outil ajouté plus tard sans être cité ici s'affiche à la suite, dans sa section habituelle.
+    rekenrek: {
+      sections: [
+        // L'appli élève arrive par sa propre pull request ; tant qu'elle n'est pas au catalogue,
+        // cette section reste vide, donc invisible.
+        { id: "rekenrek-eleves", label: "Pour les élèves", paths: [
+          "outils/bouliers/rekenrek/mon_boulier.html"
+        ] },
+        { id: "rekenrek-montrer", label: "Montrer au tableau", paths: [
+          "outils/bouliers/rekenrek/rekenrek.html"
+        ] },
+        { id: "rekenrek-lire", label: "Construire et lire un nombre", paths: [
+          "outils/bouliers/rekenrek/pousser_des_nombres.html",
+          "outils/bouliers/rekenrek/lecture_de_nombres.html",
+          "outils/bouliers/rekenrek/lecture_0_100_generateur.html",
+          "outils/bouliers/rekenrek/lecture_0_100_generateur2.html",
+          "outils/bouliers/rekenrek/generateur_rekenrek_cartes.html"
+        ] },
+        { id: "rekenrek-completer", label: "Compléter à 10, 20 ou 100", paths: [
+          "outils/bouliers/rekenrek/cache-cache.html",
+          "outils/bouliers/rekenrek/cache cache.html",
+          "outils/bouliers/rekenrek/cache cache barre.html"
+        ] },
+        { id: "rekenrek-comparer", label: "Trouver le voisin, comparer", paths: [
+          "outils/bouliers/rekenrek/suivant_precedent.html",
+          "outils/bouliers/rekenrek/comparateur.html",
+          "outils/bouliers/rekenrek/voisins_generateur_compact.html"
+        ] },
+        { id: "rekenrek-doubles", label: "S’appuyer sur 5 et sur les doubles", paths: [
+          "outils/bouliers/rekenrek/force_5.html",
+          "outils/bouliers/rekenrek/force_5_soustraction.html",
+          "outils/bouliers/rekenrek/jeu_des_doubles.html",
+          "outils/bouliers/rekenrek/presque_doubles.html",
+          "outils/bouliers/rekenrek/double_niv1.html",
+          "outils/bouliers/rekenrek/double_niv2.html",
+          "outils/bouliers/rekenrek/presque double.html",
+          "outils/bouliers/rekenrek/rekenrek_sheet_generator_somme.html"
+        ] },
+        { id: "rekenrek-dizaine", label: "Passer la dizaine", paths: [
+          "outils/bouliers/rekenrek/pont_dizaine.html",
+          "outils/bouliers/rekenrek/grignoteur.html",
+          "outils/bouliers/rekenrek/ajouter9_ajouter8.html",
+          "outils/bouliers/rekenrek/enlever9_enlever8.html"
+        ] },
+        { id: "rekenrek-tables", label: "Tables et défis", paths: [
+          "outils/bouliers/rekenrek/tables.html",
+          "outils/bouliers/rekenrek/boss_final.html",
+          "outils/bouliers/rekenrek/tables_generateur.html"
+        ] },
+        { id: "rekenrek-plus-loin", label: "Pour aller plus loin", paths: [
+          "outils/bouliers/boulier_montessori/transition_rekenrek-montessori.html",
+          "outils/bouliers/rekenrek/rekenrek_FD.html"
+        ] }
+      ]
     }
   };
 
   function groupsForCollection(collectionId) {
     const order = collectionLayouts[collectionId]?.groupOrder || [];
     const first = order.map((id) => resourceGroups.find((group) => group.id === id)).filter(Boolean);
-    return [...first, ...resourceGroups.filter((group) => !order.includes(group.id))];
+    const sections = collectionLayouts[collectionId]?.sections || [];
+    return [...sections, ...first, ...resourceGroups.filter((group) => !order.includes(group.id))];
+  }
+
+  function collectionSection(collectionId, path) {
+    return collectionLayouts[collectionId]?.sections?.find((section) => section.paths.includes(path));
   }
 
   function displayResourceGroup(item) {
+    const section = item.resource && collectionSection(state.collection, item.resource.path);
+    if (section) return section.id;
     const regroup = collectionLayouts[state.collection]?.regroup;
     if (regroup && item.resource && resourceGroupIds.has(regroup[item.resource.path])) return regroup[item.resource.path];
     const familyGroup = item.family?.group;
