@@ -2771,6 +2771,19 @@
       html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing) .shell > .panel { box-sizing: border-box; min-height: calc(100vh - 10px); min-height: calc(100svh - 10px); padding-bottom: 34px; }
       html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing, .ecran-interne) .topbar { margin-bottom: 18px; }
     }
+    /* Son écran d'accueil prend la couleur de son icône (bleu), très claire, de
+       l'heure du téléphone jusque sous le titre, puis fondue vers le blanc
+       (Gwenaël, 25/12/2026). --haut-menu est lue par mon-espace-fenetre.js, qui
+       la donne à Mon espace pour la bande de l'heure. Les autres écrans restent
+       blancs. Retour en arrière : enlever ce bloc. */
+    @media (max-width: 700px) {
+      html.dans-mon-espace:has(body.en-tete-cadre:not(.ecran-interne, .challenge-playing, .mode-fiche, .voir-fiche)) { --haut-menu: #d3e4ff; }
+      html.dans-mon-espace:has(body.en-tete-cadre:not(.ecran-interne, .challenge-playing, .mode-fiche, .voir-fiche)) body { background: none; }
+      html.dans-mon-espace:has(body.en-tete-cadre:not(.ecran-interne, .challenge-playing, .mode-fiche, .voir-fiche)) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 200px; background: linear-gradient(var(--haut-menu) 68px, #fff); pointer-events: none; }
+      html.dans-mon-espace:has(body.en-tete-cadre:not(.ecran-interne, .challenge-playing, .mode-fiche, .voir-fiche)) :is(body.en-tete-cadre .shell > .panel, #mode-screen .matable) { background: none; border-color: transparent; box-shadow: none; }
+      html.dans-mon-espace:has(body.en-tete-cadre:not(.ecran-interne, .challenge-playing, .mode-fiche, .voir-fiche)) .ec-titre .eyebrow { color: #0a5a52; }
+      html.dans-mon-espace:has(body.en-tete-cadre:not(.ecran-interne, .challenge-playing, .mode-fiche, .voir-fiche)) .suivi-repere:not(.hors-ligne, .detache) { color: #3a4e5a; }
+    }
     body.en-tete-cadre #lien-retour { grid-area: g; justify-self: start; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }
     body.en-tete-cadre #lien-retour .catalogue-link-label { display: none; }
     body.en-tete-cadre .fullscreen-toggle { grid-area: d; justify-self: end; width: 44px; min-width: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }
@@ -2850,7 +2863,7 @@
     }
   </style>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
-<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
 <body class="avec-seance">
   <main class="shell">
