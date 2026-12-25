@@ -211,6 +211,7 @@ var SousMarin=(function(){
     if(eaux.classList.contains('active'))NiveauxEleves.vue(onglet,false);
   }
   /* `retour` : on revient de l'atelier, le sous-marin est déjà en bas, il ne replonge pas */
+  /* appelé aussi au retour de l'atelier, même si le médaillon est fermé : l'élève en revient, il y était */
   function ouvrir(o,bouton,retour){
     if(jeuBloque())return false;
     if(id('home').classList.contains('active'))try{sessionStorage.setItem(CLE_Y,String(Math.round(Math.max(window.scrollY,id('home').scrollTop))));}catch(e){}
@@ -241,10 +242,18 @@ var SousMarin=(function(){
     const m=id('plongermot');if(m)m.textContent=nouveaux?'On a essayé ton niveau !':combien?combien+(combien>1?' niveaux à essayer':' niveau à essayer'):'Plonge et invente le tien';
     choisir(onglet);
   }
+  /* `cond` : ce qu'il faut réussir avant de plonger ('' : c'est ouvert) ; le médaillon prend alors l'habit d'un monde fermé */
+  function fermer(cond,cadenas){
+    const b=id('plonger');if(!b)return;
+    b.classList.toggle('locked',Boolean(cond));b.classList.remove('montre');
+    b.querySelector('.mcadenas').innerHTML=cond?cadenas:'';b.querySelector('.wcond').textContent=cond;
+    if(cond){b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',`Les niveaux des élèves, fermé. ${cond}`);}
+    else{b.removeAttribute('aria-expanded');b.removeAttribute('aria-label');}
+  }
   function preparer(){
     const b=id('plonger'),eaux=id('eaux');if(!b||!eaux)return;
     b.querySelector('.wico').innerHTML=icone;
-    b.addEventListener('click',()=>ouvrir('liste',b));
+    b.addEventListener('click',()=>{if(b.classList.contains('locked'))montrerCondition(b);else ouvrir('liste',b);});
     id('hometot').addEventListener('click',ev=>{const s=ev.target.closest('#hometotsub');if(s)ouvrir('liste');});
     id('remonter').addEventListener('click',remonter);
     eaux.querySelectorAll('.onglets button').forEach(o=>o.addEventListener('click',()=>choisir(o.dataset.o)));
@@ -253,5 +262,5 @@ var SousMarin=(function(){
     choisir('liste');
   }
   preparer();
-  return {petit,ouvrir,maj};
+  return {petit,ouvrir,maj,fermer};
 })();

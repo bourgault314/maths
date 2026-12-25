@@ -2462,7 +2462,7 @@ const DONNEES = {
   {
    "outil": "t3-pile",
    "exemple": "9 × 10⁻³ = □",
-   "modele": "10{exp(n3)}, c’est ÷ {10**(-n3)}.",
+   "modele": "× 10{exp(n3)}, c’est ÷ {10**(-n3)}.",
    "sansNombres": "10 puissance négative, c’est une division.",
    "large": false
   }
@@ -2958,7 +2958,7 @@ const EN_PLUS = {
   "M11-1 t3-pile": () => "Je compte les paquets, puis les billes qui restent.",
   "M12-1 t3-pile": () => "Je compte les jetons d’une seule part.",
   "F7-1 t3-pile": () => "C’est la même longueur coloriée : je compte les grandes parts.",
-  "E1-3 t3-pile": t => (/^\d+𝑥\s*=/u.test(t) ? "J’enlève les mêmes 𝑥 en haut et en bas." : "J’enlève les mêmes morceaux en haut et en bas."),
+  "E1-3 t3-pile": t => (/^\d+𝑥\s*=/u.test(t) ? "J’enlève les mêmes 𝑥 des deux côtés." : "J’enlève les mêmes morceaux des deux côtés."),
   "C4-1 t3-pile": () => "Les morceaux orange sont pareils : je cherche combien ils font ensemble.",
   "C4-2 t3-pile": () => "Les morceaux orange sont pareils : je cherche combien ils font ensemble.",
   "M15-1 t3-pile": () => "Je compte les bandes d’une rangée, jusqu’au trait.",

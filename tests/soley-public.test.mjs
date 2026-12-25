@@ -707,7 +707,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   assert.match(js.engine, /decouvertesReussies\(wid\)>=decouvertesMonde\(wid\)\.length/);
   assert.match(js.ui, /dont ses \$\{nb\} découvertes/);
   /* les deux portes s'annoncent toutes les deux sur la carte du monde fermé */
-  assert.match(js.ui, /portesDeMonde\(w\.id\)\.map\(porte\)\.join\(' — ou '\)/);
+  assert.match(js.ui, /portesDeMonde\(wid\)\.map\([\s\S]*?\.join\(' — ou '\)/);
   assert.match(js.ui, /Revoir le cours/);
   assert.match(js.render, /function coursIco/);
   assert.match(js.ui, /cours:construireCours,montrerCours,fermerCours/);
