@@ -1113,6 +1113,25 @@ function decorMontee(){
        (Gwenael : le paille-en-queue, « on l'a déjà fait ») */
     /* à trouver : un nuage en forme de tortue, qui passe de temps en temps */
     s+=evt('nuage-tortue',48,`<g transform="translate(-60 776)"><g${an('mt-passe',48,0)}><g transform="scale(.62)" opacity=".85"><path d="M-17 4Q-18-4-11-7Q-7-13 0-12.400Q8-13 11-7Q15-5 15.600-1Q17-5.600 21.400-5.400Q25.600-4.600 25-.8Q23.600 2.600 18 2.600L15 4Q14 7.600 10 7.400Q7 7 7 4.600H-6Q-7 7.600-10.600 7.200Q-13.600 6.600-13.600 4.400Q-19 7-21.600 4.400Q-19 4.800-17 4Z" fill="#fff6f1"/><path d="M-11-2.400Q-6-6 0-5.600Q6-6 10.600-2.600M-4-10.800L-5-5.600M5-11L5.400-5.400" fill="none" stroke="#efc3bb" stroke-width="1.200" stroke-linecap="round"/><circle cx="21.600" cy="-2.400" r=".7" fill="#c98d84"/></g></g></g>`,' cache');
+    /* DES NUAGES QU'ON DEVINE (Gwenael, 25/12/2026 : « dans les nuages, les formes bougent de temps en temps », puis, sur la première
+       version, trop dessinée : « des nuages qui ressemblent un peu… on peut deviner »). Ni œil, ni bouche, ni contour : un tas de bourres floues qui
+       s'étire lentement vers une baleine, un margouillat ou un paille-en-queue, puis se ramasse (60 s). Une bourre = [x, y, rayon] ;
+       elles bougent par paquets de trois (peu d'animations), et le hasard est fixe (`tirage`). */
+    plusDefs+=`<radialGradient id="mt-bourre"><stop offset="0" stop-color="#fffaf6"/><stop offset=".5" stop-color="#fffaf6" stop-opacity=".9"/><stop offset="1" stop-color="#fffaf6" stop-opacity="0"/></radialGradient>`+
+      `<radialGradient id="mt-ombree"><stop offset="0" stop-color="#eec1b8" stop-opacity=".7"/><stop offset=".6" stop-color="#eec1b8" stop-opacity=".45"/><stop offset="1" stop-color="#eec1b8" stop-opacity="0"/></radialGradient>`;
+    const DEVINE={
+      baleine:[[-46,11,3.2],[-36,4,8],[-29,-2,11],[-17,-6,13],[-24,7,10],[-10,7,11],[-4,-9,13],[9,-5,12],[4,7,9],[21,0,10],[17,10,5],[31,2,8],[40,-1,5.5],[46,-7,5],[42,-14,3.6],[37,-17,2.6],[53,-12,4],[60,-14,2.8]],
+      margouillat:[[44,-5,4],[37,-9,7],[29,-6,7],[20,-3,9],[23,7,4.5],[29,11,3.2],[9,0,9.5],[12,-10,4],[17,-14,2.8],[-3,1,9],[-10,10,4.5],[-17,13,3],[-14,-2,8],[-15,-11,4],[-24,-5,6.5],[-32,-10,5],[-37,-16,3.8],[-37,-23,2.8]],
+      oiseau:[[17,-3,5],[10,-1,7.5],[1,2,8.5],[-3,-6,8],[-9,-13,7.5],[6,-9,6.5],[13,-16,5.5],[21,-20,4.2],[29,-20,2.9],[-17,-18,6],[-26,-20,4.5],[-34,-19,3.2],[-8,4,6],[-18,8,4.2],[-28,11,3.2],[-38,13,2.5],[-48,16,1.9]]};
+    const nuageDevine=(nom,x,y)=>{const q=tirage(311),B=DEVINE[nom],P=[];for(let i=0;i<B.length;i+=3)P.push(B.slice(i,i+3));
+      const e=(a,b,r,k,f,o)=>`<ellipse cx="${n(a)}" cy="${n(b)}" rx="${n(r*k*(r<4?1.7:1.1))}" ry="${n(r*k*(r<4?.8:1))}" fill="url(#mt-${f})"${o?` opacity="${o}"`:''}/>`;
+      let ombres='',blancs='';for(const p of P){const L=[...p];for(const [a,b,r] of p)if(r>=4){const t=-2.9+q()*2.7;L.push([a+Math.cos(t)*r*.85,b+Math.sin(t)*r*.75,r*(.35+q()*.3)]);}
+        const mx=p.reduce((t,v)=>t+v[0],0)/p.length,my=p.reduce((t,v)=>t+v[1],0)/p.length;
+        const va=an('mt-nd',60,0,`;--dx:${n(-mx*.45)}px;--dy:${n(-my*.7)}px;transform-origin:${n(mx)}px ${n(my)}px`);
+        ombres+=`<g${va}>${L.map(([a,b,r])=>e(a+.5,b+r*.28,r,1.25,'ombree',r<4?.5:0)).join('')}</g>`;
+        blancs+=`<g${va}>${L.map(([a,b,r])=>e(a,b,r,1.25,'bourre',r<4?.6:0)).join('')}${L.filter(v=>v[2]>7).map(([a,b,r])=>e(a+r*.2,b+r*.75,r*.8,1,'ombree',.4)+e(a-r*.15,b-r*.1,r*.75,1,'bourre',.8)).join('')}</g>`;}
+      return `<g transform="translate(${x} ${y})"><g${an('mt-nd-va',60,0)} opacity="0">${ombres}${blancs}</g></g>`;};
+    for(const k in DEVINE)s+=evt('nuage-'+k,60,nuageDevine(k,112,876),' cache');
     s+=evt('ulm',30,`<g transform="translate(-60 806)"><g${an('mt-passe',30,0)}><g transform="scale(1.15)"><path d="M-11 0L-3-.6M-13-4L-11 1.600L-9 1.200L-10.400-4Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".7" stroke-linejoin="round"/><path d="M-2.600-3L-1.600-13" stroke="#4d525c" stroke-width="1"/><path d="M-2.600-1Q-2.800-9.600 2.200-9.800Q8.200-9.400 9.200 .6Z" fill="#dff1f8"/><path d="M-.4 0Q-.6-4.200 1.800-4.200Q4.200-4.200 4 0Z" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".4"/><path d="M6.800-.4L6.400-2.800" stroke="#4d525c" stroke-width=".6" stroke-linecap="round"/><path d="M3.200-3.400L4.400-1.900L6.300-2.600" fill="none" stroke="${PEAU_G}" stroke-width=".95" stroke-linecap="round" stroke-linejoin="round"/>${crane(1.900,-6.200,.72)}<path d="M-2.600-1Q-2.800-9.600 2.200-9.800Q8.200-9.400 9.200 .6Z" fill="#9fd3ea" opacity=".12"/><path d="M5.600-8.200Q7.400-6 8-2.800M4.600-7.600Q5.800-6.200 6.200-4.400" fill="none" stroke="#fff" stroke-width=".55" stroke-linecap="round" opacity=".85"/><path d="M-2.600-1Q-2.800-9.600 2.200-9.800Q8.200-9.400 9.200 .6" fill="none" stroke="#3a1d12" stroke-width=".7" stroke-linejoin="round"/><path d="M-4 3Q-5.600-1.600-2.600-1.700L9-.6Q9.800 .6 9.200 1.600Q8 3.600 4 3.600Z" fill="#ffd23a" stroke="#3a1d12" stroke-width=".7" stroke-linejoin="round"/>${ecrit(2.200,2.200,'974 YZ',1.500,'#3a1d12')}<ellipse cx="-1.600" cy="-13.200" rx="15" ry="1.100" fill="#7a8290" opacity=".5"/><path d="M-16-13.800L13-12.600" stroke="#4d525c" stroke-width=".8" stroke-linecap="round"/><ellipse cx="-5.600" cy="-.2" rx=".8" ry="4" fill="#7a8290" opacity=".6"/><path d="M-2 3.600L-3 5.800M4 3.600L5 5.800" stroke="#3a1d12" stroke-width=".8"/><circle cx="-3.200" cy="6.400" r="1.200" fill="#222"/><circle cx="5.200" cy="6.400" r="1.200" fill="#222"/></g></g></g>`,' cache');
     s+=`<g${an('mt-derive',46,20)}><path d="M192 850Q190 842 204 842Q208 833 224 836Q236 826 254 832Q270 822 290 829Q308 821 324 830Q342 825 354 834Q372 830 380 840Q408 838 410 850Q300 855 192 850Z" fill="#fff" opacity=".45"/></g>`;
     return s;
@@ -2286,7 +2305,7 @@ const HASARD={etats:{},calme:0,
   /* secondes de repos d'une scène avant de pouvoir revenir (les autres : aucun) */
   repos:{grimpeurs:[45,110],parapente:[25,60],envol:[15,40],'coupe-a':[20,60],'coupe-b':[20,60],fenetres:[20,50],
     /* les scènes drôles restent des surprises */
-    'nuage-tortue':[70,150],raid:[60,130],plongee:[50,120],bouee:[50,110],car:[40,90],poule:[60,140],frousse:[60,140],chapeau:[60,140],chien:[60,140],tangues:[50,120],paddle:[30,80],serviette:[20,60]},
+    'nuage-tortue':[70,150],'nuage-baleine':[90,180],'nuage-margouillat':[90,180],'nuage-oiseau':[90,180],raid:[60,130],plongee:[50,120],bouee:[50,110],car:[40,90],poule:[60,140],frousse:[60,140],chapeau:[60,140],chien:[60,140],tangues:[50,120],paddle:[30,80],serviette:[20,60]},
   permis(){return typeof matchMedia==='function'&&!document.hidden&&animationsActives()&&!matchMedia('(prefers-reduced-motion:reduce)').matches;},
   entre([a,b]){return (a+Math.random()*(b-a))*1000;},
   demarrer(id,zone){

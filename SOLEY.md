@@ -2966,7 +2966,8 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   d'arbre sur le sable, seulement en lisière (y ≈ 1806). Coraux SOUS l'eau (teinte du lagon, rides dessus) : c'était l'erreur de
   perspective avec les bateaux. Marché : enseigne unique par étal (`ENSEIGNES`, puis `FAMILLES`), cartons de prix, affiches,
   tenues. Mafate : passerelle, treilles, vergers, sentiers ; les cases n'ont pas bougé. Scènes ajoutées au tirage (`HASARD`) :
-  `bouee`, `plongee` (au large, dessinée APRÈS l'océan), `raid`, `car`. Refusés : nuages aux formes trop nettes, grand panneau d'entrée au marché.
+  `bouee`, `plongee` (au large, dessinée APRÈS l'océan), `raid`, `car`. Nuages qu'on devine (`nuage-baleine`, `nuage-margouillat`,
+  `nuage-oiseau`) : flous, ni œil ni bouche ni contour. Refusés : formes trop nettes, grand panneau d'entrée au marché.
   À chercher : gecko de Manapany sur le vacoa, crabe, savate, souris derrière le chat, casque et nids de salanganes. RÈGLE :
   aucune scène de Gwenael n'est retirée sans son accord. Pas de test de l'appareil : « Animations : non » suffit.
 - (à compléter à chaque session)
