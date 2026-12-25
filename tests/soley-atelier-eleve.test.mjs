@@ -438,3 +438,11 @@ test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture pe
   memoire.delete(geste);
   assert.throws(() => s.setItem(geste, String(t)), "jamais créé ici");
 });
+
+test("en construisant, le plateau montre le paysage du monde et soude ses murs, comme en jeu", () => {
+  const js = lire(JS + "atelier-eleve.js");
+  const dessin = js.slice(js.indexOf("function dessinPlateau("), js.indexOf("function coller("));
+  assert.match(dessin, /let s = fondSVG\(D\.w, W, H, false\)\.replace\(\/lueurvolcan\/g, 'lueurvolcan-el'\);/);
+  assert.match(dessin, /const voisins = \{ roc: new Set/);
+  assert.doesNotMatch(dessin, /#16223f/);
+});

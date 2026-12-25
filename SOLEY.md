@@ -1134,6 +1134,7 @@ Décisions prises pour ce lot (à valider par Gwenael) :
 ### Les univers inventés de « Crée ton niveau » (24/12/2026, demande de Gwenael)
 - Huit univers hors de La Réunion, seulement dans l'atelier des élèves (« Loin de La Réunion ») : espace,
   dragons, chats, pyramides, dinosaures, banquise, pirates, jeu vidéo rétro. Aucun niveau du jeu ne s'y passe.
+- Depuis le 25/12/2026, les neuf mondes de La Réunion montrent aussi leur paysage pendant qu'on construit (avant : fond bleu uni).
 - Tout est dans `univers.js` (chargé AVANT render.js) : fond, six obstacles, maison endormie puis réveillée,
   objet à ramasser, soleil. render.js y passe par `univers(w)`, qui rend `null` si le fichier n'est pas chargé.
 - Dessins à nous : aucune marque, aucun personnage ni décor connu, rien d'effrayant, aucun signe religieux,
