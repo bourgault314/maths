@@ -135,6 +135,7 @@ test("la soustraction posée : le calcul revient entier, et chaque erreur a son 
   assert.deepEqual([x.nom, x.precis], ["Je pose la soustraction, à poser, jusqu’à 100", "Pour 54 − 19, arrive à 45, 4 fois."]);
   assert.match(x.conseil, /dizaine cassée n’est plus là/);
   assert.match(x.lien, /&a=26&m=aposer&d=54019\.43007$/);
+  assert.equal(page([1, 2, 3, 4, 5].map((i) => pose("posee", 26, "53−27", i, [0]))).reprendre[0].precis, "Pour 53 − 27, se trompe dans les unités, 5 fois.");
   const conseil = (m, o, n, r) => B.conseiller(M.RETRAIT, m, 100, { n, r, o });
   assert.match(conseil("posee", "54−19", 35, 34), /^Casser une dizaine/);
   assert.match(conseil("posee", "58−13", 45, 44), /sans rien casser/);

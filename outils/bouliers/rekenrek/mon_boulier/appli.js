@@ -819,7 +819,8 @@
   }
   function colonneSuivante() {
     const { serie, pose } = etat;
-    if (pose.r === "0" || (seulement(RETRAIT) && !cassee())) pose.r = "";
+    // Pendant l'évaluation, ce qui est écrit reste : jugerPose le regarde à la fin.
+    if (!evalue() && (pose.r === "0" || (seulement(RETRAIT) && !cassee()))) pose.r = "";
     pose.ici = serie.etape;
     etat.rangees = M.plateauPose(serie);
     direSeul(colonneDite());
@@ -1349,7 +1350,7 @@
     if (serie.etat === "encore") return `<div class="message encore">${enColonnes() && chemin ? chemin : `${T.encore}${chemin ? ` : ${chemin}` : ""}`}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
-    if (enColonnes() && serie.etat === "montre" && etat.ratees[0] === serie.attendu) return `<div class="message encore">${T.malPosee}</div>`;
+    if (etat.epreuve && enColonnes() && serie.etat === "montre" && etat.ratees[0] === serie.attendu) return `<div class="message encore">${T.malPosee}</div>`;
     if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
     if (fin) return `<div class="message encore">${conclut}</div>`;
     // Une erreur d'évaluation : ce que l'enfant avait répondu, barré, puis la bonne réponse.

@@ -111,6 +111,7 @@
   function reponse({ a, n, r, pas }, seule) {
     if (malPosee({ a, n, r })) return pas ? "opération mal posée" : "bon résultat, mais opération mal posée";
     // À l'entraînement, une opération posée se corrige colonne par colonne : on garde le nombre où l'erreur mène.
+    if (pas && a === RETRAIT && r === 0) return "se trompe dans les unités"; // le calcul mènerait sous zéro
     if (pas && [COLONNES, RETRAIT].includes(a)) return `arrive à ${r}`;
     if (a === RANGER) return `a pris ${r} au lieu de ${n}`;
     return seule || a === RANG ? `a répondu ${valeur(a, r)} au lieu de ${valeur(a, n)}` : `a répondu ${valeur(a, r)}`;
