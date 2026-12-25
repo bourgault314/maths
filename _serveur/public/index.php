@@ -3519,6 +3519,9 @@ try {
     arreterDirect();
     poserInerte(true);
   });
+  // L'élève s'est déconnecté dans l'appli, qui finit d'envoyer sa dernière
+  // réponse (deux secondes au plus) : son code part maintenant, le cadre reste.
+  document.addEventListener("mathsgo-fenetre-depart", () => revenirAuCode());
   document.addEventListener("mathsgo-fenetre-fermee", event => {
     if (!gardeVisible) poserInerte(false);
     const adresse = new URL(event.detail.adresse, window.location.origin + window.location.pathname);
