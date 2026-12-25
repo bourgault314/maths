@@ -76,8 +76,8 @@
   ajouter("file", RANG, [10], ["gauche", "droite", "place"], () => [F(["gauche"], 2), F(["droite"], 4, undefined, PIEGE), F(["place"], 4, undefined, PIEGE)]);
   ajouter("file-vingt", RANG, [20], ["bille"], () => [N(2, entre(1, 10)), N(4, entre(11, 16), PIEGE), N(4, entre(17, 20), PIEGE)]);
   ajouter("dizaines", DIZAINES, TOUS, ["nombre", "dedans"], (p) => [
-    F(["nombre"], 1, (s) => !s.unitesDabord), F(["nombre"], 4, (s) => s.unitesDabord && (p === 20 || u(s.nombre) !== d(s.nombre)), PIEGE), // « 4 unités et 3 dizaines »
-    F(["dedans"], 4, (s) => s.cherche === "dizaines", PIEGE), F(["dedans"], 1, (s) => s.cherche === "unites")], CP);
+    F(["nombre"], 1, (s) => !s.unitesDabord), F(["nombre"], 4, (s) => s.unitesDabord, PIEGE), // « 4 unités et 3 dizaines »
+    F(["dedans"], p === 20 ? 3 : 4, (s) => s.cherche === "dizaines", PIEGE), F(["dedans"], p === 20 ? 2 : 1, (s) => s.cherche === "unites")], CP);
   ajouter("voisin", VOISIN, TOUS, ["apres", "avant"], (p) => (p <= 20 ? [F(["apres"], 4), F(["avant"], 6, undefined, PIEGE)]
     : [F(["apres"], 1, (s) => !u(s.nombre)), F(["avant"], 3, (s) => !u(s.nombre), PIEGE), // 29 et 30
       F(["apres"], 3, (s) => u(s.nombre) > 0), F(["avant"], 3, (s) => u(s.nombre) > 0)]));
@@ -97,7 +97,7 @@
   ajouter("ajoute", AJOUTER, TOUS, sansMelange, (p) => (p === 10 ? [F(["trou"], 4, undefined, PIEGE), F(["petits"], 6)]
     : p === 20 ? [F(["passage"], 4, undefined, PIEGE), F(["trou"], 4, undefined, PIEGE), F(["cinq", "dix", "presque"], 2, (s) => !passe(s))]
       : [F(["passage"], 4, undefined, PIEGE), F(["deux"], 4, undefined, PIEGE), F(["suivante"], 1), F(["unites", "dizaines"], 1)]), { ...CP, prets: (p) => [melange(p), ...(p.includes("trou") ? [["trou"]] : [])] });
-  ajouter("enleve", ENLEVER, TOUS, sansMelange, (p, c) => (p === 10 ? [F(["petits"], 10)] : p === 20 ? [F(["passage"], 5, undefined, PIEGE), F(["dix"], 5)]
+  ajouter("enleve", ENLEVER, TOUS, sansMelange, (p, c) => (p === 10 ? [F(["petits"], 10)] : p === 20 ? [F(["passage"], 5, undefined, PIEGE), F(["dix"], 3, (s) => s.termes[1] === 10, PIEGE), F(["dix"], 2, (s) => s.termes[1] !== 10)]
     : [F(["passage"], 4, undefined, PIEGE), F(["dizaines"], c === 2 ? 2 : 4), c === 2 ? F(["deux"], 4, undefined, PIEGE) : F(["unites"], 2)]), { ...CP, prets: (p) => [melange(p)] });
   for (const t of [2, 5, 10, 3, 4, 6, 7, 8, 9]) ajouter(`table-${t}`, TABLES, [100], [`table-${t}`], tout, CE);
   ajouter("tables", TABLES, [100], ["toutes", "trou"], () => [F(["toutes"], 4, difficile, PIEGE), F(["trou"], 4, undefined, PIEGE), F(["toutes"], 2, (s) => !difficile(s))], { ...CE, prets: () => [["toutes"], ["trou"]] });

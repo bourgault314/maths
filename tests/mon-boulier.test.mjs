@@ -590,6 +590,35 @@ test("l'entraînement au-delà de 10 : trois questions sur dix au moins dans les
   }
 });
 
+test("l'entraînement, à toutes les classes : tous les nombres à égalité, aucun ne revient trop vite, jamais deux fois la même histoire", () => {
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const menu of Object.keys(M.MENUS)) for (const a of M.activites(p, menu, c)) {
+    if (a === COMPTER) continue;
+    for (const porte of M.portes(c, a, p).filter((x) => x !== "ecoute")) {
+      const ou = `${c} ${p} ${a} ${porte}`;
+      const suite = hasard(p + 31 * a + porte.length);
+      const pieges = E.pieges(c, p, a, porte);
+      const s = M.nouvelleSerie(p, suite, { activite: a, porte, classe: c, pieges });
+      const vus = new Map(s.nombres.map((n) => [n, 0]));
+      const poids = new Map();
+      for (const n of s.nombres) poids.set(n, (poids.get(n) || 0) + 1); // « tout mélangé » répète les sortes les plus courtes
+      const derniers = [];
+      let histoire = "";
+      for (let i = 0; i < Math.min(6000, 20 * s.nombres.length); i += 1) {
+        vus.set(s.tire, vus.get(s.tire) + 1);
+        if (s.nombres.length > 8) assert.ok(!derniers.slice(-3).includes(s.tire), `${ou} : ${s.tire} revient trop vite`);
+        if (s.histoire !== undefined) { assert.notEqual(`${s.facon} ${s.histoire}`, histoire, ou); histoire = `${s.facon} ${s.histoire}`; }
+        derniers.push(s.tire);
+        M.repondre(s, s.attendu);
+        M.questionSuivante(s, suite);
+      }
+      if (s.nombres.length > 300) continue;
+      const autres = [...vus].filter(([n]) => !pieges.includes(n)).map(([n, v]) => v / poids.get(n));
+      assert.ok(Math.max(...autres) - Math.min(...autres) <= 3, `${ou} : ${Math.min(...autres)} à ${Math.max(...autres)}`);
+      if (pieges.length) assert.ok(Math.min(...pieges.map((n) => vus.get(n))) >= Math.min(...autres) - 1, `${ou} : un piège sort moins que les autres`);
+    }
+  }
+});
+
 test("de l'entraînement à l'évaluation : huit sur dix du premier coup, dans chaque façon de jouer demandée", () => {
   const lignes = (a, m, fautes, c = 0, p = 10) => Array.from({ length: 10 }, (_, i) => ({ t: 1, c, a, p, m, n: 1, e: i < fautes ? [2] : [] }));
   const ensuite = (journal, a, m, c = 0, p = 10, faites = []) => {

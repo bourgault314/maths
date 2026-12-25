@@ -167,7 +167,7 @@
 
   function portes(classe, activite, palier = CLASSES[classe].paliers.at(-1)) {
     if (activite === CONTINUER) return portesContinuer(classe, palier);
-    if (activite === SUITE) return ["ecoute", "suite", "rebours", "deux"].concat(palier === 100 ? ["dizaines"] : []);
+    if (activite === SUITE) return ["ecoute", "suite"].concat(palier > 5 ? ["rebours"] : [], ["deux"], palier === 100 ? ["dizaines"] : []);
     // Au-delà de dixième, les rangs se lisent sur les vingt billes : la quatorzième, c'est une rangée et quatre.
     if (activite === RANG && palier === 20) return PORTES[RANG].concat(["bille"]);
     if (activite === PROBLEMES) return portesProblemes(classe, palier);
@@ -274,7 +274,7 @@
   // « dabord » : les nombres par lesquels commencer (ceux d'une évaluation ratée).
   function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "", avant = null, pieges = [], dabord = [], classe = 0 } = {}) {
     const nombres = tirables(activite, palier, porte, classe);
-    return questionSuivante({ palier, activite, porte, nombres, pieges, paquet: (avant ? avant.paquet : battre(nombres, pieges, hasard)).concat(dabord.filter((n) => nombres.includes(n)).reverse()), tire: avant ? avant.tire : null, bonnes: 0, erreurs: 0 }, hasard);
+    return questionSuivante({ palier, activite, porte, nombres, pieges, paquet: (avant ? avant.paquet : battre(nombres, pieges, hasard)).concat(dabord.filter((n) => nombres.includes(n)).reverse()), tire: avant ? avant.tire : null, recents: avant ? avant.recents : [], rates: avant ? avant.rates : [], bonnes: 0, erreurs: 0 }, hasard);
   }
 
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
@@ -301,9 +301,10 @@
     }
     if (activite === DIZAINES) {
       serie.unitesDabord = hasard() < 0.3; // « 4 unités et 3 dizaines » : on ne lit pas seulement les chiffres dans l'ordre
+      // Jusqu'à 20, « combien de dizaines ? » se répond presque toujours 1 : on demande plus souvent les unités.
       if (porte === "nombre") serie.montre = 0;
       else {
-        serie.cherche = hasard() < 0.5 ? "dizaines" : "unites";
+        serie.cherche = hasard() < (palier === 20 ? 0.25 : 0.5) ? "dizaines" : "unites";
         serie.attendu = serie.cherche === "dizaines" ? Math.floor(nombre / 10) : nombre % 10;
       }
     }
@@ -346,9 +347,16 @@
       serie.montre = 0;
       const [grandes, toutes] = HISTOIRES[porte];
       const taille = porte === "partage" ? 2 * nombre : nombre;
-      serie.histoire = Math.floor(hasard() * (taille > 20 && porte !== "fois" ? grandes : toutes));
+      // Jamais la même histoire deux fois de suite.
+      const histoires = de(0, (taille > 20 && porte !== "fois" ? grandes : toutes) - 1).filter((h) => `${porte} ${h}` !== serie.derniereHistoire);
+      serie.histoire = histoires[Math.floor(hasard() * histoires.length)];
+      serie.derniereHistoire = `${porte} ${serie.histoire}`;
       serie.inverse = (porte === "deplus" || porte === "piste") && serie.histoire % 2 === 1;
-      const b = 1 + Math.floor(hasard() * (nombre - 1));
+      // La réponse 1 sortirait trop souvent : quand elle tombe, on retire une fois.
+      const partie = () => 1 + Math.floor(hasard() * (nombre - 1));
+      const reponse = (x) => (porte === "enleve" || (porte === "piste" && serie.inverse) ? nombre - x : x);
+      let b = partie();
+      if (reponse(b) === 1) b = partie();
       if (porte === "ajoute" || porte === "deplus") serie.termes = [nombre - b, b];
       if (porte === "piste") {
         serie.termes = serie.inverse ? [nombre, b] : [nombre - b, b];
@@ -424,9 +432,15 @@
   function questionSuivante(serie, hasard = Math.random) {
     if (serie.paquet.length <= REGLES.ecartApresErreur) serie.paquet = battre(serie.nombres, serie.pieges, hasard).concat(serie.paquet);
     // Jamais deux fois de suite le même nombre.
-    let i = serie.paquet.length - 1;
-    while (i > 0 && serie.paquet[i] === serie.tire) i -= 1;
-    serie.tire = serie.paquet.splice(i, 1)[0];
+    // Quand il y a de quoi varier, un nombre attend aussi trois questions, sauf s'il a été raté.
+    const { paquet, rates, recents } = serie;
+    const attend = (n) => n === serie.tire || (serie.nombres.length > 8 && recents.includes(n) && !rates.includes(n));
+    let i = paquet.length - 1;
+    while (i > 0 && attend(paquet[i])) i -= 1;
+    if (attend(paquet[i])) i = Math.max(0, paquet.findLastIndex((n) => n !== serie.tire));
+    serie.tire = paquet.splice(i, 1)[0];
+    serie.recents = [...recents, serie.tire].slice(-3);
+    serie.rates = rates.filter((n) => n !== serie.tire);
     serie.aide = false;
     serie.essais = 0;
     serie.poussees = 0; // compté par l'écran pendant « Je construis »
@@ -435,9 +449,13 @@
   }
 
   // Une question toute prête, sur ce nombre-là.
-  const question = (palier, activite, porte, k, hasard = Math.random) => poser({ palier, activite, porte, nombres: [], paquet: [], tire: k, bonnes: 0, erreurs: 0, aide: false, essais: 0, poussees: 0, etat: "cherche" }, hasard);
+  const question = (palier, activite, porte, k, hasard = Math.random) => poser({ palier, activite, porte, nombres: [], paquet: [], tire: k, recents: [], rates: [], bonnes: 0, erreurs: 0, aide: false, essais: 0, poussees: 0, etat: "cherche" }, hasard);
 
   // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».
+  function revenir(serie) {
+    serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.tire);
+    serie.rates.push(serie.tire);
+  }
   const estFinie = (serie) => ["juste", "montre", "refait"].includes(serie.etat);
   function repondre(serie, valeur) {
     if (estFinie(serie)) return serie.etat;
@@ -453,7 +471,7 @@
     serie.essais += 1;
     if (serie.essais === 1) {
       serie.erreurs += 1;
-      serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.tire);
+      revenir(serie);
     }
     serie.etat = serie.essais >= ([COMPARER, SIGNES, PARITE].includes(serie.activite) ? 1 : REGLES.essais) ? "montre" : "encore";
     return serie.etat;
@@ -463,7 +481,7 @@
   // Le nombre revient deux questions plus tard, comme un nombre raté.
   function aider(serie) {
     if (estFinie(serie)) return serie.etat;
-    if (serie.essais === 0 && !serie.aide) serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.tire);
+    if (serie.essais === 0 && !serie.aide) revenir(serie);
     if (serie.activite === RANGER) serie.poses = serie.ordre.length;
     serie.aide = true;
     serie.etat = "montre";
