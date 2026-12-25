@@ -214,13 +214,13 @@ svg { display: block; flex: none; }
 .rond-partage svg { position: absolute; inset: 0; }
 .rond-partage b { position: absolute; display: grid; place-items: center; border-radius: 50%; background: #fff; font-size: 6rem; }
 .rond-partage .tout { left: 16rem; top: 0; width: 14rem; height: 14rem; border: .6rem solid var(--bleu); }
-.rond-partage .partie { left: 2rem; top: 16rem; width: 12.6rem; height: 12.6rem; border: .6rem solid #d63a3a; }
+.rond-partage .partie { left: 2rem; top: 16rem; width: 12.6rem; height: 12.6rem; border: .6rem solid #7a3db0; }
 .rond-partage .cherchee { left: auto; right: 2rem; border: .6rem dashed #8ba0b5; color: #5d7389; }
 .rond-partage .cherchee.juste { border: .6rem solid #0a8f8a; color: var(--vert); }
 .aide-rond { width: 62rem; height: auto; }
 
 /* La table */
-.mise { width: 78rem; height: auto; max-height: 40rem; }
+.mise { width: 78rem; height: auto; max-height: 46rem; }
 .tiroir { display: grid; gap: 1rem 1.4rem; padding: 1.6rem 2rem; border: .6rem solid #a9814e; border-radius: 2rem; background: #f3dcb8; }
 .tiroir button { width: 9.6rem; height: 15rem; display: grid; place-items: center; border: .4rem solid transparent; border-radius: 1.8rem; }
 .tiroir svg { height: 13rem; width: auto; }
@@ -556,11 +556,13 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .facons { gap: .8rem; }
 [data-forme="petite"] .facons span { min-width: 10rem; height: 5.6rem; padding: 0 .8rem; font-size: 2.6rem; }
 [data-forme="petite"] .aide-rond { width: 42rem; }
+[data-forme="petite"] .rond-partage, [data-forme="large"] .rond-partage { zoom: .82; }
+[data-forme="large"] .aide-rond { width: 50rem; }
 [data-forme="petite"] .mise { width: 45rem; }
 [data-forme="petite"] .tiroir { gap: .6rem; padding: 1rem; }
 [data-forme="petite"] .tiroir button { width: 6.4rem; height: 11rem; }
 [data-forme="petite"] .tiroir svg { height: 9.6rem; }
-[data-forme="large"] .mise.trop { max-height: 34rem; }
+[data-forme="large"] .mise.trop { max-height: 46rem; }
 
 /* Le nombre du jour : la carte, un nombre au centre et quatre cases autour */
 .bandeau-jour { display: flex; align-items: center; gap: 2rem; padding: 1.2rem 3rem 1.2rem 1.4rem; border-radius: 2.8rem; background: #fff; box-shadow: 0 .6rem 0 #c3d9ea; font-size: 3.2rem; transition: transform .2s ease-out; }

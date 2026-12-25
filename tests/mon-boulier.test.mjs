@@ -1148,6 +1148,25 @@ test("je décompose et la table : leurs numéros pour le suivi, et leurs évalua
   }
 });
 
+test("la table : des assiettes jamais posées pareil, qui ne se touchent pas, et des cuillères en vrac", () => {
+  const suite = hasard(31);
+  const { large, place, haut, parRang } = M.TABLE;
+  for (const palier of [5, 10]) for (const porte of M.portes(0, COUVERTS, palier)) {
+    const s = M.nouvelleSerie(palier, suite, { activite: COUVERTS, porte, classe: 0 });
+    const vues = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      assert.equal(s.assiettes.length, s.nombre);
+      for (const [x, y] of s.assiettes) assert.ok(x >= 0 && x <= large - place && y / haut < (palier === 5 ? 2 : 3), `${x} ${y}`);
+      for (const [a, b] of s.assiettes.flatMap((p1, k) => s.assiettes.slice(k + 1).map((p2) => [p1, p2]))) assert.ok(a[1] !== b[1] || Math.abs(a[0] - b[0]) >= place - 1, `${a} ${b}`);
+      assert.ok([0, 1, 2].every((r) => s.assiettes.filter(([, y]) => y === r * haut).length <= parRang));
+      assert.ok(s.vrac.length > palier, "toujours plus de cuillères que d'assiettes");
+      vues.add(JSON.stringify([...s.assiettes].sort()));
+      M.repondre(s, s.attendu);
+      M.questionSuivante(s, suite);
+    }
+    assert.ok(vues.size > 350, `${palier} ${porte} : ${vues.size}`);
+  }
+});
 const J = require("../outils/bouliers/rekenrek/mon_boulier/jour.js");
 const NIVEAUX = M.CLASSES.flatMap((c, classe) => c.paliers.map((palier) => [classe, palier]));
 // Des évaluations réussies : toutes celles d'un palier, ou seulement celles qu'on nomme.

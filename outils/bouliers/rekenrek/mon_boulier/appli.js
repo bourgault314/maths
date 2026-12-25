@@ -166,8 +166,8 @@
     `<svg x="0" y="1" width="27" height="33" stroke="none">${uneMain({ doigts: [1, 2] }).replace("<svg", '<svg width="27" height="33"')}</svg><svg x="25" y="24" width="22" height="22" stroke="none">${unDe({ points: 5 }).replace("<svg", '<svg width="22" height="22"')}</svg>`,
     '<g font-size="17" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="24" y="17">2</text><text x="37" y="17">8</text><text x="24" y="32">3</text><text x="37" y="32">5</text><text x="9" y="32">+</text></g><path d="M5 37h38"/><path d="M20 43h8M33 43h8" stroke="#f58220" stroke-width="3.4"/>',
     '<g font-size="17" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="24" y="17">4</text><text x="37" y="17">3</text><text x="24" y="32">1</text><text x="37" y="32">7</text><text x="9" y="32">−</text></g><path d="M18 17l12-12" stroke="#7a3db0"/><path d="M5 37h38"/><path d="M20 43h8M33 43h8" stroke="#f58220" stroke-width="3.4"/>',
-    '<path d="M20 20l-7 9M28 20l7 9"/><circle cx="24" cy="13" r="9.500" fill="#fff"/><circle cx="11" cy="36" r="8" fill="#d63a3a" stroke="#9c1f1f"/><circle cx="37" cy="36" r="8" fill="#fff" stroke-dasharray="4 4.400"/>',
-    `<circle cx="18" cy="24" r="15" fill="#fff"/><circle cx="18" cy="24" r="8.500" stroke="#a9c6dc"/><g transform="translate(35.500 5) scale(.95)" stroke="none">${CUILLERE("#f9c23c")}</g>`,
+    '<path d="M20 20l-7 9M28 20l7 9"/><circle cx="24" cy="13" r="9.500" fill="#fff"/><circle cx="11" cy="36" r="8" fill="#7a3db0" stroke="#16304f"/><circle cx="37" cy="36" r="8" fill="#fff" stroke-dasharray="4 4.400"/>',
+    `<circle cx="24" cy="31" r="14.500" fill="#fff"/><circle cx="24" cy="31" r="8" stroke="#a9c6dc"/><g transform="translate(43 2) rotate(90) scale(.95)" stroke="none">${CUILLERE("#f9c23c")}</g>`,
   ];
 
   const dessin = (a) => `<svg viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DESSINS[a]}</svg>`;
@@ -1488,29 +1488,32 @@
     const total = M.faconsDe(serie).length;
     return `<div class="facons">${Array.from({ length: total }, (_, i) => { const f = serie.trouvees[i]; return `<span class="${!f ? "vide" : fini() && i === serie.trouvees.length - 1 ? "neuve" : ""}">${f ? f.join(signe) : "?"}</span>`; }).join("")}</div>`;
   }
-  // Le rond partagé : le tout en haut, ses deux parties en bas. Après une erreur, les billes du tout, la partie connue soulignée.
+  // Le rond partagé : le tout en haut, ses deux parties en bas. Après une erreur, les billes du tout, chaque partie soulignée.
   function leRond() {
     const { nombre, montre, attendu, etat: ou } = etat.serie;
     const pas = 10;
-    const aide = ou === "encore" || (fini() && !reussi()) || (etat.serie.essais > 0 && !evalue()) ? `<svg class="aide-rond" viewBox="-1 0 122 17" aria-hidden="true">${vraieRangee(nombre, 6, pas, 120)}<path d="M1 14.500h${montre * pas - 2}" stroke="#d63a3a" stroke-width="2.400" stroke-linecap="round"/><path d="M${montre * pas + 1} 14.500h${attendu * pas - 2}" stroke="#0a8f8a" stroke-width="2.400" stroke-linecap="round" stroke-dasharray=".1 4"/></svg>` : "";
+    // Un trait sous chaque partie, avec son nombre : ni rouge ni blanc, pour ne pas parler de la couleur des billes.
+    const souligne = (debut, n, couleur, ecrit) => `<path d="M${debut * pas + 2.500} 15h${n * pas - 5}" stroke="${couleur}" stroke-width="2.400" stroke-linecap="round"/><text x="${(debut + n / 2) * pas}" y="26.500" text-anchor="middle" font-size="10" font-weight="700" fill="${couleur}">${ecrit}</text>`;
+    const aide = ou === "encore" || (fini() && !reussi()) || (etat.serie.essais > 0 && !evalue()) ? `<svg class="aide-rond" viewBox="-1 0 122 28" aria-hidden="true">${vraieRangee(nombre, 6, pas, 120)}${souligne(0, montre, "#7a3db0", montre)}${souligne(montre, attendu, "#0a8f8a", fini() ? attendu : "?")}</svg>` : "";
     return `<div class="rond-partage"><svg viewBox="0 0 46 29" aria-hidden="true"><path d="M19 11L9 21M27 11L37 21" stroke="#16304f" stroke-width=".6"/></svg><b class="tout">${nombre}</b><b class="partie">${montre}</b><b class="partie cherchee${fini() ? " juste" : ""}" aria-live="polite">${fini() ? attendu : etat.tape || "?"}</b></div>${aide}`;
   }
 
-  // La table : une assiette par personne, cinq par côté au plus ; les cuillères rapportées sont jaunes, celles en trop restent dessous.
+  // La table : une cuillère au-dessus de chaque assiette. Les cuillères rapportées sont jaunes ; celles en trop restent dessous.
+  const CUILLERE_COUCHEE = (couleur, x, y) => `<g transform="translate(${x + 20} ${y}) rotate(90) scale(.5)">${CUILLERE(couleur)}</g>`;
   function tableMise(rapportees) {
-    const { nombre, montre } = etat.serie;
+    const { nombre, assiettes } = etat.serie;
+    const { large, haut } = M.TABLE;
     const cuilleres = montreDeja() + rapportees;
     const enTrop = Math.max(0, cuilleres - nombre);
-    const cote = (n) => Math.min(5, n);
-    const [haut, bas] = [cote(nombre), nombre - cote(nombre)];
-    const large = 26 * 5 + 10;
-    const y = (i) => (i < 5 ? 4 : 32);
-    const x = (i) => { const n = i < 5 ? haut : bas; return (large - 26 * n) / 2 + 26 * (i % 5); };
-    const hauteur = (bas ? 60 : 32) + (enTrop ? 30 : 0);
-    const cuillere = (k, cx, cy, entoure = "") => `<g transform="translate(${cx} ${cy}) scale(.6)">${CUILLERE(k < montreDeja() ? "#dfe6ec" : "#f9c23c")}</g>${entoure}`;
-    const assiettes = Array.from({ length: nombre }, (_, i) => `<circle cx="${x(i) + 10}" cy="${y(i) + 12}" r="9" fill="#fff" stroke="#16304f" stroke-width="1"/><circle cx="${x(i) + 10}" cy="${y(i) + 12}" r="5.500" fill="none" stroke="#a9c6dc" stroke-width=".9"/>${i < cuilleres ? cuillere(i, x(i) + 20, y(i)) : etat.trajet === "retour" && !fini() ? `<rect x="${x(i) + 19.500}" y="${y(i) - 0.500}" width="7" height="25" rx="3.500" fill="none" stroke="#f58220" stroke-width="1.200" stroke-dasharray="2.400 2"/>` : ""}`).join("");
-    const reste = Array.from({ length: enTrop }, (_, i) => cuillere(nombre + i, (large - 11 * enTrop) / 2 + 11 * i + 2.500, hauteur - 27)).join("");
-    return `<svg class="mise${enTrop ? " trop" : ""}" viewBox="0 0 ${large} ${hauteur + 2}" role="img" aria-label="${T.activites[COUVERTS]}"><rect x="1" y="1" width="${large - 2}" height="${(bas ? 60 : 32)}" rx="7" fill="#f3dcb8" stroke="#a9814e" stroke-width="1.400"/>${assiettes}${reste}</svg>`;
+    const [l, h] = [large + 12, (etat.palier === 5 ? 2 : 3) * haut + 8];
+    const places = assiettes.map(([px, py], i) => {
+      const [x, y] = [px + 6, py + 6];
+      const cuillere = i < cuilleres ? CUILLERE_COUCHEE(i < montreDeja() ? "#dfe6ec" : "#f9c23c", x + 2, y)
+        : etat.trajet === "retour" && !fini() ? `<rect x="${x + 1}" y="${y - 0.500}" width="22" height="6" rx="3" fill="none" stroke="#f58220" stroke-width="1.200" stroke-dasharray="2.400 2"/>` : "";
+      return `<circle cx="${x + 12}" cy="${y + 15.500}" r="9" fill="#fff" stroke="#16304f" stroke-width="1"/><circle cx="${x + 12}" cy="${y + 15.500}" r="5.500" fill="none" stroke="#a9c6dc" stroke-width=".9"/>${cuillere}`;
+    }).join("");
+    const reste = Array.from({ length: enTrop }, (_, i) => `<g transform="translate(${(l - 11 * enTrop) / 2 + 11 * i + 3} ${h + 3}) scale(.5)">${CUILLERE("#f9c23c")}</g>`).join("");
+    return `<svg class="mise${enTrop ? " trop" : ""}" viewBox="0 0 ${l} ${h + (enTrop ? 24 : 0)}" role="img" aria-label="${T.activites[COUVERTS]}"><rect x="1" y="1" width="${l - 2}" height="${h - 2}" rx="7" fill="#f3dcb8" stroke="#a9814e" stroke-width="1.400"/>${places}${reste}</svg>`;
   }
   const montreDeja = () => (etat.porte === "manque" ? etat.serie.montre : 0);
   function couvert() {
@@ -1518,8 +1521,7 @@
     if (fini()) return tableMise(serie.attendu);
     if (trajet === "regarde") return tableMise(0);
     if (trajet === "retour") return tableMise(prises.length);
-    const total = etat.palier === 5 ? 8 : 12;
-    return `${etat.porte === "chiffres" ? `<div class="nombre">${serie.nombre}</div>` : ""}<div class="tiroir" style="grid-template-columns:repeat(${total / 2},auto)">${Array.from({ length: total }, (_, i) => `<button class="${prises.includes(i) ? "prise" : ""}" data-faire="prendre" data-valeur="${i}" aria-pressed="${prises.includes(i)}" aria-label="${T.couverts.cuillere}${i + 1}"><svg viewBox="-1 0 12 40" aria-hidden="true">${CUILLERE("#f9c23c")}</svg></button>`).join("")}</div>`;
+    return `${etat.porte === "chiffres" ? `<div class="nombre">${serie.nombre}</div>` : ""}<div class="tiroir" style="grid-template-columns:repeat(${serie.vrac.length / 2},auto)">${serie.vrac.map(([angle, dx, dy], i) => `<button class="${prises.includes(i) ? "prise" : ""}" style="translate:${(dx * 0.5).toFixed(2)}rem ${(dy * 0.4).toFixed(2)}rem" data-faire="prendre" data-valeur="${i}" aria-pressed="${prises.includes(i)}" aria-label="${T.couverts.cuillere}${i + 1}"><svg style="rotate:${angle}deg" viewBox="-1 0 12 40" aria-hidden="true">${CUILLERE("#f9c23c")}</svg></button>`).join("")}</div>`;
   }
 
   // Plus petit, plus grand : la pointe va vers le plus petit nombre.

@@ -438,6 +438,24 @@
     return serie.etat;
   }
 
+  // ---- La table ----
+  // Les assiettes changent de place à chaque question, et les cuillères sont en vrac dans le tiroir : il faut retenir
+  // le nombre, pas copier le dessin. Des rangs de quatre assiettes au plus, espacées au hasard, qui ne se touchent jamais.
+  const TABLE = { large: 120, place: 24, haut: 28, parRang: 4 };
+  function dresser(serie, hasard) {
+    const rangs = Array(serie.palier === 5 ? 2 : 3).fill(0);
+    for (let i = 0; i < serie.nombre; i += 1) {
+      const libres = de(0, rangs.length - 1).filter((r) => rangs[r] < TABLE.parRang);
+      rangs[libres[Math.floor(hasard() * libres.length)]] += 1;
+    }
+    serie.assiettes = melanger(rangs.flatMap((n, y) => {
+      const reste = TABLE.large - n * TABLE.place;
+      return Array.from({ length: n }, () => hasard() * reste).sort((a, b) => a - b).map((x, i) => [Math.round(x + i * TABLE.place), y * TABLE.haut]);
+    }), hasard);
+    // Chaque cuillère du tiroir : son angle, puis son petit décalage, de -1 à 1.
+    serie.vrac = Array.from({ length: serie.palier === 5 ? 8 : 12 }, () => [Math.round((hasard() - 0.5) * 44) + (hasard() < 0.5 ? 180 : 0), hasard() * 2 - 1, hasard() * 2 - 1]);
+  }
+
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
   function poser(serie, hasard) {
     const { activite, palier } = serie;
@@ -457,6 +475,7 @@
       serie.montre = nombre % 1000;
       serie.attendu = serie.nombre - serie.montre;
     }
+    if (activite === COUVERTS) dresser(serie, hasard);
     if (activite === VOISIN && porte === "apres") serie.montre = nombre - 1;
     if (activite === VOISIN && porte === "avant") serie.attendu = nombre - 1;
     if (activite === CACHEES) serie.montre = palier - nombre;
@@ -908,7 +927,7 @@
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
     CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS, CADRE,
-    MENUS, facons, faconsDe, aTrouver, enFacons, essayerFacon, casse, plateauPose, valeurPosee, verifierColonne, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
+    MENUS, TABLE, facons, faconsDe, aTrouver, enFacons, essayerFacon, casse, plateauPose, valeurPosee, verifierColonne, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, choixDizaines, valeurJugee, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
     tirables, question, reussie, entier, PORTE, HISTOIRES,
