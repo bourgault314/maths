@@ -26,13 +26,14 @@ const tours = async () => { for (let i = 0; i < 30; i += 1) await Promise.resolv
 
 // Le départ : `reponses`, ce que le serveur répond, dans l'ordre.
 function depart({avant, apres, statuts, depasse = () => false}) {
-  const monde = {marques: [], annonces: [], gestes: {}, partis: [], confies: [], sortie: 0, limite: null};
+  const monde = {entrees: 0, marques: [], annonces: [], gestes: {}, partis: [], confies: [], sortie: 0, limite: null};
   const PARCOURS = P;
   const fabrique = new Function("monde", "PARCOURS", "window", "Event", `
     const ATTENTE_DEPART_MS = 2000;
     const confierAuNavigateur = paquet => { monde.confies.push(JSON.parse(paquet)); return true; };
     const posterParcours = paquet => { monde.partis.push(JSON.parse(paquet)); return monde.repondre(); };
     let departEnCours = null;
+    const ecranCourant = "ecran-carte", suivreHistorique = () => { monde.entrees += 1; };
     const stockageSession = () => ({setItem: (cle, valeur) => { monde.marques.push([cle, valeur]); }});
     ${corps("paquetParcours")}
     ${corps("retenirLeDepart")}
@@ -87,6 +88,7 @@ test("serveur muet, en panne, ou code refusé : la page part, une seule fois", a
 
 test("pendant l'attente : la marque est posée, Mon espace prévenu, et un lien touché fait partir la page sans perdre l'envoi", async () => {
   const m = depart({avant: AVANT, apres: APRES, statuts: [{statut: 200, donnees: {ok: true, revision: 5}}]});
+  assert.equal(m.entrees, 1, "« précédent » restera dans la page");
   assert.deepEqual(m.marques, [["mathsgo-suivi-depart", "1"]]);
   assert.deepEqual(m.annonces, [["mathsgo-depart", true]], "prévenu tout de suite, départ en cours");
   await tours();

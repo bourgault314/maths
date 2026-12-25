@@ -58,8 +58,9 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
-      // Rechargée pendant une déconnexion (25/12/2026, retenirLeDepart) : Mon
-      // espace a encore le code de l'élève parti, on va le lui faire oublier.
+      // Rechargée pendant une déconnexion, ou rouverte par « précédent » juste
+      // après (25/12/2026, retenirLeDepart) : Mon espace a peut-être encore le
+      // code de l'élève parti, on va le lui faire oublier.
       // Une page ouverte autrement efface la marque, sans rien faire d'autre.
       // (L'entrée posée dans l'historique perd son étiquette : sinon l'appli
       // reculerait, et ce départ serait annulé.)
@@ -67,8 +68,8 @@
         var depart = window.sessionStorage.getItem("mathsgo-suivi-depart");
         window.sessionStorage.removeItem("mathsgo-suivi-depart");
         var arrivee = window.performance.getEntriesByType ? window.performance.getEntriesByType("navigation")[0] : null;
-        var rechargee = arrivee ? arrivee.type === "reload" : window.performance.navigation.type === 1;
-        if (depart && rechargee && !entree.billet && !window.sessionStorage.getItem("mathsgo-suivi-code")) {
+        var revenue = arrivee ? arrivee.type === "reload" || arrivee.type === "back_forward" : window.performance.navigation.type > 0;
+        if (depart && revenue && !entree.billet && !window.sessionStorage.getItem("mathsgo-suivi-code")) {
           window.document.documentElement.style.visibility = "hidden";
           window.history.replaceState(null, "");
           window.location.replace("https://suivi.mathsgo.re/?oublier=1");
@@ -1702,11 +1703,12 @@
       // Codex, 25/12). Donc, tant qu'elle n'est pas partie :
       //  — « précédent » reste dans la page et la fait partir (suivreHistorique) ;
       //  — un lien touché aussi (déconnecté, la flèche mène au catalogue) ;
-      //  — rechargée, elle repart aussitôt (la marque, lue dans le <head>) ;
+      //  — rechargée ou rouverte, elle repart aussitôt (la marque, lue dans le <head>) ;
       //  — par l'icône, Mon espace est prévenu, même sans toucher (un minuteur).
       let departEnCours = null;
       function retenirLeDepart(partirVite) {
         departEnCours = partirVite;
+        suivreHistorique(ecranCourant);
         try { stockageSession().setItem("mathsgo-suivi-depart", "1"); } catch (_) {}
         try { window.dispatchEvent(new Event("mathsgo-depart")); } catch (_) {}
         window.addEventListener("click", event => {
@@ -1714,6 +1716,8 @@
           event.preventDefault();
           partirVite();
         }, true);
+        // (Revenu ici par le cache du navigateur : même chose que rechargée.)
+        window.addEventListener("pageshow", event => { if (event.persisted) partirVite(); });
       }
 
       function finirLesEnvois(reste, partir) {
