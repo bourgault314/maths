@@ -165,9 +165,9 @@ test("sans le boulier : à partir du CP seulement ; chaque palier a ses activit�
   assert.deepEqual(M.portes(1, CACHEES), ["billes", "billes-tete"]);
   assert.deepEqual(M.groupes(10), ["compte", "ecrit", "compare", "cherche"], "pas de signes d'opération en grande section");
   assert.deepEqual(M.groupes(100, 1), Object.keys(M.MENUS));
-  assert.deepEqual(M.activites(5, "compte"), [COMPTER, CONSTRUIRE, SUITE]);
-  assert.deepEqual(M.activites(10, "compte"), [COMPTER, CONSTRUIRE, CONTINUER, SUITE]);
-  assert.deepEqual(M.activites(10, "compare"), [VOISIN, COMPARER, DROITE, RANG]);
+  assert.deepEqual(M.activites(5, "compte"), [COMPTER, CONSTRUIRE, SUITE, RANG]);
+  assert.deepEqual(M.activites(10, "compte"), [COMPTER, CONSTRUIRE, CONTINUER, SUITE, RANG]);
+  assert.deepEqual(M.activites(10, "compare"), [VOISIN, COMPARER, DROITE]);
   assert.deepEqual(M.activites(10, "cherche"), [CACHEES, DOUBLES, PROBLEMES]);
   assert.deepEqual(M.activites(100, "calcule", 1), [AJOUTER, ENLEVER], "les tables attendent le CE1");
   assert.deepEqual(M.activites(100, "calcule", 2), M.MENUS.calcule);
