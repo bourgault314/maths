@@ -2627,6 +2627,9 @@
     g.setAttribute("aria-label", "Le tableau de proportionnalité");
     zone.appendChild(g);
     const fleches = aide.fleches || [];
+    // (24/12/2026, « Prix et quantités » : `flecheMuette`, le nombre de la
+    // flèche est la réponse ; l'aide écrit « × … ».)
+    const texteFleche = f => carte().typo(aide.flecheMuette && mode === "outil" ? f.replace(/[\d\s,]+$/, " …") : f);
     const etapes = fleches.length * 2;
     let vus = mode === "montre" ? 0 : etapes;
     const avecArcs = mode !== "image" && mode !== "correction" && fleches.length;
@@ -2662,8 +2665,8 @@
         [true, false].forEach(dessus => {
           const a = place(el("div", `tp-arc ${dessus ? "dessus" : "dessous"}${visible ? "" : " cache"}`), dessus ? 1 : L0 + 2, k + 2, k + 4);
           a.dataset.k = String(k);
-          a.dataset.texte = carte().typo(f);
-          a.setAttribute("aria-label", carte().typo(f));
+          a.dataset.texte = texteFleche(f);
+          a.setAttribute("aria-label", texteFleche(f));
           if (mode === "montre" && !visible && vus === 2 * k) a.classList.add("a-toucher");
         });
       });

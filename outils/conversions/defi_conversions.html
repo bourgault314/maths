@@ -23,6 +23,7 @@
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
   <link rel="stylesheet" href="./defi_conversions.css?v=20261224-erreurs">
+  <link rel="stylesheet" href="./defi_conversions_projeter.css?v=20261225-projeter">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
     // JavaScript ancien : quoi qu'il arrive au reste, le billet sort de la
@@ -108,15 +109,17 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261208-retouches"></script>
-  <script src="./conversions_generateurs.js?v=20261224-erreurs"></script>
-  <script src="./defi_conversions_parcours.js?v=20261218-codex"></script>
-  <script src="./defi_conversions_aides.js?v=20261208-retouches"></script>
+  <script src="./conversions_carte.js?v=20261224-prix"></script>
+  <script src="./conversions_generateurs.js?v=20261225-reunion"></script>
+  <script src="./defi_conversions_parcours.js?v=20261224-journal-prix"></script>
+  <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
   <script src="./defi_conversions_retenir.js?v=20261224-erreurs"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
   <script src="./defi_conversions_suivi.js?v=20261208-retouches"></script>
+  <!-- « Projeter une série » (24/12/2026), mode professeur. -->
+  <script src="./defi_conversions_projeter.js?v=20261225-projeter"></script>
   <script>
   (function () {
     "use strict";
@@ -181,7 +184,7 @@
 
     const etat = {
       jour: ESSAI ? P.ajouterJours(P.jourLocal(), joursEssai()) : P.jourLocal(),
-      parcours: PROF ? P.creer() : SUIVI && SUIVI.actif() ? P.normaliser(SUIVI.lire()) : P.charger(stockage()),
+      parcours: PROF ? P.creer() : SUIVI && SUIVI.actif() ? P.normaliser(SUIVI.lire()) : P.ouvrir(stockage()),
       seance: null,
       // La carte : la ceinture regardée, l'étoile dont on suit la leçon, le
       // paquet du jour (fait une fois par jour), la série du mode professeur.
@@ -713,7 +716,8 @@
       };
       if (!PROF) tuiles.appendChild(tuile("carte-boites", iconeBoites(), T("Mes boîtes"), nbBoites ? `${nbBoites} ${nbBoites > 1 ? "étoiles" : "étoile"}` : "tes étoiles gagnées", mesBoites));
       tuiles.appendChild(tuile("carte-carnet", AIDES.icone("carnet"), "Mon carnet", nbReperes ? `${nbReperes} ${nbReperes > 1 ? "repères" : "repère"}` : "tes repères", () => monCarnet()));
-      if (PROF) tuiles.classList.add("une");
+      if (PROJETER) tuiles.prepend(tuile("carte-projeter", iconeProjeter(), "Projeter une série", "au tableau", () => PROJETER.ouvrir({palierVu: etat.etage})));
+      else if (PROF) tuiles.classList.add("une");
       ajouter(tuiles);
 
       // (Lot 5 : l'élève suivi n'a ni « Effacer » — son travail est chez son
@@ -965,8 +969,12 @@
     // professeur sur une étoile (?prof=1&etoile=C1) : la carte de sa
     // ceinture, et le panneau de l'étoile ouvert (J'apprends, une série et
     // ses réponses). Un code inconnu : la carte seule, comme avant.
+    // « Projeter une série sur ces étoiles » (24/12/2026 : ?prof=1&serie=C3,C7) :
+    // les réglages, ces étoiles déjà cochées. Aucun code connu : la carte.
     function etoileDemandee() {
       if (!PROF) return;
+      const serie = PROJETER && PROJETER.codesDemandes(params.get("serie"));
+      if (serie) { PROJETER.ouvrir({codes: serie}); return; }
       const code = String(params.get("etoile") || "");
       const ligne = code && /^[A-Za-z0-9]{1,8}$/.test(code) ? ligneDe(code) : null;
       if (!ligne) return;
@@ -1884,7 +1892,7 @@
         // WebKit, lot A2 bis).
         // (Lot 3b-3 : des réponses en mots, « sept heures moins le quart » :
         // « mots », elles passent sur plusieurs lignes dans leur bouton.)
-        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" ? " mots" : ""}`);
+        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" || m.sorte === "k-cher" ? " mots" : ""}`);
         if (m.sorte === "objets") choixEl.classList.add("objets");
         question.choix.forEach((texte, i) => {
           const b = el("button", "", question.forme === "vrai-faux" ? texte : (m.sorte === "valeur" ? T(`${texte} ${m.apres}`) : texte));
@@ -2974,8 +2982,24 @@
       const unite = typeof m.apres === "string" ? m.apres : (q.unite || "");
       return `${tapes.join(" ")}${unite ? ` ${unite}` : ""}`;
     }
+    // « Le moins cher ? » de « Prix et quantités » (correctif après Codex,
+    // 24/12) : les noms des produits ne sont pas dans l'alphabet du moteur.
+    // Pour le professeur, le premier produit de l'énoncé devient A, le second
+    // B, avec leurs prix : « A: 3€/500 g; B: 4€/1 kg » (24 morceaux au plus),
+    // réponse « A », « B » ou « A = B » (même prix).
+    function moinsCherCourt(qn, v) {
+      const [a, b] = [qn.donnees.a, qn.donnees.b];
+      const nomA = String(qn.texte).split(/\s:/)[0];
+      const lettre = c => (c === "Même prix" ? "A = B" : c === nomA ? "A" : "B");
+      const produit = ([prix, , quantite, unite]) => `${prix}€/${quantite} ${unite}`;
+      return {texte: `A: ${produit(a)}; B: ${produit(b)}`, donnee: v.jnsp || !v.tape ? "" : lettre(String(v.tape)), attendue: lettre(qn.reponse)};
+    }
     function noterErreur(code, activite, qn, v) {
       if (v.juste || !code || typeof P.noterRate !== "function" || !P.RANG || !P.RANG[code]) return;
+      if (code === "Q9f" && qn.donnees && qn.donnees.type === "q9-k-cher") {
+        changer(p => P.noterRate(p, {code, activite, ...moinsCherCourt(qn, v), jnsp: Boolean(v.jnsp)}, etat.jour));
+        return;
+      }
       changer(p => P.noterRate(p, {code, activite, texte: ecritureCourte(qn), donnee: reponseDonnee(qn, v), jnsp: Boolean(v.jnsp),
         attendue: qn.forme === "exposant" ? puissanceAPlat(qn.reponseTexte) : String(qn.reponseTexte || "")}, etat.jour));
     }
@@ -4028,6 +4052,20 @@
       });
       d.appendChild(ret);
       ajouter(d, bouton("Une autre série ↻", "", () => { etat.profSerie = {code, usage, graine: graine()}; voirSerie(); }));
+    }
+
+    // « Projeter une série » (24/12/2026) : defi_conversions_projeter.js, avec
+    // la question et la correction de l'appli.
+    const PROJETER = PROF && window.MathsGoDefiConversionsProjeter
+      ? window.MathsGoDefiConversionsProjeter.creer({el, T, G, CARTE, AIDES, pretes: LIGNES.flatMap(l => l.codes), nomEtoile, classeCourte, fleche, accueil, ajouter,
+        ecran: () => { clavier = null; return ecran({rond: true, forme: "carte"}); }, poserQuestion, dansLaCase, remplirErreurZone})
+      : null;
+    if (PROJETER) window.MATHSGO_DEFI_CONVERSIONS_PROJETER = PROJETER;
+    function iconeProjeter() {
+      const i = el("span");
+      i.style.display = "contents";
+      i.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="17" rx="2" fill="#fff" stroke="#143451" stroke-width="2.4"/><path d="M8 14h9M16 22v5M10 28h12" stroke="#143451" stroke-width="2.4" stroke-linecap="round"/><rect x="19" y="10.5" width="6" height="7" rx="1.2" fill="#e5f7eb" stroke="#147447" stroke-width="2"/></svg>';
+      return i;
     }
 
     // Lot « police » : l'appli mesure ses écrans (hauteur de la question, de

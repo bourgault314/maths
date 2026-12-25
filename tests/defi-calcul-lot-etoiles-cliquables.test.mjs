@@ -60,18 +60,24 @@ test("la liste de la classe : « Bloque : … » et « À regagner : … » gard
   const ligne = fonction("ligneClasseCalcul");
   assert.match(ligne, /mots: `Bloque : \$\{nomsClasseCalcul\(f\.bloque\)\}`, debut: "Bloque : ", aOuvrir: f\.bloque\}/);
   assert.match(ligne, /mots: `À regagner : \$\{nomsClasseCalcul\(f\.regagner\)\}`, debut: "À regagner : ", aOuvrir: f\.regagner\}/);
-  const dessin = fonction("dessinerSemainesClasse");
+  // (24/12/2026 : la liste sert aussi à Défi conversions ; les liens de Défi calcul par défaut.)
+  assert.match(fonction("dessinerSemainesClasse"), /dessinerListeSemaines\(corps, c, aujourdhui, dessinerSemainesClasse\);/);
+  assert.match(page, /function dessinerListeSemaines\(corps, c, aujourdhui, redessiner, liens = liensEtoilesCalcul\)/);
+  const dessin = fonction("dessinerListeSemaines");
   assert.match(dessin, /const voir = el\("td", `dcs-v \$\{l\.sorte\}`, l\.aOuvrir \? "" : l\.mots\);/);
-  assert.match(dessin, /voir\.append\(document\.createTextNode\(l\.debut\), liensEtoilesCalcul\(l\.aOuvrir\.slice\(0, CLASSE_SEMAINES\.noms\)\)\);/);
+  assert.match(dessin, /voir\.append\(document\.createTextNode\(l\.debut\), liens\(l\.aOuvrir\.slice\(0, CLASSE_SEMAINES\.noms\)\)\);/);
   assert.match(dessin, /if \(reste > 0\) voir\.append\(document\.createTextNode\(` et \$\{reste\} autre\$\{reste > 1 \? "s" : ""\}`\)\);/);
 });
 
 test("la fiche : « Ses semaines », les journées et « Ses étoiles » écrivent des liens ; « Où ça bloque » garde « ouvrir en classe ↗ »", () => {
-  assert.match(fonction("ligneSemaineCalcul"), /if \(noms\.length\) s\.append\(document\.createTextNode\(" : "\), liensEtoilesCalcul\(noms\)\);/);
+  // (24/12/2026 : `m` écrit les étoiles, celles de Défi calcul par défaut.)
+  assert.match(page, /const MOTS_SEMAINES_CALCUL = \{lien: x => lienEtoileCalcul\(x\), liens: l => liensEtoilesCalcul\(l\), rate: x => ligneRate\(x, \{lien: true\}\), duJour: "Calculs du jour"\};/);
+  for (const debut of ["ligneSemaineCalcul(classe, signe, titre, etoiles, enPlus, ", "ligneJourCalcul(j, ouvert, "]) assert.ok(page.includes(`function ${debut}m = MOTS_SEMAINES_CALCUL)`), debut);
+  assert.match(fonction("ligneSemaineCalcul"), /if \(noms\.length\) s\.append\(document\.createTextNode\(" : "\), m\.liens\(noms\)\);/);
   const jour = fonction("ligneJourCalcul");
-  assert.match(jour, /evenement\(l\.sorte, SIGNES\[l\.sorte\], lienEtoileCalcul\(l\.etoile\), texte\(` : \$\{l\.mots\}`\)\)/);
-  assert.match(jour, /texte\("Un faux au retour, puis juste : "\), liensEtoilesCalcul\(j\.faux\)/);
-  assert.match(jour, /texte\("Gagnée : "\), lienEtoileCalcul\(x\)/);
+  assert.match(jour, /evenement\(l\.sorte, SIGNES\[l\.sorte\], m\.lien\(l\.etoile\), texte\(` : \$\{l\.mots\}`\)\)/);
+  assert.match(jour, /texte\("Un faux au retour, puis juste : "\), m\.liens\(j\.faux\)/);
+  assert.match(jour, /texte\("Gagnée : "\), m\.lien\(x\)/);
   assert.match(fonction("etoilesParNomCalcul"), /nom\.append\(lienEtoileCalcul\(x\)\);/);
   assert.match(fonction("carteBloqueCalcul"), /lienOuvrirEnClasse\(x\.module, x\.niveau\)/);
   // La feuille imprimée n'a pas de lien : du papier.
@@ -103,7 +109,7 @@ test("« Toutes ses erreurs » : une seule liste repliée, du plus récent au pl
   const fiche = fonction("contenuCalcul");
   const ordre = ["revientCalcul(lu)", "toutesErreursCalcul(lu, aujourdhui)", "anneeCalcul(f)"].map(m => fiche.indexOf(m));
   assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "après « Ce qui revient », avant « Son année »");
-  assert.match(fonction("ligneJourCalcul"), /j\.rates\.forEach\(r => ul\.append\(ligneRate\(r, \{lien: true\}\)\)\);/);
+  assert.match(fonction("ligneJourCalcul"), /j\.rates\.forEach\(r => ul\.append\(m\.rate\(r\)\)\);/);
   const debut = page.indexOf("function ligneRate(");
   const ligne = page.slice(debut, page.indexOf("\n  }\n", debut)); // (ses options s'écrivent entre accolades : « fonction » s'y arrêterait)
   assert.match(ligne, /if \(etoile && !lien\) morceaux\.push\(nomCompetenceCalcul\(r\.module, r\.niveau\)\);/);
