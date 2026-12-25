@@ -160,14 +160,21 @@ test("le voisin, comparer, billes cachées : la bonne réponse, et tous les cas 
 });
 
 test("sans le boulier : à partir du CP seulement ; chaque palier a ses activités", () => {
-  for (const a of [...M.activites(10), ...M.activites(10, "calcul")]) assert.ok(M.portes(0, a, 10).every((p) => !p.endsWith("-tete")));
+  const toutes = (palier, classe = 0) => M.groupes(palier, classe).flatMap((g) => M.activites(palier, g, classe));
+  for (const a of toutes(10)) assert.ok(M.portes(0, a, 10).every((p) => !p.endsWith("-tete")));
   assert.deepEqual(M.portes(1, CACHEES), ["billes", "billes-tete"]);
-  assert.deepEqual(M.activites(5), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, TRACER, FLASH, SUITE, VOISIN, COMPARER, DROITE, RANG]);
-  assert.deepEqual(M.activites(10, "calcul"), [CACHEES, DOUBLES, PROBLEMES], "pas de signes d'opération en grande section");
-  assert.deepEqual(M.activites(100, "nombres", 1), [COMPTER, CONSTRUIRE, CONTINUER, LIRE, ECRIRE, FLASH, SUITE, DIZAINES, VOISIN, SIGNES, RANGER, DROITE]);
-  assert.deepEqual(M.activites(100, "calcul", 1), [CACHEES, DOUBLES, MOITIES, AJOUTER, ENLEVER, PROBLEMES], "les tables attendent le CE1");
-  assert.deepEqual(M.activites(100, "calcul", 2), M.MENUS.calcul);
-  assert.deepEqual(M.activites(59, "calcul", 1), [DOUBLES, MOITIES, AJOUTER, ENLEVER, PROBLEMES]);
+  assert.deepEqual(M.groupes(10), ["compte", "ecrit", "compare", "cherche"], "pas de signes d'opération en grande section");
+  assert.deepEqual(M.groupes(100, 1), Object.keys(M.MENUS));
+  assert.deepEqual(M.activites(5, "compte"), [COMPTER, CONSTRUIRE, SUITE]);
+  assert.deepEqual(M.activites(10, "compte"), [COMPTER, CONSTRUIRE, CONTINUER, SUITE]);
+  assert.deepEqual(M.activites(10, "compare"), [VOISIN, COMPARER, DROITE, RANG]);
+  assert.deepEqual(M.activites(10, "cherche"), [CACHEES, DOUBLES, PROBLEMES]);
+  assert.deepEqual(M.activites(100, "calcule", 1), [AJOUTER, ENLEVER], "les tables attendent le CE1");
+  assert.deepEqual(M.activites(100, "calcule", 2), M.MENUS.calcule);
+  assert.deepEqual(M.activites(59, "cherche", 1), [DOUBLES, MOITIES, PROBLEMES]);
+  // Aucune activité n'est oubliée ni rangée deux fois, et un groupe n'est jamais réduit à une case.
+  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 23 }, (_, a) => a));
+  M.CLASSES.forEach((c, classe) => c.paliers.forEach((p) => M.groupes(p, classe).forEach((g) => assert.ok(M.activites(p, g, classe).length >= 2, `${classe} ${p} ${g}`))));
 });
 
 // Joue 300 questions et rend chaque série vue, pour vérifier tous les cas.

@@ -45,10 +45,14 @@
     [DOUBLES]: ["billes", "billes-tete"],
   };
 
-  // Deux menus, dans l'ordre où l'on apprend. Les numéros des activités sont dans le journal : ils ne changent pas.
+  // Cinq groupes, chacun dans l'ordre où l'on apprend : peu de cases à l'écran, pour qui ne lit pas encore.
+  // Les numéros des activités sont dans le journal : ils ne changent pas.
   const MENUS = {
-    nombres: [COMPTER, CONSTRUIRE, CONTINUER, LIRE, ECRIRE, TRACER, FLASH, SUITE, DIZAINES, VOISIN, COMPARER, SIGNES, RANGER, DROITE, RANG],
-    calcul: [CACHEES, DOUBLES, MOITIES, PARITE, AJOUTER, ENLEVER, TABLES, PROBLEMES],
+    compte: [COMPTER, CONSTRUIRE, CONTINUER, SUITE, DIZAINES],
+    ecrit: [LIRE, ECRIRE, TRACER, FLASH],
+    compare: [VOISIN, COMPARER, SIGNES, RANGER, DROITE, RANG],
+    cherche: [CACHEES, DOUBLES, MOITIES, PARITE, PROBLEMES],
+    calcule: [AJOUTER, ENLEVER, TABLES],
   };
   // Où chaque activité a du sens : [du palier, au palier, à partir de la classe].
   const LIMITES = {
@@ -56,12 +60,15 @@
     [SIGNES]: [10, 100, 1], [RANGER]: [10, 100, 1], [AJOUTER]: [10, 100, 1], [ENLEVER]: [10, 100, 1], [MOITIES]: [10, 100, 1], [TABLES]: [100, 100, 2], [PARITE]: [20, 100, 2],
   };
 
-  function activites(palier, menu = "nombres", classe = 0) {
+  function activites(palier, menu, classe = 0) {
     return MENUS[menu].filter((a) => {
       const [min, max, des = 0] = LIMITES[a] || [5, 100];
       return palier >= min && palier <= max && classe >= des && !(a === CACHEES && palier === 59);
     });
   }
+
+  // Les groupes qui ont quelque chose à proposer : « Je calcule » attend le CP.
+  const groupes = (palier, classe = 0) => Object.keys(MENUS).filter((m) => activites(palier, m, classe).length > 0);
 
   const FR = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
   const FR_DIZAINES = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante"];
@@ -546,7 +553,7 @@
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
     CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE,
-    MENUS, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
+    MENUS, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
   };
