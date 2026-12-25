@@ -235,9 +235,11 @@
   // Le boulier se cache d'un geste pendant ces calculs-là : « avec », puis « sans », dans la même série.
   const SANS_BOULIER = [AJOUTER, ENLEVER, MOITIES, TABLES];
 
-  function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "" } = {}) {
+  // « avant » : la série jouée la dernière fois au même endroit. On continue son paquet au lieu d'en battre un neuf :
+  // en rouvrant une activité, on ne retombe pas sur les nombres qu'on vient de voir.
+  function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "", avant = null } = {}) {
     const nombres = tirables(activite, palier, porte);
-    return questionSuivante({ palier, activite, porte, nombres, paquet: melanger(nombres, hasard), nombre: null, bonnes: 0, erreurs: 0 }, hasard);
+    return questionSuivante({ palier, activite, porte, nombres, paquet: avant ? avant.paquet : melanger(nombres, hasard), nombre: avant ? avant.nombre : null, bonnes: 0, erreurs: 0 }, hasard);
   }
 
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
@@ -426,6 +428,20 @@
     return choix.sort((a, b) => a - b);
   }
 
+  // ---- La voix ----
+  // La plus naturelle parmi celles de l'appareil. Apple range sous fr-FR et en-GB, souvent en tête, de vieilles voix
+  // de synthèse (Eddy, Flo, Mamie…) : elles ne servent que s'il n'y a rien d'autre.
+  const VOIX_ROBOT = /^(eddy|flo|grandma|grandpa|grand-m[eè]re|grand-p[eè]re|mamie|papi|papy|jacques|reed|rocko|sandy|shelley)(?![a-zà-ÿ])/i;
+  const VOIX_DOUCE = /audrey|aur[eé]lie|marie|julie|hortense|denise|serena|kate|stephanie|martha|hazel|susan|sonia|libby/i;
+  function meilleureVoix(voix, langue) {
+    const note = (v) => (VOIX_ROBOT.test(v.name) || /eloquence/i.test(v.voiceURI || "") ? -100 : 0)
+      + (/^(fr[-_]fr|en[-_]gb)/i.test(v.lang) ? 20 : 0)
+      + (v.localService ? 10 : 0) // les voix en ligne sautent parfois des phrases
+      + (/premium|enhanced|am[eé]lior[eé]e|natural/i.test(`${v.name} ${v.voiceURI}`) ? 5 : 0)
+      + (VOIX_DOUCE.test(v.name) ? 3 : 0);
+    return voix.filter((v) => v.lang.toLowerCase().startsWith(langue)).reduce((a, v) => (a && note(a) >= note(v) ? a : v), null);
+  }
+
   // ---- Le geste sur le boulier ----
   // Toucher la bille i de la rangée r : quelles billes bougent, et combien il en reste à gauche.
   // « un » : une seule bille à la fois (Je compte) ; « dix » : une rangée entière à la fois.
@@ -553,7 +569,7 @@
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
     CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE,
-    MENUS, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
+    MENUS, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
   };

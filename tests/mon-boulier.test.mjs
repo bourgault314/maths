@@ -381,3 +381,27 @@ test("la page est au plan du site et n'appelle aucun autre site", () => {
   }
   assert.match(readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8"), /mon_boulier/);
 });
+
+test("la voix : les voix robotiques d'Apple passent après toutes les autres", () => {
+  const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
+  const ipad = [v("Eddy (Français (France))", "fr-FR"), v("Mamie (Français (France))", "fr-FR"), v("Jacques", "fr-FR"), v("Thomas", "fr-FR"), v("Amélie", "fr-CA"), v("Daniel", "en-GB")];
+  assert.equal(M.meilleureVoix(ipad, "fr").name, "Thomas");
+  assert.equal(M.meilleureVoix([...ipad, v("Marie", "fr-FR")], "fr").name, "Marie");
+  assert.equal(M.meilleureVoix(ipad, "en").name, "Daniel");
+  assert.equal(M.meilleureVoix([ipad[0], v("Amélie", "fr-CA")], "fr").name, "Amélie");
+  assert.equal(M.meilleureVoix([ipad[0]], "fr").name, "Eddy (Français (France))", "plutôt une voix robotique que rien");
+  assert.equal(M.meilleureVoix([v("Google français", "fr-FR", false), v("Microsoft Paul", "fr-FR")], "fr").name, "Microsoft Paul");
+  assert.equal(M.meilleureVoix([], "fr"), null);
+});
+
+test("rouvrir une activité continue le même paquet", () => {
+  const h = hasard(5);
+  let avant = null;
+  const vus = [];
+  for (let i = 0; i < 40; i += 1) {
+    avant = M.nouvelleSerie(5, h, { activite: CONSTRUIRE, porte: "chiffres", avant });
+    assert.notEqual(avant.nombre, vus.at(-1));
+    vus.push(avant.nombre);
+  }
+  for (let n = 1; n <= 5; n += 1) assert.ok(vus.filter((x) => x === n).length >= 5, `${n} revient assez souvent`);
+});
