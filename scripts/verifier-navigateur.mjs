@@ -503,6 +503,10 @@ export const ECARTEES = [
       "(SQLite jetable), que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
       "(node tests/soley-ma-classe-ecrans.cjs) ; le moteur est couvert par soley-ma-classe-bloque.test.mjs, " +
       "le serveur par _serveur/tests/lancer.php (jobs « serveur »)." },
+  { fichier: "tests/mon-boulier-suivi-ecrans.cjs",
+    raison: "Mon boulier et le suivi (25/12/2026) : élève et professeur sur une copie du VRAI serveur PHP, que " +
+      "cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
+      "(node tests/mon-boulier-suivi-ecrans.cjs) ; le serveur est couvert par _serveur/tests/lancer.php." },
   { fichier: "tests/soley-niveaux-eleves-ecrans.cjs",
     raison: "Solèy, étape 6 et mesures par niveau (23/12/2026) : visiteur, élève et professeur sur une copie du " +
       "VRAI serveur PHP, que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +

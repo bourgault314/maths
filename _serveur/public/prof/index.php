@@ -26,6 +26,13 @@ $versionCoffres = is_file($moteurCoffres) ? substr(md5_file($moteurCoffres), 0, 
 // l'onglet Solèy d'une classe.
 $moteurSoley = __DIR__ . '/soley-parcours.js';
 $versionSoley = is_file($moteurSoley) ? substr(md5_file($moteurSoley), 0, 10) : '0';
+// Mon boulier (25/12/2026) : ses DEUX fichiers, copies de
+// outils/bouliers/rekenrek/mon_boulier/core.js (le bilan) et parcours.js (la
+// progression), chargés seulement quand on ouvre l'onglet Mon boulier.
+$moteurMonBoulierCore = __DIR__ . '/mon_boulier_core.js';
+$versionMonBoulierCore = is_file($moteurMonBoulierCore) ? substr(md5_file($moteurMonBoulierCore), 0, 10) : '0';
+$moteurMonBoulier = __DIR__ . '/mon_boulier_parcours.js';
+$versionMonBoulier = is_file($moteurMonBoulier) ? substr(md5_file($moteurMonBoulier), 0, 10) : '0';
 // Les images des applis (celles du menu des élèves, ../images/menu), pour les
 // colonnes de « La classe » : la même version que Mon espace (index.php).
 $versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/../images/menu/*.webp') ?: []))), 0, 10);
@@ -688,6 +695,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .tresors small { display: block; margin-top: 1px; color: var(--muted); font-size: .8rem; }
   .partie-en-cours { margin: 0 0 8px; color: var(--ink); font-size: .9rem; }
   .partie-en-cours b { color: var(--ink); }
+  .mb-tableau { overflow-x: auto; margin-bottom: 14px; }
   .tableau-operations { width: auto; min-width: min(100%, 560px); margin: 0; }
   .tableau-operations th, .tableau-operations td { padding: 7px 12px; font-size: .88rem; white-space: nowrap; }
   .tableau-operations th { background: #eef2f7; color: var(--ink); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
@@ -1383,6 +1391,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   [data-appli="splat"], [data-onglet="splat"] { --appli: #ffd23f; --sur-appli: #3a2a00; --dessin: url("../images/menu/splat.webp?v=<?= $versionImages ?>"); }
   [data-appli="cours"], [data-onglet="cours"] { --appli: #0b72b8; --dessin: url("../images/menu/cours.webp?v=<?= $versionImages ?>"); }
   [data-appli="soley"], [data-onglet="soley"] { --appli: #3d25a3; --dessin: url("../images/menu/soley.webp?v=<?= $versionImages ?>"); }
+  [data-appli="mon-boulier"], [data-onglet="mon-boulier"] { --appli: #3f7a12; --dessin: url("../images/menu/mon-boulier.webp?v=<?= $versionImages ?>"); }
   .fe-onglets > button[aria-selected="true"], .fe-onglets > button[aria-selected="true"]:hover {
     color: var(--sur-appli, #fff); background: var(--appli, var(--blue-dark)); border-bottom-color: var(--appli, var(--blue-dark));
     border-radius: 12px 12px 0 0; }
@@ -2266,6 +2275,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <button type="button" data-appli="splat" aria-pressed="false">SPLAT!</button>
           <button type="button" data-appli="cours" aria-pressed="false">Cours</button>
           <button type="button" data-appli="soley" aria-pressed="false">Solèy</button>
+          <button type="button" data-appli="mon-boulier" aria-pressed="false">Mon boulier</button>
         </div>
         <hr>
         <!-- Séance en direct : l'écran du tableau (prof/direct.php), dans le même onglet. -->
@@ -2699,6 +2709,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="soley-reussis">Niveaux réussis</button></th>
             <th class="large"><button type="button" data-tri="soley-soleils">Soleils</button></th>
             <th class="large"><button type="button" data-tri="soley-bloque">Bloque sur</button></th>
+            <th><button type="button" data-tri="date">Dernière fois</button></th>
+            <th></th>
+            <th class="fin"></th>
+          </tr>
+          <!-- L'onglet Mon boulier (25/12/2026) : les questions, celles réussies
+               du premier coup, les jours de travail, le dernier jour. -->
+          <tr id="entete-mon-boulier" hidden>
+            <th><button type="button" data-tri="prenom">Élève</button></th>
+            <th><button type="button" data-tri="b-justes">Du premier coup</button></th>
+            <th class="large"><button type="button" data-tri="b-questions">Questions</button></th>
+            <th class="large"><button type="button" data-tri="b-jours">Jours</button></th>
             <th><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
@@ -3256,7 +3277,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // comme un jour de travail (resumeSuivi de son moteur).
     // (Apostrophes courbes ici : les tests lisent ce tableau en sautant les
     // textes entre apostrophes droites.)
-    {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"]}
+    {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"]},
+    // Mon boulier (25/12/2026) : le serveur compte les jours de travail (son
+    // compteur, « carnet »).
+    {cle: "mon-boulier", nom: "Mon boulier", unite: ["jour de travail", "jours de travail"]}
   ];
   // Le dernier choix, retenu le temps de l'onglet.
   const CLE_APPLI = "mathsgo-suivi-prof-appli";
@@ -3270,6 +3294,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Le moteur de Solèy, de même (étape 3) : chargé à la première ouverture
   // de son onglet.
   const MOTEUR_SOLEY = "soley-parcours.js?v=<?= htmlspecialchars($versionSoley, ENT_QUOTES) ?>";
+  // Les deux fichiers de Mon boulier, de même.
+  const MOTEUR_MON_BOULIER_CORE = "mon_boulier_core.js?v=<?= htmlspecialchars($versionMonBoulierCore, ENT_QUOTES) ?>";
+  const MOTEUR_MON_BOULIER = "mon_boulier_parcours.js?v=<?= htmlspecialchars($versionMonBoulier, ENT_QUOTES) ?>";
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
   // Le moteur d'Anzan, de même (lot 4b) : chargé à la première ouverture de
   // son onglet.
@@ -3308,7 +3335,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "cours": ["prenom"],
     // Solèy (étape 3) : les niveaux réussis, les soleils, le dernier jour.
     // Étape 4 (19/12/2026) : « Bloque sur » — les élèves bloqués en premier.
-    "soley": ["prenom", "soley-reussis", "soley-soleils", "soley-bloque", "date"]
+    "soley": ["prenom", "soley-reussis", "soley-soleils", "soley-bloque", "date"],
+    "mon-boulier": ["prenom", "b-justes", "b-questions", "b-jours", "date"]
   };
   let SPLAT = window.MathsGoSplatParcours || null;
   let chargementSplat = null;
@@ -3316,6 +3344,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let chargementCoffres = null;
   let SOLEY = window.MathsGoSoleyParcours || null;
   let chargementSoley = null;
+  // Mon boulier : son moteur (le bilan) et celui de la progression.
+  let BOULIER_CORE = window.MonBoulier || null;
+  let BOULIER = window.MonBoulierParcours || null;
+  let chargementMonBoulier = null;
   let ANZAN = window.MathsGoFlashAnzanParcours || null;
   let chargementAnzan = null;
   // Défi calcul (lot 2b) : le noyau et le moteur de progression, et la carte
@@ -3941,6 +3973,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     } catch (_) { return vide; }
   }
 
+  // Mon boulier (25/12/2026) : le compte de l'année et le bilan des réponses
+  // gardées, lus par ses moteurs et par eux seuls ; ils relisent et bornent tout.
+  function lireMonBoulier(brut) {
+    const vide = {questions: 0, justes: 0, jours: 0, dernier: null, commence: false, bilan: null, lisible: false};
+    if (!BOULIER || !BOULIER_CORE) return vide;
+    try {
+      return Object.assign({}, BOULIER.resumeProf(brut || null), {bilan: BOULIER_CORE.bilan(BOULIER.lignes(brut || null)), lisible: true});
+    } catch (_) { return vide; }
+  }
+
   // Lot « Qui voit quoi », lot 4b (24/10/2026) : la ligne Anzan d'un élève,
   // lue par le moteur (prof/flash_anzan_parcours.js) et par lui seul — la page
   // ne touche jamais aux séances du parcours. resumeProf rend le compte (les
@@ -4184,7 +4226,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // quoi » : classe + ajouts, eleve.acces), les autres lecteurs l'ignorent.
   function elevesLus(cle, liste) {
     const lire = cle === "splat" ? lireSplat : cle === "coffres" ? lireCoffres : cle === "flash-anzan" ? lireAnzan
-      : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : cle === "soley" ? lireSoley : lireProgression;
+      : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : cle === "soley" ? lireSoley : cle === "mon-boulier" ? lireMonBoulier : lireProgression;
     return (liste || []).map(eleve => Object.assign({}, eleve, {lu: lire(eleve.parcours, eleve)}));
   }
 
@@ -4304,6 +4346,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         return eleve.lu.commence ? "1" : "0";
       }
       if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
+      // Mon boulier : les réponses justes du premier coup, les questions, les jours.
+      if (tri.colonne === "b-justes") return eleve.lu.commence ? eleve.lu.justes : -1;
+      if (tri.colonne === "b-questions") return eleve.lu.commence ? eleve.lu.questions : -1;
+      if (tri.colonne === "b-jours") return eleve.lu.commence ? eleve.lu.jours : -1;
+      if (tri.colonne === "date" && appliAffichee === "mon-boulier") return eleve.lu.dernier || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
       if (tri.colonne === "encours") return eleve.lu.enCours.ordre;
       if (tri.colonne === "semaine") return eleve.lu.ordreSemaines;
@@ -7176,6 +7223,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (appliAffichee === "defi-conversions") { if (vue === "appli") dessinerTableauConversions(corps, ecriture, lignes); fin(); return; }
     // Solèy (étape 3) : son onglet simple.
     if (appliAffichee === "soley") { dessinerTableauSoley(corps, ecriture, lignes); fin(); return; }
+    if (appliAffichee === "mon-boulier") { dessinerTableauMonBoulier(corps, ecriture, lignes); fin(); return; }
 
     lignes.forEach(eleve => {
       const ligne = document.createElement("tr");
@@ -7592,6 +7640,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else if (appli === "defi-calcul") zone.append(contenuCalcul(eleve));
       else if (appli === "defi-conversions") zone.append(contenuConversions(eleve));
       else if (appli === "soley") zone.append(contenuSoley(eleve));
+      else if (appli === "mon-boulier") zone.append(contenuMonBoulier(eleve));
       else if (appli === "flash-anzan") zone.append(paragrapheVide("Le moteur d’Anzan n’a pas pu être chargé."));
       else montrerParcours(eleve, zone);
     }
@@ -8380,6 +8429,94 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         "La progression Solèy ne peut pas être détaillée : le moteur (prof/soley-parcours.js) n’a pas pu être chargé — vérifie qu’il est bien déposé sur le serveur.",
         "erreur");
     }
+  }
+
+  // ------------------------------------------------ l'onglet Mon boulier (25/12/2026)
+
+  function dessinerTableauMonBoulier(corps, ecriture, lignes = eleves) {
+    $("fragiles").hidden = true;
+    $("objectif").hidden = true;
+    lignes.forEach(eleve => {
+      const ligne = document.createElement("tr");
+      const cNom = celluleNomTexte(eleve);
+      const lu = eleve.lu || {};
+      const cellule = texte => {
+        const td = document.createElement("td");
+        td.textContent = lu.commence && texte ? texte : "—";
+        if (!lu.commence || !texte) td.className = "sans";
+        return td;
+      };
+      const cJustes = cellule(`${lu.justes} sur ${lu.questions}`);
+      const cQuestions = cellule(String(lu.questions));
+      const cJours = cellule(`${lu.jours} jour${lu.jours > 1 ? "s" : ""}`);
+      large(cQuestions);
+      large(cJours);
+      ligne.append(cNom, cJustes, cQuestions, cJours, cellule(jourCourt(lu.dernier)));
+      finirLigne(ligne, eleve, cNom);
+      corps.appendChild(ligne);
+    });
+    $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
+    if (!BOULIER || !BOULIER_CORE) {
+      messager("message-appli",
+        "La progression Mon boulier ne peut pas être détaillée : ses moteurs (prof/mon_boulier_core.js et prof/mon_boulier_parcours.js) n’ont pas pu être chargés — vérifie qu’ils sont bien déposés sur le serveur.",
+        "erreur");
+    }
+  }
+
+  // La fiche d'un élève, onglet Mon boulier : le même bilan que « Détail » dans
+  // l'appli — ses chiffres, chaque activité, les nombres, puis ses erreurs.
+  function contenuMonBoulier(eleve) {
+    const cellule = document.createElement("div");
+    const lu = eleve.lu || {};
+    if (!BOULIER || !BOULIER_CORE) { cellule.append(paragrapheVide("Les moteurs de Mon boulier n’ont pas pu être chargés.")); return cellule; }
+    if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
+    cellule.append(ficheChiffres([
+      ["Questions", String(lu.questions)],
+      ["Du premier coup", String(lu.justes), `${Math.round(100 * lu.justes / Math.max(1, lu.questions))}\u00a0%`],
+      ["Jours", String(lu.jours)],
+      ["Dernière fois", jourCourt(lu.dernier) || "—"]
+    ]));
+    const nomActivite = a => BOULIER.ACTIVITES[a] || `Activité ${a}`;
+    const tableau = (titres, lignes) => {
+      const cadre = el("div", "mb-tableau");
+      const table = el("table", "tableau-operations");
+      const enTete = document.createElement("tr");
+      titres.forEach(titre => enTete.append(el("th", "", titre)));
+      const tete = document.createElement("thead");
+      tete.append(enTete);
+      const tbody = document.createElement("tbody");
+      lignes.forEach(valeurs => {
+        const tr = document.createElement("tr");
+        valeurs.forEach((valeur, i) => tr.append(el("td", i ? "nombre" : "", String(valeur))));
+        tbody.append(tr);
+      });
+      table.append(tete, tbody);
+      cadre.append(table);
+      return cadre;
+    };
+    // Une ligne par activité et par nombre le plus grand (« jusqu'à 20 »).
+    const activites = new Map();
+    lu.bilan.activites.forEach(x => {
+      const cle = `${x.a}|${x.p}`;
+      const deja = activites.get(cle) || {a: x.a, p: x.p, total: 0, justes: 0};
+      deja.total += x.total;
+      deja.justes += x.justes;
+      activites.set(cle, deja);
+    });
+    cellule.append(el("h3", "", "Par exercice"));
+    cellule.append(tableau(["Exercice", "Jusqu’à", "Questions", "Du premier coup"],
+      [...activites.values()].map(x => [nomActivite(x.a), x.p, x.total, x.justes])));
+    const nombres = etat => lu.bilan.nombres.filter(x => x.etat === etat).map(x => x.n).join(", ") || "Aucun pour l’instant.";
+    cellule.append(el("h3", "", "Nombres à revoir"), el("p", "", nombres("revoir")));
+    cellule.append(el("h3", "", "Nombres bien connus"), el("p", "", nombres("connu")));
+    const ERREURS_MONTREES = 20;
+    const erreurs = lu.bilan.confusions.slice(0, ERREURS_MONTREES);
+    if (erreurs.length) {
+      cellule.append(el("h3", "", "Ses erreurs"));
+      cellule.append(tableau(["Exercice", "Attendu", "Répondu", "Fois"],
+        erreurs.map(x => [x.activites.map(nomActivite).join(", "), x.o ? `${x.o} : ${x.n}` : x.n, x.reponse, x.fois])));
+    }
+    return cellule;
   }
 
   // La fiche d'un élève, onglet Solèy : ses chiffres, puis chaque monde et
@@ -12699,6 +12836,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return chargementConv;
   }
 
+  // Mon boulier, de même : son moteur (le bilan), puis la progression.
+  function chargerMoteurMonBoulier() {
+    if (!BOULIER_CORE && window.MonBoulier) BOULIER_CORE = window.MonBoulier;
+    if (!BOULIER && window.MonBoulierParcours) BOULIER = window.MonBoulierParcours;
+    if (BOULIER && BOULIER_CORE) return Promise.resolve(BOULIER);
+    if (!chargementMonBoulier) {
+      const charger = (adresse, global) => new Promise(resolve => {
+        if (window[global]) { resolve(window[global]); return; }
+        const script = document.createElement("script");
+        script.src = adresse;
+        script.addEventListener("load", () => resolve(window[global] || null));
+        script.addEventListener("error", () => resolve(null));
+        document.head.appendChild(script);
+      });
+      chargementMonBoulier = charger(MOTEUR_MON_BOULIER_CORE, "MonBoulier")
+        .then(core => { BOULIER_CORE = core; return core ? charger(MOTEUR_MON_BOULIER, "MonBoulierParcours") : null; })
+        .then(moteur => { BOULIER = moteur; if (!BOULIER) chargementMonBoulier = null; return BOULIER; });
+    }
+    return chargementMonBoulier;
+  }
+
   // Le moteur qu'il faut à une activité (Défi tables : déjà dans la page).
   function chargerMoteurDe(cle) {
     if (cle === "splat") return chargerMoteurSplat();
@@ -12707,6 +12865,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "defi-calcul") return chargerMoteurCalcul();
     if (cle === "defi-conversions") return chargerMoteurConversions();
     if (cle === "soley") return chargerMoteurSoley();
+    if (cle === "mon-boulier") return chargerMoteurMonBoulier();
     return Promise.resolve(null);
   }
 
@@ -12724,7 +12883,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const calcul = appliAffichee === "defi-calcul";
     const conv = appliAffichee === "defi-conversions";
     const soley = appliAffichee === "soley";
-    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul || conv || soley;
+    const monBoulier = appliAffichee === "mon-boulier";
+    $("entete-mon-boulier").hidden = !monBoulier;
+    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul || conv || soley || monBoulier;
     $("entete-splat").hidden = !splat;
     $("entete-soley").hidden = !soley;
     $("entete-coffres").hidden = !coffres || periodeCoffres === "semaine";
@@ -12734,9 +12895,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("entete-defi-calcul").hidden = !calcul;
     $("entete-defi-conversions").hidden = !conv;
     $("note-coffres").hidden = !coffres;
-    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul || conv || soley;
-    if (splat || coffres || anzan || calcul || conv || soley) $("fragiles").hidden = true;
-    if (coffres || anzan || conv || soley) $("objectif").hidden = true;
+    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul || conv || soley || monBoulier;
+    if (splat || coffres || anzan || calcul || conv || soley || monBoulier) $("fragiles").hidden = true;
+    if (coffres || anzan || conv || soley || monBoulier) $("objectif").hidden = true;
     if (!splat) $("splat-mondes").hidden = true;
     // Défi calcul (lot 2b) : sa carte « À reprendre en classe » et son bouton
     // « Imprimer la grille » n'existent que dans son onglet.
@@ -13018,7 +13179,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // SPLAT! (déjà dans cette page) pour Anzan.
   const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#0a7a6a",
     // (Solèy, étape 3 : le violet de son ciel.)
-    "soley": "#241b4d"};
+    "soley": "#241b4d", "mon-boulier": "#58a01c"};
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
   // « À aider », « À féliciter » : 6 lignes au plus (décision du 07/11).
   const LIGNES_CARTE = 6;
@@ -13123,7 +13284,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // (Défi conversions, lot 5 : son moteur, s'il est déjà chargé.)
     const conv = typeof CONV === "undefined" ? null : CONV;
     const soley = typeof SOLEY === "undefined" ? null : SOLEY;
-    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv, "soley": soley}[cle];
+    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv, "soley": soley, "mon-boulier": typeof BOULIER === "undefined" ? null : BOULIER}[cle];
     return moteur && typeof moteur.resumeSuivi === "function" ? moteur : null;
   }
 
@@ -13572,6 +13733,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
           .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.nouveaux) && l.nouveaux > 0 ? l.nouveaux : 0), 0), 0);
         if (n >= FELICITER_NIVEAUX) liste.push({appli: cle, texte: `${n} nouveaux niveaux réussis cette semaine`, rang: 4, nombre: n});
+      } else if (cle === "mon-boulier") {
+        // Mon boulier : cinq bravos de dix bonnes réponses dans la semaine.
+        const FELICITER_JUSTES = 50;
+        const depuis = lundi ? jourPlus(bilan.lundi, -7) : bilan.lundi;
+        const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
+          .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.justes) && l.justes > 0 ? l.justes : 0), 0), 0);
+        if (n >= FELICITER_JUSTES) liste.push({appli: cle, texte: `${n} bonnes réponses cette semaine`, rang: 4, nombre: n});
       }
     });
     return liste.sort((p, q) => p.rang - q.rang);
@@ -14049,6 +14217,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Solèy : les niveaux réussis, comme son onglet (23/12/2026 : il manquait
     // ici, et la fiche disait « pas commencé » à côté de 39 niveaux réussis).
     if (cle === "soley") return lu.commence ? {fait: lu.reussis, total: lu.total, unite: "niveaux"} : null;
+    if (cle === "mon-boulier") return lu.commence ? {fait: lu.justes, total: null, unite: lu.justes > 1 ? "réponses justes" : "réponse juste"} : null;
     return null;
   }
 
@@ -14076,7 +14245,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // classes ; une appli que la classe n'a pas laisse sa place à la suivante.
   const CLE_COLONNES = "mathsgo-suivi-prof-colonnes";
   const COLONNES_MAX = 4;
-  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "defi-conversions", "coffres", "soley", "splat", "flash-anzan"];
+  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "defi-conversions", "coffres", "soley", "splat", "flash-anzan", "mon-boulier"];
   let colonnesRetenues = null;
   function lireColonnes() {
     if (colonnesRetenues) return colonnesRetenues;
@@ -14716,6 +14885,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const refaits = connu(l.victoires) ? Math.max(0, l.victoires - nouveaux) : 0;
       if (nouveaux > 0) morceaux.push(pluriel(nouveaux, "niveau réussi", "niveaux réussis"));
       if (refaits > 0) morceaux.push(pluriel(refaits, "niveau refait", "niveaux refaits"));
+    } else if (cle === "mon-boulier") {
+      morceaux.push(pluriel(connu(l.questions) ? l.questions : 0, "question"));
+      if (connu(l.justes)) chiffres = `${l.justes} du premier coup`;
     } else if (cle === "cours") {
       // Lot « cours-appli-2 » : « Pourcentages : ouverture des fiches 2 et 5 »
       // (le nom, pas le participe : aucun accord à faire, et jamais « lue »).

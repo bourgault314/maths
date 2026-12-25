@@ -378,3 +378,10 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .message { font-size: 2.3rem; }
 
 @media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton { animation: none; } }
+
+/* Le suivi (suivi.js, code-en-cases.js) compte en rem de 16 px ; ici le rem suit l'écran : ses tailles sont redites en px. */
+#suivi-repere { flex: none; margin: 0; padding: 0 12px 8px; background: #fff; font-size: 14px; }
+a.rond { color: inherit; text-decoration: none; }
+#suivi-garde .cec-garde-titre { font-size: 24px; }
+#suivi-garde .cec-garde-ligne, #suivi-garde .cec-garde-non { font-size: 16px; }
+#suivi-garde .cec { --cec-police: 28px; --cec-police-etroite: 23px; }

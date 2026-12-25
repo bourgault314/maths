@@ -36,6 +36,8 @@ $versionConversionsCarte = version_moteur('conversions_carte.js');
 $versionConversions = version_moteur('defi_conversions_parcours.js');
 // Solèy (étape 3, 18/12/2026) : la copie du moteur du jeu (resumeTuile).
 $versionSoley = version_moteur('soley-parcours.js');
+// Mon boulier (25/12/2026) : la copie du moteur de sa progression.
+$versionMonBoulier = version_moteur('mon_boulier_parcours.js');
 // Correctif K1 de Défi calcul (26/11/2026, relecture de Codex) : le FORMAT
 // que sait lire un moteur servi d'ici (sa ligne « const VERSION = 12; »). La
 // page l'annonce en lisant le parcours (api/parcours.php : le serveur ne sert
@@ -58,6 +60,7 @@ $formatCalcul = format_moteur('defi_calcul_mon_parcours.js');
 $formatAnzan = format_moteur('flash_anzan_parcours.js');
 // Défi conversions (lot 5) : sa lecture est protégée de la même façon (version 3).
 $formatConversions = format_moteur('defi_conversions_parcours.js');
+$formatMonBoulier = format_moteur('mon_boulier_parcours.js');
 // Serveur pro (31/10/2026) : la charte commune, chargée AVANT le style de la
 // page, avec son empreinte dans l'adresse (comme prof/index.php).
 $charte = __DIR__ . '/suivi.css';
@@ -1259,7 +1262,7 @@ try {
   // son objet dans un rond de couleur, modelé en 3D et rendu une fois pour
   // toutes (images/menu, 480 px, sources dans le dossier de travail). Une
   // appli sans image garde un petit dessin.
-  const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"];
+  const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley", "mon-boulier"];
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
   const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="sync">`;
   function noeudImage(nom, largeur, hauteur) {
@@ -1744,6 +1747,17 @@ try {
           soleils: Number.isInteger(resume.soleils) && resume.soleils > 0 ? resume.soleils : 0
         };
       }
+    },
+    // Mon boulier (25/12/2026) : ses bonnes réponses du premier coup ; rien tant
+    // qu'il n'y en a pas.
+    "mon-boulier": {
+      url: "prof/mon_boulier_parcours.js?v=<?= htmlspecialchars($versionMonBoulier, ENT_QUOTES) ?>",
+      global: "MonBoulierParcours",
+      version: Number("<?= $formatMonBoulier === null ? '' : (int)$formatMonBoulier ?>") || null,
+      lecteur: (P, brut) => {
+        const resume = P.resumeTuile(brut);
+        return resume.vide ? null : {compte: resume.texte};
+      }
     }
   };
   const moteursEnCours = {};
@@ -2066,6 +2080,8 @@ try {
       if (nouveaux) gagne.push(pluriel(nouveaux, "nouveau niveau réussi", "nouveaux niveaux réussis"));
       if (victoires > nouveaux) fait.push(pluriel(victoires - nouveaux, "niveau rejoué", "niveaux rejoués"));
       if (!fait.length && !gagne.length) fait.push("Une partie");
+    } else if (cle === "mon-boulier") {
+      fait.push(scoreDuJour(lignes, "justes", "questions", "question") || "Du boulier");
     }
     return {cle, fait: fait.join(" · "), gagne: gagne.join(" · ")};
   }
@@ -2313,6 +2329,7 @@ try {
       const n = Number.isInteger(jauge.soleils) && jauge.soleils > 0 ? jauge.soleils : 0;
       return ecrire([monde ? monde.nom : "", n ? `☀\u00a0${n}` : ""].filter(Boolean).join(" · "), "", n ? ` soleil${n > 1 ? "s" : ""}` : "");
     }
+    if (cle === "mon-boulier") return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
     return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
   }
 

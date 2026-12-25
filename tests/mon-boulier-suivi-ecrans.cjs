@@ -1,0 +1,226 @@
+// Mon boulier et le suivi (25/12/2026) : l'élève et le professeur, sur une copie
+// du VRAI serveur (PHP, SQLite jetable) et les VRAIES pages, au navigateur.
+//  1. sans code : l'appli comme avant, rien ne part ;
+//  2. Mon espace (téléphone, tablette debout, ordinateur) : la porte « Mon boulier », le billet, la ligne
+//     « ● Suivi · Léa · CP · Se déconnecter », une réponse
+//     enregistrée au serveur, la flèche vers Mon espace, « C'est toujours toi ? » ;
+//  3. Ma classe : l'onglet Mon boulier et la fiche de Léa.
+// Hors CI : node tests/mon-boulier-suivi-ecrans.cjs (il faut php dans le PATH).
+// Captures : SORTIE=<dossier> node tests/mon-boulier-suivi-ecrans.cjs
+"use strict";
+const assert = require("node:assert/strict");
+const cp = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const RACINE = path.join(__dirname, "..");
+const SORTIE = process.env.SORTIE || "";
+if (SORTIE) fs.mkdirSync(SORTIE, { recursive: true });
+const M = require(path.join(RACINE, "outils/bouliers/rekenrek/mon_boulier/core.js"));
+const P = require(path.join(RACINE, "outils/bouliers/rekenrek/mon_boulier/parcours.js"));
+const PAGE = "https://mathsgo.re/outils/bouliers/rekenrek/mon_boulier.html";
+const ESPACE = "https://suivi.mathsgo.re/";
+const FORMATS = [["telephone", { width: 390, height: 844 }], ["tablette", { width: 810, height: 1080 }], ["ordinateur", { width: 1366, height: 657 }]];
+
+// Des séances jouées par le moteur de l'appli, les jours d'avant.
+function parcours(generer, seances) {
+  const { hasard, jouer } = generer;
+  const h = hasard(26);
+  const lignes = [];
+  for (const [jours, classe, activite, palier, porte, questions, uneFausseSur] of seances) {
+    const debut = new Date();
+    debut.setDate(debut.getDate() - jours);
+    debut.setHours(0, 5 + lignes.length % 40, 0, 0);
+    let instant = debut.getTime();
+    const serie = M.nouvelleSerie(palier, h, { activite, porte });
+    for (let q = 0; q < questions; q += 1) {
+      jouer(lignes, serie, classe, q % uneFausseSur === uneFausseSur - 1 ? 1 : 0, instant, h);
+      M.questionSuivante(serie, h);
+      instant += 9000;
+    }
+  }
+  return P.pourServeur(lignes.reduce(P.noter, P.creer()));
+}
+
+const portLibre = () => new Promise((r) => { const t = require("node:net").createServer(); t.listen(0, "127.0.0.1", () => { const n = t.address().port; t.close(() => r(n)); }); });
+
+async function demarrer() {
+  const generer = await import("../scripts/generer-parcours-reference-mon-boulier.mjs");
+  const etats = {
+    "Léa": parcours(generer, [[8, 0, M.CONSTRUIRE, 10, "oreille", 12, 4], [6, 0, M.CONTINUER, 10, "cinq", 20, 3], [3, 0, M.LIRE, 10, "chiffres", 20, 6], [1, 0, M.FLASH, 10, "flash-5", 14, 4], [1, 0, M.COMPARER, 10, "plus", 10, 9]]),
+    "Noé": parcours(generer, [[2, 1, M.LIRE, 20, "chiffres", 30, 10]]),
+  };
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-test-mon-boulier-"));
+  fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, { recursive: true });
+  fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${path.join(dossier, "test.sqlite")}'], 'origines' => ['https://mathsgo.re', 'https://suivi.mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST-ASSEZ-LONG', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
+  const port = await portLibre();
+  const php = cp.spawn("php", ["-S", `127.0.0.1:${port}`, "-t", dossier], { stdio: "ignore" });
+  const url = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 100; i += 1) { try { await fetch(`${url}/api/eleve.php`, { method: "POST", body: "{}" }); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+  const poster = async (chemin, corps, jeton) => (await fetch(url + chemin, { method: "POST", headers: { "Content-Type": "application/json", ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) }, body: JSON.stringify(corps) })).json();
+  await fetch(`${url}/installer.php`, { method: "POST", body: new URLSearchParams({ jeton: "JETON-DE-TEST-ASSEZ-LONG", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026" }) });
+  const connexion = async () => (await poster("/api/prof.php", { action: "connexion", identifiant: "gwenael", motdepasse: "motdepasse-de-test-2026" })).jeton;
+  const jeton = await connexion();
+  const prof = (corps) => poster("/api/prof.php", corps, jeton);
+  const classe = (await prof({ action: "classes.creer", libelle: "CP", applis: ["mon-boulier"] })).id;
+  assert.ok(classe, "la classe est créée avec Mon boulier");
+  const prenoms = ["Léa", "Noé", "Camille"];
+  const eleves = (await prof({ action: "eleves.ajouter", classe_id: classe, nombre: prenoms.length })).eleves.sort((a, b) => a.id - b.id);
+  for (const [i, prenom] of prenoms.entries()) {
+    await prof({ action: "eleves.nommer", eleve_id: eleves[i].id, prenom, initiale: "" });
+    if (!etats[prenom]) continue;
+    const r = await poster("/api/parcours.php", { code: eleves[i].code, appli: "mon-boulier", parcours: etats[prenom], base_revision: 0, version: 1 });
+    assert.ok(r.ok, `parcours de ${prenom} : ${JSON.stringify(r)}`);
+  }
+  const lire = async (i) => (await poster("/api/parcours.php", { code: eleves[i].code, appli: "mon-boulier", lire: true, version: 1 })).parcours;
+  return { url, connexion, lire, codes: eleves.map((e) => e.code), arreter: () => { php.kill(); fs.rmSync(dossier, { recursive: true, force: true }); } };
+}
+
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp" };
+// Le site vient du dépôt, le suivi de la copie jetable, sous leurs vraies adresses.
+async function monde(nav, s, vp) {
+  const ctx = await nav.newContext({ viewport: vp, deviceScaleFactor: 2, hasTouch: vp.width < 1000, locale: "fr-FR" });
+  ctx.demandes = [];
+  ctx.erreurs = [];
+  await ctx.route("https://mathsgo.re/**", (route) => {
+    const f = path.join(RACINE, decodeURIComponent(new URL(route.request().url()).pathname));
+    if (!f.startsWith(RACINE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || "application/octet-stream", body: fs.readFileSync(f) });
+  });
+  await ctx.route("https://suivi.mathsgo.re/**", async (route) => {
+    const adresse = new URL(route.request().url());
+    ctx.demandes.push(adresse.pathname);
+    try { await route.fulfill({ response: await route.fetch({ url: s.url + adresse.pathname + adresse.search }) }); } catch { await route.abort().catch(() => {}); }
+  });
+  ctx.on("page", (page) => page.on("pageerror", (e) => ctx.erreurs.push(String(e))));
+  return ctx;
+}
+const photo = (page, nom, options = {}) => (SORTIE ? page.screenshot({ path: path.join(SORTIE, `${nom}.png`), ...options }) : null);
+const deborde = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+async function sansCode(nav, s) {
+  const ctx = await monde(nav, s, FORMATS[1][1]);
+  const page = await ctx.newPage();
+  await page.goto(PAGE);
+  await page.waitForSelector(".haut");
+  assert.equal(await page.locator("#suivi-repere").count(), 0, "sans code : pas de ligne de suivi");
+  assert.equal(await page.locator('.haut a[href*="suivi"]').count(), 0, "sans code : pas de flèche vers Mon espace");
+  await page.evaluate(() => {
+    const serie = MonBoulier.nouvelleSerie(10, Math.random, { activite: MonBoulier.LIRE, porte: "chiffres" });
+    const juste = serie.attendu;
+    MonBoulier.repondre(serie, juste);
+    MonBoulierMemoire.noterReponse(serie, { c: 0, a: serie.activite, m: serie.porte }, juste);
+  });
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await page.waitForSelector(".haut");
+  assert.equal(await page.evaluate(() => MonBoulierMemoire.reponses().length), 1, "sans code : la réponse est gardée sur l'appareil");
+  assert.deepEqual(ctx.demandes, [], "sans code : rien ne part au serveur de suivi");
+  assert.deepEqual(ctx.erreurs, []);
+  await ctx.close();
+}
+
+async function eleve(nav, s, format, vp) {
+  const ctx = await monde(nav, s, vp);
+  const page = await ctx.newPage();
+  await page.goto(ESPACE);
+  await page.locator("#code").pressSequentially(s.codes[0]);
+  if (await page.locator("#ecran-espace").isHidden()) await page.click("#valider");
+  const porte = page.locator("#applis li", { hasText: "Mon boulier" });
+  await porte.waitFor();
+  await page.waitForTimeout(900);
+  assert.ok(await deborde(page) <= 0, `${format} : Mon espace ne déborde pas`);
+  await photo(page, `${format}-1-mon-espace`);
+  await porte.locator("a, button").first().click();
+  await page.waitForURL(/mon_boulier\.html/);
+  await page.waitForSelector("#suivi-repere:not([hidden]) .repere-prenom");
+  await page.waitForTimeout(900);
+  const ligne = (await page.locator("#suivi-repere").innerText()).replace(/\s+/g, " ");
+  assert.match(ligne, /Suivi · Léa · CP · Se déconnecter/, `${format} : la ligne`);
+  assert.ok(!page.url().includes("#"), "le billet est sorti de l'adresse");
+  assert.equal(await page.locator(".haut a.rond").getAttribute("href"), `${ESPACE}?retour=1`);
+  await photo(page, `${format}-2-choix-de-la-classe`);
+  const avant = await page.evaluate(() => MonBoulierMemoire.reponses().length);
+  assert.equal(avant, P.lignes(await s.lire(0)).length, "les réponses du serveur sont là");
+
+  // Une réponse, notée comme le fait l'écran de jeu.
+  await page.locator('[data-faire="classe"]').first().click();
+  await page.waitForTimeout(500);
+  assert.ok(await deborde(page) <= 0, `${format} : le menu ne déborde pas`);
+  await page.waitForSelector("#suivi-repere");
+  const defile = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  await photo(page, `${format}-3-menu`);
+  await page.evaluate(() => {
+    const serie = MonBoulier.nouvelleSerie(10, Math.random, { activite: MonBoulier.LIRE, porte: "chiffres" });
+    const juste = serie.attendu;
+    MonBoulier.repondre(serie, juste);
+    MonBoulierMemoire.noterReponse(serie, { c: 0, a: serie.activite, m: serie.porte }, juste);
+  });
+  await page.waitForTimeout(2000);
+  assert.equal(P.lignes(await s.lire(0)).length, avant + 1, `${format} : la réponse est au serveur`);
+
+  await page.locator(".apres[data-faire=bilan]").click();
+  await page.waitForTimeout(500);
+  await photo(page, `${format}-4-bilan`);
+
+  // Dix minutes sans un geste, puis le retour sur la page.
+  await page.evaluate(() => sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now() - 11 * 60000)));
+  await page.reload();
+  await page.waitForSelector("#suivi-garde:not([hidden])");
+  await page.waitForTimeout(500);
+  assert.ok(await deborde(page) <= 0);
+  await photo(page, `${format}-5-toujours-toi`);
+  await page.locator("#suivi-garde-code").pressSequentially(s.codes[0]);
+  if (await page.locator("#suivi-garde").isVisible()) await page.click("#suivi-garde-oui");
+  await page.waitForSelector("#suivi-garde", { state: "hidden" });
+
+  // La flèche rend Mon espace.
+  while (!(await page.locator(".haut a.rond").count())) await page.locator('.haut [data-faire="retour"]').click();
+  await page.locator(".haut a.rond").click();
+  await page.waitForURL(`${ESPACE}**`);
+  await page.locator("#applis li", { hasText: "Mon boulier" }).waitFor();
+  assert.deepEqual(ctx.erreurs, [], `${format} : aucune erreur de page`);
+  await ctx.close();
+  return { format, defile };
+}
+
+async function professeur(nav, s, format, vp) {
+  const ctx = await monde(nav, s, vp);
+  await ctx.addInitScript((j) => { if (location.hostname === "suivi.mathsgo.re") sessionStorage.setItem("mathsgo-suivi-jeton", j); }, await s.connexion());
+  const page = await ctx.newPage();
+  await page.goto(`${ESPACE}prof/index.php`);
+  await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
+  await page.evaluate(() => document.querySelector('#choix-appli [data-appli="mon-boulier"]').click());
+  await page.waitForFunction(() => !document.getElementById("entete-mon-boulier").hidden && /Léa/.test(document.getElementById("corps").textContent), null, { timeout: 30000 });
+  await page.waitForTimeout(700);
+  assert.ok(await deborde(page) <= 0, `${format} : l'onglet ne déborde pas`);
+  await photo(page, `${format}-6-ma-classe`);
+  const tableau = await page.evaluate(() => [...document.querySelectorAll("#corps tr")].map((tr) => tr.innerText.replace(/\s+/g, " ").trim()));
+  assert.equal(tableau.length, 3);
+  await page.evaluate(() => [...document.querySelectorAll("#corps tr")].find((tr) => /Léa/.test(tr.textContent)).querySelector("button.lien-eleve").click());
+  await page.waitForTimeout(900);
+  const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
+  assert.match(fiche, /Par exercice[\s\S]*Ses erreurs/i);
+  assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : la fiche ne déborde pas`);
+  await photo(page, `${format}-7-fiche`);
+  if (SORTIE && format === "ordinateur") { await page.setViewportSize({ width: vp.width, height: 1500 }); await page.waitForTimeout(400); await photo(page, "ordinateur-8-fiche-entiere"); }
+  assert.deepEqual(ctx.erreurs, [], `${format} : aucune erreur de page`);
+  await ctx.close();
+  return { format, tableau, fiche };
+}
+
+(async () => {
+  if (cp.spawnSync("php", ["-v"]).status !== 0) { console.log("Mon boulier et le suivi : PHP absent, la recette n'est pas jouée ici."); return; }
+  const s = await demarrer();
+  const nav = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {});
+  try {
+    await sansCode(nav, s);
+    for (const [format, vp] of FORMATS) console.log(JSON.stringify(await eleve(nav, s, format, vp)));
+    for (const [format, vp] of [FORMATS[0], FORMATS[2]]) console.log(JSON.stringify(await professeur(nav, s, format, vp), null, 1));
+  } finally {
+    await nav.close();
+    s.arreter();
+  }
+  console.log("Mon boulier et le suivi : recette verte");
+})().catch((e) => { console.error(e); process.exit(1); });

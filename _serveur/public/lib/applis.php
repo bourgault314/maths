@@ -1104,6 +1104,43 @@ const CATALOGUE_APPLIS = [
         // moteur relit et écarte (normaliser) partout où il lit le parcours.
         'par_la_fin' => ['jours' => ['journal.victoires', 'journal.nouveaux']],
     ],
+    // Mon boulier (25/12/2026) : le rekenrek de la grande section au CE1. Une
+    // ligne par élève, version 1 (outils/bouliers/rekenrek/mon_boulier/parcours.js) :
+    //   { version, epoque, reponses: { "1": [entiers] … "5" }, carnet: { "20813": [questions, justes] } }
+    // `reponses` : les 2 000 dernières questions, six entiers chacune (le jour,
+    // la seconde du jour, l'activité et sa classe, le nombre attendu, deux
+    // réponses fausses au plus) ; `carnet` : le compte de chaque jour, 300 jours.
+    // Que des entiers : ni texte, ni voix, ni tracé du doigt. Une rangée abîmée
+    // devient des zéros, que le moteur écarte. Le pire cas : 76 684 octets
+    // (_serveur/tests/parcours-pire-mon-boulier.json).
+    'mon-boulier' => [
+        'nom' => 'Mon boulier',
+        'description' => 'Les nombres et les calculs, avec les billes.',
+        'url' => 'https://mathsgo.re/outils/bouliers/rekenrek/mon_boulier.html',
+        'ancre' => null,
+        'disponible' => true,
+        'cles' => ['version', 'epoque', 'reponses', 'carnet'],
+        'octets_max' => 80000,
+        'mots' => [],
+        'motifs' => ['/^[1-9]\d{0,4}\z/'],
+        'listes' => ['1' => ['entier', -1, 999999], '2' => ['entier', -1, 999999], '3' => ['entier', -1, 999999],
+            '4' => ['entier', -1, 999999], '5' => ['entier', -1, 999999]],
+        'longueurs' => ['1' => 2400, '2' => 2400, '3' => 2400, '4' => 2400, '5' => 2400],
+        'emplacements' => [
+            '' => ['objet'],
+            'version' => ['entier', 1, 1],
+            'epoque' => ['entier', 0, 1000000],
+            'reponses' => ['motif', 0],
+            'reponses.*' => ['places', [[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 1000], [0, 1000]], 'cycle', 2400, 'entiere'],
+            'carnet' => ['motif', 0],
+            'carnet.*' => ['places', [[0, 99999], [0, 99999]]],
+        ],
+        // « Revenir à… » nomme une version par ses jours de travail.
+        'compteur' => 'carnet',
+        'version_min' => 1,
+        'version_sans_declaration' => 1,
+        'version_max' => 1,
+    ],
 ];
 
 // ------------------------------------------- l'ouverture de Solèy (étape 3)

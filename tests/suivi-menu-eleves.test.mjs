@@ -34,7 +34,7 @@ test("le boulier affiche les jours d'entraînement, de 0 à 999", () => {
 
 test("chaque image du menu existe, et le dossier n'a rien de trop", () => {
   const ceintures = JSON.parse(/const CEINTURES_3D = (\[[^\]]*\]);/.exec(page)[1]);
-  const attendues = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"].map(cle => {
+  const attendues = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley", "mon-boulier"].map(cle => {
     assert.deepEqual(noms(icone(cle)), [cle]);
     return cle;
   }).concat("boulier", "calendrier-rouge", "direct", "jour-fait", "jour-vide", ceintures.map(c => `ceinture-${c}`),

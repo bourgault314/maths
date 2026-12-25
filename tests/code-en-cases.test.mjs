@@ -262,7 +262,8 @@ const PAGES = [
   ["outils/calcul_mental/coffres_magiques_solo.html", "../../assets/js/coffres-suivi.js"],
   ["outils/club_maths/carres_gloutons.html", "../../assets/js/coffres-suivi.js"],
   ["outils/club_maths/soley.html", "soley/js/suivi.js"],
-  ["outils/calcul_mental/flash_anzan.html", "./flash_anzan_suivi.js"]
+  ["outils/calcul_mental/flash_anzan.html", "./flash_anzan_suivi.js"],
+  ["outils/bouliers/rekenrek/mon_boulier.html", "mon_boulier/suivi.js"]
 ];
 
 for (const [page, apres] of PAGES) {

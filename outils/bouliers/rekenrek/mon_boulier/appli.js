@@ -1,7 +1,7 @@
 /*
  * Mon boulier — les écrans. Choisir sa classe → choisir une activité → (écouter, chiffres
  * ou lettres) → jouer ; à dix bonnes réponses, continuer ou changer d'activité. Les réponses
- * restent sur l'appareil, pour « Mon bilan » (l'enfant) et son détail (l'adulte).
+ * vont à memoire.js, pour « Mon bilan » (l'enfant) et son détail (l'adulte).
  */
 (function () {
   "use strict";
@@ -83,7 +83,8 @@
       resume: (b) => `${b.total} question${b.total > 1 ? "s" : ""} : ${b.justes} juste${b.justes > 1 ? "s" : ""} du premier coup, ${b.fausses} fausse${b.fausses > 1 ? "s" : ""}.`,
       parActivite: "Par activité", nombresARevoir: "Les nombres à revoir", nombresConnus: "Les nombres bien connus", aucun: "Aucun pour l’instant.", surFois: (n, f, t) => `${n} : ${f} erreur${f > 1 ? "s" : ""} sur ${t}`,
       confusions: "Ses erreurs", confusion: (c, ou) => `${c.o ? `${c.o} : ` : ""}<b>${c.n}</b> attendu, <b>${c.reponse}</b> répondu${c.fois > 1 ? `, ${c.fois} fois` : ""} <small>(${ou})</small>`,
-      note: "Une réponse est comptée juste quand elle est bonne du premier coup. Un nombre est bien connu quand ses dernières réponses sont justes, là où l’enfant le construit, le lit ou l’écrit. Le bilan reste sur cet appareil, dans ce navigateur : il n’est envoyé nulle part.",
+      note: "Une réponse est comptée juste quand elle est bonne du premier coup. Un nombre est bien connu quand ses dernières réponses sont justes, là où l’enfant le construit, le lit ou l’écrit.",
+      noteAppareil: "Le bilan reste sur cet appareil, dans ce navigateur : il n’est envoyé nulle part.", noteSuivi: "Le bilan est gardé dans le suivi : le professeur le voit aussi.", espace: "Mon espace",
       vider: "Effacer le bilan", viderSur: "Oui, tout effacer", annuler: "Annuler",
     },
     en: {
@@ -157,7 +158,8 @@
       resume: (b) => `${b.total} question${b.total === 1 ? "" : "s"}: ${b.justes} right first time, ${b.fausses} wrong.`,
       parActivite: "By activity", nombresARevoir: "Numbers to practise", nombresConnus: "Numbers known well", aucun: "None yet.", surFois: (n, f, t) => `${n}: ${f} mistake${f === 1 ? "" : "s"} out of ${t}`,
       confusions: "Mistakes", confusion: (c, ou) => `${c.o ? `${c.o}: ` : ""}expected <b>${c.n}</b>, answered <b>${c.reponse}</b>${c.fois > 1 ? `, ${c.fois} times` : ""} <small>(${ou})</small>`,
-      note: "An answer counts as right when it is correct first time. A number is known well when its latest answers are right when building, reading or writing it. This stays on this device, in this browser: it is not sent anywhere.",
+      note: "An answer counts as right when it is correct first time. A number is known well when its latest answers are right when building, reading or writing it.",
+      noteAppareil: "This stays on this device, in this browser: it is not sent anywhere.", noteSuivi: "This is kept with the pupil’s account: the teacher sees it too.", espace: "My space",
       vider: "Delete all progress", viderSur: "Yes, delete everything", annuler: "Cancel",
     },
   };
@@ -210,18 +212,25 @@
   const MAISON = '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5h4v5"/>';
 
   const racine = document.getElementById("appli");
-  const garde = memoire.reglages();
   const etat = {
-    ecran: garde.classe === null ? "classe" : "activites",
-    langue: garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr"),
-    classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix,
+    ecran: "classe", langue: "fr", classe: 0, palier: M.CLASSES[0].paliers[0], bleu: false, voix: null,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
     serie: null, rangees: [], tape: "", ratees: [], flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     fete: false, periode: 2, effacement: false,
   };
   let minuterie = 0;
-  let classeChoisie = garde.classe !== null;
+  let classeChoisie = false;
   let T = TEXTES[etat.langue];
+  // Les réglages gardés, une fois qu'on sait qui joue.
+  function reprendreReglages() {
+    const garde = memoire.reglages();
+    classeChoisie = garde.classe !== null;
+    etat.ecran = classeChoisie ? "activites" : "classe";
+    etat.langue = garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr");
+    if (classeChoisie) Object.assign(etat, { classe: garde.classe, palier: garde.palier });
+    etat.bleu = garde.bleu;
+    etat.voix = garde.voix;
+  }
 
   function garder() {
     const { langue, classe, palier, bleu, voix } = etat;
@@ -521,6 +530,8 @@
     const accueil = etat.ecran === "classe";
     const maison = !accueil && etat.ecran !== "activites" && !(etat.ecran === "bilan" && !classeChoisie);
     const retour = !accueil && !(etat.ecran === "bilan" && maison);
+    // Avant le choix de la classe, il n'y a plus d'écran : la flèche rend l'élève suivi à Mon espace.
+    const espace = accueil && memoire.deMonEspace() ? `<a class="rond" href="${memoire.adresseEspace()}" aria-label="${T.espace}">${trait(FLECHE_RETOUR)}</a>` : "";
     const titre = accueil ? T.appli : etat.ecran === "activites" ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : T.activites[etat.activite];
     let milieu = "";
     if (etat.ecran === "jeu" && etat.serie) {
@@ -531,7 +542,7 @@
     }
     const apres = etat.ecran === "classe" || etat.ecran === "activites" ? `<button class="apres" data-faire="bilan" aria-label="${T.bilan}">${BARRES}<span>${T.bilan}</span></button>` : "";
     return `<header class="haut">
-      ${retour ? `<button class="rond" data-faire="retour" aria-label="${T.retour}">${trait(FLECHE_RETOUR)}</button>` : ""}${maison && etat.ecran !== "groupe" ? `<button class="rond" data-faire="maison" aria-label="${T.maison}">${trait(MAISON, 32, 2.6)}</button>` : ""}
+      ${espace}${retour ? `<button class="rond" data-faire="retour" aria-label="${T.retour}">${trait(FLECHE_RETOUR)}</button>` : ""}${maison && etat.ecran !== "groupe" ? `<button class="rond" data-faire="maison" aria-label="${T.maison}">${trait(MAISON, 32, 2.6)}</button>` : ""}
       <h2>${titre}</h2><div class="milieu">${milieu}</div>${apres}
       ${etat.ecran === "jeu" ? "" : `<button class="langues" data-faire="langue" aria-label="${T.langue}"><span class="${etat.langue === "fr" ? "choisi" : ""}">FR</span><span class="${etat.langue === "en" ? "choisi" : ""}">EN</span></button>`}
     </header>`;
@@ -908,7 +919,16 @@
     const vider = etat.effacement
       ? `<button class="danger" data-faire="viderSur">${T.viderSur}</button><button class="lien" data-faire="annuler">${T.annuler}</button>`
       : `<button class="lien" data-faire="vider">${T.vider}</button>`;
-    return `<main class="detail">${onglets}${corps}<p class="note">${T.note}</p>${memoire.reponses().length ? `<div class="titre">${vider}</div>` : ""}</main>`;
+    return `<main class="detail">${onglets}${corps}<p class="note">${T.note} ${memoire.suivie() ? T.noteSuivi : T.noteAppareil}</p>${memoire.reponses().length && !memoire.suivie() ? `<div class="titre">${vider}</div>` : ""}</main>`;
+  }
+
+  // « ● Suivi · Léa · CP · Se déconnecter », sous le titre des deux premiers écrans : toujours le même élément.
+  const repere = Object.assign(document.createElement("div"), { id: "suivi-repere", className: "suivi-repere" });
+  function placerRepere() {
+    if (!memoire.deMonEspace()) { repere.remove(); return; }
+    memoire.dessinerRepere(repere);
+    if (etat.ecran === "classe" || etat.ecran === "activites") racine.querySelector(".haut").after(repere);
+    else repere.remove();
   }
 
   function dessiner() {
@@ -927,6 +947,7 @@
       racine.dataset.signature = signature;
       window.scrollTo(0, 0);
     }
+    placerRepere();
     if (etat.ecran === "jeu" && avecBoulier()) placerBilles();
     if (etat.ecran === "jeu" && seulement(TRACER)) preparerTrait(0);
     racine.querySelector(".fete")?.remove();
@@ -1127,5 +1148,9 @@
   }
   window.addEventListener("resize", ajuster);
   ajuster();
-  dessiner();
+  memoire.demarrer(() => { reprendreReglages(); dessiner(); }, (quoi) => {
+    if (quoi === "repere") placerRepere();
+    // Des réponses arrivent d'un autre appareil : le bilan les montre ; un jeu en cours ne bouge pas.
+    else if (etat.ecran === "bilan" || etat.ecran === "detail") dessiner();
+  });
 })();
