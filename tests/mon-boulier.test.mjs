@@ -5,7 +5,8 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
-const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES } = M;
+const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
+  DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE } = M;
 
 function hasard(graine) {
   let x = graine;
@@ -161,11 +162,12 @@ test("le voisin, comparer, billes cachées : la bonne réponse, et tous les cas 
 test("sans le boulier : à partir du CP seulement ; chaque palier a ses activités", () => {
   for (const a of [...M.activites(10), ...M.activites(10, "calcul")]) assert.ok(M.portes(0, a, 10).every((p) => !p.endsWith("-tete")));
   assert.deepEqual(M.portes(1, CACHEES), ["billes", "billes-tete"]);
-  assert.deepEqual(M.activites(5), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, TRACER, FLASH, SUITE, VOISIN, COMPARER, RANG]);
-  assert.deepEqual(M.activites(10), M.MENUS.nombres);
-  assert.deepEqual(M.activites(10, "calcul"), [CACHEES, DOUBLES, PROBLEMES]);
-  assert.deepEqual(M.activites(59), [COMPTER, CONSTRUIRE, CONTINUER, LIRE, ECRIRE, FLASH, SUITE, VOISIN]);
-  assert.deepEqual(M.activites(59, "calcul"), []);
+  assert.deepEqual(M.activites(5), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, TRACER, FLASH, SUITE, VOISIN, COMPARER, DROITE, RANG]);
+  assert.deepEqual(M.activites(10, "calcul"), [CACHEES, DOUBLES, PROBLEMES], "pas de signes d'opération en grande section");
+  assert.deepEqual(M.activites(100, "nombres", 1), [COMPTER, CONSTRUIRE, CONTINUER, LIRE, ECRIRE, FLASH, SUITE, DIZAINES, VOISIN, SIGNES, RANGER, DROITE]);
+  assert.deepEqual(M.activites(100, "calcul", 1), [CACHEES, DOUBLES, MOITIES, AJOUTER, ENLEVER, PROBLEMES], "les tables attendent le CE1");
+  assert.deepEqual(M.activites(100, "calcul", 2), M.MENUS.calcul);
+  assert.deepEqual(M.activites(59, "calcul", 1), [DOUBLES, MOITIES, AJOUTER, ENLEVER, PROBLEMES]);
 });
 
 // Joue 300 questions et rend chaque série vue, pour vérifier tous les cas.
@@ -218,17 +220,122 @@ test("doubles, rang, chiffres à tracer", () => {
 });
 
 test("petits problèmes : l'histoire et la réponse vont ensemble, sans dépasser le palier", () => {
+  assert.ok(!M.portes(0, PROBLEMES, 5).includes("fois") && !M.portes(0, PROBLEMES, 10).includes("ecart"));
   for (const palier of [5, 10, 20]) {
     for (const porte of M.portes(0, PROBLEMES, palier)) {
       for (const s of toutes(PROBLEMES, porte, palier)) {
         const [a, b] = s.termes;
-        assert.equal(s.attendu, { ajoute: a + b, enleve: a - b, partage: a / b }[porte]);
+        assert.equal(s.attendu, { ajoute: a + b, enleve: a - b, partage: a / b, cherche: b - a, deplus: a + b, piste: s.histoire === 2 ? a - b : a + b, fois: a * b }[porte]);
         assert.ok(a >= 1 && b >= 1 && a <= palier && s.attendu >= 1 && s.attendu <= palier);
         assert.ok([0, 1, 2].includes(s.histoire));
         assert.equal(M.somme(M.plateau(s)), 0, "l'enfant construit lui-même");
       }
     }
   }
+});
+
+const signes = { "+": (a, b) => a + b, "−": (a, b) => a - b };
+const calculer = (texte) => texte.split(" ").reduce(([total, signe], x) => (signes[x] ? [total, x] : [signe ? signes[signe](total, Number(x)) : Number(x), ""]), [0, ""])[0];
+
+test("additions et soustractions : chaque façon de faire a ses calculs, dans le palier, et le coup de pouce tombe juste", () => {
+  for (const [classe, paliers] of [[1, [10, 20, 59, 100]], [2, [20, 100]]]) {
+    for (const palier of paliers) {
+      for (const activite of [AJOUTER, ENLEVER]) {
+        const portes = M.portes(classe, activite, palier);
+        assert.ok(portes.length >= 3);
+        for (const porte of portes) {
+          for (const s of toutes(activite, porte, palier)) {
+            const [a, b] = s.termes;
+            const resultat = activite === AJOUTER ? a + b : a - b;
+            assert.equal(s.total, resultat);
+            assert.equal(s.attendu, s.trou ? b : resultat);
+            assert.ok(a >= 1 && b >= 1 && a <= palier && resultat >= 1 && resultat <= palier, `${a} ${b}`);
+            if (M.chemin(s)) assert.equal(calculer(M.chemin(s)), resultat, `${a} ${b} : ${M.chemin(s)}`);
+            assert.equal(M.somme(M.plateau(s, true)), activite === AJOUTER ? resultat : s.attendu);
+            if (classe === 1 && activite === ENLEVER && palier > 20) assert.ok(b < 10 || b % 10 === 0 || a % 10 >= b % 10 || porte === "melange");
+          }
+        }
+      }
+    }
+  }
+  assert.ok(!M.portes(1, ENLEVER, 100).includes("deux") && M.portes(2, ENLEVER, 100).includes("deux"));
+  const chemin = (a, b, activite, porte = "tout") => M.chemin({ activite, porte, termes: [a, b] });
+  assert.deepEqual([chemin(8, 5, AJOUTER), chemin(6, 9, AJOUTER), chemin(6, 7, AJOUTER, "presque"), chemin(13, 5, ENLEVER), chemin(34, 9, ENLEVER), chemin(3, 4, AJOUTER)], ["8 + 2 + 3", "6 + 10 − 1", "6 + 6 + 1", "13 − 3 − 2", "34 − 10 + 1", ""]);
+});
+
+test("tables, moitiés, et problèmes de CP et de CE", () => {
+  const vues = toutes(TABLES, "table-3", 100);
+  assert.deepEqual(attendus(vues), [3, 6, 9, 12, 15, 18, 21, 24, 27, 30]);
+  for (const s of vues) assert.equal(M.somme(M.plateau(s)), s.attendu, "tant de rangées de trois");
+  for (const s of toutes(TABLES, "trou", 100)) assert.equal(s.termes[0] * s.attendu, s.total);
+  for (const palier of [10, 20, 59, 100]) for (const s of toutes(MOITIES, "seul", palier)) assert.deepEqual([2 * s.attendu, M.somme(M.plateau(s)), M.somme(M.plateau(s, true))], [s.nombre, s.nombre, s.nombre]);
+  for (const palier of [10, 20, 100]) {
+    for (const porte of ["cherche", "ecart", "fois"]) {
+      for (const s of toutes(PROBLEMES, porte, palier)) {
+        const [a, b] = s.termes;
+        assert.equal(s.attendu, porte === "fois" ? a * b : b - a);
+        assert.ok(s.attendu >= 1 && Math.max(a, b, s.attendu) <= palier);
+        assert.equal(M.somme(M.plateau(s, true)), s.attendu, `${porte} ${palier} ${a} ${b}`);
+      }
+    }
+  }
+});
+
+test("les moitiés du CP coupent les dizaines, celles du CE1 toutes ; pair et impair ; ajouter 9, 19 ou 29", () => {
+  assert.ok(toutes(MOITIES, "seul", 100).every((s) => s.nombre >= 20 && s.nombre % 20 < 10));
+  assert.ok(attendus(toutes(MOITIES, "grandes", 100)).includes(35));
+  for (const porte of ["seul", "grandes"]) for (const s of toutes(MOITIES, porte, 100)) if (M.chemin(s)) assert.equal(calculer(M.chemin(s)), s.attendu);
+  assert.deepEqual([M.portes(1, MOITIES, 100), M.portes(2, MOITIES, 100), M.portes(2, MOITIES, 20)], [["seul"], ["grandes"], ["seul"]]);
+  for (const palier of [20, 100]) for (const s of toutes(PARITE, "seul", palier)) assert.equal(s.attendu, s.nombre % 2);
+  for (const s of toutes(PARITE, "seul", 20)) assert.deepEqual([M.plateau(s)[0] - M.plateau(s)[1], M.somme(M.plateau(s))], [s.attendu, s.nombre], "deux par deux");
+  assert.deepEqual([[1, 100], [2, 100], [2, 20]].map(([c, p]) => M.portes(c, AJOUTER, p).filter((x) => x.endsWith("neuf"))), [["neuf"], ["dixneuf"], ["neuf"]]);
+  assert.deepEqual([...new Set(toutes(AJOUTER, "dixneuf", 100).map((s) => s.termes[1]))].sort((a, b) => a - b), [9, 19, 29]);
+  for (const s of toutes(AJOUTER, "trou", 20)) assert.deepEqual([M.somme(M.plateau(s)), s.termes[0] + s.attendu], [s.termes[0], s.total], "le nombre caché ne se voit pas sur le boulier");
+});
+
+test("dizaines et unités, signes, ligne graduée", () => {
+  for (const s of toutes(DIZAINES, "nombre", 100)) assert.deepEqual([s.montre, s.attendu], [0, s.nombre]);
+  const dedans = toutes(DIZAINES, "dedans", 100);
+  for (const s of dedans) assert.equal(s.attendu, s.cherche === "dizaines" ? Math.floor(s.nombre / 10) : s.nombre % 10);
+  assert.equal(new Set(dedans.map((s) => s.cherche)).size, 2);
+  const signes3 = toutes(SIGNES, "seul", 100);
+  for (const s of signes3) assert.equal(s.attendu, s.termes[0] < s.termes[1] ? 0 : s.termes[0] === s.termes[1] ? 1 : 2);
+  assert.deepEqual(attendus(signes3), [0, 1, 2]);
+  assert.ok(signes3.some((s) => s.termes[0] !== s.termes[1] && String(s.termes[0]) === [...String(s.termes[1])].reverse().join("")), "34 et 43");
+  for (const [porte, palier] of [["lire", 5], ["placer", 10], ["lire", 100], ["placer", 59], ["entre", 100]]) {
+    for (const s of toutes(DROITE, porte, palier)) {
+      assert.ok(s.nombre > s.debut && s.nombre < s.debut + 10);
+      assert.equal(s.attendu, porte === "entre" ? s.debut : s.nombre);
+    }
+  }
+});
+
+test("ranger : une carte à la fois, la dernière se pose seule, une seule ligne au journal", () => {
+  for (const porte of ["croissant", "decroissant"]) {
+    const serie = M.nouvelleSerie(100, hasard(21), { activite: RANGER, porte });
+    assert.equal(new Set(serie.cartes).size, 4);
+    const [a, b, c, d] = serie.ordre;
+    assert.ok(porte === "croissant" ? a < b && b < c && c < d : a > b && b > c && c > d);
+    assert.equal(M.toucherCarte(serie, a), "suite");
+    assert.equal(M.toucherCarte(serie, d), "encore");
+    assert.equal(M.toucherCarte(serie, b), "suite");
+    assert.equal(M.toucherCarte(serie, c), "juste");
+    assert.deepEqual([serie.poses, serie.bonnes, serie.erreurs], [4, 1, 1]);
+  }
+});
+
+test("le détail garde le calcul raté, et relit ce qu'il a écrit", () => {
+  const journal = [];
+  for (const [activite, porte] of [[AJOUTER, "passage"], [AJOUTER, "suivante"], [ENLEVER, "tout"], [TABLES, "table-7"], [TABLES, "trou"], [MOITIES, "seul"], [DOUBLES, "billes"]]) {
+    const serie = M.nouvelleSerie(100, hasard(8), { activite, porte });
+    const faux = serie.attendu + 1;
+    M.repondre(serie, faux);
+    M.noter(journal, serie, { c: 2, a: activite, m: `${porte}-tete` }, faux, 1000);
+    assert.equal(journal.at(-1).o, M.ecriture(serie));
+  }
+  assert.deepEqual(M.relireJournal(M.ecrireJournal(journal)), journal);
+  assert.ok(M.bilan(journal).confusions.every((c) => c.o && c.fois === 1));
+  assert.deepEqual(M.bilan(journal).nombres, [], "un calcul raté ne dit pas qu'un nombre est mal connu");
 });
 
 test("comparer : une seule erreur, puis la réponse ; le bilan des nombres n'en tient pas compte", () => {
