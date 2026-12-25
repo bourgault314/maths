@@ -23,7 +23,8 @@
     { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true, voix: false },
   ];
 
-  const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7;
+  const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7,
+    CONTINUER = 8, SUITE = 9, RANG = 10, PROBLEMES = 11, TRACER = 12, DOUBLES = 13;
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
@@ -33,12 +34,25 @@
     [VOISIN]: ["apres", "avant", "apres-tete", "avant-tete"],
     [COMPARER]: ["plus", "moins", "plus-tete", "moins-tete"],
     [CACHEES]: ["billes", "billes-tete"],
+    [RANG]: ["gauche", "droite", "place"],
+    [PROBLEMES]: ["ajoute", "enleve", "partage"],
+    [TRACER]: ["seul"],
+    [DOUBLES]: ["billes", "billes-tete"],
   };
 
-  // Comparer demande deux bouliers à l'écran : jusqu'à 20. Les billes cachées complètent à 5, 10, 20 ou 100.
-  function activites(palier) {
-    return [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN]
-      .concat(palier <= 20 ? [COMPARER] : [], palier === 59 ? [] : [CACHEES]);
+  // Deux menus, dans l'ordre où l'on apprend. Les numéros des activités sont dans le journal : ils ne changent pas.
+  const MENUS = {
+    nombres: [COMPTER, CONSTRUIRE, CONTINUER, LIRE, ECRIRE, TRACER, FLASH, SUITE, VOISIN, COMPARER, RANG],
+    calcul: [CACHEES, DOUBLES, PROBLEMES],
+  };
+  // Les activités qui n'ont pas de sens à tous les paliers : [du palier, au palier].
+  const LIMITES = { [CONTINUER]: [10, 100], [COMPARER]: [5, 20], [RANG]: [5, 20], [TRACER]: [5, 10], [DOUBLES]: [10, 20], [PROBLEMES]: [5, 20] };
+
+  function activites(palier, menu = "nombres") {
+    return MENUS[menu].filter((a) => {
+      const [min, max] = LIMITES[a] || [5, 100];
+      return palier >= min && palier <= max && !(a === CACHEES && palier === 59);
+    });
   }
 
   const FR = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
@@ -62,7 +76,26 @@
     return FR_DIZAINES[dizaine] + (reste === 1 || reste === 11 ? "-et-" : "-") + FR[reste];
   }
 
-  function portes(classe, activite) {
+  // Rang dans une file, jusqu'à dix : « premier », « 1er ».
+  const FR_RANGS = ["", "premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième"];
+  const EN_RANGS = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+  function rang(n, langue, enChiffres = false) {
+    if (!enChiffres) return (langue === "en" ? EN_RANGS : FR_RANGS)[n];
+    if (langue === "en") return n + ({ 1: "st", 2: "nd", 3: "rd" }[n] || "th");
+    return n + (n === 1 ? "er" : "e");
+  }
+
+  // Je continue : partir de 5, de 10 ou de dizaines entières sans les recompter, puis sans même les voir (« -cache »).
+  // La grande section va au-delà de dix : c'est là qu'on apprend à ne plus repartir de un.
+  function portesContinuer(classe, palier) {
+    if (palier > 20) return ["dizaines", "dizaines-cache"];
+    if (palier === 20) return ["dix", "dix-cache"];
+    return classe === 0 ? ["cinq", "dix", "dix-cache"] : ["cinq", "cinq-cache"];
+  }
+
+  function portes(classe, activite, palier = CLASSES[classe].paliers.at(-1)) {
+    if (activite === CONTINUER) return portesContinuer(classe, palier);
+    if (activite === SUITE) return ["ecoute", "suite", "rebours", "deux"].concat(palier === 100 ? ["dizaines"] : []);
     if (activite === FLASH) return CLASSES[classe].flash.map((s) => `flash-${s}`);
     return PORTES[activite].filter((p) => (p !== "lettres" || CLASSES[classe].lettres) && (!p.endsWith("-tete") || CLASSES[classe].tete));
   }
@@ -80,8 +113,8 @@
     return rangees.reduce((a, b) => a + b, 0);
   }
 
-  function melanger(palier, hasard = Math.random) {
-    const paquet = Array.from({ length: palier }, (_, i) => i + 1);
+  function melanger(nombres, hasard = Math.random) {
+    const paquet = [...nombres];
     for (let i = paquet.length - 1; i > 0; i -= 1) {
       const j = Math.floor(hasard() * (i + 1));
       [paquet[i], paquet[j]] = [paquet[j], paquet[i]];
@@ -91,8 +124,34 @@
 
   // ---- Une série de questions, sans fin (le haut du paquet est la fin du tableau) ----
 
+  const de = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+
+  // La comptine : le pas, et jusqu'où elle va. Quatre nombres se suivent ; le dernier manque.
+  const comptine = (porte, palier) => ({
+    suite: { pas: 1, max: Math.max(30, palier) },
+    rebours: { pas: -1, max: palier },
+    deux: { pas: 2, max: Math.max(20, palier) },
+    dizaines: { pas: 10, max: 100 },
+  }[porte]);
+
+  // Les nombres qu'une série fait tourner.
+  function tirables(activite, palier, porte) {
+    if (activite === CONTINUER) return porte.startsWith("cinq") ? de(6, 10) : porte.startsWith("dizaines") ? de(11, palier).filter((n) => n % 10) : de(11, 20);
+    if (activite === SUITE) {
+      const { pas, max } = comptine(porte, palier);
+      if (pas < 0) return de(1, Math.max(2, max - 3));
+      return de(1 + 3 * pas, max).filter((n) => pas < 10 || n % 10 === 0);
+    }
+    if (activite === RANG) return de(1, Math.min(10, palier));
+    if (activite === TRACER) return de(0, 9);
+    if (activite === DOUBLES) return de(1, palier / 2);
+    if (activite === PROBLEMES) return porte === "partage" ? de(1, Math.floor(palier / 2)) : de(2, palier);
+    return de(1, palier);
+  }
+
   function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "" } = {}) {
-    return questionSuivante({ palier, activite, porte, paquet: melanger(palier, hasard), nombre: 0, bonnes: 0, erreurs: 0 }, hasard);
+    const nombres = tirables(activite, palier, porte);
+    return questionSuivante({ palier, activite, porte, nombres, paquet: melanger(nombres, hasard), nombre: null, bonnes: 0, erreurs: 0 }, hasard);
   }
 
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
@@ -104,6 +163,20 @@
     if (activite === VOISIN && porte === "apres") serie.montre = nombre - 1;
     if (activite === VOISIN && porte === "avant") serie.attendu = nombre - 1;
     if (activite === CACHEES) serie.montre = palier - nombre;
+    if (activite === CONTINUER) serie.montre = porte.startsWith("cinq") ? 5 : Math.floor((nombre - 1) / 10) * 10;
+    if (activite === DOUBLES) serie.attendu = 2 * nombre;
+    if (activite === SUITE) {
+      const { pas } = comptine(porte, palier);
+      serie.bande = [3, 2, 1].map((k) => nombre - k * pas);
+    }
+    if (activite === PROBLEMES) {
+      serie.montre = 0;
+      serie.histoire = Math.floor(hasard() * 3);
+      const b = 1 + Math.floor(hasard() * (nombre - 1));
+      if (porte === "ajoute") serie.termes = [nombre - b, b];
+      if (porte === "enleve") { serie.termes = [nombre, b]; serie.attendu = nombre - b; }
+      if (porte === "partage") serie.termes = [2 * nombre, 2];
+    }
     if (activite === COMPARER) {
       let autre = 1 + Math.floor(hasard() * (palier - 1));
       if (autre >= nombre) autre += 1;
@@ -113,8 +186,17 @@
     return serie;
   }
 
+  // Le boulier au début de la question, puis quand la réponse est connue.
+  function plateau(serie, fini = false) {
+    const { activite, palier, nombre, montre, attendu } = serie;
+    if (activite === DOUBLES) return [nombre, nombre];
+    // Les billes cachées restent où elles sont : c'est le rideau qui s'ouvre.
+    const n = fini && activite !== CACHEES ? attendu : activite === CONSTRUIRE || activite === ECRIRE ? 0 : montre;
+    return ranger(n, activite === CONTINUER && palier === 10 && !serie.porte.startsWith("cinq") ? 20 : palier);
+  }
+
   function questionSuivante(serie, hasard = Math.random) {
-    if (serie.paquet.length <= REGLES.ecartApresErreur) serie.paquet = melanger(serie.palier, hasard).concat(serie.paquet);
+    if (serie.paquet.length <= REGLES.ecartApresErreur) serie.paquet = melanger(serie.nombres, hasard).concat(serie.paquet);
     // Jamais deux fois de suite le même nombre.
     let i = serie.paquet.length - 1;
     while (i > 0 && serie.paquet[i] === serie.nombre) i -= 1;
@@ -146,8 +228,8 @@
     return serie.etat === "juste" && serie.bonnes % REGLES.bravoTousLes === 0;
   }
 
-  // Quatre réponses en lettres : la bonne et trois voisines, rangées.
-  function choixEnLettres(n, palier) {
+  // Quatre réponses : la bonne et trois voisines, rangées.
+  function choixVoisins(n, palier) {
     const choix = [n];
     for (const ecart of [1, -1, 10, -10, 2, -2, 3, -3, 4]) {
       const v = n + ecart;
@@ -203,8 +285,8 @@
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
     return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e]) => ({ t: t * 1000, c, a, p, m, n, e }))
-      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, CACHEES)
-        && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-([\d.]+|tete))?$/.test(l.m)
+      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, DOUBLES)
+        && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-([\d.]+|tete|cache))?$/.test(l.m)
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
       .slice(-REGLES.journalMax);
   }
@@ -236,7 +318,7 @@
       if (l.a === COMPTER) continue;
       total += 1;
       if (l.e.length === 0) justes += 1;
-      if (l.a === COMPARER) continue;
+      if (l.a === COMPARER || l.a === RANG) continue;
       if (l.a <= FLASH) {
         if (!nombres.has(l.n)) nombres.set(l.n, []);
         nombres.get(l.n).push(l);
@@ -276,9 +358,10 @@
   }
 
   const api = {
-    REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, activites,
+    REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
+    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, MENUS, activites, rang, plateau,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
-    choixEnLettres, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
+    choixVoisins, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulier = api;

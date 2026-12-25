@@ -5,7 +5,7 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
-const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES } = M;
+const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES } = M;
 
 function hasard(graine) {
   let x = graine;
@@ -98,7 +98,7 @@ test("le boulier : une bille à la fois, puis dix de dix en dix, sans dépasser 
 test("quatre réponses en lettres, différentes, avec la bonne", () => {
   for (const palier of [10, 20, 59, 100]) {
     for (let n = 1; n <= palier; n += 1) {
-      const choix = M.choixEnLettres(n, palier);
+      const choix = M.choixVoisins(n, palier);
       assert.equal(new Set(choix).size, 4);
       assert.ok(choix.includes(n) && choix.every((x) => x >= 0 && x <= palier));
     }
@@ -131,7 +131,7 @@ test("le bilan : activités, nombres connus ou à revoir, confusions", () => {
 });
 
 test("le voisin, comparer, billes cachées : la bonne réponse, et tous les cas du palier", () => {
-  const attendus = (activite, porte, palier) => {
+  const jouer = (activite, porte, palier) => {
     const h = hasard(palier + activite);
     const serie = M.nouvelleSerie(palier, h, { activite, porte });
     const vus = new Set();
@@ -152,17 +152,83 @@ test("le voisin, comparer, billes cachées : la bonne réponse, et tous les cas 
     return [...vus].sort((a, b) => a - b);
   };
   const de = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  assert.deepEqual(attendus(VOISIN, "apres", 10), de(1, 10));
-  assert.deepEqual(attendus(VOISIN, "avant-tete", 10), de(0, 9));
-  for (const palier of [5, 10, 20]) assert.deepEqual(attendus(CACHEES, "billes", palier), de(1, palier));
-  for (const porte of ["plus", "moins", "plus-tete", "moins-tete"]) attendus(COMPARER, porte, 20);
+  assert.deepEqual(jouer(VOISIN, "apres", 10), de(1, 10));
+  assert.deepEqual(jouer(VOISIN, "avant-tete", 10), de(0, 9));
+  for (const palier of [5, 10, 20]) assert.deepEqual(jouer(CACHEES, "billes", palier), de(1, palier));
+  for (const porte of ["plus", "moins", "plus-tete", "moins-tete"]) jouer(COMPARER, porte, 20);
 });
 
 test("sans le boulier : à partir du CP seulement ; chaque palier a ses activités", () => {
-  for (const a of M.activites(10)) assert.ok(M.portes(0, a).every((p) => !p.endsWith("-tete")));
+  for (const a of [...M.activites(10), ...M.activites(10, "calcul")]) assert.ok(M.portes(0, a, 10).every((p) => !p.endsWith("-tete")));
   assert.deepEqual(M.portes(1, CACHEES), ["billes", "billes-tete"]);
-  assert.deepEqual(M.activites(59), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN]);
-  assert.deepEqual(M.activites(100), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, CACHEES]);
+  assert.deepEqual(M.activites(5), [COMPTER, CONSTRUIRE, LIRE, ECRIRE, TRACER, FLASH, SUITE, VOISIN, COMPARER, RANG]);
+  assert.deepEqual(M.activites(10), M.MENUS.nombres);
+  assert.deepEqual(M.activites(10, "calcul"), [CACHEES, DOUBLES, PROBLEMES]);
+  assert.deepEqual(M.activites(59), [COMPTER, CONSTRUIRE, CONTINUER, LIRE, ECRIRE, FLASH, SUITE, VOISIN]);
+  assert.deepEqual(M.activites(59, "calcul"), []);
+});
+
+// Joue 300 questions et rend chaque série vue, pour vérifier tous les cas.
+function toutes(activite, porte, palier) {
+  const h = hasard(palier + activite + porte.length);
+  const serie = M.nouvelleSerie(palier, h, { activite, porte });
+  const vues = [];
+  for (let i = 0; i < 300; i += 1) {
+    vues.push(structuredClone(serie));
+    assert.equal(M.repondre(serie, serie.attendu), "juste");
+    M.questionSuivante(serie, h);
+  }
+  return vues;
+}
+const attendus = (vues) => [...new Set(vues.map((s) => s.attendu))].sort((a, b) => a - b);
+
+test("je continue : le départ est déjà poussé, et il reste toujours des billes à ajouter", () => {
+  assert.deepEqual(M.portes(0, CONTINUER, 10), ["cinq", "dix", "dix-cache"], "la grande section dépasse dix");
+  for (const [porte, palier, premier, dernier] of [["cinq", 10, 6, 10], ["dix", 10, 11, 20], ["dix-cache", 20, 11, 20], ["dizaines", 59, 11, 59], ["dizaines-cache", 100, 11, 99]]) {
+    const vues = toutes(CONTINUER, porte, palier);
+    assert.deepEqual([attendus(vues).at(0), attendus(vues).at(-1)], [premier, dernier]);
+    for (const s of vues) {
+      assert.ok(s.attendu > s.montre && s.attendu - s.montre <= 10 && s.montre >= 5);
+      assert.equal(M.somme(M.plateau(s)), s.montre);
+      assert.equal(M.somme(M.plateau(s, true)), s.attendu, `${porte} ${s.attendu} tient sur le boulier`);
+    }
+  }
+});
+
+test("la comptine : trois nombres qui se suivent, puis le bon ; jamais hors des bornes", () => {
+  for (const [porte, palier, pas, max] of [["suite", 5, 1, 30], ["suite", 100, 1, 100], ["rebours", 5, -1, 5], ["rebours", 10, -1, 10], ["deux", 10, 2, 20], ["dizaines", 100, 10, 100]]) {
+    const vues = toutes(SUITE, porte, palier);
+    for (const s of vues) {
+      const suite = [...s.bande, s.attendu];
+      for (let i = 1; i < 4; i += 1) assert.equal(suite[i] - suite[i - 1], pas);
+      assert.ok(suite.every((n) => n >= 1 && n <= max), `${porte} ${suite}`);
+      assert.ok(M.choixVoisins(s.attendu, 100).includes(s.attendu));
+    }
+    if (pas === 2) assert.equal(new Set(vues.map((s) => s.attendu % 2)).size, 2, "en partant de un et de deux");
+  }
+});
+
+test("doubles, rang, chiffres à tracer", () => {
+  assert.deepEqual(attendus(toutes(DOUBLES, "billes", 10)), [2, 4, 6, 8, 10]);
+  for (const s of toutes(DOUBLES, "billes-tete", 20)) assert.equal(M.somme(M.plateau(s)), s.attendu);
+  assert.deepEqual(attendus(toutes(RANG, "gauche", 5)), [1, 2, 3, 4, 5]);
+  assert.equal(attendus(toutes(RANG, "place", 20)).length, 10);
+  assert.deepEqual(attendus(toutes(TRACER, "seul", 5)), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual([M.rang(1, "fr"), M.rang(1, "fr", true), M.rang(5, "fr", true), M.rang(3, "en", true), M.rang(10, "en")], ["premier", "1er", "5e", "3rd", "tenth"]);
+});
+
+test("petits problèmes : l'histoire et la réponse vont ensemble, sans dépasser le palier", () => {
+  for (const palier of [5, 10, 20]) {
+    for (const porte of M.portes(0, PROBLEMES, palier)) {
+      for (const s of toutes(PROBLEMES, porte, palier)) {
+        const [a, b] = s.termes;
+        assert.equal(s.attendu, { ajoute: a + b, enleve: a - b, partage: a / b }[porte]);
+        assert.ok(a >= 1 && b >= 1 && a <= palier && s.attendu >= 1 && s.attendu <= palier);
+        assert.ok([0, 1, 2].includes(s.histoire));
+        assert.equal(M.somme(M.plateau(s)), 0, "l'enfant construit lui-même");
+      }
+    }
+  }
 });
 
 test("comparer : une seule erreur, puis la réponse ; le bilan des nombres n'en tient pas compte", () => {
