@@ -218,8 +218,13 @@ function servirPages() {
       assert.equal(await depart.inputValue(), "2", `${format} : le départ descend avec « Jusqu’à »`);
       await enregistrer();
       await ligneOnglet("part du CM1.*Ceinture orange");
+      // Le panneau d'une étoile bleue est ouvert : elle n'est plus montrée, il se ferme.
+      await page.locator('.ce-onglet[aria-label^="Ceinture bleue"]').click();
+      await page.locator(".ce-case").first().click();
+      assert.equal(await page.locator(".ce-panneau").count(), 1);
       await page.evaluate(() => { const vrai = Date.now; const plus = 61000; Date.now = () => vrai() + plus; document.dispatchEvent(new Event("visibilitychange")); });
       await page.waitForFunction(() => document.querySelectorAll(".ce-onglet").length === 2, null, {timeout: 10000});
+      assert.equal(await page.locator(".ce-panneau").count(), 0, `${format} : le panneau de l'étoile fermée`);
       await page.context().close();
 
       // 5. La classe rendue au défaut : Dylan garde le sien ; puis « Comme la classe ».

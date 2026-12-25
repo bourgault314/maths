@@ -101,8 +101,42 @@ test("le client : les réglages du serveur, relus au retour une fois par minute 
   await laisser();
   assert.equal(lectures, 2);
   assert.deepEqual(client.reglages, P.reglagesParDefaut(), "rendus au défaut");
+  assert.ok(session.getItem(P.CLE_REGLAGES));
   client.quitterSuivi();
   assert.deepEqual(client.reglages, P.reglagesParDefaut());
+  assert.equal(session.getItem(P.CLE_REGLAGES), null, "le code ne reste pas dans l'onglet");
+});
+
+test("ouverte hors ligne, la page lit les réglages dès que le réseau revient", async () => {
+  const session = memoire();
+  session.setItem(P.CLE_CODE, CODE);
+  const local = memoire();
+  const ecoute = {};
+  let enLigne = false;
+  let lectures = 0;
+  const heure = 1.8e12;
+  const repond = donnees => ({ok: true, status: 200, headers: {get: () => null}, json: async () => donnees, text: async () => JSON.stringify(donnees)});
+  const client = P.creerClient({stockage: () => local, stockageSession: () => session, horloge: {now: () => heure}, rendre: {},
+    fenetre: {addEventListener: (nom, f) => { ecoute[nom] = f; }, location: {assign() {}}},
+    fetch: async url => {
+      if (!enLigne) throw new Error("hors ligne");
+      lectures += 1;
+      return String(url).includes("eleve.php") ? repond({ok: true, prenom: "Léa", classe: "6e A", reglages: {"defi-conversions": {minutes: 15, etage: 2}}}) : repond({ok: true, existe: false, version_min: P.VERSION});
+    }});
+  const laisser = () => new Promise(r => setTimeout(r, 20));
+  client.brancher();
+  client.demarrerSuivi();
+  await laisser();
+  assert.equal(client.etatRepere().etat, "hors-ligne");
+  enLigne = true;
+  ecoute.online();
+  await laisser();
+  assert.deepEqual(client.reglages, {minutes: 15, palier: 2, depart: 1});
+  assert.equal(client.etatRepere().etat, "ok");
+  assert.equal(lectures, 2, "l'identité et le parcours, une fois chacun");
+  ecoute.online();
+  await laisser();
+  assert.equal(lectures, 2, "le réseau qui va et vient ne relit pas à chaque fois");
 });
 
 test("les pages : la même liste de ceintures que la carte, et rien d'écrit en dur", () => {

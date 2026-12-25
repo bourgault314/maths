@@ -112,7 +112,7 @@
   <script src="./conversions_carte.js?v=20261224-prix"></script>
   <script src="./conversions_generateurs.js?v=20261225-reunion"></script>
   <script src="./conversions_types.js?v=20261224-types"></script>
-  <script src="./defi_conversions_parcours.js?v=20261225-reglages"></script>
+  <script src="./defi_conversions_parcours.js?v=20261225-reglages-2"></script>
   <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
   <script src="./defi_conversions_retenir.js?v=20261224-erreurs"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
@@ -266,7 +266,11 @@
       if (change) { etat.reglages = regles; etat.etage = null; }
       etat.parcours = neuf;
       harmoniserFaits();
-      if (app.dataset.forme === "carte" && voile.hidden) accueil(etat.etage);
+      if (app.dataset.forme !== "carte") return;
+      // (Un panneau ouvert reste, sauf quand le réglage a changé : son étoile
+      // n'est peut-être plus montrée.)
+      if (change) fermerPanneau();
+      if (voile.hidden) accueil(etat.etage);
     };
 
     // ------------------------------------------------------------ outils DOM
@@ -1069,17 +1073,22 @@
       if (s.action === "apprends") jApprends(s.code);
       else jeTente(s.code);
     }
-    // Après 10 minutes de travail dans la journée : « Séance terminée », une
-    // fois ; l'élève peut continuer s'il veut.
+    // Après 10 minutes de travail dans la journée (15 si le professeur l'a
+    // réglé) : « Séance terminée », une fois ; l'élève peut continuer s'il
+    // veut. La durée annoncée est gardée avec le jour : passée de 10 à 15
+    // minutes le même jour, l'annonce revient à 15.
     const CLE_FIN = "mathsgo-defi-conversions-fin";
     function finDejaMontree() {
-      try { return window.sessionStorage.getItem(CLE_FIN) === etat.jour; } catch (e) { return etat.finMontree === etat.jour; }
+      let dite = etat.finMontree;
+      try { dite = window.sessionStorage.getItem(CLE_FIN) || dite; } catch (e) { /* rien */ }
+      const [jour, minutes] = String(dite || "").split("/");
+      return jour === etat.jour && (Number(minutes) || P.reglagesParDefaut().minutes) >= reglages().minutes;
     }
     function suiteOuFin(action) {
       return () => {
-        if (PROF || finDejaMontree() || etat.finMontree === etat.jour || secondesDuJour() < secondesSeance()) { action(); return; }
-        etat.finMontree = etat.jour;
-        try { window.sessionStorage.setItem(CLE_FIN, etat.jour); } catch (e) { /* rien */ }
+        if (PROF || finDejaMontree() || secondesDuJour() < secondesSeance()) { action(); return; }
+        etat.finMontree = `${etat.jour}/${reglages().minutes}`;
+        try { window.sessionStorage.setItem(CLE_FIN, etat.finMontree); } catch (e) { /* rien */ }
         seanceTerminee();
       };
     }

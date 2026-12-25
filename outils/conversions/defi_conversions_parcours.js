@@ -1886,6 +1886,7 @@
       if (stockage) {
         stockage.removeItem(CLE_CODE);
         stockage.removeItem(CLE_IDENTITE);
+        stockage.removeItem(CLE_REGLAGES);
       }
       return true;
     } catch (_) {
@@ -2665,9 +2666,20 @@
     // Les réglages relus au serveur (le professeur a pu les changer depuis
     // l'ouverture de la page) : au retour sur la page et sur la carte, une fois
     // par minute au plus. Rien quand la question « C'est toujours toi ? » est due.
+    // Le serveur n'avait pas pu être lu à l'ouverture (hors ligne) : le parcours
+    // est relu aussi (relecture Codex du 25/12/2026).
     function rafraichirReglages() {
-      if (!suiviActif() || sync.detache || !serveurPret || envoisRetenus() || maintenant() - reglagesLusLe < 60000) return;
+      if (!suiviActif() || sync.detache || serveurAncien || envoisRetenus() || maintenant() - reglagesLusLe < 60000) return;
+      if (!serveurPret && !lectureEnVol) lireEtFusionner(codeSuivi, false);
       chargerIdentite(codeSuivi);
+    }
+
+    // Le réseau revient : ce qui attendait part, et une ouverture faite hors
+    // ligne se rattrape tout de suite, sans attendre la minute.
+    function reprendreEnLigne() {
+      if (!serveurPret) reglagesLusLe = 0;
+      reprendreLesEnvois();
+      rafraichirReglages();
     }
 
     async function chargerIdentite(code) {
@@ -2884,7 +2896,7 @@
       branche = true;
       try {
         if (fenetre && typeof fenetre.addEventListener === "function") {
-          fenetre.addEventListener("online", reprendreLesEnvois);
+          fenetre.addEventListener("online", reprendreEnLigne);
           fenetre.addEventListener("pageshow", evenement => { if (evenement && evenement.persisted) reprendreLesEnvois(); });
           fenetre.addEventListener("pagehide", envoyerAvantDeFermer);
         }
