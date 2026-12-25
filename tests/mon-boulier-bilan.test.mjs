@@ -111,3 +111,18 @@ test("le parcours de référence et le plus gros possible se lisent", () => {
 test("l'aide demandée à chaque fois se dit, sans inventer d'erreur", () => {
   assert.equal(page(suite(M.LIRE, "chiffres", 26, 5, 5, { h: 1 })).reprendre[0].precis, "L’aide a servi 5 fois.");
 });
+
+test("l'addition posée : deux ou trois nombres reviennent entiers, et la retenue oubliée a son conseil", () => {
+  const pose = (m, n, o, t, e = []) => ({ t, c: 1, a: M.COLONNES, p: 100, m, n, e, o });
+  const journal = [pose("trois", 92, "28+8+56", jour(26, 1), [72]), pose("aposer", 34, "28+6", jour(26, 2), [88]), ...[3, 4, 5, 6].map((i) => pose("trois", 81, "46+7+28", jour(26, i), [61]))];
+  assert.deepEqual(P.lignes(journal.reduce(P.noter, P.creer())), journal);
+  const [x] = page(journal).reprendre;
+  assert.equal(x.nom, "Je pose l’addition, trois nombres, jusqu’à 100");
+  assert.equal(x.precis, "Pour 46 + 7 + 28, a répondu 61, 4 fois.");
+  assert.match(x.conseil, /retenue/);
+  assert.match(x.lien, /&a=25&m=trois&d=28568\.46287$/);
+  // Les nombres du lien sont bien ceux que l'appli sait tirer.
+  assert.ok([28568, 46287].every((k) => M.tirables(M.COLONNES, 100, "trois", 1).includes(k)));
+  const ratee = page([], [evaluer(1, 100, M.COLONNES, "pose", [0, 1, 2], jour(26), hasard(5))]).reprendre[0];
+  assert.ok(ratee.evaluation && ratee.justes === 7 && ratee.precis, JSON.stringify(ratee));
+});
