@@ -138,8 +138,8 @@ test("la soustraction posée : le calcul revient entier, et chaque erreur a son 
   const conseil = (m, o, n, r) => B.conseiller(M.RETRAIT, m, 100, { n, r, o });
   assert.match(conseil("posee", "54−19", 35, 34), /^Casser une dizaine/);
   assert.match(conseil("posee", "58−13", 45, 44), /sans rien casser/);
-  assert.match(conseil("aposer", "43−7", 36, 27), /^Poser les unités sous les unités/);
-  assert.match(B.conseiller(M.RETRAIT, "posee", 100, null), /^Casser une dizaine/);
+  assert.match(conseil("aposer", "43−7", 36, 34), /^Casser une dizaine/);
+  assert.match(B.conseiller(M.RETRAIT, "posee", 100, null), /les unités d’abord/);
   // Bon résultat, mais 44 − 18 posé au lieu de 43 − 17 : ce qui est écrit est vrai, et le conseil parle de la pose.
   const mal = { a: M.RETRAIT, m: "aposer", p: 100, n: 26, r: 26, o: "43−17" };
   assert.equal(B.ecrireErreur(mal), "43 − 17, bon résultat, mais opération mal posée");

@@ -124,7 +124,9 @@
     return quoi ? `${quoi}, ${reponse(e)}` : reponse(e, true);
   };
   const erreursDuJournal = (lignes) => lignes.filter((l) => l.e.length).map((l) => ({ ...l, r: l.e[0], pas: true }));
-  const erreursDe = (x) => x.q.filter((q) => q.r !== null).map((q) => ({ ...q, a: E.activiteDe(x), p: x.p, o: E.ecrite(x, q) }));
+  // Une question abîmée ne doit pas cacher le reste de la page.
+  const ecrite = (x, q) => { try { return E.ecrite(x, q); } catch { return ""; } };
+  const erreursDe = (x) => x.q.filter((q) => q.r !== null).map((q) => ({ ...q, a: E.activiteDe(x), p: x.p, o: ecrite(x, q) }));
 
   // Une seule phrase : deux nombres pris l'un pour l'autre, sinon l'erreur qui revient, sinon la dernière. Et l'erreur dont elle parle.
   function preciser(erreurs) {
@@ -162,11 +164,11 @@
       case CACHEES: return "Montrer les billes, en cacher une partie, et chercher ensemble ce qui manque.";
       case CONTINUER: return b === "cinq" ? "Dire « cinq » sans recompter, puis « six, sept »." : b === "dix" ? "Dire « dix » sans recompter, puis « onze, douze »." : "Dire la dizaine sans recompter, puis continuer.";
       case SUITE: return "Dire la suite ensemble à voix haute, en partant quelques nombres avant.";
-      case RANG: return b === "bille" ? "Montrer la dixième bille, puis avancer à partir d’elle." : "Pointer un par un en disant « premier, deuxième, troisième ».";
+      case RANG: return b === "bille" && !(dite && dite.n < 10) ? "Montrer la dixième bille, puis avancer à partir d’elle." : "Pointer un par un en disant « premier, deuxième, troisième ».";
       case PROBLEMES:
         if (b === "etapes") return dite && enChemin(dite) ? "Dire combien il y en a après le premier geste, puis demander ce qui se passe ensuite." : "Jouer l’histoire en deux fois avec les billes, et dire le nombre après chaque geste.";
         return "Jouer l’histoire avec les billes avant de répondre.";
-      case DOUBLES: return "Pousser le même nombre sur deux rangées, puis tout regarder.";
+      case DOUBLES: return "Pousser deux fois le même nombre, puis tout regarder.";
       case DIZAINES: return "Montrer les rangées pleines pour les dizaines, le reste pour les unités.";
       case SIGNES: return p > 20 ? "Comparer d’abord les dizaines, puis les unités." : "Mettre les deux nombres sur le boulier avant de choisir le signe.";
       case RANGER: return "Chercher ensemble quel nombre vient en premier, puis le suivant.";
@@ -178,19 +180,19 @@
       case ENLEVER:
         if (b === "passage") return p === 20 ? "Enlever jusqu’à 10, puis enlever le reste." : "Enlever jusqu’à la dizaine, puis enlever le reste.";
         return "Poser le grand nombre, puis retirer les billes.";
-      case MOITIES: return "Partager les billes en deux rangées égales.";
+      case MOITIES: return "Partager les billes en deux parts égales.";
       case TABLES: return "Montrer les rangées sur le boulier, puis compter de rangée en rangée.";
       case PARITE: return p > 20 ? "Regarder seulement le chiffre des unités." : "Mettre les billes deux par deux.";
-      case MONTRER: return p <= 5 || b === "de" ? "Dire le nombre d’un coup d’œil, puis vérifier en comptant." : "Montrer une main entière, dire « cinq », puis compter les autres doigts.";
+      case MONTRER: return petit || b === "de" ? "Dire le nombre d’un coup d’œil, puis vérifier en comptant." : "Montrer une main entière, dire « cinq », puis compter les autres doigts.";
       case COLONNES:
-        const retenue = !dite || (dite.o || "").split("+").reduce((t, x) => t + (Number(x) % 10), 0) >= 10;
+        const retenue = dite && (dite.o || "").split("+").reduce((t, x) => t + (Number(x) % 10), 0) >= 10;
         if (dite && retenue && dite.n > dite.r && (dite.n - dite.r) % 10 === 0) return "Montrer que 10 unités font 1 dizaine, et écrire la retenue tout de suite.";
-        return b === "aposer" ? "Poser les unités sous les unités, puis commencer par elles." : retenue ? "Calculer les unités d’abord, écrire la retenue, puis les dizaines." : "Calculer les unités d’abord, puis les dizaines.";
+        return retenue ? "Calculer les unités d’abord, écrire la retenue, puis les dizaines." : "Calculer les unités d’abord, puis les dizaines.";
       case RETRAIT: {
         const [grand, petitNombre] = (dite?.o || "").split("−").map(Number);
-        const casser = !petitNombre || grand % 10 < petitNombre % 10;
-        if (casser && dite && dite.r === dite.n + 10) return "Montrer que la dizaine cassée n’est plus là : il en reste une de moins.";
-        if (b === "aposer" && petitNombre < 10) return "Poser les unités sous les unités, puis commencer par elles.";
+        if (!petitNombre) return "Refaire l’opération avec le boulier : les unités d’abord, puis les dizaines.";
+        const casser = grand % 10 < petitNombre % 10;
+        if (casser && dite.r === dite.n + 10) return "Montrer que la dizaine cassée n’est plus là : il en reste une de moins.";
         return casser ? "Casser une dizaine en 10 unités sur le boulier, puis enlever les unités." : "Enlever les unités d’abord, puis les dizaines, sans rien casser.";
       }
       case MANUSCRIT: return "Refaire le geste dans « Je trace », puis écrire le nombre avec les billes.";

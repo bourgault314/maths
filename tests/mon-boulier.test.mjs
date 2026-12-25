@@ -992,6 +992,16 @@ test("40 − 17 : le zéro des unités s'écrit ; l'oublier se refait, sans comp
   assert.equal(M.verifierColonne(s, ecrit("0")), "suite");
 });
 
+test("à l'entraînement aussi, un problème en deux étapes raté revient avec les mêmes nombres", () => {
+  const h = hasard(77);
+  const s = M.nouvelleSerie(20, h, { activite: PROBLEMES, porte: "etapes", classe: 1 });
+  const rate = [s.termes, s.gestes, s.attendu];
+  M.repondre(s, 99);
+  M.repondre(s, 99);
+  const suivants = [1, 2, 3].map(() => { M.questionSuivante(s, h); const vu = [s.termes, s.gestes, s.attendu]; M.repondre(s, s.attendu); return vu; });
+  assert.ok(suivants.some((vu) => JSON.stringify(vu) === JSON.stringify(rate)));
+});
+
 test("un problème en deux étapes raté se reprend avec les mêmes nombres et les mêmes gestes", () => {
   const h = hasard(31);
   for (const palier of [10, 20, 59]) for (let i = 0; i < 400; i += 1) {

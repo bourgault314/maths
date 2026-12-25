@@ -696,9 +696,10 @@
     if (evalue()) { repondreEvaluation(valeur, juste); return; }
     if (Date.now() - etat.rate < 600) return; // un double toucher ne prend pas les deux essais
     const { serie } = etat;
+    const { essais } = serie;
     const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : enColonnes() ? M.verifierColonne(serie, etat.pose) : M.repondre(serie, valeur);
     if (resultat === "suite" && enColonnes()) { colonneSuivante(); return; }
-    if (resultat === "encore" && serie.essais === 0) { effacerColonne(); direSeul(T.encore, aidePose()); dessiner(); return; } // mal recopié
+    if (enColonnes() && resultat === "encore" && serie.essais === essais && !serie.aide) { effacerColonne(); direSeul(T.encore, aidePose()); dessiner(); return; } // mal recopié
     if (resultat === "suite") { etat.ratees = []; direSeul(mot(valeur)); dessiner(); return; }
     if (!serie.aide) memoire.noterReponse(serie, contexte(), valeur);
     etat.tape = "";

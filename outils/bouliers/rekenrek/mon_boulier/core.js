@@ -628,8 +628,9 @@
   function revenir(serie) {
     // Une petite série presque finie : on la complète d'abord, sinon il reviendrait tout de suite.
     if (serie.paquet.length < REGLES.ecartApresErreur) serie.paquet = battre(serie.nombres, serie.pieges || [], Math.random).concat(serie.paquet);
-    serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.tire);
-    serie.rates.push(serie.tire);
+    const tire = serie.facon === "etapes" ? codeEtapes(serie.termes, serie.attendu) : serie.tire; // les mêmes nombres, pas seulement la même réponse
+    serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, tire);
+    serie.rates.push(tire);
   }
 
   // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».

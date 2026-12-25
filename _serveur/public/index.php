@@ -630,8 +630,8 @@ try {
   /* L'effet quand on appuie (26/12/2026, idée de Gwenaël) : la tache de SPLAT!
      s'écrase et rebondit (animerPortes). Au repos on voit l'icône entière ; ses
      morceaux (fond, ombre, tache) ne la remplacent que pendant l'effet. */
-  .splat-morceaux { position: absolute; inset: 0; visibility: hidden; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); pointer-events: none; }
-  .splat-morceaux img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .splat-morceaux { position: absolute; top: 0; left: 0; width: 100%; height: 100%; visibility: hidden; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); pointer-events: none; }
+  .splat-morceaux img { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; }
   .splat-joue .splat-morceaux { visibility: visible; }
   .splat-joue > .icone { visibility: hidden; }
   .splat-goutte { position: fixed; z-index: 5; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 34% 28%, #dbe6ff 0 9%, #3f7bff 24%, #1458ee 58%, #0a3fbd); }
@@ -1507,8 +1507,8 @@ try {
   MORCEAUX_SPLAT.className = "splat-morceaux";
   MORCEAUX_SPLAT.setAttribute("aria-hidden", "true");
   function animerPortes(grille) {
-    let relacher = null;
-    const lacher = tape => { if (relacher) { const suite = relacher; relacher = null; suite(tape); } };
+    let relacher = null, doigt = null;
+    const lacher = tape => { doigt = null; if (relacher) { const suite = relacher; relacher = null; suite(tape); } };
     const appuyer = (porte, x, y) => {
       const rond = porte.querySelector(".rond-porte");
       if (!rond || typeof rond.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1521,17 +1521,20 @@ try {
       const porte = event.button === 0 && porteDuGeste(event);
       if (!porte) return;
       lacher(false);
+      doigt = event.pointerId;
       const cadre = porte.querySelector(".rond-porte").getBoundingClientRect();
       appuyer(porte, (event.clientX - cadre.left) / cadre.width, (event.clientY - cadre.top) / cadre.height);
     });
     // Partout sur la page : le doigt ou la souris a pu quitter l'icône.
-    document.addEventListener("pointerup", event => lacher(Boolean(porteDuGeste(event))));
+    document.addEventListener("pointerup", event => { if (event.pointerId === doigt) lacher(Boolean(porteDuGeste(event))); });
     // Le doigt fait défiler la page : l'icône remonte, sans gouttes.
-    document.addEventListener("pointercancel", () => lacher(false));
+    document.addEventListener("pointercancel", event => { if (event.pointerId === doigt) lacher(false); });
+    // La page quittée en plein appui, puis retrouvée : aucune icône ne reste enfoncée.
+    window.addEventListener("pagehide", () => lacher(false));
     // Au clavier.
     grille.addEventListener("click", event => {
       const porte = event.detail === 0 && porteDuGeste(event);
-      if (porte) { appuyer(porte, .5, .5); lacher(true); }
+      if (porte) { lacher(false); appuyer(porte, .5, .5); lacher(true); }
     });
     // Les morceaux de la tache, une fois la page arrivée (44 Ko, gardés un an).
     // Pas encore là : SPLAT! s'enfonce comme les autres.
