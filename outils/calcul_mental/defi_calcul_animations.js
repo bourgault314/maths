@@ -452,6 +452,7 @@
   const DEVOILER = {
     // Double, moitié : la barre coupée en deux morceaux.
     barres(im) {
+      if (!im.morceaux) return null;
       const {n, morceaux: m} = im;
       const v = virgule;
       const plus = liste => liste.map(v).join(" + ");
