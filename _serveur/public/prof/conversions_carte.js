@@ -2124,7 +2124,12 @@
     // L'étoile de 6e de « Plans et cartes » (06/12/2026) : sur l'étape Q11,
     // mais dans la ceinture bleue (`palier` : la ceinture de l'étoile quand
     // ce n'est pas celle de l'étape).
-    ["Q11b", 63, "Q11", {palier: 4, classe: "6e", montre: [0], retenir: "« 1 cm représente 5 km » : 10 cm sur la carte, c'est 10 × 5 km = 50 km.\nSur un plan, 1 cm représente 2 m : 3,5 cm, c'est 3,5 × 2 m = 7 m.\nJe donne la réponse dans l'unité demandée : 7 × 500 m = 3 500 m = 3,5 km.", sortes: ["carte", "plan"], ex: "1 cm représente 5 km", nom: "Problèmes : lire un plan, une carte", court: "Lire un plan, une carte"}]
+    ["Q11b", 63, "Q11", {palier: 4, classe: "6e", montre: [0], retenir: "« 1 cm représente 5 km » : 10 cm sur la carte, c'est 10 × 5 km = 50 km.\nSur un plan, 1 cm représente 2 m : 3,5 cm, c'est 3,5 × 2 m = 7 m.\nJe donne la réponse dans l'unité demandée : 7 × 500 m = 3 500 m = 3,5 km.", sortes: ["carte", "plan"], ex: "1 cm représente 5 km", nom: "Problèmes : lire un plan, une carte", court: "Lire un plan, une carte"}],
+    // L'étoile de 6e de la proportionnalité (24/12/2026, accord de Gwenaël :
+    // « je veux bien une étoile de plus sur les problèmes ») : le prix au
+    // kilo, au litre, au mètre, avec les recettes ; sur l'étape Q9. Une
+    // conversion de longueur, de masse ou de contenance dans chaque problème.
+    ["Q9f", 64, "Q9", {palier: 4, classe: "6e", montre: [], retenir: "Je mets les quantités dans la même unité.\n6 € le kilo, c'est 6 € les 1 000 g : 500 g coûtent 3 €.\nPour comparer deux prix, je cherche le prix d'un kilo, d'un litre ou d'un mètre.\nDeux fois plus de personnes : deux fois plus de chaque ingrédient.", sortes: ["k-prix", "k-recette", "k-cher"], trois: ["k-cher"], rares: ["k-budget"], ex: "6 € le kilo", nom: "Problèmes : prix et quantités", court: "Prix et quantités"}]
   ];
   const ETOILES_T = ETOILES_BRUTES.map(([code, rang, codeEtape, o]) => {
     const e = PAR_CODE[codeEtape];
