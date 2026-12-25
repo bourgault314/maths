@@ -959,6 +959,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-tete-erreur small { display: block; color: var(--muted); font-size: .84rem; }
   .cv-reprendre-gestes { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .cv-projeter { font-weight: 700; white-space: nowrap; }
+  .cv-projeter-serie { display: inline-block; margin-top: 8px; }
   .dc-tete-erreur .bouton-nombre { font-weight: 700; white-space: nowrap; color: var(--ink); }
   /* Au téléphone, le nombre passe sous le nom quand la ligne est trop courte
      (sinon le bouton sortait de l'écran). */
@@ -3978,14 +3979,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Défi conversions (lot 5, 06/12/2026) : lu par son moteur seul
   // (carteEleve, resumeSuivi), sur la carte servie d'ici — le moteur
   // renormalise tout ce qu'il relit. Un élève sans parcours : rien de commencé.
-  function lireConversions(brut) {
+  // (25/12/2026 : sa ceinture en cours part de sa ceinture de départ, et rien
+  // ne revient au-delà de sa dernière : les réglages de sa classe et les siens.)
+  function lireConversions(brut, eleve = null) {
     const vide = {lisible: false, commence: false, tenues: 0, total: 0, ceintures: [], courant: null, portee: 0, dues: 0, dernier: null,
       parEtoile: new Map(), semaine: 0, joursSemaine: 0, seances: [], coupure: null, rates: [], ceQuIlRate: null};
     if (!CONV || !CONV_CARTE) return vide;
     try {
       const aujourdhui = CONV.jourLocal();
       const parcours = CONV.normaliser(brut || null);
-      const carte = CONV.carteEleve(parcours, CONV_CARTE, {aujourdhui});
+      const regles = typeof CONV.reglagesDeSeance === "function" ? CONV.reglagesDeSeance((eleve && eleve.acces && eleve.acces.reglages) || {}) : {};
+      const carte = CONV.carteEleve(parcours, CONV_CARTE, {aujourdhui, palier: regles.palier, depart: regles.depart});
       const suivi = CONV.resumeSuivi(parcours, {aujourdhui});
       // Lot A de l'audit du 12/12/2026 : chaque étoile, lue par le moteur
       // (etoileDe) — rien de plus que ce que le parcours garde déjà.
@@ -4693,7 +4697,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "splat" || cle === "flash-anzan") return "Une série finie";
     if (cle === "soley") return "Un niveau gagné";
     if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
-    const minutes = cle === "defi-calcul" ? minutesValable(((classe.reglages || {})["defi-calcul"] || {}).minutes) : 10;
+    const minutes = minutesValable(((classe.reglages || {})[cle] || {}).minutes);
     return `Sa séance : ${minutes}\u00a0minutes`;
   }
   // L'ouverture de Solèy telle que la carte la montre (0, 2 ou 7), et les
@@ -5627,7 +5631,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       records: cle === "defi-tables" ? recordsOuvertsPourLaClasse() : null,
       // Lot 1 « la séance » (planche 7) : la durée et le palier de la classe,
       // puis ceux que le professeur a donnés à quelques élèves (eleve.reglages).
-      calcul: cle === "defi-calcul" ? calculDeLaClasse() : null,
+      calcul: CEINTURES_REGLEES[cle] ? calculDeLaClasse(cle) : null,
       cours: cle === "cours" ? coursDeLaClasse() : null,
       coursPlus: cle === "cours" ? coursPlusDesEleves() : null,
       listes, entiers, parNumero
@@ -5748,7 +5752,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function detailsDeLaClasse(cle) {
     const details = [];
     if (cle === "defi-tables") details.push(recordsOuvertsPourLaClasse() ? "les records sont ouverts" : "sans les records");
-    if (cle === "defi-calcul") details.push(...texteCalcul(calculDeLaClasse()));
+    if (CEINTURES_REGLEES[cle]) details.push(...texteCalcul(calculDeLaClasse(cle)));
     if (cle === "soley") details.push(texteOuvertureSoley(ouvertureDeLaClasse()));
     // Cours (lot « cours-appli-3 ») : rien pour la classe mais des élèves
     // en plus — la tuile apparaît pour eux, la ligne ne dit plus le contraire.
@@ -5888,7 +5892,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Relecture Codex (point 3) : Défi calcul ouvert à quelques élèves
       // seulement — leur durée et leur palier se voient et se changent ici
       // (sinon, ceux de la classe).
-      if (cle === "defi-calcul") {
+      if (CEINTURES_REGLEES[cle]) {
         const c = b.calcul;
         // Fermée à la classe, sa durée et son palier ne se changent pas ici :
         // ceux du départ (les lignes se lisent par rapport à eux).
@@ -5896,14 +5900,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         c.palier = reglage.depart.calcul.palier;
         c.depart = reglage.depart.calcul.depart;
         corps.append(...autrementPourQuelquesEleves());
-        corps.append(el("p", "aide", `Les autres : ${c.minutes} minutes, ${c.depart > 1 ? `départ ${classeCourte(c.depart)}, ` : ""}${PALIERS_CALCUL[c.palier - 1][2].replace(/^J/, "j")}.`));
+        corps.append(el("p", "aide", `Les autres : ${c.minutes} minutes, ${c.depart > 1 ? `départ ${classeCourte(c.depart, c.cle)}, ` : ""}${paliersDe(c.cle)[c.palier - 1][1]}.`));
       }
       return;
     }
     messager("regler-message", "", "");
     // La classe l'a : ses réglages pour la classe, puis ce qui est fermé à la
     // classe, à ouvrir en plus à quelques élèves.
-    if (cle === "defi-tables" || cle === "defi-calcul" || cle === "soley" || listes.length) corps.append(el("h3", "", "Pour la classe"));
+    if (cle === "defi-tables" || CEINTURES_REGLEES[cle] || cle === "soley" || listes.length) corps.append(el("h3", "", "Pour la classe"));
     // Solèy : l'ouverture se règle avec « Le travail du jour ».
     if (cle === "soley") {
       corps.append(el("p", "aide", `Solèy ${texteOuvertureSoley(ouvertureDeLaClasse())}. Pour changer : « Réglages », « Le travail du jour ».`));
@@ -5913,13 +5917,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       corps.append(caseACocher("🏆 Les records", b.records, coche => { b.records = coche; },
         `Le concours de temps des Légendes des tables. Décoché : la ${classe.libelle} ne le voit pas et n’y apparaît pas.`));
     }
-    if (cle === "defi-calcul") corps.append(...choixCalcul());
+    if (CEINTURES_REGLEES[cle]) corps.append(...choixCalcul());
     listes.forEach(liste => corps.append(...casesDeLaClasse(cle, liste)));
     const fermes = [];
     listes.forEach(liste => liste.numeros.forEach(([numero]) => {
       if (!b.listes[liste.nom].has(numero)) fermes.push({liste, numero});
     }));
-    if (cle === "defi-calcul") { corps.append(...autrementPourQuelquesEleves()); return; }
+    if (CEINTURES_REGLEES[cle]) { corps.append(...autrementPourQuelquesEleves()); return; }
     if (!listes.length) {
       corps.append(el("p", "deja", `Toute la ${classe.libelle} le voit déjà.`));
       return;
@@ -6035,8 +6039,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // .paliers à 8 dans defi_calcul_mon_parcours.js.
   const PALIER_CALCUL_HAUT = PALIERS_CALCUL.length;
   const PALIER_CALCUL_DEFAUT = Math.max(...PALIERS_CALCUL.filter(ligne => !ligne[3]).map(([n]) => n));
-  const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : PALIER_CALCUL_DEFAUT);
-  const departValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : 1);
+  // Défi conversions (25/12/2026, demande de Gwenaël : « regarde comment c'est
+  // fait dans Défi calcul ») : la même fenêtre, avec ses six ceintures (les
+  // PALIERS de conversions_carte.js) ; tout est ouvert par défaut. En 5e place,
+  // la classe d'où l'on part et celle jusqu'où l'on va, quand la ceinture en
+  // couvre deux.
+  const PALIERS_CONV = [[1, "Ceinture jaune · CE1-CE2", null, false, ["CE1", "CE2"]], [2, "Ceinture orange · CM1"], [3, "Ceinture verte · CM2"],
+    [4, "Ceinture bleue · 6e"], [5, "Ceinture violette · 5e"], [6, "Ceinture noire · 4e et 3e", null, false, ["4e", "3e"]]];
+  // Les applis réglées par cette fenêtre : leurs ceintures, le défaut de
+  // « Jusqu'à quelle ceinture », « Je fais le point », et leurs mots.
+  const CEINTURES_REGLEES = {
+    "defi-calcul": {paliers: PALIERS_CALCUL, defaut: PALIER_CALCUL_DEFAUT, point: true,
+      auDela: "Au-delà, l’élève ne voit pas les étages, et ce qu’il y a déjà gagné ne revient pas dans ses calculs du jour."},
+    "defi-conversions": {paliers: PALIERS_CONV, defaut: PALIERS_CONV.length, point: false,
+      auDela: "Au-delà, l’élève ne voit pas les ceintures, et ce qu’il y a déjà gagné ne revient pas dans ses conversions du jour."}
+  };
+  const paliersDe = cle => CEINTURES_REGLEES[cle].paliers;
+  const ceintureDe = (n, cle) => Number.isInteger(n) && n >= 1 && n <= paliersDe(cle).length;
 
   // Ce que la classe a (classe.reglages), et ce que chaque élève a de
   // différent (eleve.reglages, rangé à part par le serveur) : deux tables
@@ -6044,30 +6063,30 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // rejoint le choix d'un élève ne l'efface pas — remise ailleurs, elle le
   // laisse où son professeur l'a mis. Il ne suit de nouveau la classe que si
   // on le dit : « Comme la classe », ou la ligne « (la classe) » de sa liste.
-  function calculDeLaClasse() {
-    const r = (classe && classe.reglages && classe.reglages["defi-calcul"]) || {};
+  function calculDeLaClasse(cle = "defi-calcul") {
+    const r = (classe && classe.reglages && classe.reglages[cle]) || {};
     const minutes = minutesValable(r.minutes);
-    const palier = palierValable(r.etage);
+    const palier = ceintureDe(r.etage, cle) ? r.etage : CEINTURES_REGLEES[cle].defaut;
     // Lot « ceinture de départ » (24/12/2026) : d'où part « Continuer » ;
     // rien d'écrit = 1, le CP. Jamais au-dessus de « Jusqu'à quelle ceinture ».
-    const depart = Math.min(departValable(r.depart), palier);
+    const depart = Math.min(ceintureDe(r.depart, cle) ? r.depart : 1, palier);
     const eleveMinutes = new Map();
     const elevePalier = new Map();
     const eleveDepart = new Map();
     (eleves || []).forEach(eleve => {
-      const propre = (eleve.reglages && eleve.reglages["defi-calcul"]) || {};
+      const propre = (eleve.reglages && eleve.reglages[cle]) || {};
       if (MINUTES_CALCUL.includes(propre.minutes)) eleveMinutes.set(eleve.id, propre.minutes);
-      if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIER_CALCUL_HAUT) elevePalier.set(eleve.id, propre.etage);
-      if (Number.isInteger(propre.depart) && propre.depart >= 1 && propre.depart <= PALIER_CALCUL_HAUT) eleveDepart.set(eleve.id, propre.depart);
+      if (ceintureDe(propre.etage, cle)) elevePalier.set(eleve.id, propre.etage);
+      if (ceintureDe(propre.depart, cle)) eleveDepart.set(eleve.id, propre.depart);
     });
     // Lot « Je fais le point, sur réglage » (20/12/2026) : 1 ouvert, sinon
     // fermé (le défaut, rien d'écrit) — pour toute la classe seulement.
     const point = r.point === 1 ? 1 : 0;
-    return {minutes, palier, depart, point, eleveMinutes, elevePalier, eleveDepart};
+    return {cle, minutes, palier, depart, point, eleveMinutes, elevePalier, eleveDepart};
   }
 
   function copierCalcul(c) {
-    return {minutes: c.minutes, palier: c.palier, depart: c.depart, point: c.point,
+    return {cle: c.cle, minutes: c.minutes, palier: c.palier, depart: c.depart, point: c.point,
       eleveMinutes: new Map(c.eleveMinutes), elevePalier: new Map(c.elevePalier), eleveDepart: new Map(c.eleveDepart)};
   }
 
@@ -6096,7 +6115,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // La ligne de l'onglet : « 10 minutes · jusqu'à la 6e · autrement pour 2 élèves ».
   function texteCalcul(c) {
-    const morceaux = [`${c.minutes} minutes`, ...(c.depart > 1 ? [`part ${duClasse(c.depart)}`] : []), PALIERS_CALCUL[c.palier - 1][2].replace(/^J/, "j")];
+    const morceaux = [`${c.minutes} minutes`, ...(c.depart > 1 ? [`part ${duClasse(c.depart, c.cle)}`] : []), paliersDe(c.cle)[c.palier - 1][1]];
     if (c.point === 1) morceaux.push("« Je fais le point » ouvert");
     const autrement = autrementQueLaClasse(c).size;
     if (autrement) morceaux.push(`autrement pour ${autrement} élève${autrement > 1 ? "s" : ""}`);
@@ -6133,10 +6152,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Lot « ceinture de départ » (24/12/2026, planche validée par Gwenaël) :
   // une liste, les ceintures jusqu'à `haut` (« Jusqu'à quelle ceinture ») ;
   // `laClasse` : la ligne marquée « (la classe) », 0 pour la classe même.
-  function listeDepart(marque, valeur, haut, laClasse, quandChange) {
+  function listeDepart(cle, marque, valeur, haut, laClasse, quandChange) {
     const liste = document.createElement("select");
     liste.dataset.focus = marque;
-    PALIERS_CALCUL.filter(([n]) => n <= haut).forEach(([n, libelle]) => {
+    paliersDe(cle).filter(([n]) => n <= haut).forEach(([n, libelle]) => {
       const option = document.createElement("option");
       option.value = String(n);
       option.textContent = `${libelle.replace(/^Ceinture /, "")}${n === laClasse ? " (la classe)" : ""}`;
@@ -6149,33 +6168,34 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function choixDepartClasse(c) {
     const titre = el("p", "titre-liste", "Ceinture de départ");
-    titre.id = "regler-defi-calcul-depart";
+    titre.id = `regler-${c.cle}-depart`;
     const cadre = el("label", "choix-eleve");
-    const liste = listeDepart("depart", c.depart, c.palier, 0, n => { c.depart = n; });
+    const liste = listeDepart(c.cle, "depart", c.depart, c.palier, 0, n => { c.depart = n; });
     liste.setAttribute("aria-labelledby", titre.id);
     cadre.append(liste);
     return [titre, cadre, el("p", "aide", c.depart === 1
-      ? "« Commencer » et « Continuer » partent du CP, puis montent."
-      : `« Commencer » et « Continuer » partent ${duClasse(c.depart)}, puis montent. Les ceintures d’avant restent ouvertes, et les étoiles gagnées restent gagnées.`)];
+      ? `« Commencer » et « Continuer » partent ${duClasse(1, c.cle)}, puis montent.`
+      : `« Commencer » et « Continuer » partent ${duClasse(c.depart, c.cle)}, puis montent. Les ceintures d’avant restent ouvertes, et les étoiles gagnées restent gagnées.`)];
   }
 
   function choixCalcul() {
     const c = reglage.brouillon.calcul;
     // Changer la valeur de la classe redessine : les lignes « autrement »
     // sont les valeurs différentes de la nouvelle.
+    const nom = quoi => `regler-${c.cle}-${quoi}`;
     return [
-      ...choixRonds("regler-defi-calcul-minutes", "Durée d’une séance", MINUTES_CALCUL.map(n => [n, `${n} minutes`]), c.minutes,
-        n => { c.minutes = n; dessinerReglerEnGardant("regler-defi-calcul-minutes"); },
+      ...choixRonds(nom("minutes"), "Durée d’une séance", MINUTES_CALCUL.map(n => [n, `${n} minutes`]), c.minutes,
+        n => { c.minutes = n; dessinerReglerEnGardant(nom("minutes")); },
         "15 minutes : plus de temps pour apprendre, pour une classe qui en a besoin."),
       ...choixDepartClasse(c),
-      ...enColonne(choixRonds("regler-defi-calcul-palier", "Jusqu’à quelle ceinture", PALIERS_CALCUL.map(([n, libelle]) => [n, libelle]), c.palier,
-        n => { c.palier = n; ramenerLesDeparts(c); dessinerReglerEnGardant("regler-defi-calcul-palier"); },
-        "Tout est ouvert jusqu’à cette ceinture. Au-delà, l’élève ne voit pas les étages, et ce qu’il y a déjà gagné ne revient pas dans ses calculs du jour.")),
-      ...choixRonds("regler-defi-calcul-point", "« Je fais le point »", [[0, "Fermé"], [1, "Ouvert"]], c.point,
-        n => { c.point = n; dessinerReglerEnGardant("regler-defi-calcul-point"); },
+      ...enColonne(choixRonds(nom("palier"), "Jusqu’à quelle ceinture", paliersDe(c.cle).map(([n, libelle]) => [n, libelle]), c.palier,
+        n => { c.palier = n; ramenerLesDeparts(c); dessinerReglerEnGardant(nom("palier")); },
+        `Tout est ouvert jusqu’à cette ceinture. ${CEINTURES_REGLEES[c.cle].auDela}`)),
+      ...(CEINTURES_REGLEES[c.cle].point ? choixRonds(nom("point"), "« Je fais le point »", [[0, "Fermé"], [1, "Ouvert"]], c.point,
+        n => { c.point = n; dessinerReglerEnGardant(nom("point")); },
         c.point === 1
           ? "À côté de « Commencer », l’élève (10 étoiles gagnées au moins) peut se lancer 10, 20 ou 30 calculs sans aide. Rien ne se gagne ni ne se perd. Tu vois ses points sur sa fiche."
-          : "L’élève reste sur sa carte : pas de bouton « Je fais le point ».")
+          : "L’élève reste sur sa carte : pas de bouton « Je fais le point ».") : [])
     ];
   }
 
@@ -6198,10 +6218,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // ceinture de la classe n'y était pas, et pour rendre un élève à la
   // classe il fallait le décocher dans une autre ligne, ce que rien ne
   // disait.
-  const classeCourte = n => PALIERS_CALCUL[n - 1][1].split(" · ")[1];
-  const auClasse = n => (/^C/.test(classeCourte(n)) ? `au ${classeCourte(n)}` : `à la ${classeCourte(n)}`);
+  // `bout` : 0 d'où l'on part, 1 jusqu'où l'on va (une ceinture de Défi
+  // conversions couvre parfois deux classes).
+  const classeCourte = (n, cle, bout = 0) => {
+    const [, libelle, , , deux] = paliersDe(cle)[n - 1];
+    return deux ? deux[bout] : libelle.split(" · ")[1];
+  };
+  const auClasse = (n, cle) => { const mot = classeCourte(n, cle, 1); return /^C/.test(mot) ? `au ${mot}` : `à la ${mot}`; };
 
-  const duClasse = n => (/^C/.test(classeCourte(n)) ? `du ${classeCourte(n)}` : `de la ${classeCourte(n)}`);
+  const duClasse = (n, cle) => { const mot = classeCourte(n, cle); return /^C/.test(mot) ? `du ${mot}` : `de la ${mot}`; };
 
   // « part du CE1, jusqu’à la 4e, 15 minutes » (jamais de point entre deux nombres) : ce que l'élève a de différent.
   function resumeEleve(c, id) {
@@ -6209,8 +6234,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const palier = valeurPropre(c, "palier", id);
     const minutes = valeurPropre(c, "minutes", id);
     const depart = valeurPropre(c, "depart", id);
-    if (depart !== undefined) morceaux.push(`part ${duClasse(Math.min(depart, palier ?? c.palier))}`);
-    if (palier !== undefined) morceaux.push(`jusqu’${auClasse(palier)}`);
+    if (depart !== undefined) morceaux.push(`part ${duClasse(Math.min(depart, palier ?? c.palier), c.cle)}`);
+    if (palier !== undefined) morceaux.push(`jusqu’${auClasse(palier, c.cle)}`);
     if (minutes !== undefined) morceaux.push(`${minutes} minutes`);
     return morceaux.length ? morceaux.join(", ") : "comme la classe";
   }
@@ -6229,7 +6254,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const liste = document.createElement("select");
     liste.dataset.focus = `palier-${eleve.id}`;
     const actuelle = valeurPropre(c, "palier", eleve.id) ?? c.palier;
-    PALIERS_CALCUL.forEach(([n, libelle]) => {
+    paliersDe(c.cle).forEach(([n, libelle]) => {
       const option = document.createElement("option");
       option.value = String(n);
       option.textContent = `${libelle.replace(/^Ceinture /, "")}${n === c.palier ? " (la classe)" : ""}`;
@@ -6250,7 +6275,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function choixDepartEleve(c, eleve) {
     const etiquette = el("label", "choix-eleve");
     etiquette.append(el("span", "titre-choix", "Ceinture de départ"),
-      listeDepart(`depart-${eleve.id}`, valeurPropre(c, "depart", eleve.id) ?? c.depart, valeurPropre(c, "palier", eleve.id) ?? c.palier, c.depart,
+      listeDepart(c.cle, `depart-${eleve.id}`, valeurPropre(c, "depart", eleve.id) ?? c.depart, valeurPropre(c, "palier", eleve.id) ?? c.palier, c.depart,
         n => { if (n === c.depart) c.eleveDepart.delete(eleve.id); else c.eleveDepart.set(eleve.id, n); }));
     return etiquette;
   }
@@ -6358,7 +6383,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // pas effacé par une fenêtre qui ne touchait que la durée.
   function reglagesVoulus(eleve, c, d) {
     const actuels = eleve.reglages && typeof eleve.reglages === "object" && !Array.isArray(eleve.reglages) ? eleve.reglages : {};
-    const propre = Object.assign({}, actuels["defi-calcul"] && typeof actuels["defi-calcul"] === "object" ? actuels["defi-calcul"] : {});
+    const propre = Object.assign({}, actuels[c.cle] && typeof actuels[c.cle] === "object" ? actuels[c.cle] : {});
     // (Lot K1b : l'étage part sous le nom « etage ».)
     [["minutes", "minutes"], ["palier", "etage"], ["depart", "depart"]].forEach(([nom, envoye]) => {
       const voulu = valeurPropre(c, nom, eleve.id);
@@ -6366,7 +6391,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (voulu === undefined) delete propre[envoye]; else propre[envoye] = voulu;
     });
     const tout = Object.assign({}, actuels);
-    if (Object.keys(propre).length) tout["defi-calcul"] = propre; else delete tout["defi-calcul"];
+    if (Object.keys(propre).length) tout[c.cle] = propre; else delete tout[c.cle];
     return tout;
   }
 
@@ -6460,10 +6485,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (b.classeOuverte) {
       const pourLAppli = {};
       if (b.cle === "defi-tables" && b.records !== depart.records) pourLAppli.records = b.records;
-      if (b.cle === "defi-calcul" && b.calcul.minutes !== depart.calcul.minutes) pourLAppli.minutes = b.calcul.minutes;
-      if (b.cle === "defi-calcul" && b.calcul.palier !== depart.calcul.palier) pourLAppli.etage = b.calcul.palier;
-      if (b.cle === "defi-calcul" && b.calcul.depart !== depart.calcul.depart) pourLAppli.depart = b.calcul.depart;
-      if (b.cle === "defi-calcul" && b.calcul.point !== depart.calcul.point) pourLAppli.point = b.calcul.point;
+      if (b.calcul && b.calcul.minutes !== depart.calcul.minutes) pourLAppli.minutes = b.calcul.minutes;
+      if (b.calcul && b.calcul.palier !== depart.calcul.palier) pourLAppli.etage = b.calcul.palier;
+      if (b.calcul && b.calcul.depart !== depart.calcul.depart) pourLAppli.depart = b.calcul.depart;
+      if (b.calcul && b.calcul.point !== depart.calcul.point) pourLAppli.point = b.calcul.point;
       // L'appli Cours : les trois listes partent ensemble dès que l'une change.
       if (b.cle === "cours" && !memesCours(b.cours, depart.cours)) Object.assign(pourLAppli, coursEnvoye(b.cours));
       (LISTES_PAR_ELEVE[b.cle] || []).forEach(liste => {
@@ -6700,11 +6725,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const pourLaClasse = changementsDeLaClasse(depart, b);
     const aChanger = (eleves || []).map(eleve => ({eleve, gestes: gestesDe(eleve, depart, b)}))
       .filter(({gestes}) => gestes.length);
-    // Lot 1 « la séance » : les élèves de Défi calcul réglés autrement (ou
+    // Lot 1 « la séance » : les élèves réglés autrement (ou
     // rendus à la classe) — eleves.reglages, un appel chacun.
     // Relecture Codex (point 3) : aussi quand l'appli n'est ouverte qu'à
     // quelques élèves.
-    const aRegler = b.cle === "defi-calcul"
+    const aRegler = b.calcul
       ? (eleves || []).map(eleve => ({eleve, reglages: reglagesVoulus(eleve, b.calcul, depart.calcul)}))
         .filter(({eleve, reglages}) => reglagesCanoniques(reglages) !== reglagesCanoniques(eleve.reglages))
       : [];
@@ -9127,6 +9152,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return lien;
   }
 
+  // « Projeter une série sur ces étoiles » (25/12/2026) : les réglages de la
+  // série, ces étoiles déjà cochées (defi_conversions_projeter.js).
+  function lienProjeterSerieConv(etoiles) {
+    const lien = document.createElement("a");
+    lien.className = "cv-projeter cv-projeter-serie";
+    lien.href = `${APPLI_CONVERSIONS}?prof=1&serie=${etoiles.map(e => encodeURIComponent(e.cle)).join(",")}`;
+    lien.target = "_blank";
+    lien.rel = "noopener";
+    lien.textContent = "Projeter une série sur ces étoiles ↗";
+    lien.setAttribute("aria-label", `Projeter une série sur ces ${etoiles.length} étoiles (nouvel onglet)`);
+    return lien;
+  }
+
   // Les erreurs qui reviennent (repris de la branche « étoiles du jour » du
   // 13/12/2026) : étoile par étoile, les réponses fausses gardées, sur la
   // période choisie, quand 2 élèves ou plus en ont ; l'exemple est la plus
@@ -9207,6 +9245,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bloquees.slice(0, LIGNES_REPRENDRE_CONV).forEach(o => ligne(ul, nomEtoileConv(o.etoile), [`ceinture ${o.etoile.ceinture}`, o.etoile.exemple].filter(Boolean).join(" · "),
         boutonNombre(`${o.bloquent.length} élèves`, popPrenoms(nomEtoileConv(o.etoile), [["Bloquent", o.bloquent], ["Partie une fois, à regagner", avec(o.etoile, "perdue")]])), o.etoile)),
       bloquees.length - LIGNES_REPRENDRE_CONV));
+    if (bloquees.length >= 2) deux.lastChild.append(lienProjeterSerieConv(bloquees.slice(0, LIGNES_REPRENDRE_CONV).map(o => o.etoile)));
     corps.append(deux, el("p", "sous dc-note-bas", "toucher « … élèves » : les prénoms ; « Projeter » : l’étoile dans l’appli, pour la reprendre au tableau"));
   }
 
