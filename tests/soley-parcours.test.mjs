@@ -387,10 +387,27 @@ test("fusion : commutative, associative, idempotente, sur des parcours tirés au
 });
 
 test("fusion niveau par niveau : r et o les plus anciens, d le plus récent, f max, p min, e max, i OU", () => {
-  const a = { n: { fo03: { r: "2026-12-17", f: 1, p: 6, o: "2026-12-10", d: "2026-12-17", j: ["2026-12-10", "2026-12-16"] } }, dernier: 403 };
-  const b = { n: { fo03: { r: "2026-12-15", f: 0, p: 4, o: "2026-12-12", d: "2026-12-18", j: ["2026-12-12"], i: true } } };
+  const a = { n: { fo03: { r: "2026-12-17", f: 9, p: 6, o: "2026-12-10", d: "2026-12-17", j: ["2026-12-10", "2026-12-16"] } }, dernier: 403 };
+  const b = { n: { fo03: { r: "2026-12-15", f: 9, p: 4, o: "2026-12-12", d: "2026-12-18", j: ["2026-12-12"], i: true } } };
   // Le 16 tombe : il est après la réussite (le 15) que l'autre appareil apporte.
-  assert.deepEqual(M.fusionner(a, b).n.fo03, { r: "2026-12-15", f: 1, p: 4, o: "2026-12-10", d: "2026-12-18", j: ["2026-12-10", "2026-12-12"], i: true });
+  assert.deepEqual(M.fusionner(a, b).n.fo03, { r: "2026-12-15", f: 9, p: 4, o: "2026-12-10", d: "2026-12-18", j: ["2026-12-10", "2026-12-12"], i: true });
+});
+
+test("le compte de pièces ne vaut qu'avec tous les fruits, dans la même partie (Gwenael, 25/12/2026)", () => {
+  const [id, , , fruits, par] = M.CARTE_NIVEAUX.find((l) => !l[7] && l[3] >= 1 && l[4] >= 3);
+  const jouer = (p, f, pieces) => M.noterVictoire(p, id, { fruits: f, pieces }, "2026-12-25");
+  const sans = jouer(M.creer(), 0, par - 1);
+  assert.equal(sans.n[id].p, undefined);
+  assert.equal(M.soleils(sans, id), 1);
+  const avec = jouer(sans, fruits, par + 1);
+  assert.equal(M.soleils(avec, id), 2);
+  assert.equal(M.soleils(jouer(avec, 0, par - 1), id), 2, "le minimum sans le fruit ne donne pas le 3e");
+  assert.equal(M.soleils(jouer(avec, fruits, par), id), 3);
+  // Une ancienne copie (le serveur, un autre appareil) garde les pièces d'une partie sans fruit : oubliées.
+  const ancienne = { n: { [id]: { r: "2026-12-20", f: 0, p: par - 1 } } };
+  assert.equal(M.soleils(M.fusionner(ancienne, avec), id), 2);
+  assert.equal(M.soleils(M.fusionner(avec, ancienne), id), 2);
+  assert.equal(M.soleils({ n: { [id]: { r: "2026-12-20", f: fruits, p: par - 1 } } }, id), 3, "déjà gagné : gardé");
 });
 
 test("des scores sans réussite ne fabriquent pas de petits soleils à la fusion (relecture de Codex)", () => {
@@ -700,7 +717,10 @@ test("la fiche du professeur (étape 4) : fruits et pièces des niveaux réussis
   p = M.noterOuverture(p, autre, "2026-12-18");
   const niveaux = M.resumeProf(p).mondes.find((m) => m.id === ligne[1]).niveaux;
   const n = niveaux.find((x) => x.id === id);
-  assert.deepEqual([n.reussi, n.fruits, n.fruitsMax, n.pieces, n.par, n.soleils], [true, 1, ligne[3], ligne[4] + 2, ligne[4], 1]);
+  assert.deepEqual([n.reussi, n.fruits, n.fruitsMax, n.pieces, n.par, n.soleils], [true, 1, ligne[3], null, ligne[4], 1], "sans tous les fruits, pas de compte de pièces");
+  const tout = M.noterVictoire(p, id, { fruits: ligne[3], pieces: ligne[4] + 2 }, "2026-12-18");
+  const n2 = M.resumeProf(tout).mondes.find((m) => m.id === ligne[1]).niveaux.find((x) => x.id === id);
+  assert.deepEqual([n2.fruits, n2.pieces, n2.soleils], [ligne[3], ligne[4] + 2, 2]);
   const o = niveaux.find((x) => x.id === autre);
   assert.deepEqual([o.reussi, o.fruits, o.pieces], [false, null, null], "pas réussi : pas de score");
 });

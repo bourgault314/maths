@@ -39,7 +39,7 @@
   //       { version: 1, epoque: 0,
   //         n: { "lg01": { r: "2026-12-17",  jour de la PREMIÈRE réussite
   //                        f: 2,             meilleur nombre de fruits
-  //                        p: 4,             meilleur (plus petit) nombre de pièces
+  //                        p: 4,             le moins de pièces AVEC tous les fruits
   //                        o: "2026-12-15",  jour de la première ouverture
   //                        d: "2026-12-17",  jour du dernier passage
   //                        j: [dates],       les JOURS joués avant la réussite (les 10
@@ -507,13 +507,15 @@
   // Un niveau relu : chaque champ hors de sa forme est retiré, jamais deviné.
   // L'objet est TOUJOURS construit dans le même ordre (r, f, p, o, d, j, i) :
   // deux lectures des mêmes données s'écrivent pareil, rien à renvoyer.
-  function normaliserNiveau(brut) {
+  function normaliserNiveau(brut, id) {
     if (!estObjet(brut)) return null;
     const r = dateOuNull(brut.r);
     // Les scores ne s'écrivent qu'à une victoire (engine.js) : sans réussite,
     // un score est une donnée abîmée, pas un demi-résultat.
     const f = r ? entier(brut.f, 0, FRUITS_MAX) : null;
-    const p = r ? entier(brut.p, 1, PIECES_MAX) : null;
+    // Le compte de pièces ne vaut qu'avec TOUS les fruits (Gwenael, 25/12/2026 :
+    // « on garde le minimum avec fruit ») : sans eux, il n'est pas gardé.
+    const p = r && (f || 0) >= fruitsDuNiveau(id) ? entier(brut.p, 1, PIECES_MAX) : null;
     let o = dateOuNull(brut.o);
     let d = dateOuNull(brut.d);
     const j = joursDEssai(brut.j, r);
@@ -595,7 +597,7 @@
     if (estObjet(brut.n)) {
       Object.keys(brut.n).sort().forEach(id => {
         if (!MOTIF_NIVEAU.test(id)) return;
-        const niveau = normaliserNiveau(brut.n[id]);
+        const niveau = normaliserNiveau(brut.n[id], id);
         if (niveau) p.n[id] = niveau;
       });
     }
@@ -625,7 +627,7 @@
     return !Object.keys(p.n).length && !Object.keys(p.c).length && !p.jours.length;
   }
 
-  function fusionnerNiveau(a, b) {
+  function fusionnerNiveau(a, b, id) {
     if (!a) return b;
     if (!b) return a;
     const r = plusAncien(a.r, b.r);
@@ -646,7 +648,7 @@
     }
     // Une réussite plus ancienne venue de l'autre copie : les scores d'une
     // copie sans réussite n'existent pas (normaliserNiveau les a retirés).
-    return normaliserNiveau(n);
+    return normaliserNiveau(n, id);
   }
 
   // Le dernier niveau ouvert : le plus grand ordre, puis le plus grand code.
@@ -667,7 +669,7 @@
     const p = creer();
     p.epoque = a.epoque;
     Array.from(new Set(Object.keys(a.n).concat(Object.keys(b.n)))).sort().forEach(id => {
-      p.n[id] = fusionnerNiveau(a.n[id], b.n[id]);
+      p.n[id] = fusionnerNiveau(a.n[id], b.n[id], id);
     });
     Array.from(new Set(Object.keys(a.c).concat(Object.keys(b.c)))).sort().forEach(id => {
       p.c[id] = plusAncien(a.c[id], b.c[id]);
@@ -725,8 +727,8 @@
   }
 
   // L'élève GAGNE : fruits cueillis et pièces posées par CETTE partie. Les
-  // meilleurs se gardent (fruits au plus haut, pièces au plus bas), comme la
-  // sauvegarde du jeu (engine.js, victoire). Le jour de la victoire n'est pas
+  // meilleurs se gardent (fruits au plus haut ; pièces au plus bas, seulement
+  // si cette partie a pris tous les fruits), comme la sauvegarde du jeu (engine.js, victoire). Le jour de la victoire n'est pas
   // un jour d'essai.
   function noterVictoire(parcours, id, partie, jour) {
     const p = normaliser(parcours);
@@ -739,7 +741,7 @@
     if (!n.r && fruitsDuNiveau(id)) n.s = 0;
     n.r = plusAncien(n.r, jour);
     n.f = Math.max(n.f || 0, fruits);
-    n.p = Math.min(n.p || PIECES_MAX, pieces);
+    if (fruits >= fruitsDuNiveau(id)) n.p = Math.min(n.p || PIECES_MAX, pieces);
     p.n[id] = n;
     p.v = plusRecent(p.v, jour);
     const lignes = passer(p, id, jour);
@@ -875,7 +877,8 @@
 
   // ------------------------------------------------------------ Les petits soleils
   // Comme etoiles(i) du jeu (engine.js) : 1 = réussi ; 2 = + tous les fruits ;
-  // 3 = + au plus autant de pièces que la solution de référence.
+  // 3 = tous les fruits et au plus autant de pièces que la solution de
+  // référence, dans la même partie (`p` ne compte que ces parties-là).
   function soleils(parcours, id) {
     return soleilsDe(normaliser(parcours), id);
   }

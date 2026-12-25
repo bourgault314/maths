@@ -41,16 +41,17 @@ fichiers modifiés → tests → reste à vérifier.
   + le calcul typographié en fractions empilées (avec mise au même dénominateur).
 - Sauvegarde locale par clé stable `monde:nom-du-niveau` (survit aux ajouts de niveaux).
   Repli silencieux en mémoire si localStorage indisponible.
-  Champs : `done` (réussi), `fruits` (meilleur ramassage), `pieces` (meilleur nombre de pièces).
+  Champs : `done` (réussi), `fruits` (meilleur ramassage), `pieces` (le moins de pièces en prenant TOUS les fruits).
 - Progression (chantier 1 du vrai jeu, 13/08) : les mondes se MÉRITENT — un monde s'ouvre
   quand on a réussi ⌈5/8 des niveaux du monde précédent⌉ (jamais 100 %) ; condition affichée
   sur la carte du monde fermé, avec cadenas. Récompenses par niveau : les PETITS SOLEILS
   (pictogramme doré à rayons dessiné maison — jamais le caractère ★) : 1 = réussi ·
-  2 = + tous les fruits (acquis d'office si le niveau n'en a pas) · 3 = + réussir avec au plus
-  autant de pièces que la solution de référence. `soleilSuivant` (engine.js) dit seulement
-  ce qui manque, à la victoire et en rejouant ; rien quand les trois sont gagnés
-  (24/12/2026 : l'expression « défi de maîtrise » a disparu de l'écran). Mini-légende des trois soleils sur l'écran des
-  niveaux d'un monde. Mode classe pour le professeur : `soley.html?classe` déverrouille
+  2 = + tous les fruits (acquis d'office si le niveau n'en a pas) · 3 = tous les fruits avec au plus
+  autant de pièces que la solution de référence, DANS LA MÊME PARTIE (25/12/2026, Gwenael :
+  « on garde le minimum avec fruit » ; sans le fruit, 78 niveaux se gagnent en moins de pièces).
+  Chaque soleil porte son nom À LA VICTOIRE et nulle part ailleurs (`nomsSoleils`, engine.js :
+  « Fini », « Le fruit », « Le fruit en 5 pièces ») : ni le mot « minimum », ni phrase sur les soleils pendant
+  le jeu, ni légende des soleils dans la liste (25/12/2026, Gwenael : « c'est pas clair »). Mode classe pour le professeur : `soley.html?classe` déverrouille
   tout (badge visible). Attention : une victoire jouée en mode classe s'enregistre
   sur l'appareil comme ailleurs (constat Codex 18/12, choix à trancher par Gwenael).
 - Plein écran : bouton ⛶ (API fullscreen quand dispo ; sinon mode focus + astuce
@@ -472,7 +473,7 @@ La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et rel
   ou app de bureau Flashpoint Archive ; vidéos walkthrough sur YouTube pour captures.
 - Progression (13/08, Gwenaël) : seuil de déblocage = ⌈5/8 des niveaux du monde précédent⌉,
   jamais 100 % ; à terme s'y ajouteront les niveaux-découverte (DESIGN-SOLEY.md pilier 1).
-- Étoiles calculées sur les MEILLEURS scores enregistrés (fruits maxi, pièces mini), pas sur
+- (Remplacé le 25/12/2026 : fruits et minimum se font dans la même partie.) Étoiles calculées sur les MEILLEURS scores enregistrés (fruits maxi, pièces mini), pas sur
   une seule partie parfaite — choix assumé, plus doux pour les élèves.
 - Défi de maîtrise (★★★) : « au plus autant de pièces que la solution de référence » —
   le par d'un niveau = la taille de son `sol`. Sans fruits dans un niveau, ★★ vient avec ★.
@@ -2954,6 +2955,12 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
 - **25/12 : la valeur d'un soleil écrite une seule fois**, sur le rayon, comme pour 1 (Gwenael : « ce que j'aime pas, c'est la
   bille »). Le soleil garde sa taille et son sourire. Pièce collée au soleil : le nombre, réduit, tient entre les deux
   (`valeurCollee`, render.js). Essai refusé : le nombre dans le disque. La bille reste dans les ateliers.
+- **25/12 : iPad et iPhone, une seule règle de tailles** (photos de Gwenael). Debout puis couché, l'iPad gardait la page
+  agrandie de 4/3 : elle revient à sa taille à la rotation et à l'entrée d'un niveau (`pageATaille`, ui.js ; dans la fenêtre de
+  Mon espace, `remettreATaille`, fenetre-applis.js). Le zoom à deux doigts n'est jamais bloqué (règle du site). Tablette debout :
+  plateau sur toute la largeur, textes et pièces plus grands. Niveau chargé : l'écran se resserre (`serre`, posé par tailleBoite)
+  au lieu de couper les pièces. Le plateau ne rétrécit nulle part. Contrôle : `node tests/soley-tailles-ecrans.cjs`
+  (105 niveaux, 19 écrans ; restent quelques pixels à faire défiler sur les plus petits iPhone).
 - **25/12 : la carte pleine de détails de La Réunion** (Gwenael : « des arbres différents, des parasols différents, un marché très réel »).
   Le flamboyant quitte la vieille usine ; la cheminée isolée, prise pour une deuxième usine, est partie. Arbres à silhouettes
   propres (`plante(id,x,y,e,m)`, symboles `mt-vacoa`, `mt-letchi`, `mt-goyavier`…), posés à la main, jamais au sort. Plage : pas
@@ -2964,4 +2971,7 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   `nuage-oiseau`) : flous, ni œil ni bouche ni contour. Refusés : formes trop nettes, grand panneau d'entrée au marché.
   À chercher : gecko de Manapany sur le vacoa, crabe, savate, souris derrière le chat, casque et nids de salanganes. RÈGLE :
   aucune scène de Gwenael n'est retirée sans son accord. Pas de test de l'appareil : « Animations : non » suffit.
+- **25/12, essai de son père.** La petite main montre aussi le lagon sur la carte à la toute première visite (`mainDeLaCarte`,
+  main-guide.js) et part dès que l'élève entre dans un monde. La consigne du niveau 1 dit le BUT (« Éclaire la maison… »),
+  pas le geste : la main le montre déjà.
 - (à compléter à chaque session)
