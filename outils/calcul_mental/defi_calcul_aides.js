@@ -7980,7 +7980,7 @@
     // (Relecture du 24/12/2026 : on cherche d'abord 5 × 5 ; ce nombre s'écrit
     // dans « 5 × 5 × 5 = ? × 5 », pas à la place du résultat.)
     const dabord = !o.cote && cache && !finiVu && etapes === 0 && Boolean(o.deuxTemps);
-    const milieu = !o.cote && cache && !finiVu && (etapes >= 1 || dabord) ? ` = ${nombre(n * n)} × ${nombre(n)}` : "";
+    const milieu = !o.cote && (o.couche !== undefined || (cache && !finiVu && (etapes >= 1 || dabord))) ? ` = ${nombre(n * n)} × ${nombre(n)}` : "";
     const ligne = o.cote ? "" : `${nombre(n)} × ${nombre(n)} × ${nombre(n)}${milieu} =`;
     const ligneVue = dabord ? `${nombre(n)} × ${nombre(n)} × ${nombre(n)} = <tspan fill="#0755b8">?</tspan> × ${nombre(n)}` : ligne;
     const W = Math.max(x0 + E + dx + 24, mx + Math.max(ligne.length, longue / 10.4) * 5.6 + 80);
@@ -7991,6 +7991,12 @@
     s += `<path d="M${p(x0 + E, y0)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E + dx, y0 + E - dy)} L${p(x0 + E, y0 + E)} Z" fill="${CUBE.cote}"/>`;
     s += `<rect x="${x0}" y="${y0}" width="${E}" height="${E}" fill="${CUBE.face}"/>`;
     const c = E / n;
+    // (`couche`, pas à pas : la couche du haut est plus foncée.)
+    if (o.couche) {
+      s += `<path d="M${p(x0, y0)} L${p(x0 + dx, y0 - dy)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E, y0)} Z" fill="#a9c5ee"/>`
+        + `<path d="M${p(x0 + E, y0)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E + dx, y0 + c - dy)} L${p(x0 + E, y0 + c)} Z" fill="#7da5de"/>`
+        + `<rect x="${x0}" y="${y0}" width="${E}" height="${c}" fill="#93b5e7"/>`;
+    }
     let g = "";
     for (let k = 1; k < n; k += 1) {
       g += `M${p(x0 + k * c, y0)} L${p(x0 + k * c, y0 + E)} M${p(x0, y0 + k * c)} L${p(x0 + E, y0 + k * c)}`;
@@ -9243,7 +9249,10 @@
   // et moins grasses — 19 px, graisse 700 au lieu de 17 px, 800 — et le ÷ de
   // la police SignesNets : « ÷ (−5) » ne ressemble plus à « + 5 ».)
   const T3F = Object.freeze({taille: 24, pas: 46, note: 24, etiquette: 19, ecart: 17, poidsEtiquette: 700, marge: 10, couleur: "#b45309"});
+  // (« On te montre » avance pas à pas : dans un bloc, `pas` dit l'étape où
+  // arrive chaque ligne, chaque nombre trouvé.)
   function t3pFleches(o, f) {
+    const pas = f.pas || [];
     const wg = f.lignes.map(l => t3pLargeur(l.g, T3F.taille));
     const wd = f.lignes.map(l => t3pLargeur(l.d, T3F.taille));
     const ops = f.ops || [];
@@ -9297,6 +9306,12 @@
       };
       f.lignes.forEach((l, i) => {
         const yy = y0 + ys[i];
+        if (pas[i] !== undefined) {
+          s += auPas(o, pas[i], t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s
+            + (l.s ? t3Morceaux(o, l.s, cx, yy, {taille: T3F.taille}).s : t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille}))
+            + t3Morceaux(o, l.d, cx + T3F.ecart + vue(l.d) / 2, yy, {taille: T3F.taille}).s);
+          return;
+        }
         if (tape && !l.s && (enCase(l.g) || enCase(l.d))) {
           s += (enCase(l.g) ? dansCase(l.g, "g", yy) : t3Morceaux(o, l.g, cx - T3F.ecart - vue(l.g) / 2, yy, {taille: T3F.taille}).s)
             + t3Texte(cx, yy, f.signe || "=", {taille: T3F.taille})
@@ -9329,11 +9344,11 @@
         if (!op || i + 1 >= f.lignes.length) return;
         const y1 = y0 + ys[i] - 14;
         const y2 = y0 + ys[i + 1] - 14;
-        if (op.note) { s += t3Texte(cx, y0 + ys[i] + 21, op.note, {taille: 15, encre: T3D.vert}); return; }
+        if (op.note) { s += auPas(o, pas[i + 1], t3Texte(cx, y0 + ys[i] + 21, op.note, {taille: 15, encre: T3D.vert})); return; }
         const ym = (y1 + y2) / 2;
-        s += fleche(xl, y1, y2, -1) + fleche(xr, y1, y2, 1)
+        s += auPas(o, pas[i + 1], fleche(xl, y1, y2, -1) + fleche(xr, y1, y2, 1)
           + t3Texte(xl - bulge - 4, ym + 6, op.g, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "end", poids: T3F.poidsEtiquette})
-          + t3Texte(xr + bulge + 4, ym + 6, op.d, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "start", poids: T3F.poidsEtiquette});
+          + t3Texte(xr + bulge + 4, ym + 6, op.d, {taille: T3F.etiquette, encre: T3F.couleur, ancre: "start", poids: T3F.poidsEtiquette}));
       });
       return s;
     }};
@@ -9444,18 +9459,20 @@
       const x0 = cx - large / 2;
       const y = y0 + ht;
       let s = g.titre ? t3Morceaux(o, g.titre, cx, y0 + 25, {taille}).s : "";
-      const cel = (i, j, morceaux, {tete = false, orange = false} = {}) => {
+      const pas = g.pas || {};
+      const cel = (i, j, morceaux, {tete = false, orange = false, quand} = {}) => {
         const lc = i === 0 ? cw0 : cw;
         const x = x0 + (i === 0 ? 0 : cw0 + (cw * (i - 1)));
         const yy = y + ch * j;
         s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${lc}" height="${ch}" fill="${tete ? "#f3f6fa" : orange ? T3D.fond : "#fff"}" stroke="${T3D.encre}" stroke-width="2"/>`
-          + t3Morceaux(o, morceaux, x + lc / 2, yy + 31 + (ch - 46) / 2, {taille, encre: orange ? T3D.orange : T3D.encre}).s;
+          + auPas(o, quand, t3Morceaux(o, morceaux, x + lc / 2, yy + 31 + (ch - 46) / 2, {taille, encre: orange ? T3D.orange : T3D.encre}).s);
       };
-      cel(0, 0, [{t: g.coin || "×"}], {tete: true});
-      g.haut.forEach((m, i) => cel(i + 1, 0, m, {tete: true}));
+      // (Un coin vide, `coin: ""` : des coordonnées, pas une multiplication.)
+      cel(0, 0, [{t: g.coin === undefined ? "×" : g.coin}], {tete: true});
+      g.haut.forEach((m, i) => cel(i + 1, 0, m, {tete: true, quand: pas.tetes}));
       g.gauche.forEach((m, j) => {
-        cel(0, j + 1, m, {tete: true});
-        g.haut.forEach((_, i) => { const k = j * nc + i; cel(i + 1, j + 1, g.cases[k], {orange: (g.orange || []).includes(k)}); });
+        cel(0, j + 1, m, {tete: true, quand: pas.tetes});
+        g.haut.forEach((_, i) => { const k = j * nc + i; cel(i + 1, j + 1, g.cases[k], {orange: (g.orange || []).includes(k), quand: pas.cases}); });
       });
       return s;
     }};
@@ -9480,6 +9497,7 @@
     return {w: W, h: hr * b.rangees.length + acc + 6, draw: (cx, y) => {
       const x0 = cx - (gauche + wbarres + droite) / 2 + gauche;
       let s = "";
+      const pas = b.pas || {};
       const id = `dc-t3-hachure-${(compteurT3 += 1)}`;
       s += `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${T3D.gris}" stroke-width="2"/></pattern></defs>`;
       b.rangees.forEach((r, j) => {
@@ -9500,7 +9518,7 @@
           // (Comparer des fractions, Gwenaël, 23/12/2026 : « 1/4 » dans chaque part.)
           if (r.part) s += r.part[1] === 1 ? t3Texte(x0 + i * cr + cr / 2, yr + b.haute / 2 + 8, "1", {taille: 21, encre: orange ? T3D.orange : T3D.encre})
             : fractionSvg(x0 + i * cr + cr / 2, yr + b.haute / 2, r.part[0], r.part[1], {taille: cr < 34 ? 14 : 17, encre: orange ? "#8a3a05" : T3D.encre});
-          if (r.valeur && cr >= 40) s += t3Morceaux(o, r.valeur, x0 + i * cr + cr / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s;
+          if (r.valeur && cr >= 40) s += auPas(o, pas.valeur, t3Morceaux(o, r.valeur, x0 + i * cr + cr / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s);
         }
       });
       if (b.accolade) {
@@ -9509,8 +9527,8 @@
         const xa = x0 + a.de * cw + 3;
         const xb = x0 + (a.a + 1) * cw - 3;
         const m = (xa + xb) / 2;
-        s += `<path d="M${xa.toFixed(1)} ${yr} q0 8 8 8 L${(m - 6).toFixed(1)} ${yr + 8} q6 0 6 8 q0 -8 6 -8 L${(xb - 8).toFixed(1)} ${yr + 8} q8 0 8 -8" fill="none" stroke="${T3D.orange}" stroke-width="2.6"/>`
-          + t3Morceaux(o, a.morceaux, m, yr + 40, {taille: 20, encre: T3D.orange}).s;
+        s += auPas(o, pas.accolade, `<path d="M${xa.toFixed(1)} ${yr} q0 8 8 8 L${(m - 6).toFixed(1)} ${yr + 8} q6 0 6 8 q0 -8 6 -8 L${(xb - 8).toFixed(1)} ${yr + 8} q8 0 8 -8" fill="none" stroke="${T3D.orange}" stroke-width="2.6"/>`
+          + t3Morceaux(o, a.morceaux, m, yr + 40, {taille: 20, encre: T3D.orange}).s);
       }
       if (b.total) {
         const ya = y + (b.titresAGauche ? 8 : 30);
@@ -9674,6 +9692,7 @@
         s += `<line x1="${n1(X(a[0]))}" y1="${n1(Y(a[1]))}" x2="${n1(X(b[0]))}" y2="${n1(Y(b[1]))}" stroke="${encre}" stroke-width="${t.pointille ? 2 : 3}"${t.pointille ? ' stroke-dasharray="6 5"' : ""} stroke-linecap="round"/>`;
       });
       (r.marches || []).forEach(m => {
+        if (plusTard(o, r.pas)) return;
         const [a, b] = [m.de, m.a];
         const coin = [b[0], a[1]];
         s += `<path d="M ${n1(X(a[0]))} ${n1(Y(a[1]))} L ${n1(X(coin[0]))} ${n1(Y(coin[1]))} L ${n1(X(b[0]))} ${n1(Y(b[1]))}" fill="none" stroke="${T3D.orange}" stroke-width="3.2" stroke-linejoin="round"/>`;
@@ -9777,7 +9796,7 @@
     const cw = 22;
     return {w: 10 * cw + 20, h: 10 * cw + 14, draw: (cx, y0) => {
       const x0 = cx - 5 * cw;
-      const voit = c.cache === undefined || chaineEtat(o, c.cache) !== "cherche";
+      const voit = !plusTard(o, c.pas) && (c.cache === undefined || chaineEtat(o, c.cache) !== "cherche");
       let s = "";
       for (let k = 0; k < 100; k += 1) {
         const x = x0 + (k % 10) * cw;
@@ -9922,7 +9941,7 @@
     const [, , w, h] = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 0, 0];
     // (Lot « aides concrètes » : `titre`, le nombre écrit au-dessus du dessin.)
     if (bloc.titre) return {w: w + 10, h: h + 38, draw: (cx, y) => t3Texte(cx, y + 26, bloc.titre, {taille: 26}) + `<g transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 34).toFixed(1)})">${m[2]}</g>`};
-    return {w: w + 10, h: h + 8, draw: (cx, y) => `<g transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 4).toFixed(1)})">${m[2]}</g>`};
+    return {w: w + 10, h: h + 8, draw: (cx, y) => `<g${bloc.enLignes ? ' data-en-lignes=""' : ""} transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 4).toFixed(1)})">${m[2]}</g>`};
   }
   // (Lot « ajouts de la 3e » : `cote`, des blocs côte à côte — deux
   // tableaux ; `apparait` : un bloc qui ne se montre qu'une fois ce « ? »
@@ -9971,13 +9990,14 @@
       const x0 = cx - L / 2;
       const X = k => x0 + k * cw;
       const bas = (xa, xb, y, sens, couleur) => { const m = (xa + xb) / 2; return `<path d="M${xa.toFixed(1)} ${y} q0 ${8 * sens} 8 ${8 * sens} L${(m - 6).toFixed(1)} ${y + 8 * sens} q6 0 6 ${8 * sens} q0 ${-8 * sens} 6 ${-8 * sens} L${(xb - 8).toFixed(1)} ${y + 8 * sens} q8 0 8 ${-8 * sens}" fill="none" stroke="${couleur}" stroke-width="2.6"/>`; };
-      const toutVu = !cherche(u.kTout);
+      const pas = u.pas || {};
+      const toutVu = !cherche(u.kTout) && !plusTard(o, pas.tout);
       let s = bas(X(0) + 1, X(u.d) - 1, y0 + yb - 5, -1, T3D.bleu)
         + t3Texte((X(0) + X(u.d)) / 2, y0 + 20, toutVu ? `le tout = ${u.tout}` : "le tout", {taille, encre: T3D.bleu});
       const t = Math.min(20, cw / (String(u.part).length * .62 + .5));
       for (let i = 0; i < N; i += 1) {
         const orange = i < u.n;
-        const vu = orange ? !cherche(u.kPart) : toutVu;
+        const vu = orange ? !cherche(u.kPart) && !plusTard(o, pas.part) : toutVu;
         s += `<rect x="${X(i).toFixed(1)}" y="${y0 + yb}" width="${cw.toFixed(1)}" height="${hb}" fill="${orange ? T3D.fond : "#fff"}" stroke="${orange ? T3D.orange : T3D.encre}" stroke-width="2"/>`
           + t3Texte(X(i) + cw / 2, y0 + yb + 29, vu ? u.part : "", {taille: t, encre: orange ? T3D.orange : T3D.bleu});
       }
@@ -9988,7 +10008,7 @@
       s += bas(X(0) + 1, X(u.n) - 1, y0 + yb + hb + 5, 1, T3D.orange)
         + t3Texte(Math.max(m, cx - W / 2 + demi + 4), y0 + yb + hb + 42, u.dessous, {taille, encre: T3D.orange});
       u.lignes.forEach((l, i) => {
-        if (l.apres !== undefined && cherche(l.apres)) return;
+        if ((l.apres !== undefined && cherche(l.apres)) || plusTard(o, (pas.lignes || [])[i])) return;
         const y = y0 + yl + i * 36 + 24;
         const enCours = cherche(l.cache);
         const derniere = i === u.lignes.length - 1;
@@ -10077,7 +10097,7 @@
     const q = sch.choix ? t3sFige(o) : o;
     return {w: sch.w, h: sch.h + 6, draw: (cx, y0) => {
       const x0 = cx - sch.w / 2;
-      return sch.formes.map(z => {
+      const forme = z => {
         if (z.d) return `<line x1="${(x0 + z.d[0] + 5).toFixed(1)}" y1="${(y0 + z.d[1]).toFixed(1)}" x2="${(x0 + z.d[2] - 5).toFixed(1)}" y2="${(y0 + z.d[1]).toFixed(1)}" stroke="${T3D.orange}" stroke-width="2.4"/>${t3sPointe(x0 + z.d[2], y0 + z.d[1], 0, T3D.orange)}${t3sPointe(x0 + z.d[0], y0 + z.d[1], 180, T3D.orange)}`;
         if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.rond ? ` rx="${Math.min(9, z.r[3] / 3).toFixed(1)}"` : ""}${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>${z.fond === "hache" ? t3sHachures(x0 + z.r[0], y0 + z.r[1], z.r[2], z.r[3]) : ""}`;
         // (Lot « aides concrètes » : `fl`, une flèche d'une case à l'autre.)
@@ -10120,7 +10140,8 @@
         const rien = z.m.every(m => chaineEtat(q, m.cache) === "cherche" && (t3Ensuite(q, m) || m.vide));
         return (z.fond && !rien ? `<rect x="${(x + w / 2 - seul / 2).toFixed(1)}" y="${(y0 + z.b[1] - 16).toFixed(1)}" width="${seul.toFixed(1)}" height="30" rx="8" fill="#fff"/>` : "")
           + t3Morceaux(q, z.m, x + w / 2, y0 + z.b[1] + 6.5, {taille: 22, encre: cherche || o.donnee ? T3D.bleu : T3D.vert}).s;
-      }).join("");
+      };
+      return sch.formes.map(z => auPas(o, z.pas, forme(z))).join("");
     }};
   }
   // UNE ACCOLADE sous la partie qui se calcule d'abord (`dabord`), et ce
@@ -10136,8 +10157,8 @@
         const [g, d] = [x, x + large[i]];
         x = d;
         let s = t3Texte((g + d) / 2, y0 + 30, m.t.trim(), {taille, encre: m.dabord ? T3D.bleu : T3D.encre});
-        if (m.signe && chaineEtat(o, u.cache) !== "cherche") s += `<circle cx="${((g + d) / 2).toFixed(1)}" cy="${(y0 + 30 - taille * .36).toFixed(1)}" r="${(taille * .58).toFixed(1)}" fill="none" stroke="${T3D.vert}" stroke-width="2.6"/>`;
-        if (m.dabord) s += t3sAccolade(g + 3, d - 3, y0 + 40, false) + t3Texte((g + d) / 2, y0 + 75, u.dessous, {taille: 19, encre: T3D.bleu});
+        if (m.signe && chaineEtat(o, u.cache) !== "cherche" && !plusTard(o, (u.pas || {}).signe)) s += `<circle cx="${((g + d) / 2).toFixed(1)}" cy="${(y0 + 30 - taille * .36).toFixed(1)}" r="${(taille * .58).toFixed(1)}" fill="none" stroke="${T3D.vert}" stroke-width="2.6"/>`;
+        if (m.dabord) s += auPas(o, (u.pas || {}).dabord, t3sAccolade(g + 3, d - 3, y0 + 40, false) + t3Texte((g + d) / 2, y0 + 75, u.dessous, {taille: 19, encre: T3D.bleu}));
         return s;
       }).join("");
     }};
@@ -10212,9 +10233,9 @@
         const g = x;
         x += c.l;
         return `<rect x="${g.toFixed(1)}" y="${y}" width="${c.l.toFixed(1)}" height="40" fill="${c.bout ? "#fdecd9" : "#fff"}" stroke="${c.bout ? T3D.orange : T3D.encre}" stroke-width="2.2"/>`
-          + (c.bout ? t3Morceaux(o, c.dedans, g + c.l / 2, y + 28, {taille: 21, encre: T3D.orange}).s : t3Texte(g + c.l / 2, y + 28, c.dedans, {taille: 21})) + (c.haut ? t3Texte(g + c.l / 2, y - 8, c.haut, {taille: 18, encre: T3D.gris}) : "");
+          + (c.bout ? auPas(o, (d.pas || {}).reste, t3Morceaux(o, c.dedans, g + c.l / 2, y + 28, {taille: 21, encre: T3D.orange}).s) : t3Texte(g + c.l / 2, y + 28, c.dedans, {taille: 21})) + (c.haut ? t3Texte(g + c.l / 2, y - 8, c.haut, {taille: 18, encre: T3D.gris}) : "");
       }).join("");
-      return s + t3sAccolade(cx - W / 2 + 3, cx + W / 2 - 3, y + 45, false) + t3Morceaux(o, d.accolade, cx, y + 84, {taille: 21, encre: T3D.orange}).s;
+      return s + t3sAccolade(cx - W / 2 + 3, cx + W / 2 - 3, y + 45, false) + auPas(o, (d.pas || {}).accolade, t3Morceaux(o, d.accolade, cx, y + 84, {taille: 21, encre: T3D.orange}).s);
     }};
   }
   // LE TOUR DU CADRAN QUI SE DÉROULE (Gwenaël, 23/12/2026 : le concret avant
@@ -10809,7 +10830,7 @@
       if (p.x) {
         const cherchee = i === premiere;
         const fond = fini ? (o.donne ? "#fff" : vertClair) : cherchee ? clair : "#fff";
-        const texte = fini ? nombre(o.valeur) : cherchee ? "?" : LETTRE_X;
+        const texte = fini ? nombre(o.valeur) : cherchee && !o.enX ? "?" : LETTRE_X;
         const couleur = fini ? vert : cherchee ? bleu : encre;
         s += `<rect x="${x}" y="${y2}" width="${w}" height="${R}" fill="${fond}" stroke="${encre}" stroke-width="2.5"/>`
           + `<text x="${x + w / 2}" y="${y2 + 34}" text-anchor="middle" font-size="${w < 48 ? 19 : 22}" font-weight="700" fill="${couleur}">${texte}</text>`;

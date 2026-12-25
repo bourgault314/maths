@@ -8741,6 +8741,8 @@
       }
       const exempleEcrit = calcul => (!calcul ? "" : CORE.moLire(calcul.texte) ? phrasesDeLEnonce(calcul.texte).slice(0, -1).join(" ") || phrasesDeLEnonce(calcul.texte)[0]
         : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛])?\s*[=≈]\s*□$/u, ""));
+      const phraseFinie = t => (/[.!?…]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
+      const reponseDans = (dit, ligne) => [...ligne.querySelectorAll(".expected-answer")].some(r => r.textContent.trim() && (` ${dit} `.match(/[\d,\u202f]+/g) || []).includes(r.textContent.trim()));
       function montrerExemple(id, n, type, bouton, action, titre = "On te montre") {
         const cle = cleDe(id, n);
         const calcul = calculDExemple(cle, type);
@@ -8763,13 +8765,12 @@
         const manip = CORE.manipulationDe(calcul);
         const perles = manip && manip.outil === "perles" ? manip : null;
         // (Un dessin qui se construit, étape par étape.)
-        const facon = ANIMATIONS && !perles && (!manip || choisie || (image && image.film)) && (choisie || (image && image.film && image.nom === "Jetons") ? [image] : CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image)).find(f => ANIMATIONS.etapesDe(f));
+        const facon = ANIMATIONS && !perles && (!manip || choisie || (image && image.film)) && (choisie || (image && image.film && image.nom === "Jetons") ? [image] : CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image)).find(f => ANIMATIONS.faitUnGeste(f)) || (ANIMATIONS && !perles && (!manip || choisie) && ANIMATIONS.etapesDe(image) ? image : null);
         const etapes = facon ? ANIMATIONS.etapesDe(facon) : null;
-        if (etapes) { montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}); return; }
         const lieu = document.createElement("div");
         lieu.className = `jap-boulier${perles && (perles.traces || []).length > 2 ? " trois-lignes" : ""}`;
         if (perles) zone.append(lieu);
-        else if (image) {
+        else if (image && !etapes) {
           const dessin = document.createElement("div");
           dessin.className = "dc-aide";
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
@@ -8781,6 +8782,26 @@
         // besoin de la phrase de la leçon en plus.)
         const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution && lecon.represente.texte === calcul.texte ? lecon.represente.solution.phrase || "" : "";
         const dit = type.phrase || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
+        if (etapes) {
+          // (Une étape sans phrase : la phrase de la méthode, si elle ne donne
+          // pas la réponse ; sinon elle attend la fin.)
+          const donne = t => /[=<>]|Donc /.test(t) || reponseDans(t, ligne);
+          const morceaux = dit.match(/[^.!?]+(?:[.!?](?=\S)[^.!?]*)*[.!?]*\s*/g) || [];
+          const premier = morceaux.findIndex(donne);
+          // (Une pile qui écrit déjà la méthode : elle ne se dit pas deux fois.)
+          const mots = t => String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || [];
+          const ecrits = new Set(facon.outil === "t3-pile" ? mots((facon.blocs || []).filter(b => b.ligne).map(b => b.ligne.map(m => m.t).join("")).join(" ")) : []);
+          const siens = mots(dit);
+          const deja = siens.length && siens.filter(m => ecrits.has(m)).length >= siens.length * .75;
+          const avant = premier < 0 ? "" : morceaux.slice(0, premier).join("").trim();
+          const dites = etapes.map((etape, k) => {
+            const fin = k === etapes.length - 1;
+            const phrase = etape.phrase || (deja ? "" : fin ? dit : premier >= 0 ? avant : k ? dit : "");
+            return phrase && phrase !== etape.phrase ? Object.assign({}, etape, {phrase: phraseFinie(phrase)}) : etape;
+          });
+          montrerEnEtapes({id, n, titre, zone, ligne, etapes: dites, bouton, action});
+          return;
+        }
         // (Le dessin écrit déjà la méthode : elle ne se dit pas deux fois.)
         const mots = t => (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []);
         const ecrits = new Set(mots([...zone.querySelectorAll("svg text")].map(x => x.textContent).join(" ")));
@@ -8818,13 +8839,23 @@
         if (perles) for (let part = 0.95; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.05) lieu.style.setProperty("--part", part.toFixed(2));
         if (perles) jouerBoulier();
         const dessin = zone.querySelector(".dc-aide");
-        // (Le dessin n'écrit pas plus gros que le calcul, au-dessus.)
-        const textes = dessin ? [...dessin.querySelectorAll("svg text")].map(t => (parseFloat(getComputedStyle(t).fontSize) || 0) * (t.getScreenCTM() ? t.getScreenCTM().a : 1)) : [];
+        if (dessin) ajusterDessin(dessin, ecrit);
+      }
+
+      // Le dessin n'écrit pas plus gros que le calcul, au-dessus, et laisse les
+      // boutons à l'écran.
+      function ajusterDessin(dessin, ecrit) {
+        const svg = dessin.querySelector("svg");
+        if (!svg) return;
+        const textes = [...svg.querySelectorAll("text")].map(t => (parseFloat(getComputedStyle(t).fontSize) || 0) * (t.getScreenCTM() ? t.getScreenCTM().a : 1));
         // (Sans jamais descendre son plus petit texte sous 15 px : une phrase
         // longue est écrite petit, « Calculer une phrase ».)
         const trop = Math.min(Math.max(0, ...textes) / parseFloat(getComputedStyle(ecrit).fontSize), Math.min(...textes) / 15);
-        if (trop > 1.02) { const svg = dessin.querySelector("svg"); const large0 = svg.getBoundingClientRect().height * svg.viewBox.baseVal.width / svg.viewBox.baseVal.height; svg.style.width = `${Math.floor(Math.min(dessin.clientWidth, large0) / trop)}px`; }
-        if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
+        const cadre = svg.getBoundingClientRect();
+        const large = Math.min(dessin.clientWidth, cadre.height * svg.viewBox.baseVal.width / svg.viewBox.baseVal.height);
+        if (trop > 1.02) svg.style.width = `${Math.floor(large / trop)}px`;
+        const depart = trop > 1.02 ? large / trop : large;
+        for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) svg.style.width = `${Math.round(part * depart)}px`;
       }
 
       // Le premier écran de ce type se joue-t-il avec l'outil de l'élève ?
@@ -8905,7 +8936,7 @@
         const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
         for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
         if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
-        for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
+        ajusterDessin(dessin, ecrit);
       }
 
       // Le cours : la carte « À retenir », à tout moment (le livre), et à la

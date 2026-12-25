@@ -1267,7 +1267,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
   .expression.dc-lignes .lg > span.avec-frac .cel.dc-op { font-size: .66em; }
 }
 .correction-expression .dc-frac, .answer-feedback .dc-frac, .consigne .dc-frac, .dc-trace .dc-frac,
-.dc-retenir .phrase .dc-frac, .annonce .dc-frac { font-size: .8em; }
+.jap-phrase .dc-frac, .dc-retenir .phrase .dc-frac, .annonce .dc-frac { font-size: .8em; }
 .expression.dc-lignes .lg .cel .dc-frac .inline-answer { display: inline-grid; }
 /* Dans les étapes de J'écris, une fraction ne fait pas grandir la ligne.
    Modules lot 6b (05/11/2026, choix de Gwenaël, planche avant/après) :
