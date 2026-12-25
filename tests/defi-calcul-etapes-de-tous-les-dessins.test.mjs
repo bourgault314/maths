@@ -139,3 +139,33 @@ test("la barre d'une fraction écrite dans une part ne touche pas les bords", ()
   }));
   assert.ok(vues > 100);
 });
+
+// (Joué au doigt dans la vraie page : defi-calcul-gestes-jusqu-au-bout-ecrans.cjs.)
+test("le tableau qui glisse montre toujours un chiffre et une colonne qui existent", () => {
+  let vus = 0;
+  for (const cle of CORE.carte().ordre) for (let graine = 1; graine <= GRAINES; graine += 1) for (const cas of CORE.casDApprendre(cle, {graine})) for (const calcul of cas.calculs) {
+    const m = CORE.manipulationDe(calcul);
+    if (!m || m.outil !== "glisse") continue;
+    vus += 1;
+    const {de, vers} = AIDES.gesteDuGlisse(m.colonnes, m.decalage);
+    assert.ok(m.colonnes[de] !== undefined && m.colonnes[vers] !== undefined, `${cle} ${calcul.texte}`);
+    assert.equal(de - vers, m.decalage, `${cle} ${calcul.texte}`);
+    // (Un chiffre du nombre, pas une case vide.)
+    assert.ok(Math.abs(m.depart) >= 10 ** m.colonnes[de] || m.colonnes[de] === 0, `${cle} ${calcul.texte}`);
+  }
+  assert.ok(vus > 200, String(vus));
+  // 850 ÷ 10 : le 5, des dizaines aux unités.
+  assert.deepEqual(AIDES.gesteDuGlisse([5, 4, 3, 2, 1, 0], -1), {de: 4, vers: 5});
+});
+
+test("à la dernière étape, toute la réponse s'écrit, le bas de la fraction aussi", () => {
+  const page = readFileSync(join(racine, "outils/calcul_mental/defi_calcul_modules.html"), "utf8");
+  assert.match(page, /classList\.toggle\("a-venir", i >= vus && !fini\)/);
+});
+
+test("le doigt posé sur une bille touche sa case", () => {
+  const svg = AIDES.billesSvg({n: 9, d: 3, tout: "9", tours: 3, fini: false, cible: true, prendre: 2, prises: []});
+  const cases = svg.slice(svg.indexOf("data-case"));
+  assert.equal((cases.match(/<circle/g) || []).length, 9);
+  assert.doesNotMatch(cases.replace(/<g pointer-events="none">.*?<\/g>/g, ""), /<circle/);
+});
