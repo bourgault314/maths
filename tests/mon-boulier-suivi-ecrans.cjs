@@ -184,7 +184,7 @@ async function eleve(nav, s, format, vp) {
 
   // L'aide (l'appli la donne d'elle-même après des hésitations) : comptée à part.
   await page.evaluate(() => {
-    const serie = MonBoulier.nouvelleSerie(10, Math.random, { activite: MonBoulier.LIRE, porte: "chiffres" });
+    const serie = MonBoulier.nouvelleSerie(10, Math.random, { activite: MonBoulier.ECRIRE, porte: "oreille" });
     MonBoulierMemoire.noterAide(serie, { c: 0, a: serie.activite, m: serie.porte });
     // Une évaluation finie, comme à la dernière question.
     const e = MonBoulierEvaluations.pour(1, 20, MonBoulier.CONSTRUIRE)[1];
@@ -243,7 +243,7 @@ async function professeur(nav, s, format, vp) {
   await page.goto(`${ESPACE}prof/index.php`);
   await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
   await page.evaluate(() => { document.getElementById("lc-aider").open = true; });
-  await page.waitForFunction(() => /Léa[\s\S]*Je construis, à l’écoute, jusqu’à 20/.test(document.getElementById("lc-aider").innerText.replace(/\s/g, " ")), null, { timeout: 20000 });
+  await page.waitForFunction(() => /Léa[\s\S]*Je construis, à l’écoute, jusqu’à 20/.test(document.getElementById("lc-aider").textContent.replace(/\s/g, " ")), null, { timeout: 20000 });
   await photo(page, `${format}-6a-la-classe`);
   await page.evaluate(() => document.querySelector('#choix-appli [data-appli="mon-boulier"]').click());
   await page.waitForFunction(() => !document.getElementById("entete-mon-boulier").hidden && /Léa/.test(document.getElementById("corps").textContent), null, { timeout: 30000 });
@@ -256,12 +256,12 @@ async function professeur(nav, s, format, vp) {
   await page.evaluate(() => [...document.querySelectorAll("#corps tr")].find((tr) => /Léa/.test(tr.textContent)).querySelector("button.lien-eleve").click());
   await page.waitForTimeout(900);
   const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
-  assert.match(fiche, /Dernière séance hier[\s\S]*À reprendre avec Léa[\s\S]*Évaluation à refaire, 7 sur 10\. Confond 13 et 16\.[\s\S]*treize, dix et trois[\s\S]*Prêt à évaluer[\s\S]*En progrès[\s\S]*Où en est Léa[\s\S]*Les nombres[\s\S]*Ses dernières séances[\s\S]*Toutes ses réponses[\s\S]*Comment c’est jugé/);
+  assert.match(fiche, /Dernière séance (?:hier|aujourd’hui)[\s\S]*À reprendre avec Léa[\s\S]*Évaluation à refaire, 7 sur 10\. Confond 13 et 16\.[\s\S]*treize, dix et trois[\s\S]*Prêt à évaluer[\s\S]*En progrès[\s\S]*Où en est Léa[\s\S]*Les nombres[\s\S]*Ses dernières séances[\s\S]*Toutes ses réponses[\s\S]*Comment c’est jugé/);
   const tient = async (quoi) => assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : ${quoi} ne déborde pas`);
   await tient("la fiche");
   await photo(page, `${format}-7-fiche`);
   if (SORTIE) { await page.setViewportSize({ width: vp.width, height: format === "ordinateur" ? 1500 : 2700 }); await page.waitForTimeout(400); await photo(page, `${format}-8-fiche-entiere`); await page.setViewportSize(vp); }
-  await page.locator(".mb-paliers button", { hasText: "10" }).first().click();
+  await page.locator(".mb-paliers button", { hasText: /^(CP, j|J)usqu’à 10/ }).first().click();
   await page.locator(".mb-groupes summary").first().click();
   assert.match(await page.locator(".mb-groupes").innerText(), /Je construis, à l’écoute[\s\S]*✓ 10 sur 10/, `${format} : le niveau d'avant`);
   await tient("un autre niveau");
@@ -298,6 +298,7 @@ async function professeur(nav, s, format, vp) {
   const nav = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {});
   try {
     await sansCode(nav, s);
+    // PROF=1 : la partie professeur seule.
     if (!process.env.PROF) for (const [format, vp] of FORMATS) console.log(JSON.stringify(await eleve(nav, s, format, vp)));
     for (const [format, vp] of [FORMATS[0], FORMATS[2]]) console.log(JSON.stringify(await professeur(nav, s, format, vp), null, 1));
   } finally {

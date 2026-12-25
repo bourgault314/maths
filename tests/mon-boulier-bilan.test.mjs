@@ -107,3 +107,7 @@ test("le parcours de référence et le plus gros possible se lisent", () => {
   assert.equal(B.page(parcoursComplet()).evaluations.passees, 5);
   assert.ok(B.page(parcoursPire()));
 });
+
+test("l'aide demandée à chaque fois se dit, sans inventer d'erreur", () => {
+  assert.equal(page(suite(M.LIRE, "chiffres", 26, 5, 5, { h: 1 })).reprendre[0].precis, "L’aide a servi 5 fois.");
+});

@@ -111,7 +111,7 @@
     })(window);
   </script>
   <link rel="stylesheet" href="./defi_calcul.css?v=20261225-9">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-5">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -411,7 +411,7 @@
           <p><b>Ma séance.</b> <span id="notice-minutes">10&nbsp;minutes</span>&nbsp;: d’abord mes calculs du jour, puis je gagne des étoiles sur la carte. «&nbsp;Continuer&nbsp;» me dit quoi faire&nbsp;; si c’est trop dur, il me propose une étoile à revoir. Je peux refaire une séance si je veux.</p>
           <p><b>Mes calculs du jour.</b> Mes étoiles reviennent pour voir si elles tiennent. Gagnée du premier coup&nbsp;: dans une semaine. Sinon, demain&nbsp;: 3&nbsp;calculs, un faux permis. Ensuite, dans 3&nbsp;jours, 7&nbsp;jours…&nbsp;: un calcul, et s’il est faux, un autre du même genre. Deux faux&nbsp;: l’étoile part, et je peux la regagner tout de suite. S’il reste de la place, d’autres genres de calculs de mes étoiles viennent aussi, pour tout revoir&nbsp;: ils ne font pas monter l’étoile.</p>
           <p><b>Je tente.</b> 6&nbsp;calculs sans aide, parfois un peu plus (les ronds en haut les comptent), ou un par fait pour ce qui se sait par cœur · une erreur permise, deux à partir de 10&nbsp;calculs. Raté&nbsp;? Je peux retenter, apprendre, ou revoir l’étoile qui prépare.</p>
-          <p><b>J’apprends.</b> On me montre, puis j’essaie chaque cas seul&nbsp;; «&nbsp;Montre-moi&nbsp;» me donne le dessin. Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;». Ici, se tromper ne compte pas.</p>
+          <p><b>J’apprends.</b> Je choisis un type de calcul. On fait un exemple ensemble, puis c’est à moi, avec des aides. Ici, se tromper ne compte pas. Quand c’est réussi, le type a son ✓. Ensuite, l’étoile se gagne à «&nbsp;Je tente&nbsp;».</p>
           <p><b>Mes ceintures.</b> Toutes les ceintures sont ouvertes. Dans une ligne, les étoiles s’ouvrent l’une après l’autre. Une ceinture est à moi quand j’ai toutes ses étoiles. <span id="notice-ceintures">Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux.</span></p>
         </div>
       </div>
@@ -444,18 +444,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261225-5"></script>
-  <script src="./defi_calcul_problemes.js?v=20261225-5"></script>
-  <script src="./defi_calcul_core.js?v=20261225-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261225-5"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261225-5"></script>
-  <script src="./defi_calcul_aides.js?v=20261225-5"></script>
-  <script src="./defi_calcul_retenir.js?v=20261225-5"></script>
-  <script src="./defi_calcul_rappels.js?v=20261225-5"></script>
-  <script src="./defi_calcul_fiche.js?v=20261225-5"></script>
-  <script src="./defi_calcul_types.js?v=20261225-5"></script>
-  <script src="./defi_calcul_animations.js?v=20261225-5"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261225-5"></script>
+  <script src="./defi_calcul_enonces.js?v=20261225-6"></script>
+  <script src="./defi_calcul_problemes.js?v=20261225-6"></script>
+  <script src="./defi_calcul_core.js?v=20261225-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261225-6"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261225-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261225-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261225-6"></script>
+  <script src="./defi_calcul_rappels.js?v=20261225-6"></script>
+  <script src="./defi_calcul_fiche.js?v=20261225-6"></script>
+  <script src="./defi_calcul_types.js?v=20261225-6"></script>
+  <script src="./defi_calcul_animations.js?v=20261225-6"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261225-6"></script>
   <script>
     (() => {
       "use strict";
@@ -8882,8 +8882,22 @@
       const lier = texte => String(texte).replace(/ ([:;?!»])/g, "\u00a0$1").replace(/ ([<>]) /g, "\u00a0$1\u00a0");
       function couperApres(element) {
         const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=\s*$/, " =\u00a0").replace(/\u00a0=/g, " =");
+        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f](?![?!:;»€])/g, "$1 ").replace(/([a-zà-ÿ])-(?=(?:t-)?(?:il|elle|on|ils|elles|ce|t)\b)/g, "$1-\u2060").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=\s*$/, " =\u00a0").replace(/\u00a0=/g, " =");
         element.style.whiteSpace = "normal";
+        // (La réponse et son unité restent ensemble : « 11 élèves ».)
+        element.querySelectorAll(".expected-answer").forEach(r => {
+          const apres = r.nextSibling;
+          if (apres && apres.nodeType === 3) apres.data = apres.data.replace(/^ (?=\S+$)/, "\u00a0");
+        });
+        // (Une égalité se coupe devant « = », pas au milieu d'une parenthèse,
+        // si elle ne prend pas une ligne de plus.)
+        const egal = [...element.childNodes].filter(e => e.nodeType === 3 && / =/.test(e.data)).pop();
+        if (!egal || /[a-zà-ÿ]{3,}/.test(element.textContent)) return;
+        const haut = element.getBoundingClientRect().height;
+        const suite = egal.splitText(egal.data.lastIndexOf(" ="));
+        const saut = document.createElement("br");
+        suite.before(saut);
+        if (element.getBoundingClientRect().height > haut + 2) { saut.remove(); element.normalize(); }
       }
 
       // La liste des types. `fait` : le type qu'il vient de finir.
@@ -9037,9 +9051,14 @@
           const avant = premier < 0 ? "" : morceaux.slice(0, premier).join("").trim();
           const dites = etapes.map((etape, k) => {
             const fin = k === etapes.length - 1;
-            const phrase = etape.phrase || (deja ? "" : fin ? dit : premier >= 0 ? avant : k ? dit : "");
+            // (Deux phrases : une par étape, la seconde n'annonce pas la suite.)
+            const phrase = etape.phrase || (deja ? "" : fin ? dit : premier >= 0 ? (premier > 1 ? morceaux.slice(0, Math.min(premier, k + 1)).join("").trim() : avant) : k ? dit : "");
             return phrase && phrase !== etape.phrase ? Object.assign({}, etape, {phrase: phraseFinie(phrase)}) : etape;
           });
+          // (4/7 − 2/21 : le dessin met au même dénominateur, il reste à calculer.)
+          const reste = facon.outil === "fois-fraction" && ANIMATIONS.calculDesFractions(calcul.texte);
+          if (reste) dites.push(Object.assign({}, dites[dites.length - 1], {phrase: reste, vus: 9}));
+          if (reste) dites[dites.length - 2] = Object.assign({}, dites[dites.length - 2], {vus: 0});
           montrerEnEtapes({id, n, titre, zone, ligne, etapes: dites, bouton, action});
           return;
         }
@@ -9214,6 +9233,7 @@
         // étape, avec la phrase de chacune. Demande de Gwenaël, 25/12/2026.)
         const {apprends} = CORE.niveauDe(cleDe(id, n)).niveau;
         const enLignes = RETENIR ? RETENIR.carte(cleDe(id, n)) : null;
+        let allege = null;
         const pas = ANIMATIONS && !CORE.carteParCoeur(cleDe(id, n)) && !(enLignes && (enLignes.image || enLignes.sansDessin)) ? ANIMATIONS.etapesDuCours(CORE.imageDuCours(cleDe(id, n)) || apprends.image) : null;
         if (pas) {
           const lieu = zone.querySelector(".dc-retenir .dc-aide");
@@ -9230,6 +9250,7 @@
           // dans « On te montre ».)
           let film = null;
           const revoir = japBouton("Revoir les étapes", "secondary", () => {
+            if (allege) { revoirEnGrand(); return; }
             // (Le dessin serré pour tenir sur l’écran le reste à chaque étape.)
             const fini = lieu.querySelector("svg");
             const serrer = haut => { lieu.classList.add("est-serre"); lieu.style.setProperty("--haut-dessin", haut); };
@@ -9240,6 +9261,35 @@
             if (haut && tenait && $("jap").scrollHeight > $("jap").clientHeight + 1) serrer(`${haut}px`);
             revoir.textContent = film.rang() < pas.etapes.length - 1 ? "Suivant" : "Revoir les étapes";
           });
+          // (Carte allégée : pendant les étapes, le dessin et ses phrases
+          // prennent la place des lignes de la carte, puis elle revient.)
+          const exemples = zone.querySelector(".dc-retenir-lignes");
+          const revoirEnGrand = () => {
+            if (film && film.rang() === pas.etapes.length - 1) {
+              film = null;
+              exemples.hidden = false;
+              lieu.classList.remove("est-serre");
+              lieu.innerHTML = AIDES.dessinerImage(allege.image);
+              lieu.querySelector("svg").style.maxHeight = allege.haut;
+              phrases.querySelectorAll(".est-la").forEach(p => p.classList.remove("est-la"));
+              revoir.textContent = "Revoir les étapes";
+              return;
+            }
+            if (film) film.suivant();
+            else {
+              exemples.hidden = true;
+              lieu.classList.remove("est-serre");
+              finir();
+              const svg = lieu.querySelector("svg"), jap = $("jap");
+              svg.style.maxHeight = "60px";
+              let haut = 60;
+              while (haut < 420 && !(jap.scrollHeight > jap.clientHeight + 1)) svg.style.maxHeight = `${haut += 10}px`;
+              lieu.classList.add("est-serre");
+              lieu.style.setProperty("--haut-dessin", `${haut - 10}px`);
+              film = jouer(lieu);
+            }
+            revoir.textContent = film.rang() < pas.etapes.length - 1 ? "Suivant" : "Le cours";
+          };
           boutons.unshift(revoir);
         } else {
           // (Les gestes se refont sur l'outil : l'écran « On fait ensemble »
@@ -9267,16 +9317,34 @@
           while (morceaux.nextNode()) morceaux.currentNode.data = morceaux.currentNode.data.replace(/\u00a0(?==)/g, " ");
         });
         const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
-        for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
-        // (Le bouton restait sous l'écran, L2-4 : le dessin se serre à son tour.)
-        const grand = [...zone.querySelectorAll(".dc-aide > svg")].sort((a, b) => b.clientHeight - a.clientHeight)[0];
-        // (Jusqu'aux trois cinquièmes ; plus bas seulement si tout reste lisible.)
-        const lisible = () => [...grand.querySelectorAll("text")].every(texte => {
-          const m = texte.getScreenCTM();
-          return !m || parseFloat(getComputedStyle(texte).fontSize) * Math.hypot(m.a, m.b) >= 9;
-        });
-        if (grand && deborde()) for (let h = grand.clientHeight, mini = h * 0.6; h > 60 && deborde() && (h > mini || lisible()); h -= 12) grand.style.maxHeight = `${h - 12}px`;
-        agrandirDessinDuCours(zone, deborde);
+        const serrerLaCarte = () => {
+          zone.style.zoom = "";
+          for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
+          // (Le bouton restait sous l'écran, L2-4 : le dessin se serre à son tour.)
+          const grand = [...zone.querySelectorAll(".dc-aide > svg")].sort((a, b) => b.clientHeight - a.clientHeight)[0];
+          // (Jusqu'aux trois cinquièmes ; plus bas seulement si tout reste lisible.)
+          const lisible = () => [...grand.querySelectorAll("text")].every(texte => {
+            const m = texte.getScreenCTM();
+            return !m || parseFloat(getComputedStyle(texte).fontSize) * Math.hypot(m.a, m.b) >= 9;
+          });
+          if (grand && deborde()) for (let h = grand.clientHeight, mini = h * 0.6; h > 60 && deborde() && (h > mini || lisible()); h -= 12) grand.style.maxHeight = `${h - 12}px`;
+          agrandirDessinDuCours(zone, deborde);
+        };
+        serrerLaCarte();
+        // (Un dessin illisible sous ses propres phrases : la carte les écrit
+        // déjà en grand. Il perd d'abord sa remarque, puis ses phrases ;
+        // « Revoir les étapes » les redonne.)
+        const pile = pas && enLignes && enLignes.lignes.length && pas.fini.outil === "t3-pile" ? pas.fini : null;
+        const dessinDeLaPile = zone.querySelector(".dc-retenir .dc-aide");
+        const tropPetit = () => plusPetitTexte(dessinDeLaPile) < 9;
+        if (pile) for (const garde of [b => !["controle", "gris"].includes(b.ton), b => !b.ligne]) {
+          const blocs = pile.blocs.filter(garde);
+          if (!tropPetit() || !blocs.length || blocs.length === pile.blocs.length) continue;
+          allege = {image: Object.assign({}, pile, {blocs})};
+          dessinDeLaPile.innerHTML = AIDES.dessinerImage(allege.image);
+          serrerLaCarte();
+        }
+        if (allege) allege.haut = dessinDeLaPile.querySelector("svg").style.maxHeight;
       }
 
       // Les onglets d'un type : ses aides (celles qui dessinent ses calculs),

@@ -189,7 +189,7 @@
         const erreurs = erreursDuJournal(vues);
         const { texte, dite } = preciser(erreurs);
         const dabord = [...new Set(erreurs.map(tireDe).filter((k) => k !== null))];
-        bloque = { m, dabord, evaluation: false, justes: combien(vues), sur: vues.length, precis: texte, conseil: conseiller(a, m, p, dite), t: vues.at(-1).t };
+        bloque = { m, dabord, evaluation: false, justes: combien(vues), sur: vues.length, precis: texte || `L’aide a servi ${vues.filter((l) => l.h).length} fois.`, conseil: conseiller(a, m, p, dite), t: vues.at(-1).t };
       }
     }
     const m = bloque ? bloque.m : lignes.at(-1)?.m || e.portes[0];
