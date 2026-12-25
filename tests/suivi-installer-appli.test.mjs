@@ -48,7 +48,7 @@ test("à l'entrée du code seulement, après un autre jour de travail, jamais pe
   const f = fonction("proposerInstaller");
   assert.match(f, /espace\.avant !== true/);
   assert.match(f, /!\$\("direct-lien"\)\.hidden \|\| !\$\("evaluation-lien"\)\.hidden/);
-  assert.match(f, /!noterInstaller\("plus-tard"\)\) return;/, "un appareil qui ne retient rien n'est pas interrogé");
+  assert.match(f, /!noterInstaller\(enCours \? "gestes" : "plus-tard"\)\) return;/, "un appareil qui ne retient rien n'est pas interrogé");
   assert.doesNotMatch(page, /document\.cookie|setcookie/);
   assert.match(fonction("montrerGarde"), /fermerInstaller\(\);/);
 });

@@ -122,9 +122,13 @@ async function recette(nom, nav) {
     ok(!(await ouverte(p)), `gestes, ${sortie} : pas deux fois le même jour`);
     await p.evaluate(j => { localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "gestes", jour: j})); sessionStorage.clear(); }, il_y_a(1));
     await entrer(p);
-    ok(await ouverte(p), `gestes, ${sortie} : la question revient le lendemain`);
-    await p.click("#installer-oui");
-    ok(await p.isVisible("#installer-gestes"), `gestes, ${sortie} : Oui les montre encore`);
+    ok(await ouverte(p) && await p.isVisible("#installer-gestes"), `gestes, ${sortie} : ils reviennent le lendemain, sans repasser par la question`);
+    await p.mouse.click(195, 20);
+    ok((await garde(p)).reponse === "gestes", `gestes, ${sortie} : fermés encore, ils reviendront encore`);
+    await p.evaluate(j => { localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "gestes", jour: j})); sessionStorage.clear(); }, il_y_a(1));
+    await entrer(p);
+    await p.click("#installer-fait");
+    ok((await garde(p)).reponse === "oui", `gestes, ${sortie} : « C'est fait » arrête tout`);
     await p.context().close();
   });
   // Android, quand le téléphone propose : « Oui » lui passe la main, sans gestes.
@@ -135,6 +139,28 @@ async function recette(nom, nav) {
     await p.click("#installer-oui");
     await p.waitForTimeout(200);
     ok(await p.evaluate(() => window.demandes) === 1 && !(await ouverte(p)) && (await garde(p)).reponse === reponse, `Android en une touche, ${choix} : ${reponse}`);
+    await p.context().close();
+  });
+  // Android, gestes en cours et téléphone qui propose : la question, « Plus tard » les garde en cours.
+  jouer(async () => {
+    const p = await ouvrirPage(nav, {ua: "android"});
+    await p.evaluate(j => { localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "gestes", jour: j})); }, il_y_a(1));
+    await p.addInitScript(() => window.addEventListener("load", () => { const e = new Event("beforeinstallprompt", {cancelable: true}); e.prompt = async () => {}; e.userChoice = Promise.resolve({outcome: "dismissed"}); window.dispatchEvent(e); }));
+    await entrer(p);
+    ok(await p.isVisible("#installer-question") && (await p.textContent("#installer-non")) === "Plus tard", "Android, gestes en cours : la question, avec « Plus tard »");
+    await p.click("#installer-non");
+    ok((await garde(p)).reponse === "gestes", "Android, gestes en cours : ils reviendront");
+    await p.context().close();
+  });
+  // Les gestes revenus tout seuls s'effacent aussi quand une séance commence.
+  jouer(async () => {
+    const p = await ouvrirPage(nav, {ua: "iphone"});
+    await p.evaluate(j => localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "gestes", jour: j})), il_y_a(1));
+    await entrer(p);
+    ok(await p.isVisible("#installer-gestes"), "gestes revenus : là avant la séance");
+    p.haut = {direct: true, evaluation: null};
+    await p.waitForFunction(() => !document.querySelector("#feuille-installer").open, null, {timeout: 8000});
+    ok(await p.isVisible("#direct-lien"), "gestes revenus : la séance commence, ils s'effacent");
     await p.context().close();
   });
   // La question est là, une séance ou une évaluation commence : elle s'efface.

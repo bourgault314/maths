@@ -2443,7 +2443,7 @@ try {
         noterHaut(code, hautCourant);
         // Une séance en direct ou une évaluation commence pendant que la question
         // est posée : la question s'efface (pas les gestes demandés par l'élève).
-        if ((!$("direct-lien").hidden || !$("evaluation-lien").hidden) && !$("installer-question").hidden && $("installer-non").dataset.reponse) fermerInstaller();
+        if ((!$("direct-lien").hidden || !$("evaluation-lien").hidden) && $("feuille-installer").dataset.seule) fermerInstaller();
         const propose = Number(donnees.rythme);
         if (propose >= 2000 && propose <= 60000) attente = propose;
       } else if (reponse.status === 404) {
@@ -3313,6 +3313,7 @@ try {
   }
   function ouvrirInstaller(gestes) {
     const boite = $("feuille-installer");
+    delete boite.dataset.seule; // ouverte sans que l'élève l'ait demandé : voir proposerInstaller
     $("installer-titre").textContent = gestes ? "Touche ces boutons dans l’ordre" : "Mettre maths&go sur ton écran d’accueil\u00a0?";
     $("installer-question").hidden = gestes;
     $("installer-gestes").hidden = !gestes;
@@ -3338,11 +3339,24 @@ try {
     if (codeAffiche !== code || gardeVisible || $("ecran-espace").hidden || document.visibilityState === "hidden") return;
     if (!hautCourant || !$("direct-lien").hidden || !$("evaluation-lien").hidden || document.querySelector("dialog[open]")) return;
     const lu = lireInstaller();
-    if (!installerADemander(lu, jourDeLAppareil()) || !noterInstaller("plus-tard")) return;
+    if (!installerADemander(lu, jourDeLAppareil())) return;
+    // Il a déjà dit « Oui » sans toucher « C'est fait » : les gestes reviennent
+    // tout de suite, une fois par jour au plus. Android, quand le téléphone peut
+    // demander lui-même « Installer ? » : la question, car il lui faut une touche.
+    const enCours = Boolean(lu) && lu.reponse === "gestes";
+    if (!noterInstaller(enCours ? "gestes" : "plus-tard")) return;
+    if (enCours) {
+      $("installer-non").textContent = "Plus tard";
+      $("installer-non").dataset.reponse = "gestes";
+      ouvrirInstaller(!inviteInstaller);
+      $("feuille-installer").dataset.seule = "oui";
+      return;
+    }
     const deuxieme = Boolean(lu);
     $("installer-non").textContent = deuxieme ? "Non" : "Plus tard";
     $("installer-non").dataset.reponse = deuxieme ? "non" : "plus-tard";
     ouvrirInstaller(false);
+    $("feuille-installer").dataset.seule = "oui";
   }
   // (« Annuler », venu de la page Infos : la réponse d'avant ne change pas.)
   $("installer-non").addEventListener("click", () => {
