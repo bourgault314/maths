@@ -329,6 +329,9 @@
                  de Valider, à la place de « Passer ». Même effet : un faux, et
                  l'image revient. -->
             <button id="skip" class="lien-ne-sais-pas" type="button">Je ne sais pas</button>
+            <!-- (Gwenaël, 25/12/2026 : le premier écran d'un type reste
+                 accessible pendant tous ses calculs.) -->
+            <button id="ensemble" class="lien-ne-sais-pas" type="button" hidden>On fait ensemble</button>
           </div>
         </article>
       </div>
@@ -6727,6 +6730,7 @@
           return;
         }
         if (japEcran && japEcran.revenir) { japEcran.revenir(); return; }
+        if (japEcran && japEcran.revenir && japEcran.nom === "montre") { japEcran.revenir(); return; }
         if (japEcran && japEcran.nom !== "liste") { ouvrirTypes(japEcran.module, japEcran.niveau); return; }
         if (!serie || serie.genre !== "tente" || !serie.reponses.length) { quitterSerie(); return; }
         serie.arretee = serie.reponses.length < serie.questions.length;
@@ -7576,6 +7580,7 @@
         document.querySelectorAll("[data-key]").forEach(button => { button.disabled = !enabled; });
         $("skip").disabled = !enabled;
         $("skip").style.visibility = enabled ? "" : "hidden";
+        $("ensemble").style.visibility = enabled ? "" : "hidden";
         $("validate").textContent = enabled ? "Valider" : "Suivant";
         // Relecture 2b (11/11/2026) : « Suivant » prend toute la ligne, comme
         // « Valider » (avant : les 2/3, la place de « Passer » restait vide).
@@ -8802,6 +8807,23 @@
         : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛])?\s*[=≈]\s*□$/u, ""));
       const phraseFinie = t => (/[.!?…]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
       const reponseDans = (dit, ligne) => [...ligne.querySelectorAll(".expected-answer")].some(r => r.textContent.trim() && (` ${dit} `.match(/[\d,\u202f]+/g) || []).includes(r.textContent.trim()));
+      // Pendant les calculs d'un type : l'exemple du début, puis retour au
+      // même calcul. (Le même calcul que l'exemple : il compte comme aidé.)
+      function revoirEnsemble() {
+        const serie = state.serie;
+        if (!state.running || !serie || !serie.points || state.waitingForContinue) return;
+        const q = serie.questions[serie.index], exemple = calculDExemple(cleDe(serie.module, serie.niveau), serie.type);
+        if (exemple && exemple.texte === q.calcul.texte) q.aideVue = true;
+        const lecture = {eleve: changementsDEleve, epoque: epoqueDuParcours()};
+        const retour = () => {
+          if (changementsDEleve !== lecture.eleve || epoqueDuParcours() !== lecture.epoque) { versAccueil(); return; }
+          japEcran = null; state.serie = serie; state.running = true; show("play"); reposerQuestion(serie);
+        };
+        retourDeLExemple = retour;
+        montrerExemple(serie.module, serie.niveau, serie.type, "Revenir au calcul", retour);
+        retourDeLExemple = null;
+      }
+      let retourDeLExemple = null;
       function montrerExemple(id, n, type, bouton, action, titre = "On te montre") {
         const cle = cleDe(id, n);
         const calcul = calculDExemple(cle, type);
@@ -8885,7 +8907,7 @@
           if (boulierMontre) boulierMontre.detruire();
           boulierMontre = AIDES.perles100(lieu, Object.assign({}, perles, {demo: true, droite: avecDroite(perles)}));
         };
-        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [...(perles ? [japBouton("Revoir", "secondary", jouerBoulier)] : []), japBouton(bouton, "primary", action)]);
+        montrerJap({nom: "montre", module: id, niveau: n, revenir: retourDeLExemple}, titre, zone, [...(perles ? [japBouton("Revoir", "secondary", jouerBoulier)] : []), japBouton(bouton, "primary", action)]);
         if (perles) jouerBoulier();
         // Un calcul long rapetisse pour tenir sur sa ligne, puis passe à la
         // ligne ; un grand dessin se serre pour laisser le bouton à l'écran.
@@ -8951,7 +8973,7 @@
             montrerBoutons(true);
           }}));
         };
-        montrerJap({nom: "montre", module: id, niveau: n}, "On fait ensemble", zone, [revoir, suite]);
+        montrerJap({nom: "montre", module: id, niveau: n, revenir: retourDeLExemple}, "On fait ensemble", zone, [revoir, suite]);
         jouer();
         const ecrit = ligne.firstChild;
         const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
@@ -8975,7 +8997,7 @@
         const gauche = japBouton("Revenir", "secondary", () => (film.rang() === etapes.length - 1 ? film.revoir() : film.revenir()));
         const droite = japBouton("Suivant", "primary", () => (film.rang() === etapes.length - 1 ? action() : film.suivant()));
         // (Le dessin avance pas à pas : c’est « On fait ensemble ».)
-        montrerJap({nom: "montre", module: id, niveau: n}, etapes.length > 1 ? "On fait ensemble" : titre, zone, [gauche, droite]);
+        montrerJap({nom: "montre", module: id, niveau: n, revenir: retourDeLExemple}, etapes.length > 1 ? "On fait ensemble" : titre, zone, [gauche, droite]);
         const reponses = [...ligne.querySelectorAll(".expected-answer")];
         film = ANIMATIONS.monter({
           lieu: dessin, phrases, etapes,
@@ -11532,10 +11554,23 @@
         point.setAttribute("data-case", "seul");
         point.setAttribute("data-vide", "?");
       }
+      // La boîte de dix (248 + □ = 250) : l'élève la touche, un jeton se pose ;
+      // il tape un nombre, il y a ce nombre de jetons. Rien n'est jugé.
+      // (Gwenaël, 25/12 : « il met des jetons jusqu'à remplir, ensuite l'étape
+      // où il met le chiffre ».)
+      function majPlaces() {
+        const serie = state.serie, q = serie && serie.questions && serie.questions[serie.index];
+        const places = [...$("aide").querySelectorAll("[data-pose]")];
+        if (!q || !places.length) return;
+        const tape = Number(state.answer);
+        const poses = state.answer && Number.isInteger(tape) ? tape : q.poses || 0;
+        places.forEach(p => p.classList.toggle("est-pose", Number(p.dataset.pose) < poses));
+      }
       function majMiroirSeul(status) {
         const aide = $("aide");
         if (!aide) return;
         marquerPointUnique(aide);
+        majPlaces();
         aide.querySelectorAll('.dc-miroir[data-case="seul"]').forEach(texte => {
           // (Lot « quatre aides guidées » : le « − » déjà écrit devant la case,
           // et `data-avant`, ce qui précède le nombre — « = 30 ».)
@@ -12142,6 +12177,7 @@
         // « Montre-moi » à la place de « Je ne sais pas ».
         $("skip").textContent = question.role && question.role !== "dessin" ? "Montre-moi" : "Je ne sais pas";
         $("skip").classList.remove("aide-suivante");
+        $("ensemble").hidden = !serie.points || !calculDExemple(cleDe(serie.module, serie.niveau), serie.type);
         // (« Je m'entraîne » à l'envers : sans aide comme « Je tente », ni
         // « Montre-moi » ; « Je ne sais pas » avec le dessin seulement.)
         if (serie.genre === "rattrape") {
@@ -14241,6 +14277,14 @@
       }));
       brancherAuToucher($("validate"), () => next(false));
       $("skip").addEventListener("click", () => next(true));
+      $("ensemble").addEventListener("click", revoirEnsemble);
+      // La boîte de dix : un jeton de plus (voir majPlaces).
+      $("aide").addEventListener("click", event => {
+        const q = event.target.closest("[data-boite]") && state.running && state.serie && state.serie.questions[state.serie.index];
+        if (!q || state.waitingForContinue || state.answer) return;
+        q.poses = Math.min($("aide").querySelectorAll("[data-pose]").length, (q.poses || 0) + 1);
+        majPlaces();
+      });
       setupFullscreen();
       document.addEventListener("keydown", event => {
         if (!state.running) return;

@@ -40718,8 +40718,10 @@
   // voient, comme les amis de 10 du CP.)
   const estAFinir = c => Boolean(c && c.donnees) && `${c.module}-${c.niveau > 0 ? c.niveau : c.deNiveau}` === "A2-6" && c.donnees.a > 100 && c.donnees.cible <= 1000 && c.donnees.cible - c.donnees.a < 10;
   // `mis` : les jetons ajoutés ; `echange` : 0, 1 (dix 1 font un 10), 2 (et
-  // dix 10 font un 100) ; `touche` : ce que l'élève doit toucher.
-  function acBoiteDeDix(c, {mis = 0, echange = 0, touche = null} = {}) {
+  // dix 10 font un 100) ; `touche` : ce que l'élève doit toucher ; `poser` :
+  // l'élève remplit lui-même la boîte (pendant les calculs) ; `boite` : ce
+  // qui est écrit sous la boîte. (Gwenaël, 25/12 : le nombre sous chaque tas.)
+  function acBoiteDeDix(c, {mis = 0, echange = 0, touche = null, poser = false, boite = null} = {}) {
     const {a} = c.donnees;
     const u = a % 10, cent = Math.floor(a / 100) + (echange > 1 ? 1 : 0), dix = echange > 1 ? 0 : Math.floor(a / 10) % 10 + (echange ? 1 : 0);
     const pas = 29, r = 13;
@@ -40733,33 +40735,43 @@
     const gC = 18, gD = gC + colonnes * pas + 10, gU = gD + colonnesD * pas + 14;
     for (let i = 0; i < cent; i += 1) formes.push(pion(gC + (i % 3) * pas, 20 + Math.floor(i / 3) * pas, "100", "fort", `c${i}`, "d0"));
     for (let i = 0; i < dix; i += 1) formes.push(pion(gD + (i % 3) * pas, 20 + Math.floor(i / 3) * pas, "10", "bleu", `d${i}`, "u0"));
-    formes.push({r: [gU - 16, 4, 5 * pas + 3, 2 * pas + 3], fond: "blanc"});
+    // (La boîte est un seul morceau à toucher, quand l'élève la remplit.)
+    const dedans = [];
+    dedans.push({r: [gU - 16, 4, 5 * pas + 3, 2 * pas + 3], fond: "blanc"});
     for (let i = 0; i < 10; i += 1) {
       const [x, y] = place(gU, i);
       const la = !echange && i < u + mis;
-      if (la) formes.push(pion(x, y, "1", i < u ? "bleu" : "orange", `u${i}`, null));
-      else formes.push({vide: [x, y, r]});
+      if (la) dedans.push(pion(x, y, "1", i < u ? "bleu" : "orange", `u${i}`, null));
+      else dedans.push(Object.assign({vide: [x, y, r]}, poser ? {pose: i - u} : {}));
     }
+    if (poser) formes.push({boite: dedans}); else formes.push(...dedans);
+    const sous = rangees * pas + 32, ecrit = (x, m) => formes.push({t: [x, sous], m, taille: 18});
+    if (cent) ecrit(gC + (Math.min(3, cent) - 1) * pas / 2, [{t: f(cent * 100)}]);
+    if (dix) ecrit(gD + (Math.min(3, dix) - 1) * pas / 2, [{t: f(dix * 10)}]);
+    if (!echange) ecrit(gU + 2 * pas, boite || [{t: mis ? `${u} + ${mis}${u + mis === 10 ? " = 10" : ""}` : `${u}`}]);
     if (touche === "vides") formes.push({touche: [gU - 16, 4, 5 * pas + 3, 2 * pas + 3], nom: "Finir la dizaine"});
     if (touche === "boite") formes.push({touche: [gU - 16, 4, 5 * pas + 3, 2 * pas + 3], nom: "Échanger dix jetons de 1"});
     if (touche === "dizaines") formes.push({touche: [gD - 16, 4, 3 * pas + 3, Math.ceil(dix / 3) * pas + 3], nom: "Échanger dix jetons de 10"});
     const n = echange ? c.donnees.cible : a + mis;
-    return acSchema(gU + 5 * pas - 6, rangees * pas + 10, `${f(n)} en jetons : ${cent} de 100, ${dix} de 10, ${echange ? 0 : u + mis} de 1, dans une boîte de 10 places`, formes);
+    return acSchema(gU + 5 * pas - 6, rangees * pas + 40, `${f(n)} en jetons : ${cent} de 100, ${dix} de 10, ${echange ? 0 : u + mis} de 1, dans une boîte de 10 places`, formes);
   }
   function acDizaine(c, montre = false) {
     if (!estAFinir(c)) return null;
     const {a, cible} = c.donnees;
     const u = a % 10, k = cible - a;
-    const pile = (etat, trouve) => Object.freeze(Object.assign(acPile("Jetons", acBoiteDeDix(c, etat), acLigne("bleu", `${u} + `, acCase(k), " = 10")), trouve ? {masque: false} : {}));
-    if (!montre) return pile({});
+    const pile = (etat, trouve) => Object.freeze(Object.assign(acPile("Jetons", acBoiteDeDix(c, Object.assign({boite: [{t: `${u} + `}, acCase(k), {t: " = 10"}]}, etat))), trouve ? {masque: false} : {}));
+    if (!montre) return pile({poser: true});
     const seul = etat => Object.freeze(Object.assign(acPile("Jetons", acBoiteDeDix(c, etat)), {masque: false}));
     const jetons = n => `${n} jeton${n > 1 ? "s" : ""}`;
     const cent = cible % 100 === 0;
-    const film = [
-      {image: seul({touche: "vides"}), phrase: fr(`Dans la boîte, il y a ${jetons(u)} de 1. Touche les places vides.`), vus: 0},
-      {image: seul({mis: k, touche: "boite"}), phrase: fr(`J’ajoute ${jetons(k)} : ${u} + ${k} = 10. La boîte est pleine. Touche-la.`), vus: 1},
+    // (Les jetons se posent un par un, ou tous à la fois s'il y en a
+    // beaucoup ; le nombre s'écrit après, une fois la boîte pleine.)
+    const coups = k <= 3 ? Array.from({length: k}, (_, i) => i) : [0];
+    const film = coups.map(i => ({image: seul({mis: i, touche: "vides"}), phrase: fr(i ? "Encore un jeton. Touche la boîte." : `Dans la boîte, il y a ${jetons(u)} de 1. Touche-la pour la remplir.`), vus: 0})).concat([
+      {image: seul({mis: k, boite: [{t: `${u} + ? = 10`}]}), phrase: "La boîte est pleine. Combien de jetons ai-je posés ?", vus: 0},
+      {image: seul({mis: k, touche: "boite"}), phrase: fr(`J’ai posé ${jetons(k)} : j’écris ${k}. Dix jetons de 1, ça s’échange : touche la boîte.`), vus: 1},
       {image: seul(Object.assign({mis: k, echange: 1}, cent ? {touche: "dizaines"} : {})), phrase: fr(`10 jetons de 1, c’est 1 jeton de 10. ${cent ? "Et j’ai dix jetons de 10. Touche-les." : `J’arrive à ${f(cible)}.`}`), vus: 1}
-    ].concat(cent ? [{image: seul({mis: k, echange: 2}), phrase: fr(`10 jetons de 10, c’est 1 jeton de 100. J’arrive à ${f(cible)}.`), vus: 1}] : []);
+    ]).concat(cent ? [{image: seul({mis: k, echange: 2}), phrase: fr(`10 jetons de 10, c’est 1 jeton de 100. J’arrive à ${f(cible)}.`), vus: 1}] : []);
     return Object.freeze(Object.assign({}, pile({mis: k}, true), {film: Object.freeze(film)}));
   }
   // Le double : deux morceaux pareils, et le tout.

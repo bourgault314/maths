@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname, join} from "node:path";
 import {createRequire} from "node:module";
@@ -87,4 +88,27 @@ test("à la dernière étape d'une pile, rien ne manque du dessin", () => {
     if (image.outil !== "t3-pile" || !etapes.at(-1).tout || image.film || image.masque || etapes.at(-1).image.blocs.length !== image.blocs.length) continue;
     assert.deepEqual(textes(AIDES.dessinerImage(etapes.at(-1).image)), textes(AIDES.dessinerImage(image)), `${cle} ${calcul.texte}`);
   }
+});
+
+// Gwenaël, 25/12/2026 : « il met des jetons dedans jusqu'à remplir, et ensuite
+// l'étape où il met le chiffre » ; les valeurs s'écrivent sous les jetons.
+test("A2-6 : une place à remplir par jeton manquant, les valeurs sous les jetons", () => {
+  const calculs = (CORE.casDApprendre("A2-6", {graine: 1}) || []).flatMap(cas => cas.calculs);
+  assert.ok(calculs.length > 2);
+  calculs.forEach(calcul => {
+    const [, c, d, u] = calcul.texte.match(/^(\d)(\d)(\d) /);
+    const svg = AIDES.dessinerImage(CORE.imageDe(calcul));
+    assert.equal((svg.match(/data-pose=/g) || []).length, 10 - u, calcul.texte);
+    assert.match(svg, /data-boite/);
+    [`>${c}00<`, ...(d > 0 ? [`>${d}0<`] : [])].forEach(t => assert.ok(svg.includes(t), `${calcul.texte} : ${t}`));
+  });
+});
+
+// Gwenaël, 25/12/2026 : « un élève qui revient sur l'aide, il n'a plus le on
+// fait ensemble » : le lien reste sous tous les calculs de « J'apprends ».
+test("« On fait ensemble » reste accessible pendant les calculs", () => {
+  const page = readFileSync(join(racine, "outils/calcul_mental/defi_calcul_modules.html"), "utf8");
+  assert.match(page, /<button id="ensemble"[^>]*>On fait ensemble<\/button>/);
+  assert.match(page, /\$\("ensemble"\)\.addEventListener\("click", revoirEnsemble\)/);
+  assert.match(page, /\$\("ensemble"\)\.hidden = !serie\.points/);
 });

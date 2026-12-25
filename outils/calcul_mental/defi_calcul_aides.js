@@ -7987,6 +7987,7 @@
     const H = y0 + E + 64;
     const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     let s = `<svg class="dc-cube" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${decrireCube(o)}">`;
+    if (o.monte) return s + cubeQuiMonte(o, {x0, y0, dx, dy, mx}) + "</svg>";
     s += `<path d="M${p(x0, y0)} L${p(x0 + dx, y0 - dy)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E, y0)} Z" fill="${CUBE.dessus}"/>`;
     s += `<path d="M${p(x0 + E, y0)} L${p(x0 + E + dx, y0 - dy)} L${p(x0 + E + dx, y0 + E - dy)} L${p(x0 + E, y0 + E)} Z" fill="${CUBE.cote}"/>`;
     s += `<rect x="${x0}" y="${y0}" width="${E}" height="${E}" fill="${CUBE.face}"/>`;
@@ -8020,6 +8021,34 @@
         + (dabord ? "" : pastille(mx + 64, y, finiVu ? nombre(n ** 3) : "?", etat(finiVu), 20));
     }
     return s + "</svg>";
+  }
+  // Le cube en train de se construire (Gwenaël, 25/12/2026 : « la construction
+  // du premier niveau, puis des autres »). `monte` : {rangees} de la première
+  // couche, ou {couches} posées ; ce qui vient d'arriver est plus foncé.
+  function cubeQuiMonte(o, {x0, y0, dx, dy, mx}) {
+    const {arete: E} = CUBE;
+    const n = o.n, c = E / n, {rangees = n, couches = 1} = o.monte;
+    const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    // Un pavé posé : `bas` et `haut` en couches, `loin` et `pres` en rangées
+    // depuis le fond.
+    const pave = (bas, haut, loin, pres, neuf) => {
+      const [f, d, k] = neuf ? ["#93b5e7", "#a9c5ee", "#7da5de"] : [CUBE.face, CUBE.dessus, CUBE.cote];
+      const at = (i, etage, rang) => p(x0 + i * c + (n - rang) * dx / n, y0 + E - etage * c - (n - rang) * dy / n);
+      const plan = (points, fond) => `<path d="M${points.join(" L")} Z" fill="${fond}" stroke="${CUBE.bord}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      let g = "";
+      for (let i = 1; i < n; i += 1) g += `M${at(i, bas, pres)} L${at(i, haut, pres)} L${at(i, haut, loin)} `;
+      for (let e = bas + 1; e < haut; e += 1) g += `M${at(0, e, pres)} L${at(n, e, pres)} L${at(n, e, loin)} `;
+      for (let r = loin + 1; r < pres; r += 1) g += `M${at(0, haut, r)} L${at(n, haut, r)} L${at(n, bas, r)} `;
+      return plan([at(0, bas, pres), at(n, bas, pres), at(n, haut, pres), at(0, haut, pres)], f)
+        + plan([at(0, haut, pres), at(n, haut, pres), at(n, haut, loin), at(0, haut, loin)], d)
+        + plan([at(n, bas, pres), at(n, haut, pres), at(n, haut, loin), at(n, bas, loin)], k)
+        + `<path d="${g}" stroke="${CUBE.trait}" stroke-width="1" fill="none"/>`;
+    };
+    const arrive = dessin => `<g class="dc-tombe">${dessin}</g>`;
+    const compte = couches > 1 ? `${couches} couches de ${nombre(n * n)}` : rangees < n ? `${rangees} rangée${rangees > 1 ? "s" : ""} de ${n}` : `${n} × ${n} = ${nombre(n * n)}`;
+    const s = couches > 1 ? pave(0, couches - 1, 0, n, false) + arrive(pave(couches - 1, couches, 0, n, true))
+      : (rangees > 1 ? pave(0, 1, 0, rangees - 1, false) : "") + arrive(pave(0, 1, rangees - 1, rangees, true));
+    return s + `<text x="${mx}" y="${y0 + E + 43}" text-anchor="middle" font-size="20" font-weight="700" fill="${CUBE.bord}">${compte}</text>`;
   }
   function decrireCube(o) {
     const vu = !o.masque || Boolean(o.fini);
@@ -10113,6 +10142,13 @@
         if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         // (`o`, un rond : une bille.)
         // (« On fait ensemble » : une place vide, et l'endroit à toucher.)
+        // (`pose` : la place que l'élève remplit ; son jeton attend, caché.)
+        if (z.boite) return `<g data-boite="">${z.boite.map(forme).join("")}</g>`;
+        if (z.vide && z.pose !== undefined) {
+          const [x, y] = [(x0 + z.vide[0]).toFixed(1), y0 + z.vide[1]];
+          return `<g data-pose="${z.pose}"><circle cx="${x}" cy="${y.toFixed(1)}" r="${z.vide[2] - 1}" fill="#fff" stroke="#8aa0b2" stroke-width="1.8" stroke-dasharray="4 3"/>`
+            + `<g class="dc-jeton-pose"><circle cx="${x}" cy="${y.toFixed(1)}" r="${z.vide[2]}" fill="${T3D.orange}"/><path d="M${x - 2.4} ${(y - 2.4).toFixed(1)} l3 -2.4 v9.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></g></g>`;
+        }
         if (z.vide) return `<circle cx="${(x0 + z.vide[0]).toFixed(1)}" cy="${(y0 + z.vide[1]).toFixed(1)}" r="${z.vide[2] - 1}" fill="#fff" stroke="#8aa0b2" stroke-width="1.8" stroke-dasharray="4 3"/>`;
         if (z.touche) return `<g data-touche="" aria-label="${z.nom}"><rect class="dc-appel" x="${(x0 + z.touche[0] - 4).toFixed(1)}" y="${(y0 + z.touche[1] - 4).toFixed(1)}" width="${z.touche[2] + 8}" height="${z.touche[3] + 8}" rx="9" fill="#fff" fill-opacity="0" stroke="#e8710a" stroke-width="4"/></g>`;
         if (z.o && z.piece) return `<g data-piece="${z.piece}"${z.de ? ` data-de="${z.de}"` : ""}><circle cx="${(x0 + z.o[0]).toFixed(1)}" cy="${(y0 + z.o[1]).toFixed(1)}" r="${z.o[2]}" fill="${T3P_ENCRES[z.ton] || T3D.bleu}"/>`
