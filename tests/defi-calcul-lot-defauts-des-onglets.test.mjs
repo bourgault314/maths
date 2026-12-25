@@ -86,8 +86,8 @@ test("« À retenir » : aucun tableau ni carré que Gwenaël a fait enlever des
 
 test("« À retenir » : la phrase et le dessin parlent du même calcul", () => {
   const {bilan, image} = C.niveauDe("A1-2").niveau.apprends;
-  assert.match(bilan, /10 \+ 4 = 4 \+ 10 = 14/);
-  assert.deepEqual([image.haut, image.bas], [[14], [10, 4]]);
+  assert.match(bilan, /10 \+ 6 = 6 \+ 10 = 16/);
+  assert.deepEqual([image.haut, image.bas], [[16], [10, 6]]);
   assert.equal(R.carte("X1-2").image.n, 12);
   assert.match(JSON.stringify(R.carte("O8-2").image), /durée.*60.*30.*distance.*60.*30/);
 });
@@ -96,4 +96,14 @@ test("A2-4 : le nombre trouvé remplace « + ? » dans le tableau", () => {
   const image = calculsDe("A2-4", 12).map(c => C.imageDe(c)).find(i => i.outil === "tableau-rang" && i.lignes.some(l => l.label === "+ ?"));
   assert.ok(image);
   assert.doesNotMatch(A.dessinerImage(image), />\+ \?</);
+});
+
+test("Deux cases, 𝑥 = □/□ : le dessin ne recopie pas le numérateur seul (« 12 ÷ 7 = 12 »)", () => {
+  const debut = page.indexOf("function marquerPointUnique(aide)");
+  assert.match(page.slice(debut, debut + 500), /if \(saisieFraction\(\)\) return;/);
+});
+
+test("Un calcul sur trois lignes : son cadre grandit, « Bravo ! » ne cache pas la réponse", () => {
+  const feuille = readFileSync(new URL("../outils/calcul_mental/defi_calcul.css", import.meta.url), "utf8");
+  assert.match(feuille, /#question-card\.pave-du-type:not\(\.aide-perles, \.aide-glisse\) > \.expression \{ min-height: min-content; \}/);
 });

@@ -93,7 +93,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-4">
   <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
@@ -11357,6 +11357,9 @@
       // au boulier de A1-4 : le 2 s'écrit dans la barre). Plusieurs « ? »,
       // ou des miroirs déjà prévus : rien ne change.
       function marquerPointUnique(aide) {
+        // (Deux cases dans le calcul, 𝑥 = □/□ : le dessin écrivait « 12 ÷ 7 = 12 »,
+        // le numérateur seul. Le « ? » reste.)
+        if (saisieFraction()) return;
         if (!aide.querySelector("svg[data-un-point]") || aide.querySelector(".dc-miroir, .dc-tf-a-remplir, [data-point-unique]")) return;
         const points = [...aide.querySelectorAll("svg text, svg tspan")].filter(t => !t.children.length && t.textContent.trim() === "?");
         if (points.length !== 1) return;
