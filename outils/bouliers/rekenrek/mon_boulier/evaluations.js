@@ -108,6 +108,9 @@
   const inegaux = (s) => s.termes.some((n) => n < 10);
   ajouter("pose", COLONNES, [100], ["aposer", "trois"], () => [F(["aposer"], 3, (s) => retient(s) && !inegaux(s), PIEGE), F(["aposer"], 3, (s) => retient(s) && inegaux(s), PIEGE),
     F(["aposer"], 2, (s) => !retient(s) && !inegaux(s)), F(["trois"], 2, retient)], { ...CP, pause: 5 });
+  // Des claquements de mains : rien à voir, rien à recompter.
+  ajouter("construis-claps", CONSTRUIRE, [10], ["claps"], mots);
+  ajouter("trouve-claps", ECRIRE, [10], ["claps"], mots);
 
   // Toutes les façons de jouer que le journal et les évaluations peuvent noter (« m »). Le suivi n'enregistre que
   // leur numéro dans cette liste, et celui de l'évaluation dans EVALUATIONS : ajouter à la fin, ne rien déplacer.
@@ -124,6 +127,7 @@
     "table-3-tete", "table-4-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "toutes-tete",
     "de", "doigts",
     "posee", "posee-tete", "aposer", "aposer-tete", "trois", "trois-tete",
+    "claps",
   ];
 
   // Les évaluations d'une activité, pour une classe et un palier. De tête quand la classe le propose, boulier caché
@@ -137,7 +141,7 @@
       const choisies = typeof e.portes === "function" ? e.portes(p) : e.portes;
       const portes = choisies.map((q) => (p.includes(`${q}-tete`) ? `${q}-tete` : q)).filter((q) => p.includes(q));
       return { ...e, classe, palier, portes, familles: e.familles(palier, classe), prets: e.prets ? e.prets(p).map((l) => l.map(deTete)) : choisies.map((q) => [deTete(q)]) };
-    });
+    }).filter((e) => e.portes.length > 0); // une façon de jouer que cette classe n'a pas
   }
 
   // ---- Le tirage ----
