@@ -134,7 +134,7 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
 async function toucherUneEtoile(p) {
   const choisie = await p.evaluate(() => {
     const c = [...document.querySelectorAll("#carte-lignes .ck-case[data-cle]")].find(c => / : à gagner$/.test(c.getAttribute("aria-label") || ""));
-    return c ? {cle: c.dataset.cle, nom: c.getAttribute("aria-label").replace(/ : à gagner$/, "")} : null;
+    return c ? {cle: c.dataset.cle, nom: c.getAttribute("aria-label").replace(/ : à gagner$/, "").replace(/\s+/g, " ")} : null;
   });
   assert.ok(choisie, "une étoile à gagner sur la carte");
   await p.click(`.ck-case[data-cle="${choisie.cle}"]`); await pause(p, 600);
