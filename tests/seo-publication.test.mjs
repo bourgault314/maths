@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+import { SEO_TEXTES, TITRES_DU_CATALOGUE_SUFFISANTS } from "../scripts/lib/seo-textes.mjs";
 import {
   buildDirectoryHtml,
   buildCollectionResourceSections,
@@ -259,4 +260,25 @@ test("les workflows bloquent le SEO désynchronisé et excluent le gabarit Axell
 test("les sorties générées présentes dans le dépôt sont synchronisées", () => {
   assert.equal(fs.readFileSync(path.join(root, "sitemap.xml"), "utf8"), buildSitemapXml(catalogue));
   assert.equal(fs.readFileSync(path.join(root, "outils/toutes-les-ressources.html"), "utf8"), buildDirectoryHtml(catalogue));
+});
+
+test("les textes pour Google visent des pages publiques, sans doublon ni titre trop long", () => {
+  const pages = new Map(metadataPages(catalogue).map((page) => [page.path, page]));
+  for (const [pagePath, textes] of Object.entries(SEO_TEXTES)) {
+    assert.ok(pages.has(pagePath), `${pagePath} : page inconnue`);
+    assert.ok(textes.title.length <= 65, `${pagePath} : titre de ${textes.title.length} caractères`);
+    assert.doesNotMatch(`${textes.title} ${textes.description || ""}`, /gratuit/i, pagePath);
+  }
+  const titres = [...pages.values()].map(({ title }) => title);
+  assert.deepEqual(titres.filter((titre, i) => titres.indexOf(titre) !== i), []);
+});
+
+test("chaque outil publié a un titre et une description pensés pour Google", () => {
+  for (const page of metadataPages(catalogue).filter(({ source }) => source === "catalogue")) {
+    assert.ok(
+      SEO_TEXTES[page.path] || TITRES_DU_CATALOGUE_SUFFISANTS.includes(page.path),
+      `${page.path} : écrire son titre pour Google dans scripts/lib/seo-textes.mjs, puis « npm run seo:generer »`
+    );
+    assert.ok(page.description?.length >= 50, `${page.path} : description absente ou trop courte`);
+  }
 });
