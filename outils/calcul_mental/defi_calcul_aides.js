@@ -4787,7 +4787,7 @@
       return `${signe > 0 ? "En tout" : "Il reste"} : ${liste}.`;
     };
     const texteNormal = () => (guide && etat.fini ? phraseLue() : etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
-      ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)} : touche le paquet de 10.`
+      ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)}\u00a0: touche le paquet de 10.`
       : etat.phase === "casse"
         ? monnaie
           ? `Pas assez de pièces de ${dit(enCours().rang)}. Échange ${etat.echange === 1 ? "un billet" : "une pièce"} de ${dit(etat.echange)} contre ${nomme(10, etat.echange - 1)}.`
