@@ -15,7 +15,7 @@
     fr: {
       appli: "Mon boulier", retour: "Retour", maison: "Menu", ecouter: "Écouter", langue: "Changer de langue",
       classe: "Tu es en quelle classe ?", classes: ["Grande section", "CP", "CE1 et plus"], jusqua: "jusqu’à ",
-      billes: "Couleur des billes", blanc: "Blanc", bleu: "Bleu", voix: "Lire les consignes", toujours: "Automatique", son: "Son de réussite", avecSon: "Oui", sansSon: "Non", aide: "Je ne sais pas", aToi: "À toi !", avecAide: "Avec l’aide",
+      billes: "Couleur des billes", blanc: "Blanc", bleu: "Bleu", voix: "Lire les consignes", toujours: "Automatique", son: "Son de réussite", avecSon: "Oui", sansSon: "Non", aToi: "À toi !", avecAide: "Avec l’aide",
       defi: (c) => (c === 1 ? "En une seule poussée ?" : `En ${c} poussées ?`), defiDit: (c) => `Tu peux le faire en ${c === 1 ? "une seule poussée" : `${c} poussées`} ?`, defiFais: (n, c) => `Pousse ${n} en ${c === 1 ? "une seule fois" : `${c} fois`}`, defiRate: "Presque ! Essaie encore", defiGagne: (c) => (c === 1 ? "En une seule poussée" : `En ${c} poussées`),
       auBouton: "À la demande", quoi: "Que veux-tu faire ?", classesDites: ["Grande section", "Cé pé", "Cé euh un, et plus"], bille: "Bille ", comment: "Comment veux-tu jouer ?", vitesse: "À quelle vitesse ?",
       activites: ["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris"],
@@ -92,7 +92,7 @@
     en: {
       appli: "My rekenrek", retour: "Back", maison: "Menu", ecouter: "Listen", langue: "Change language",
       classe: "Which class are you in?", classes: ["Reception", "Year 1", "Year 2 and up"], jusqua: "up to ",
-      billes: "Bead colour", blanc: "White", bleu: "Blue", voix: "Read instructions aloud", toujours: "Automatically", son: "Success sound", avecSon: "On", sansSon: "Off", aide: "I don’t know", aToi: "Your turn!", avecAide: "With help",
+      billes: "Bead colour", blanc: "White", bleu: "Blue", voix: "Read instructions aloud", toujours: "Automatically", son: "Success sound", avecSon: "On", sansSon: "Off", aToi: "Your turn!", avecAide: "With help",
       defi: (c) => (c === 1 ? "In just one push?" : `In ${c} pushes?`), defiDit: (c) => `Can you do it in ${c === 1 ? "just one push" : `${c} pushes`}?`, defiFais: (n, c) => `Push ${n} in ${c === 1 ? "one go" : `${c} goes`}`, defiRate: "Nearly! Try again", defiGagne: (c) => (c === 1 ? "In just one push" : `In ${c} pushes`),
       auBouton: "On demand", quoi: "What do you want to do?", classesDites: ["Reception", "Year 1", "Year 2 and up"], bille: "Bead ", comment: "How do you want to play?", vitesse: "How fast?",
       activites: ["I count", "I build", "I read", "I find the number", "Flash", "Neighbours", "I compare", "Hidden beads", "I count on", "Counting song", "In the line", "Little problems", "I trace", "Doubles", "Tens and ones", "Less or more", "I put in order", "The number line", "I add", "I take away", "Halves", "Times tables", "Even or odd", "I write"],
@@ -174,7 +174,6 @@
   const FLECHE_SUITE = '<path d="M9 5l7 7-7 7"/>';
   const GRILLE = '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>';
   const DRAPEAU = '<path d="M6 21V4"/><path d="M6 4h12l-3 4 3 4H6z" fill="#f58220"/>';
-  const AMPOULE = '<path d="M8.5 16.5C6 14.5 5 12.5 5 10a7 7 0 0 1 14 0c0 2.5-1 4.5-3.5 6.5z" fill="#f9c23c"/><path d="M9 20h6M10.5 22.5h3"/>';
   const CROIX = '<path d="M6 6l12 12M18 6L6 18"/>';
   const COCHE = '<path d="M4 13l5 5L20 6"/>';
   const BARRES = '<svg style="width:2.8rem;height:2.8rem" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V12h5v9z" fill="#f58220"/><path d="M10 21V4h5v17z" fill="#0a8f8a"/><path d="M17 21V8h5v13z" fill="#0b5c8f"/></svg>';
@@ -226,7 +225,7 @@
   const etat = {
     ecran: "classe", langue: "fr", classe: 0, palier: M.CLASSES[0].paliers[0], bleu: false, voix: null, son: true,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
-    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", defi: null, defisVus: new Set(), flash: "", // flash : « pret » → « attente » → « montre » → « cache »
+    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", defi: null, flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     fete: false, periode: 2, effacement: false,
   };
   let minuterie = 0;
@@ -368,6 +367,8 @@
 
   // Ici la consigne change à chaque question : elle se lit donc en entier à chaque fois.
   const enonceSeul = () => [CONTINUER, RANG, PROBLEMES, MOITIES, PARITE].includes(etat.activite) || (seulement(DROITE) && etat.porte !== "lire") || (seulement(DIZAINES) && etat.porte === "dedans");
+  // La réponse était dans la consigne : inutile de la répéter quand c'est bon.
+  const dejaEntendu = () => etat.porte === "oreille" || [CONTINUER, RANGER].includes(etat.activite) || (seulement(RANG) && etat.porte !== "place") || (seulement(DROITE) && etat.porte === "placer");
   function phraseEnonce(nombre, rang) {
     const { serie } = etat;
     if (seulement(CONTINUER)) return T.continuerJusqua(nombre(serie.montre), nombre(serie.nombre));
@@ -466,7 +467,6 @@
     const ici = [etat.activite, porte, etat.palier].join();
     etat.serie = seulement(COMPTER) || ecoute() ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte, avant: dernieres[ici] });
     if (etat.serie) dernieres[ici] = etat.serie;
-    etat.defisVus = new Set();
     preparer();
     if (porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
     else direSeul(...toutLEnonce());
@@ -539,16 +539,16 @@
       etat.flash = "";
       const fin = conclusion(mot, (n) => M.rang(n, etat.langue));
       const phrase = fin || mot(serie.attendu);
+      const reponse = dejaEntendu() ? [] : [phrase]; // la coche et le son disent déjà que c'est bon
       if (reussi()) sonner();
       if (resultat === "montre") direSeul(fin || T.montre + phrase);
-      else if (seulement(MANUSCRIT)) dire(`${T.oui} ${T.jaiLu(serie.nombre)}`, ...(M.estBravo(serie) ? [T.bravo, mot(serie.bonnes) + T.bonnes] : []));
-      else if (M.estBravo(serie)) direSeul(`${T.oui} ${phrase}`, T.bravo, mot(serie.bonnes) + T.bonnes);
-      else direSeul(`${T.oui} ${phrase}`, ...(defiPossible() ? [[T.defiDit(M.pousseesMini(serie.nombre)), cible("essayerDefi")]] : []));
+      else if (M.estBravo(serie)) direSeul(...reponse, T.bravo, mot(serie.bonnes) + T.bonnes);
+      else direSeul(...reponse, ...(defiPossible() ? [[T.defiDit(M.pousseesMini(serie.nombre)), cible("essayerDefi")]] : []));
     }
     dessiner();
     if (M.estBravo(serie)) feter();
   }
-  // « Je ne sais pas » : la réponse se montre, puis « À toi ! » : l'enfant la refait. Rien ne compte.
+  // J'écris, après trois écritures illisibles : la réponse se montre, puis « À toi ! » : l'enfant la refait. Rien ne compte.
   function aider() {
     if (!etat.serie || fini()) return;
     window.clearTimeout(minuterie);
@@ -571,14 +571,16 @@
     dessiner();
   }
 
-  // Je construis : le nombre est bon, mais en beaucoup de poussées. On propose, une fois par nombre, de prendre
-  // le paquet d'un coup. Rien n'est noté, et « Suivant » reste là.
+  // Je construis : le nombre est bon, mais en beaucoup de poussées. On demande alors de prendre
+  // le paquet d'un coup. Rien n'est noté.
   const defiPossible = () => seulement(CONSTRUIRE) && etat.serie.etat === "juste" && !M.estBravo(etat.serie) && !etat.defi
-    && etat.serie.poussees > M.pousseesMini(etat.serie.nombre) && !etat.defisVus.has(etat.serie.nombre);
+    && etat.serie.poussees > M.pousseesMini(etat.serie.nombre);
+  // Pas de « Suivant » tant qu'il reste trop de poussées. Dès le premier raté, le boulier montre où pousser ;
+  // après deux ratés, « Suivant » revient : personne ne reste coincé.
+  const defiAFaire = () => defiPossible() || (etat.defi && etat.defi.etat !== "gagne" && etat.defi.ratees < 2);
   function essayerDefi() {
     if (!defiPossible()) return;
     const { nombre } = etat.serie;
-    etat.defisVus.add(nombre);
     etat.defi = { mini: M.pousseesMini(nombre), faites: 0, ratees: 0, etat: "cherche" };
     etat.rangees = M.ranger(0, etat.palier);
     direSeul(T.defiFais(nombre, etat.defi.mini));
@@ -590,7 +592,7 @@
     if (M.somme(etat.rangees) === etat.serie.nombre) {
       defi.etat = "gagne";
       sonner();
-      direSeul(`${T.oui} ${T.defiGagne(defi.mini)}`);
+      taire();
     } else if (defi.faites === defi.mini) {
       defi.etat = "rate";
       defi.ratees += 1;
@@ -617,6 +619,7 @@
   function action() {
     if (!etat.serie || M.estBravo(etat.serie)) return null;
     if (etat.serie.aide && etat.serie.etat === "montre") return { nom: T.aToi, faire: refaire };
+    if (defiAFaire()) return null;
     if (fini()) return { nom: T.suivant, faire: questionSuivante, suivant: true };
     if (seulement(CONSTRUIRE) || seulement(CONTINUER)) return { nom: T.verifier, faire: () => repondre(M.somme(etat.rangees)) };
     if (seulement(MANUSCRIT) && etat.encre.every((traits) => traits.length)) return { nom: T.verifier, faire: lireEncre };
@@ -644,11 +647,9 @@
         + `<span class="compte" role="img" aria-label="${T.bonnesReponses} : ${bonnes}">${trait(COCHE, 32, 4)}${bonnes}</span>`;
     }
     const apres = etat.ecran === "classe" || etat.ecran === "activites" ? `<button class="apres" data-faire="bilan" aria-label="${T.bilan}">${BARRES}<span>${T.bilan}</span></button>` : "";
-    // La réponse se demande toujours au même endroit ; tracer un chiffre n'en a pas besoin.
-    const aide = etat.ecran === "jeu" && etat.serie && !seulement(TRACER) ? `<button class="rond aide" data-faire="aider" aria-label="${T.aide}"${fini() ? " disabled" : ""}>${trait(AMPOULE, 36, 2.2)}</button>` : "";
     return `<header class="haut">
       ${espace}${retour ? `<button class="rond" data-faire="retour" aria-label="${T.retour}">${trait(FLECHE_RETOUR)}</button>` : ""}${maison && etat.ecran !== "groupe" ? `<button class="rond" data-faire="maison" aria-label="${T.maison}">${trait(MAISON, 32, 2.6)}</button>` : ""}
-      <h2>${titre}</h2><div class="milieu">${milieu}</div>${aide}${apres}
+      <h2>${titre}</h2><div class="milieu">${milieu}</div>${apres}
       ${etat.ecran === "jeu" ? "" : `<button class="langues" data-faire="langue" aria-label="${T.langue}"><span class="${etat.langue === "fr" ? "choisi" : ""}">FR</span><span class="${etat.langue === "en" ? "choisi" : ""}">EN</span></button>`}
     </header>`;
   }
@@ -805,7 +806,6 @@
   }
 
   // Quatre dizaines qui se suivent, dont la bonne.
-  const dizainesProches = (d) => { const debut = Math.max(0, Math.min(60, d - 10)); return [0, 10, 20, 30].map((k) => debut + k); };
 
   function touches() {
     const genre = clavier();
@@ -816,11 +816,11 @@
     const juste = (n) => (fini() && n === etat.serie.attendu ? " juste" : etat.ratees.includes(n) ? " ratee" : "");
     let boutons, colonnes, largeur;
     if (genre === "choix") {
-      boutons = (seulement(DROITE) && etat.porte === "entre" ? dizainesProches(etat.serie.attendu) : M.choixVoisins(etat.serie.attendu, etat.classe === 0 && seulement(DROITE) ? 10 : 100)).map((n) => `<button class="${juste(n)}" data-faire="repondre" data-valeur="${n}">${n}</button>`).join("");
+      boutons = (seulement(DROITE) && etat.porte === "entre" ? M.choixDizaines(etat.serie.attendu, etat.serie.place) : M.choixVoisins(etat.serie.attendu, etat.classe === 0 && seulement(DROITE) ? 10 : 100, etat.serie.place)).map((n) => `<button class="${juste(n)}" data-faire="repondre" data-valeur="${n}">${n}</button>`).join("");
       colonnes = 4;
       largeur = petite ? 9.4 : 15;
     } else if (genre === "mots") {
-      const choix = M.choixVoisins(etat.serie.nombre, etat.palier);
+      const choix = M.choixVoisins(etat.serie.nombre, etat.palier, etat.serie.place);
       boutons = choix.map((n) => `<button class="mots${juste(n)}" data-faire="repondre" data-valeur="${n}">${mot(n)}</button>`).join("");
       colonnes = large ? (grand() ? 1 : 4) : 2;
       largeur = petite ? 21 : large && !grand() ? 25 : 34;
@@ -959,7 +959,8 @@
   }
 
   // Une réussite se voit : une coche et « Oui ! », avec la phrase s'il y en a une.
-  const reussite = (phrase) => `<div class="message reussite">${trait(COCHE, 40, 4.5)}<span>${T.oui}${phrase ? `<small>${phrase}</small>` : ""}</span></div>`;
+  // Une grande coche, sans mot : l'enfant ne lit pas forcément.
+  const reussite = (phrase) => `<div class="message reussite"><span role="img" aria-label="${T.oui}">${trait(COCHE, 52, 4.5)}</span>${phrase ? `<b>${phrase}</b>` : ""}</div>`;
   // J'écris : une case par chiffre, les dizaines puis les unités. À la fin, le trait de l'enfant reste ;
   // si la réponse a été montrée, c'est le chiffre modèle qui s'affiche.
   const lignePoints = (trait) => trait.map((p) => p.join()).join(" ") + (trait.length === 1 ? ` ${trait[0].join()}` : "");
@@ -1010,10 +1011,10 @@
     if (serie.etat === "encore") return `<div class="message encore">${T.encore}${chemin ? ` : ${chemin}` : ""}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
-    if (fin && reussi()) return reussite(conclut);
+    if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
     if (fin) return `<div class="message encore">${conclut}</div>`;
     if (serie.etat === "montre") return `<div class="message encore">${T.montre}${serie.attendu}</div>`;
-    return reussi() ? reussite(seulement(MANUSCRIT) ? T.jaiLu(serie.nombre) : "") : "";
+    return reussi() ? reussite("") : "";
   }
 
   function panneau() {
@@ -1134,7 +1135,7 @@
     billes: (v) => { etat.bleu = v === "bleu"; garder(); dessiner(); },
     voix: (v) => { etat.voix = v === "toujours"; garder(); dessiner(); },
     son: (v) => { etat.son = v === "oui"; garder(); if (etat.son) sonner(); dessiner(); },
-    aider, essayerDefi,
+    essayerDefi,
     classe: (v) => { classeChoisie = true; etat.classe = Number(v); etat.palier = M.CLASSES[etat.classe].paliers[0]; garder(); aller("activites"); },
     palier: (v) => { etat.palier = Number(v); garder(); taire(); dessiner(); },
     cacher: () => { etat.sansBoulier = !etat.sansBoulier; dessiner(); },

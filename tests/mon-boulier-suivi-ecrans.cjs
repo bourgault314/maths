@@ -164,16 +164,13 @@ async function eleve(nav, s, format, vp) {
   await page.waitForTimeout(2000);
   assert.equal(P.lignes(await s.lire(0)).length, avant + 1, `${format} : la réponse est au serveur`);
 
-  // Le bouton d'aide, touché dans un vrai jeu : compté à part.
-  for (let i = 0; i < 4 && !(await page.locator('[data-faire="aider"]').count()); i += 1) {
-    await page.locator('main [data-faire="menu"], main [data-faire="activite"], main [data-faire="porte"]').nth(i < 2 ? i : 0).click();
-    await page.waitForTimeout(400);
-  }
-  await page.locator('[data-faire="aider"]').click();
+  // L'aide (l'appli la donne d'elle-même après des hésitations) : comptée à part.
+  await page.evaluate(() => {
+    const serie = MonBoulier.nouvelleSerie(10, Math.random, { activite: MonBoulier.LIRE, porte: "chiffres" });
+    MonBoulierMemoire.noterAide(serie, { c: 0, a: serie.activite, m: serie.porte });
+  });
   await page.waitForTimeout(2000);
   assert.equal(P.lignes(await s.lire(0)).at(-1).h, 1, `${format} : l'aide est au serveur`);
-  await photo(page, `${format}-3b-jeu`);
-  while (!(await page.locator(".apres[data-faire=bilan]").count())) await page.locator('.haut [data-faire="retour"]').click();
   await page.locator(".apres[data-faire=bilan]").click();
   await page.waitForTimeout(500);
   await photo(page, `${format}-4-bilan`);
