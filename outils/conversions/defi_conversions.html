@@ -112,7 +112,7 @@
   <script src="./conversions_carte.js?v=20261224-prix"></script>
   <script src="./conversions_generateurs.js?v=20261225-reunion"></script>
   <script src="./conversions_types.js?v=20261224-types"></script>
-  <script src="./defi_conversions_parcours.js?v=20261224-journal-prix"></script>
+  <script src="./defi_conversions_parcours.js?v=20261225-reglages"></script>
   <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
   <script src="./defi_conversions_retenir.js?v=20261224-erreurs"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
@@ -152,6 +152,19 @@
     PALIERS_OUVERTS.forEach(n => CARTE.lignesDuPalier(n).forEach(l => LIGNES.push({palier: n, code: l.code, nom: l.nom, codes: l.etoiles.map(e => e.code)})));
     const PALIERS_ETOILES = {};
     PALIERS_OUVERTS.forEach(n => { PALIERS_ETOILES[n] = CARTE.etoilesDuPalier(n).map(e => e.code); });
+
+    // Les réglages du professeur (25/12/2026, comme Défi calcul) : la durée
+    // d'une séance, la dernière ceinture montrée, la ceinture de départ. Sans
+    // code, en mode professeur et en mode d'essai : 10 minutes, tout, le CE1.
+    const reglages = () => (suivi() ? SUIVI.client.reglages : P.reglagesParDefaut());
+    const paliersMontres = () => PALIERS_OUVERTS.filter(n => n <= reglages().palier);
+    const etoileMontree = code => CARTE.etoile(code).palier <= reglages().palier;
+    // Les lignes dans l'ordre de « Continuer » : de la ceinture de départ vers
+    // le haut, puis les ceintures d'avant.
+    function lignesSuivies() {
+      const {palier, depart} = reglages();
+      return P.ordreDesCeintures(palier, depart).flatMap(n => LIGNES.filter(l => l.palier === n));
+    }
 
     // Le mode d'essai (`?essai=1`, 06/12/2026, demandé par Gwenaël pour
     // régler les retours) : un parcours d'essai rangé dans la mémoire de
@@ -195,6 +208,8 @@
       lecon: null,
       paquetFait: null,
       profSerie: {code: "R1", usage: "tente", graine: 0},
+      // Les réglages du professeur, tels que la carte les a montrés.
+      reglages: null,
       // Les questions déjà vues aujourd'hui (leurs clés).
       vues: new Set()
     };
@@ -243,7 +258,12 @@
     surParcours = () => {
       if (!SUIVI || PROF || !parti || SUIVI.attente()) return;
       const neuf = suivi() ? P.normaliser(SUIVI.lire()) : P.charger(stockage());
-      if (JSON.stringify(neuf) === JSON.stringify(etat.parcours)) return;
+      // (Un réglage du professeur a changé : la carte va à la ceinture de
+      // l'étoile qu'elle propose maintenant.)
+      const regles = JSON.stringify(reglages());
+      const change = regles !== etat.reglages;
+      if (!change && JSON.stringify(neuf) === JSON.stringify(etat.parcours)) return;
+      if (change) { etat.reglages = regles; etat.etage = null; }
       etat.parcours = neuf;
       harmoniserFaits();
       if (app.dataset.forme === "carte" && voile.hidden) accueil(etat.etage);
@@ -422,7 +442,8 @@
       return liste;
     }
     function ceintures() {
-      return P.ceintures(etat.parcours, PALIERS_ETOILES);
+      const montres = paliersMontres();
+      return P.ceintures(etat.parcours, PALIERS_ETOILES).filter(c => montres.includes(c.n));
     }
     // L'étoile est gagnée (« Je tente » : `parTente` ; sinon la leçon). Rend
     // {neuve, duPremierCoup, ceintures : celles qu'elle fait gagner}.
@@ -559,7 +580,7 @@
     function secondesDuJour() {
       return PROF ? 0 : P.secondesDuJour(etat.parcours, etat.jour);
     }
-    const SECONDES_SEANCE = P.SEUILS.minutes * 60;
+    const secondesSeance = () => reglages().minutes * 60;
 
     function accueil(palier) {
       etat.lecon = null;
@@ -567,14 +588,17 @@
       ecran({rond: true, forme: "carte"});
       clavier = null;
       const p = etat.parcours;
-      const suite = PROF ? null : P.etoileSuivante(p, LIGNES);
-      const du = PROF ? {paquet: [], reste: 0, total: 0} : P.paquetDuJour(p, etat.jour);
-      const n = palier || etat.etage || (suite ? suite.palier : PALIERS_OUVERTS[0]);
+      const suite = PROF ? null : P.etoileSuivante(p, lignesSuivies());
+      const du = PROF ? {paquet: [], reste: 0, total: 0} : P.paquetDuJour(p, etat.jour, etoileMontree);
+      const montres = paliersMontres();
+      const n = [palier, etat.etage, suite && suite.palier].find(k => montres.includes(k)) || montres[0];
       etat.etage = n;
+      etat.reglages = JSON.stringify(reglages());
+      if (SUIVI && parti) SUIVI.client.rafraichirReglages();
       // (Choix de Gwenaël du 06/12/2026 : la carte montre les étoiles qui
       // reviennent aujourd'hui — une petite marque ronde sur l'étoile, un
       // point sur l'onglet de sa ceinture, et une ligne qui le dit.)
-      const reviennent = new Set(PROF ? [] : P.retoursDus(p, etat.jour));
+      const reviennent = new Set(PROF ? [] : P.retoursDus(p, etat.jour, etoileMontree));
       const palierDe = {};
       LIGNES.forEach(l => l.codes.forEach(c => { palierDe[c] = l.palier; }));
       const paliersQuiReviennent = new Set([...reviennent].map(c => palierDe[c]));
@@ -684,17 +708,17 @@
           bas.appendChild(j);
         }
         if (dAbord || suite) {
-          const fait = secondesDuJour() >= SECONDES_SEANCE;
+          const fait = secondesDuJour() >= secondesSeance();
           const c = el("button", "btn ce-continuer");
           c.type = "button";
           c.id = "carte-continuer";
-          c.appendChild(document.createTextNode(fait ? "Continuer" : T(`${P.estVide(p) ? "Commencer" : "Continuer"} · ${P.SEUILS.minutes} minutes`)));
+          c.appendChild(document.createTextNode(fait ? "Continuer" : T(`${P.estVide(p) ? "Commencer" : "Continuer"} · ${reglages().minutes} minutes`)));
           const nb = Math.min(P.SEUILS.paquet, du.total);
           c.appendChild(el("small", "", T(dAbord ? `D'abord : ${nb > 1 ? `${nb} étoiles` : "1 étoile"} à revoir` : `Ensuite : ${nomEtoile(suite.code)}`)));
           c.addEventListener("click", () => continuer());
           bas.appendChild(c);
         } else if (!du.total) {
-          bas.appendChild(el("p", "ce-tout", "Tu as toutes les étoiles ! Elles reviendront dans tes conversions du jour.".replace(" !", `${NB}!`)));
+          bas.appendChild(el("p", "ce-tout", `Tu as toutes les étoiles${reglages().palier < PALIERS_OUVERTS.length ? " de tes ceintures" : ""} ! Elles reviendront dans tes conversions du jour.`.replace(" !", `${NB}!`)));
         }
       }
       ajouter(bas);
@@ -702,7 +726,7 @@
       // Retouche du 05/12 (choix de Gwenaël) : deux vrais boutons sous la
       // carte, « Mes boîtes » (où en est chaque étoile gagnée) et « Mon
       // carnet » (son dessin d'avant), à la place d'un lien.
-      const nbBoites = PROF ? 0 : P.resumeProf(p).tenues;
+      const nbBoites = PROF ? 0 : P.resumeProf(p).etoiles.filter(e => e.tenue && etoileMontree(e.code)).length;
       const nbReperes = carnet().length;
       const tuiles = el("div", "tuiles ce-tuiles");
       const tuile = (id, icone, titre, sous, action) => {
@@ -760,7 +784,7 @@
     function carteSeBalaie() {
       return Boolean(carteVue) && app.dataset.forme === "carte" && voile.hidden && !(window.visualViewport && window.visualViewport.scale > 1.05);
     }
-    const ceintureACote = pas => PALIERS_OUVERTS[PALIERS_OUVERTS.indexOf(carteVue.n) + pas] || null;
+    const ceintureACote = pas => { const montres = paliersMontres(); return montres[montres.indexOf(carteVue.n) + pas] || null; };
     // Une autre ceinture, posée exactement sur celle qu'on voit.
     function poserACote(autre) {
       [[autre.porteur, carteVue.porteur], [autre.lignes, carteVue.lignes]].forEach(([zone, modele]) => {
@@ -1037,9 +1061,9 @@
     }
     function continuer(eviter) {
       if (PROF) { accueil(); return; }
-      const du = P.paquetDuJour(etat.parcours, etat.jour);
+      const du = P.paquetDuJour(etat.parcours, etat.jour, etoileMontree);
       if (retoursDAbord(du)) { conversionsDuJour(); return; }
-      const s = P.etoileSuivante(etat.parcours, LIGNES, {eviter});
+      const s = P.etoileSuivante(etat.parcours, lignesSuivies(), {eviter});
       if (!s) { accueil(); return; }
       etat.etage = s.palier;
       if (s.action === "apprends") jApprends(s.code);
@@ -1053,7 +1077,7 @@
     }
     function suiteOuFin(action) {
       return () => {
-        if (PROF || finDejaMontree() || etat.finMontree === etat.jour || secondesDuJour() < SECONDES_SEANCE) { action(); return; }
+        if (PROF || finDejaMontree() || etat.finMontree === etat.jour || secondesDuJour() < secondesSeance()) { action(); return; }
         etat.finMontree = etat.jour;
         try { window.sessionStorage.setItem(CLE_FIN, etat.jour); } catch (e) { /* rien */ }
         seanceTerminee();
@@ -1067,7 +1091,7 @@
       const gagnees = somme(P.I.gagnees);
       const posees = somme(P.I.posees);
       const t = el("div", "titre-fin", "Séance terminée");
-      t.appendChild(el("small", "", T(`${P.SEUILS.minutes} minutes de travail aujourd'hui.`)));
+      t.appendChild(el("small", "", T(`${reglages().minutes} minutes de travail aujourd'hui.`)));
       const lignes = el("div", "listev");
       const ligne = texte => { const d = el("div", "ok"); d.append(el("span", "r", "✓"), document.createTextNode(T(texte))); lignes.appendChild(d); };
       if (posees) ligne("Mes conversions du jour");
@@ -2745,7 +2769,7 @@
       }
       if (aVoir) ajouter(el("div", "verd neutre", "Parles-en à ton professeur : on la reverra en classe."));
       if (fin) { ajouter(bouton("La carte", "", fin)); return; }
-      const autre = PROF ? null : P.etoileSuivante(etat.parcours, LIGNES, {eviter: etoile});
+      const autre = PROF ? null : P.etoileSuivante(etat.parcours, lignesSuivies(), {eviter: etoile});
       if (autre && autre.code !== etoile) ajouter(bouton("Une autre étoile →", "", suiteOuFin(() => continuer(etoile))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
       else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
     }
@@ -3431,12 +3455,12 @@
       // Après une ceinture : la carte (la ceinture gagnée y est), à la
       // ceinture de l'étoile suivante.
       const suite = () => {
-        const s = PROF ? null : P.etoileSuivante(etat.parcours, LIGNES, {eviter: code});
+        const s = PROF ? null : P.etoileSuivante(etat.parcours, lignesSuivies(), {eviter: code});
         if (s) etat.etage = s.palier;
         suiteOuFin(() => accueil())();
       };
       const boutons = () => {
-        const s = PROF ? null : P.etoileSuivante(etat.parcours, LIGNES, {eviter: code});
+        const s = PROF ? null : P.etoileSuivante(etat.parcours, lignesSuivies(), {eviter: code});
         if (s) ajouter(bouton("Étoile suivante →", "", suiteOuFin(() => continuer(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
         else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
       };
@@ -3669,7 +3693,7 @@
       return qs[0] || G.retour(code, {numero: numero + 1, graine: graine(), sorteRatee: qn.sorteEtoile})[0] || null;
     }
     function conversionsDuJour() {
-      const du = PROF ? {paquet: []} : P.paquetDuJour(etat.parcours, etat.jour);
+      const du = PROF ? {paquet: []} : P.paquetDuJour(etat.parcours, etat.jour, etoileMontree);
       if (!du.paquet.length) { noterPaquetFait(); continuer(); return; }
       etat.lecon = null;
       top();
@@ -3887,7 +3911,7 @@
       defile.appendChild(listeBilan(bilan));
       ajouter(t, defile);
       if (gardees < lesEtoiles.length) ajouter(el("div", "verd neutre", "Une étoile partie se regagne sur la carte."));
-      const s = P.etoileSuivante(etat.parcours, LIGNES);
+      const s = P.etoileSuivante(etat.parcours, lignesSuivies());
       if (restent) ajouter(bouton("Je reprends →", "", () => conversionsDuJour()), bouton("La carte", "cl", suiteOuFin(() => accueil())));
       else if (s) ajouter(bouton("Continuer →", "", suiteOuFin(() => continuer())), bouton("La carte", "cl", suiteOuFin(() => accueil())));
       else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
@@ -3911,7 +3935,7 @@
       ecran();
       ajouter(teteEcran(T("Mes boîtes"), () => accueil()));
       const b = P.SEUILS.boites;
-      const tenues = P.resumeProf(etat.parcours).etoiles.filter(e => e.tenue);
+      const tenues = P.resumeProf(etat.parcours).etoiles.filter(e => e.tenue && etoileMontree(e.code));
       // (Une étoile par cœur est rangée fait par fait : elle apparaît dans
       // chaque boîte où elle a des faits, avec leur nombre.)
       const rangees = [];
@@ -3950,7 +3974,7 @@
         rang.appendChild(corps);
         defile.appendChild(rang);
       }
-      ajouter(defile, el("div", "note", T(`${tenues.length} ${tenues.length > 1 ? "étoiles" : "étoile"} dans tes boîtes sur ${CARTE.ETOILES.length}`)));
+      ajouter(defile, el("div", "note", T(`${tenues.length} ${tenues.length > 1 ? "étoiles" : "étoile"} dans tes boîtes sur ${CARTE.ETOILES.filter(e => etoileMontree(e.code)).length}`)));
     }
 
     // (05/12, demande de Gwenaël : le carnet note aussi les conversions de
@@ -4061,7 +4085,7 @@
       titre("Les ceintures");
       para("Quand tu as toutes les étoiles d'une ceinture, elle est à toi, et on ne te la reprend pas : jaune, orange, verte, bleue, violette, puis noire.");
       titre("Une séance");
-      para("10 minutes : d'abord tes conversions du jour, puis de nouvelles étoiles. Après 10 minutes, l'appli te le dit. Tu peux continuer si tu veux.");
+      para(`${reglages().minutes} minutes : d'abord tes conversions du jour, puis de nouvelles étoiles. Après ${reglages().minutes} minutes, l'appli te le dit. Tu peux continuer si tu veux.`);
       titre("Je ne sais pas");
       para("Tu ne sais pas ? Touche « Je ne sais pas ». Ça compte comme une erreur.");
       titre("Mon carnet");

@@ -61,7 +61,7 @@ test("les séances regroupées par jour, du plus récent au plus ancien", () => 
 });
 
 test("lireConversions garde toutes les séances de travail (l'année), sans en demander de nouvelles", () => {
-  const lecteur = morceau("  function lireConversions(brut) {", "  // Une étoile de Défi conversions, pour le professeur");
+  const lecteur = morceau("  function lireConversions(brut, eleve = null) {", "  // Une étoile de Défi conversions, pour le professeur");
   assert.match(lecteur, /CONV\.listes\(parcours\)/);
   assert.match(lecteur, /CONV\.SEUILS\.seances/);
   // La fiche ne parle pas au serveur.
@@ -80,7 +80,7 @@ test("relecture Codex : une journée compte au plus 24 h, le total de la périod
   assert.equal(trois.reduce((t, j) => t + j.minutes, 0), 6, "(l'ancien calcul)");
   const fiche = morceau("  function contenuConversions(eleve) {", "  // « 23 oct. »");
   assert.match(fiche, /total\("secondes"\) \/ 60 \/ total\("seances"\)/, "par séance : les secondes d'abord, un seul arrondi");
-  const lecteur = morceau("  function lireConversions(brut) {", "  // Une étoile de Défi conversions, pour le professeur");
+  const lecteur = morceau("  function lireConversions(brut, eleve = null) {", "  // Une étoile de Défi conversions, pour le professeur");
   assert.match(lecteur, /joursGardes = toutes\.map\(s => s\[I\.jour\]\)/, "la coupure : la plus ancienne séance gardée, avec ou sans travail");
 });
 

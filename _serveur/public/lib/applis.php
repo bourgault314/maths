@@ -916,8 +916,11 @@ const CATALOGUE_APPLIS = [
         ],
         // « Revenir à… » nomme une version par ce compte : les séances.
         'compteur' => 'seances',
-        // Pas de réglage de classe au lot 5a (la ceinture de départ selon la
-        // classe viendra au lot 5b).
+        // Les réglages (25/12/2026, demande de Gwenaël : comme Défi calcul) : la
+        // durée d'une séance, jusqu'à quelle ceinture (« etage » : 1 la jaune,
+        // CE1-CE2, à 6 la noire, 4e et 3e ; 6, tout, le défaut) et la ceinture
+        // de départ (1, le défaut) — pour la classe, et autrement pour un élève.
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [6, 1, 2, 3, 4, 5]], 'depart' => ['choix' => [1, 2, 3, 4, 5, 6]]],
         'version_min' => 5,
         'version_sans_declaration' => 2,
         'version_max' => 5,
@@ -1170,8 +1173,9 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //    même si l'élève est parti sans toucher « Continuer » (`seance.p` : ouverte,
 //    minutes ; `seance.j[4]` : les secondes de travail — PLAN et EN_COURS du
 //    moteur) ;
-//  - Défi conversions : 10 minutes de travail dans la journée (chaque séance
-//    est une liste : [0] son jour, [8] ses secondes).
+//  - Défi conversions : 10 minutes de travail dans la journée, ou 15 si son
+//    professeur l'a réglé ($minutes ; chaque séance est une liste : [0] son
+//    jour, [8] ses secondes).
 //  - Anzan : une série de la journée menée au bout, quel que soit son score
 //    (chaque séance est une liste : [0] son jour, [7] les calculs prévus, [8]
 //    les calculs faits — SEANCE_CHAMPS du moteur) ;
@@ -1180,7 +1184,7 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //  - Solèy : un niveau gagné dans la journée, même déjà réussi
 //    (`journal.victoires`).
 // Seules ces applis se cochent (« seance_du_jour » au catalogue).
-function seance_finie(string $appli, mixed $parcours, string $jour): bool
+function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes = 10): bool
 {
     if (!is_object($parcours)) return false;
     $seances = $parcours->seances ?? null;
@@ -1189,7 +1193,7 @@ function seance_finie(string $appli, mixed $parcours, string $jour): bool
         foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
             if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[8] ?? null)) $secondes += $seance[8];
         }
-        return $secondes >= 600;
+        return $secondes >= $minutes * 60;
     }
     if ($appli === 'flash-anzan') {
         foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
@@ -1224,15 +1228,16 @@ function compte_du_jour(object $parcours, string $colonne, string $jour): int
 }
 
 // Parmi ces applis, celles dont la séance du jour n'est pas finie (l'ordre est
-// gardé) ; une appli jamais ouverte reste à faire.
-function seances_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour): array
+// gardé) ; une appli jamais ouverte reste à faire. $reglages : ceux de l'élève
+// (acces_de_l_eleve), pour la durée de sa séance.
+function seances_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour, array $reglages = []): array
 {
     if ($applis === []) return [];
     $requete = $pdo->prepare('SELECT appli, donnees FROM progressions WHERE eleve_id = ? AND appli IN (' . implode(', ', array_fill(0, count($applis), '?')) . ')');
     $requete->execute([$eleveId, ...array_values($applis)]);
     $parcours = $requete->fetchAll(PDO::FETCH_KEY_PAIR);
     return array_values(array_filter($applis,
-        fn($cle) => !seance_finie($cle, json_decode((string)($parcours[$cle] ?? ''), false), $jour)));
+        fn($cle) => !seance_finie($cle, json_decode((string)($parcours[$cle] ?? ''), false), $jour, $reglages[$cle]['minutes'] ?? 10)));
 }
 
 // Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu ;
@@ -1300,7 +1305,7 @@ function soley_fermeture(PDO $pdo, int $eleveId, array $classe, array $acces, st
     if (!in_array('soley', $acces['applis'] ?? [], true)) return null;
     $ouverture = soley_ouverture($acces);
     $attendues = soley_seances_attendues($ouverture, seances_du_jour_de_l_eleve($classe, $acces));
-    return soley_fermeture_pour($ouverture, $attendues, seances_qui_restent($pdo, $eleveId, $attendues, $jour));
+    return soley_fermeture_pour($ouverture, $attendues, seances_qui_restent($pdo, $eleveId, $attendues, $jour, $acces['reglages'] ?? []));
 }
 
 // Même question, l'élève lu depuis la base par son identifiant (étape 3,
