@@ -75,6 +75,8 @@ const FORMES = {
 };
 const PIECES = ['b','s2','s3'].concat(P.lentille ? ['m'] : []).concat(P.loupes ? ['x2','x3'] : []);
 const MONDES_OUVERTS = WORLDS.filter(function(w){ return ELEVE ? !portesDeMonde(w.id).length || portesDeMonde(w.id).some(passe) : mondeDeverrouille(w.id); }).map(function(w){ return w.id; });
+/* les univers inventés (univers.js) n'enseignent rien : ouverts dès que l'atelier l'est */
+const UNIVERS_OUVERTS = Object.keys(UNIVERS);
 const PROCHAIN = !P.passe ? 'réussis les pitons : la passe étroite'
   : !P.lentille ? 'réussis la forêt : la lentille +'
   : !P.loupes ? 'réussis le volcan : les loupes ×2 et ×3'
@@ -107,7 +109,8 @@ function metaLien(difficulte, estimation){
 /* Sous un code, le lien ne dit ni le pseudo ni le titre écrits par l'élève (le prof ne les a
    pas lus) : il porte un titre tout fait, d'après le décor. */
 function titreAuto(){
-  return PN.titreDe({ canne: 3, pitons: 2, foret: 12, volcan: 1, soleils: 5, marche: 6, tunnels: 14, mafate: 7 }[D.w] || 0, 4);
+  return PN.titreDe({ canne: 3, pitons: 2, foret: 12, volcan: 1, soleils: 5, marche: 6, tunnels: 14, mafate: 7,
+    espace: 3, pyramides: 3, retro: 3, dinosaures: 12, dragons: 14, chats: 5, banquise: 8, pirates: 9 }[D.w] || 0, 4);
 }
 /* Les petits dessins du titre : douze images du jeu (niveaux-eleves.js les partage avec l'accueil). */
 function dessinIco(i){ return NiveauxEleves.dessin(i); }
@@ -173,7 +176,9 @@ function objetEn(x, y){
 const TAB = { sun: 'suns', target: 'targets', rock: 'rocks', fruit: 'fruits', gate: 'gates', fixe: 'fixed' };
 const NOMS = { sun: 'Soleil', target: 'Maison', fruit: 'Fruit', gate: 'Passe', gomme: 'Gomme', fixe: 'Pièce scellée' };
 const NOMOBST = { lagon: 'Corail', canne: 'Cannes', foret: 'Fougère' };
-const nomObjet = function(t){ return t === 'rock' ? (NOMOBST[D.w] || 'Roche') : NOMS[t]; };
+const nomObjet = function(t){ const u = univers(D.w); if (u && u.noms[t]) return u.noms[t]; return t === 'rock' ? (NOMOBST[D.w] || 'Roche') : NOMS[t]; };
+
+const feminin = function(){ const u = univers(D.w); return Boolean(u && u.noms.f); };   /* « une perle » */
 
 /* ===================== Annuler, refaire (23/12/2026) =====================
    `fige` est le dernier état enregistré, victoire comprise : annuler une retouche
@@ -486,12 +491,14 @@ function contour(c, classe){
 }
 function dessinPlateau(sim){
   const W = D.cols * CS, H = D.rows * CS;
-  let s = '<rect width="' + W + '" height="' + H + '" fill="#16223f"/>';
+  let s = univers(D.w) ? fondSVG(D.w, W, H, false) : '<rect width="' + W + '" height="' + H + '" fill="#16223f"/>';
   for (let i = 1; i < D.cols; i++) s += '<line class="gridline" x1="' + (i * CS) + '" y1="0" x2="' + (i * CS) + '" y2="' + H + '"/>';
   for (let j = 1; j < D.rows; j++) s += '<line class="gridline" x1="0" y1="' + (j * CS) + '" x2="' + W + '" y2="' + (j * CS) + '"/>';
-  const ftype = FRW[D.w] || 'letchi';
+  const ftype = fruitDuMonde(D.w);
   D.fruits.forEach(function(f){ s += fruitSVG(ftype, f[0], f[1], !!(sim && sim.fruits.has(f[0] + ',' + f[1]))); });
-  D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i); });
+  /* les murs d'un univers se soudent dès la construction, comme dans le jeu */
+  const voisins = univers(D.w) ? { roc: new Set(D.rocks.map(function(r){ return r[0] + ',' + r[1]; })), cols: D.cols, rows: D.rows } : undefined;
+  D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i, voisins); });
   D.gates.forEach(function(g){ s += gateSVG(g); });
   if (sim) sim.segs.forEach(function(sg){
     const x1 = (sg.x1 + .5) * CS, y1 = (sg.y1 + .5) * CS, x2 = (sg.x2 + .5) * CS, y2 = (sg.y2 + .5) * CS;
@@ -506,7 +513,7 @@ function dessinPlateau(sim){
     const fl = sim && sim.flows[f[1] + ',' + f[2]];
     s += '<g transform="translate(' + f[1] * CS + ',' + f[2] * CS + ')">' + (fl ? pieceFlow(f[0], fl) : pieceStatic(f[0])) + fixedFrame() + '</g>';
   });
-  D.suns.forEach(function(su){ s += sunSVG(su); });
+  D.suns.forEach(function(su){ s += sunSVG(su, D.w); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
       D.targets.length > 1 ? LETTRES_CASES[i] : '', i, D.w);
@@ -571,10 +578,10 @@ function dessinerPalette(){
 const dispTenu = function(){ return ecriture && PN.aDecimale(fraction) ? PN.ecrire(fraction, ecriture) : undefined; };
 /* l'objet qu'on poserait avec l'outil t, en petit */
 function icone(t){
-  if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: sens === null ? 1 : sens, val: valeurSoleil }));
+  if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: sens === null ? 1 : sens, val: valeurSoleil }, D.w));
   if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction, disp: dispTenu(), porte: porte === null ? undefined : porte }, null, '', 0, D.w));
   if (t === 'rock') return ico(obstacleSVG(D.w)(0, 0, 0));
-  if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
+  if (t === 'fruit') return ico(fruitSVG(fruitDuMonde(D.w), 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
   if (t === 'fixe') return ico(pieceStatic(piece) + fixedFrame());
   if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction, disp: dispTenu(), sens: sensPasse }));
   return ico('<g fill="none" stroke="#ffb3a8" stroke-width="8" stroke-linecap="round"><path d="M30 30 L70 70 M70 30 L30 70"/></g>');
@@ -634,7 +641,7 @@ function reglagesHtml(){
   if (outil === 'sun') return (choisi ? titreReglage('Son rayon part vers :') + choix('dir', [['0', '↑', sens === 0, 'le haut'],
       ['1', '→', sens === 1, 'la droite'], ['2', '↓', sens === 2, 'le bas'], ['3', '←', sens === 3, 'la gauche']], 'cotes') : '') +
     (VALEURS_SOLEIL.length > 1 || !memeValeur(valeurSoleil, [1,1]) ? titreReglage('Son rayon vaut :') + valeurs('soleil', VALEURS_SOLEIL, valeurSoleil) : '');
-  if (outil === 'fruit' && (VALEURS_FRUIT.length > 1 || valeurFruit)) return titreReglage('Fruit simple : tout rayon le cueille. Fruit marqué : seulement un rayon de cette valeur.') +
+  if (outil === 'fruit' && (VALEURS_FRUIT.length > 1 || valeurFruit)) return titreReglage(nomObjet('fruit') + ' simple : tout rayon ' + (feminin() ? 'la' : 'le') + ' cueille. ' + nomObjet('fruit') + ' marqué' + (feminin() ? 'e' : '') + ' : seulement un rayon de cette valeur.') +
     valeurs('fruit', VALEURS_FRUIT, valeurFruit);
   return '';
 }
@@ -644,7 +651,7 @@ function dessinerPaletteBrut(){
   $('elfiche').hidden = !choisi;
   $('elpalette').innerHTML = obj.map(function(t){
     return '<button type="button" data-outil="' + t + '" aria-pressed="' + (outil === t) + '">' + icone(t) +
-      '<span>' + nomObjet(t) + '</span></button>';
+      '<span' + (nomObjet(t).length > 7 ? ' class="long"' : '') + '>' + nomObjet(t) + '</span></button>';
   }).join('');
   if (choisi){
     const o = objetEn(choisi[0], choisi[1]);
@@ -687,7 +694,9 @@ function dessinerReglages(){
     const W = WORLDS.find(function(x){ return x.id === w; });
     return '<button type="button" data-monde="' + w + '" aria-pressed="' + (D.w === w) + '">' + W.label + '</button>';
   }).join('');
-  $('elmondesbloc').hidden = MONDES_OUVERTS.length < 2;
+  $('elunivers').innerHTML = UNIVERS_OUVERTS.map(function(w){
+    return '<button type="button" data-monde="' + w + '" aria-pressed="' + (D.w === w) + '">' + UNIVERS[w].label + '</button>';
+  }).join('');
   $('elannuler').disabled = !avantPas.length;
   $('elrefaire').disabled = !apresPas.length;
 }
@@ -1002,8 +1011,9 @@ function dessinerPartager(){
   }
   /* le serveur d'avant n'accepte que l'ancien format : on le dit, au lieu d'un refus */
   const tropGrand = peutProposer && !NiveauxEleves.accepteGrand() && !PN.ancienFormat(PN.versObjet(D, metaLien(0, 0)));
-  $('elproposeraide').textContent = tropGrand ? AIDE_GRAND : AIDE_PROPOSER;
-  $('elproposer').disabled = tropGrand || envoiEnCours || !mesure || meta.estimation === null || !signe;
+  const tropLoin = peutProposer && !NiveauxEleves.accepteUnivers() && PN.UNIVERS_LIEN.indexOf(D.w) >= 0;
+  $('elproposeraide').textContent = tropLoin ? AIDE_LOIN : tropGrand ? AIDE_GRAND : AIDE_PROPOSER;
+  $('elproposer').disabled = tropGrand || tropLoin || envoiEnCours || !mesure || meta.estimation === null || !signe;
   if (peutProposer === null){
     peutProposer = false;
     NiveauxEleves.peutProposer().then(function(oui){ peutProposer = oui; $('elproposer').hidden = $('elproposeraide').hidden = !oui; $('ellibre').hidden = !oui || !ELEVE; if (oui && ELEVE) dessinerPartagerSansChamps(); });
@@ -1052,6 +1062,7 @@ function choisirTitre(){
 const AIDE_PROPOSER = ELEVE ? 'Ton prof lit ton pseudo et ton titre, et il y joue. S’il accepte, les autres y joueront aussi. Le lien pour un camarade part sans ton pseudo ni ton titre.'
   : 'Un prof de maths&go y joue. S’il l’accepte, tout le monde pourra y jouer. Ton prénom n’est pas envoyé.';
 const AIDE_GRAND = 'Ce niveau ne peut pas encore être envoyé : il est trop grand, ou il a une écriture ou une pièce nouvelle. Partage-le avec un lien.';
+const AIDE_LOIN = 'Un niveau de cet univers ne peut pas encore être envoyé. Partage-le avec un lien.';
 $('elproposer').textContent = ELEVE ? 'Proposer à mon prof' : 'Proposer à maths&go';
 $('elproposeraide').textContent = AIDE_PROPOSER;
 $('elpseudobloc').hidden = $('elanonyme').hidden = $('eltitrelistes').hidden = Boolean(ELEVE);
@@ -1375,7 +1386,7 @@ $('eldecaler').addEventListener('click', function(ev){
   l.forEach(function(c){ mettre(c[0], c[1], c[2]); });
   change();
 });
-$('elmondes').addEventListener('click', function(ev){
+$('elmondesbloc').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-monde]');
   if (bt){ D.w = bt.dataset.monde; change(); }
 });
