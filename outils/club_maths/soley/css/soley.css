@@ -1399,9 +1399,8 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
    iPhone et iPad »). Une seule règle pour tous les niveaux, posée en dernier : jamais de retouche par
    niveau. Le plateau ne perd rien ; la taille des pièces reste calculée par tailleBoite (ui.js).
    Contrôle de tous les niveaux : tests/soley-tailles-ecrans.cjs. */
-/* écran trop juste pour tout montrer (tailleBoite pose `serre`) : les pièces d'abord. La phrase du
-   soleil qui manque s'efface (elle reste sur l'écran de victoire), les écarts se serrent. */
-#play.serre #defiline{display:none !important;}
+/* écran trop juste pour tout montrer (tailleBoite pose `serre`) : les pièces d'abord,
+   les écarts et les textes se serrent. */
 #play.serre,#play.serre #playleft,#play.serre #playright{gap:4px;}
 #play.serre #toolbox{gap:5px;padding:5px;min-height:0;}
 #play.serre #introline{padding:4px 8px;line-height:1.3;}
@@ -1410,7 +1409,6 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
 @media (orientation:portrait) and (max-width:699px) and (min-height:700px){
   #topbar .name small,.suivi-pastille{font-size:11px;}
   #introline{font-size:14.5px;}
-  #defiline{font-size:13px;}
   #status{font-size:14px;}
 }
 /* tablette debout : tout grandit avec le plateau */
@@ -1421,7 +1419,6 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
   #topbar .iconbtn,#topbar .backbtn{min-width:54px;min-height:54px;font-size:17px;}
   #fruitctr{font-size:17px;}
   #introline{font-size:18px;padding:10px 14px;}
-  #defiline{font-size:16px;padding:8px 14px;}
   #status{font-size:17px;padding:6px 14px;}
   .chip span{font-size:clamp(11px,calc(var(--chip,58px) * .15),16px);}
 }
@@ -1431,7 +1428,6 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
   #topbar .name small,.suivi-pastille{font-size:12.5px;}
   #topbar .iconbtn,#topbar .backbtn{font-size:15px;}
   #introline{font-size:14.5px;}
-  #defiline{font-size:13.5px;}
   #status{font-size:14px;}
 }
 /* le numéro du niveau et les titres longs ne sont plus coupés : ils passent à la ligne */
