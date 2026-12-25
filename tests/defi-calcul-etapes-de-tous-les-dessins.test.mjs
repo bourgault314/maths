@@ -97,7 +97,7 @@ test("A2-6 : une place à remplir par jeton manquant, les valeurs sous les jeton
   assert.ok(calculs.length > 2);
   calculs.forEach(calcul => {
     const [, c, d, u] = calcul.texte.match(/^(\d)(\d)(\d) /);
-    const svg = AIDES.dessinerImage(CORE.imageDe(calcul));
+    const svg = AIDES.dessinerImage(CORE.aideDe(calcul));
     assert.equal((svg.match(/data-pose=/g) || []).length, 10 - u, calcul.texte);
     assert.match(svg, /data-boite/);
     [`>${c}00<`, ...(d > 0 ? [`>${d}0<`] : [])].forEach(t => assert.ok(svg.includes(t), `${calcul.texte} : ${t}`));

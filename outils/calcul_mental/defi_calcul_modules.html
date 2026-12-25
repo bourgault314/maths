@@ -11562,6 +11562,11 @@
         const serie = state.serie, q = serie && serie.questions && serie.questions[serie.index];
         const places = [...$("aide").querySelectorAll("[data-pose]")];
         if (!q || !places.length) return;
+        // (Quoi toucher se dit tout de suite, pas seulement après une erreur.)
+        if (serie.points && $("methode").classList.contains("en-attente")) {
+          AIDES.ecrireTexte($("methode"), phraseDAide(q.calcul, "", aideDansOnglet(serie, q.calcul, serie.points.ici)));
+          $("methode").classList.remove("en-attente");
+        }
         const tape = Number(state.answer);
         const poses = state.answer && Number.isInteger(tape) ? tape : q.poses || 0;
         places.forEach(p => p.classList.toggle("est-pose", Number(p.dataset.pose) < poses));
