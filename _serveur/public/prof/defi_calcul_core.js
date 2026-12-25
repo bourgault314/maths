@@ -2098,7 +2098,7 @@
       exemple: Object.freeze({texte: premier.texte.replace(CASE, "?"), reponse: premier.reponse}),
       manipule: cM ? a2Perles(cM, consigneManipule) : null,
       represente: Object.freeze({
-        outil: a2AuTableau(cR) ? "tableau-rang" : "droite-sauts", consigne,
+        outil: a2AuTableau(cR) ? a2Aide(cR).outil : "droite-sauts", consigne,
         texte: cR.texte, reponse: cR.reponse,
         image: Object.freeze(a2Aide(cR)),
         solution: Object.freeze({image: a2Image(cR), phrase: a2Phrase(cR)})
@@ -9823,7 +9823,7 @@
       exemple: exempleDe(manipule),
       manipule: m,
       represente: Object.freeze({
-        outil: "numeration", consigne: fr(consigne),
+        outil: d4Aide(represente).outil, consigne: fr(consigne),
         texte: represente.texte, reponse: represente.reponse,
         image: Object.freeze(d4Aide(represente)),
         solution: Object.freeze({image: Object.freeze(d4Image(represente)), phrase: d4Phrase(represente)})
