@@ -270,6 +270,9 @@ button.point-ligne:active { background: #cfe2f1; }
 .portes { max-width: 112rem; }
 .portes.petites .carte { flex-basis: 26rem; min-height: 21rem; }
 .portes .image { height: 11rem; font-size: 4.4rem; }
+/* Un dessin ne sort jamais de son cadre, même quand la case rétrécit. */
+.image.dessin { grid-template: 100% / 100%; }
+.image.dessin > svg { max-width: 90% !important; max-height: 90% !important; }
 .portes .image.long { font-size: 3.4rem; }
 .portes:has(> :nth-child(9)) .carte { flex-basis: 15rem; }
 .portes:has(> :nth-child(9)) .carte b { font-size: 2.3rem; }
@@ -681,3 +684,7 @@ a.rond { color: inherit; text-decoration: none; }
 [data-forme="petite"] .pied-jour .action { padding: 0 1.6rem; font-size: 2.2rem; white-space: nowrap; }
 [data-forme="petite"] .case-jour { padding-bottom: 3.8rem; }
 [data-forme="petite"] .calcul-jour:not(.deux-lignes):has(> i:nth-child(4)) i { min-width: 4rem; height: 4.6rem; padding: 0 .2rem; }
+[data-forme="petite"] .image.vitesse > span { max-width: 92%; justify-content: center; }
+[data-forme="petite"] .image.vitesse > span > svg { width: 3.8rem !important; height: 3.8rem !important; }
+[data-forme="petite"] .image > .petite-file .mare, [data-forme="petite"] .image > .petite-file svg { width: 3.6rem; height: auto; }
+[data-forme="petite"] .image > .petite-file span { width: auto; padding: .2rem; border-width: .3rem; }
