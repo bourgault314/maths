@@ -21,7 +21,7 @@
   // Une classe → ses paliers, et ses vitesses de flash (en secondes, de la plus lente à la plus rapide).
   // voix : l'appli lit d'elle-même les consignes tant que l'enfant n'a pas appris à lire (GS, CP).
   const CLASSES = [
-    { id: "gs", paliers: [5, 10], flash: [5, 3, 1], lettres: false, tete: false, voix: true },
+    { id: "gs", paliers: [5, 10], flash: [5, 3, 1], lettres: false, tete: false, voix: true, claps: true },
     { id: "cp", paliers: [10, 20, 59, 100], flash: [4, 2, 1], lettres: true, tete: true, voix: true },
     { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true, voix: false },
   ];
@@ -33,9 +33,9 @@
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
-    [CONSTRUIRE]: ["oreille", "chiffres", "lettres"],
+    [CONSTRUIRE]: ["oreille", "chiffres", "lettres", "claps"], // « claps » : compter des claquements de mains, en grande section
     [LIRE]: ["chiffres", "lettres"],
-    [ECRIRE]: ["oreille", "lettres"],
+    [ECRIRE]: ["oreille", "lettres", "claps"],
     [MANUSCRIT]: ["billes", "oreille", "lettres"],
     [VOISIN]: ["apres", "avant", "apres-tete", "avant-tete"],
     [COMPARER]: ["plus", "moins", "plus-tete", "moins-tete"],
@@ -224,7 +224,7 @@
       return Object.keys(CALCULS[activite]).filter((f) => !dela(f) && calculs(activite, palier, f).length > 3).concat([activite === ENLEVER && classe < 2 ? "melange" : "tout"]);
     }
     if (activite === FLASH) return CLASSES[classe].flash.map((s) => `flash-${s}`);
-    return PORTES[activite].filter((p) => (p !== "lettres" || CLASSES[classe].lettres) && (!p.endsWith("-tete") || CLASSES[classe].tete));
+    return PORTES[activite].filter((p) => (p !== "lettres" || CLASSES[classe].lettres) && (p !== "claps" || CLASSES[classe].claps) && (!p.endsWith("-tete") || CLASSES[classe].tete));
   }
 
   function secondesFlash(porte) {
@@ -295,7 +295,7 @@
       const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
       return tables.flatMap((t) => de(1, 10).map((n) => 1000 * n + t));
     }
-    if (activite === MANUSCRIT) return de(1, Math.min(palier, 99)); // une case par chiffre, deux au plus
+    if (activite === MANUSCRIT) return de(1, palier); // une case par chiffre
     if (activite === DIZAINES) return de(11, palier);
     if (activite === RANGER || activite === SIGNES) return de(1, palier);
     if (activite === DROITE) return de(1, palier).filter((n) => (porte === "entre" ? n > 10 && n % 10 : n % 5));

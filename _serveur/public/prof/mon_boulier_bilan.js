@@ -33,7 +33,7 @@
 
   // ---- Les noms ----
 
-  const LUS = { oreille: "à l’écoute", chiffres: "en chiffres", lettres: "en lettres", billes: "avec le boulier" };
+  const LUS = { oreille: "à l’écoute", chiffres: "en chiffres", lettres: "en lettres", billes: "avec le boulier", claps: "les claquements" };
   const FACONS = {
     [CONSTRUIRE]: LUS, [LIRE]: LUS, [ECRIRE]: LUS, [MANUSCRIT]: LUS,
     [VOISIN]: { apres: "juste après", avant: "juste avant" },
@@ -115,6 +115,7 @@
 
   function conseiller(a, m, p, dite) {
     const b = base(m);
+    if (b === "claps") return "Frapper lentement, compter ensemble à voix haute, puis dire combien.";
     const n = dite && dite.n > 10 && dite.n < 20 ? dite.n : 0;
     switch (a) {
       case CONSTRUIRE:
