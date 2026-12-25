@@ -1745,6 +1745,12 @@
         const vont = cherches.filter(rang => attendus.get(rang) === res.get(rang));
         return vont.length ? Object.assign({}, x, {remplir: "res", remplirNombre: r}) : x;
       }
+      if (x.outil === "decimaux-en-ligne" && x.ligneDizaine && !x.tape) {
+        // (La ligne dont la case attend la réponse : 1, puis 79 + 1.)
+        const {n, d} = x.ligneDizaine;
+        const ici = x.lignes.some(l => (l.gaucheCase && l.gaucheCase.ici) || l.droite.some(m => m.ici));
+        return ici && [d, x.valeur, n + d].some(meme) ? Object.assign({}, x, {remplir: true}) : x;
+      }
       if (x.outil === "bande" && !x.trous && x.masque && !x.fini && Number.isInteger(x.cherche)) {
         return meme(x.cherche * x.table) ? Object.assign({}, x, {remplir: true}) : x;
       }
@@ -6345,7 +6351,9 @@
     const gaucheCase = o.lignes[0].gaucheCase;
     const gaucheL = decLargeur(`${o.lignes[0].gauche} `, taille) + 4 + (gaucheCase ? caseL + 6 : 0);
     const egalL = decLargeur("= ", taille);
-    const largeurs = o.lignes.map(l => (l.gauche ? gaucheL : 0) + egalL + l.droite.reduce((x, m) => x + larg(m), 0));
+    // (La place de la case reste gardée une fois le nombre trouvé : 21 + □ = 30.)
+    const place1 = m => (o.ligneDizaine && m.c !== undefined && m.c !== "orange" && !/[+−]/.test(m.t) ? Math.max(larg(m), caseL + 4) : larg(m));
+    const largeurs = o.lignes.map(l => (l.gauche ? gaucheL : 0) + egalL + l.droite.reduce((x, m) => x + place1(m), 0));
     const W = Math.ceil(Math.max(...largeurs, ...consigne.concat(place, o.largeurPour || []).map(t => decLargeur(t, 15) + 4)) + 2 * marge);
     const xEgal = marge + gaucheL;
     let y = 4;
@@ -6366,7 +6374,7 @@
       if (l.gaucheCase) {
         const xg = xEgal - caseL - 8;
         s += l.gaucheCase.ici && o.tape ? caseATaper(xg, haut + 4, caseL, 36, taille)
-          : `<text x="${xg.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[l.gaucheCase.ici ? "bleu" : l.gaucheCase.c] || DEC_LIGNE.encre}">${l.gaucheCase.ici ? "?" : l.gaucheCase.t}</text>`;
+          : `<text x="${xg.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[l.gaucheCase.ici ? "bleu" : l.gaucheCase.c] || DEC_LIGNE.encre}"${(l.gaucheCase.ici || l.gaucheCase.t === "?") && o.remplir ? ' class="dc-miroir" data-case="seul" data-vide="">' : `>${l.gaucheCase.ici ? "?" : l.gaucheCase.t}`}</text>`;
       }
       s += `<text x="${xEgal.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.encre}">=</text>`;
       let x = xEgal + egalL;
@@ -6380,7 +6388,7 @@
           ? Math.min(Math.max(x, (accolade.de + accolade.a) / 2 - w / 2), W - marge - w) : x;
         if (m.ici) {
           s += o.tape ? caseATaper(xm + 2, haut + 4, caseL, 36, taille)
-            : `<text x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.bleu}">?</text>`;
+            : `<text${o.remplir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.bleu}">${o.remplir ? "" : "?"}</text>`;
         } else if (m.accolade === "pointe") {
           s += `<text x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[m.c] || DEC_LIGNE.encre}">${alEchapper(m.t)}</text>`;
         } else {

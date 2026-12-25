@@ -224,10 +224,11 @@ test("Écart : pile sur le nombre rond, le tableau en unités (2 + □ = 10), an
     const {n, m} = c.donnees;
     if (n % 10 !== 0 && m === Math.ceil(n / 10) * 10) {
       pile += 1;
-      assert.equal(aide.outil, "tableau-rang", c.texte);
+      // (25/12/2026 : le calcul en ligne, 6 990 + 6 + □, au lieu du tableau.)
+      assert.equal(aide.outil, "decimaux-en-ligne", c.texte);
       assert.equal(espaces(aide.etape.texte), `${n % 10} + □ = 10`);
       assert.equal(aide.etape.reponse, 10 - n % 10);
-      assert.equal(CORE.imageDe(c).outil, "tableau-rang");
+      assert.equal(CORE.imageDe(c).outil, "decimaux-en-ligne");
       assert.equal(espaces(CORE.nouveauteDe(c, "A8-2").texte), "Nouveau : j’arrive pile sur le nombre rond : je complète les unités à 10.");
     } else {
       assert.equal(aide.outil, "droite-sauts", c.texte);

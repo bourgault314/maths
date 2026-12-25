@@ -74,6 +74,8 @@ test("126 + 99 aux jetons : + 100 puis − 1, le bon compte, et la droite après
     grands.forEach(c => {
       const o = CORE.manipulationDe(c);
       if (o && o.outil === "perles") return;
+      // (281 + 19 tombe pile sur la dizaine : le calcul en ligne.)
+      if (CORE.aideDe(c).ligneDizaine) return;
       assert.ok(o && o.outil === "jetons" && o.arrondi, `${cle} ${c.texte}`);
       const fin = jouer(o);
       assert.equal(fin.total, c.reponse, `${cle} ${c.texte}`);
