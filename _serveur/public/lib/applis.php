@@ -1064,7 +1064,7 @@ const CATALOGUE_APPLIS = [
         'cles' => ['version', 'epoque', 'n', 'r', 'f', 'p', 'o', 'd', 'j', 'i', 'c',
             'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre', 'v', 'e', 't', 'g', 's'],
         'mots' => [],
-        'motifs' => ['/^(?:lg|cn|pi|fo|vo|so|ma|tu|mf)(?:0[1-9]|[1-9][0-9])\z/', '/^c(?:0[1-9]|[1-9][0-9])\z/'],
+        'motifs' => ['/^(?:lg|cn|pi|fo|vo|so|ma|tu|mf|us)(?:0[1-9]|[1-9][0-9])\z/', '/^c(?:0[1-9]|[1-9][0-9])\z/'],
         // « Revenir à… » nomme une version par ce compte : les niveaux joués
         // (ouverts au moins une fois).
         'compteur' => 'n',
