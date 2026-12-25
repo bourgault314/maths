@@ -717,7 +717,7 @@ test("les évaluations : gardées à part du journal, réussies à huit sur dix 
   liste.push(faire(4, "construis-chiffres", 0), faire(5, "construis-claps", 0));
   assert.ok(E.activiteValide(liste, 0, 10, CONSTRUIRE));
   assert.ok(!E.activiteValide(liste, 0, 5, CONSTRUIRE)); // pas d'évaluation : jamais « réussi »
-  assert.ok(!E.groupeValide(liste, 0, 10, "compte")); // il manque les autres activités du groupe
+  assert.ok(!E.groupeFait(liste, [], 0, 10, "compte")); // il manque les autres activités du groupe
   // Chaque sorte de question se garde et se relit, avec rien que des nombres et des noms connus.
   for (const x of toutesLesEvaluations()) {
     const finie = { t: 5000, c: x.classe, p: x.palier, e: x.id, s: 8, q: E.tirer(x, [], hasard(7)).map((s, i) => E.ligne(s, i % 3 ? null : 0)) };
@@ -871,4 +871,26 @@ test("les claquements de mains : en grande section seulement, avec leurs deux é
     }
     assert.ok(places.slice(1).flat().every((n) => n > 130 && n < 275), `chaque nombre peut venir partout : ${places.slice(1).flat().join()}`);
   }
+});
+
+test("dans un menu, la prochaine activité est la première qui n'est pas faite, à tous les niveaux", () => {
+  M.CLASSES.forEach(({ paliers }, c) => paliers.forEach((p) => Object.keys(M.MENUS).forEach((menu) => {
+    const evaluations = [];
+    const journal = [];
+    for (const a of M.activites(p, menu, c)) {
+      assert.equal(E.prochaine(evaluations, journal, c, p, menu), a);
+      const liste = E.pour(c, p, a);
+      for (const e of liste) evaluations.push({ t: 1, c, p, e: e.id, s: 8, q: E.tirer(e).map((s) => E.ligne(s, null)) });
+      if (!liste.length) {
+        const n = a === COMPTER ? 1 : 10;
+        for (let i = 0; i < n; i += 1) {
+          assert.ok(!E.faite(evaluations, journal, c, p, a));
+          journal.push({ t: 1, c, a, p, m: "seul", n: 1, e: [3] }, { t: 1, c, a, p, m: "seul", n: 1, e: [] }); // une ratée ne compte pas
+        }
+      }
+      assert.ok(E.faite(evaluations, journal, c, p, a));
+    }
+    assert.equal(E.prochaine(evaluations, journal, c, p, menu), null);
+    assert.ok(M.activites(p, menu, c).length === 0 || E.groupeFait(evaluations, journal, c, p, menu));
+  })));
 });
