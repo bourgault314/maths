@@ -27,6 +27,12 @@
 // seule ; toucher le cadre fait venir le trait ET le clavier ensemble. Au
 // clavier d'ordinateur, le trait est là tout de suite, comme avant.
 //
+// Sur tablette, la carte est au milieu de l'écran : le grand clavier la
+// recouvrait, et l'iPad ne remonte pas la page pour une case invisible
+// (Gwenaël, 25/12/2026). La carte monte donc d'elle-même, juste assez pour
+// rester visible jusqu'à « Entrer ». Au téléphone elle est déjà en haut :
+// rien ne bouge.
+//
 // Le module ne sait rien du serveur ni des codes valides : la page lui donne
 // sa règle de nettoyage (l'alphabet des codes vit dans les moteurs). Il ne
 // stocke rien.
@@ -218,6 +224,59 @@
     }
   }
 
+  // De combien monter la carte pour que son bas (« Entrer ») reste au-dessus du
+  // clavier, sans que son haut sorte de l'écran. Tout est en pixels de la page.
+  function montee(haut, bas, debut, fin) {
+    const marge = 10;
+    return Math.round(Math.max(0, Math.min(bas + marge - fin, haut - marge - debut)));
+  }
+
+  function surTablette() {
+    try { return auDoigt() && Math.min(window.screen.width, window.screen.height) >= 600; } catch (_) { return false; }
+  }
+
+  // La partie de l'écran que le clavier laisse libre. Dans le cadre de Mon
+  // espace (appli ouverte par l'icône), le navigateur ne la donne pas : on
+  // compte le plus grand clavier de l'iPad.
+  function partieLibre() {
+    let encadree = true;
+    try { encadree = window.parent !== window; } catch (_) {}
+    if (encadree) {
+      const h = window.innerHeight;
+      return {debut: 0, fin: Math.round(h * (window.innerWidth > h ? 0.46 : 0.6))};
+    }
+    const vue = window.visualViewport;
+    return vue ? {debut: vue.offsetTop, fin: vue.offsetTop + vue.height} : null;
+  }
+
+  function monterAuDessusDuClavier(champ, doc) {
+    const cadre = typeof champ.closest === "function" ? champ.closest(".cec-garde-cadre, .carte") : null;
+    if (!cadre || typeof window === "undefined" || typeof cadre.getBoundingClientRect !== "function") return;
+    const bloc = champ.closest(".cec-garde") || cadre.parentNode;
+    let monte = 0;
+    function poser(pixels) {
+      if (pixels === monte) return;
+      monte = pixels;
+      bloc.style.transform = pixels ? `translateY(-${pixels}px)` : "";
+      bloc.classList.toggle("cec-monte", pixels > 0);
+    }
+    function ajuster() {
+      if (doc.activeElement !== champ || !surTablette()) { poser(0); return; }
+      const libre = partieLibre();
+      if (!libre) return;
+      const r = cadre.getBoundingClientRect();
+      poser(montee(r.top + monte, r.bottom + monte, libre.debut, libre.fin));
+    }
+    champ.addEventListener("focus", ajuster);
+    // Pas tout de suite : la carte ne doit pas glisser sous le doigt qui touche « Entrer ».
+    champ.addEventListener("blur", () => { setTimeout(ajuster, 400); });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+      window.visualViewport.addEventListener("resize", ajuster);
+    }
+    // Un message d'erreur agrandit la carte.
+    if (typeof window.ResizeObserver === "function") new window.ResizeObserver(ajuster).observe(cadre);
+  }
+
   // Pose les six cases autour d'un <input> existant (ou reprend celles que la
   // page a déjà écrites autour de lui : Mon espace les écrit dans son HTML,
   // pour qu'elles soient là dès le premier dessin). Rend {dessiner, vider,
@@ -359,13 +418,14 @@
     }
 
     clavierAuToucher(champ, doc);
+    monterAuDessusDuClavier(champ, doc);
     dessinerCases();
     const api = {dessiner, vider, choisir, valeur: () => valeur, get selection() { return selection; }};
     champ.__codeEnCases = api;
     return api;
   }
 
-  const module_ = {LONGUEUR, ID_STYLE, STYLE, saisir, caseActive, deplacer, poserStyle, monter, nettoyerParDefaut};
+  const module_ = {LONGUEUR, ID_STYLE, STYLE, saisir, caseActive, deplacer, montee, poserStyle, monter, nettoyerParDefaut};
   if (typeof module === "object" && module && module.exports) module.exports = module_;
   else racine.MathsGoCodeEnCases = module_;
   // Chargé dans <head> : le style est posé avant que les cases n'apparaissent.
