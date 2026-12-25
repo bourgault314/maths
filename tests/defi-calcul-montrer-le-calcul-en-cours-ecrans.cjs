@@ -66,7 +66,8 @@ function lire() {
     for (const onglet of [...new Set([0, onglets - 1])]) for (let fois = 0; fois < 2; fois += 1) {
       ici = `${cle} type ${rang + 1}, onglet ${onglet + 1}`;
       if (onglets > 1 && !fois) {
-        await page.evaluate(j => [...document.querySelectorAll("#jap-tete button")].filter(b => b.offsetParent)[j].click(), onglet);
+        // (Une aide qui ne dessine pas ce calcul cache son onglet : le dernier qu'on voit.)
+        await page.evaluate(j => { const b = [...document.querySelectorAll("#jap-tete button")].filter(b => b.offsetParent); (j ? b[b.length - 1] : b[0]).click(); }, onglet);
         await page.clock.runFor(450);
       }
       const avant = await page.evaluate(lire);
