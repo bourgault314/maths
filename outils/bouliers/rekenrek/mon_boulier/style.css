@@ -171,6 +171,9 @@ svg { display: block; flex: none; }
 .paire.autant { gap: 1.1rem; }
 .troupe { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
 .troupe svg { width: 54rem; max-width: 100%; height: auto; }
+[data-forme="large"] .troupe svg { width: 37rem; }
+[data-forme="large"] .paire.autant { gap: .8rem; }
+[data-forme="petite"] .troupe svg { width: 38rem; }
 .etiquette { width: 9rem; font-size: 5.6rem; font-weight: 700; line-height: 1; }
 .signe { font-size: 5.6rem; font-weight: 700; }
 .trou { border-style: dashed; border-color: #8ba0b5; }
@@ -489,6 +492,9 @@ button.point-ligne:active { background: #cfe2f1; }
 .posee .chiffre.ouvert.retenue { border-color: #b79bd3; }
 .posee .chiffre.ouvert.ici { border: .5rem solid var(--orange); background: #fff8f1; }
 .posee .chiffre.ouvert.retenue.ici { border-color: #7a3db0; background: #f8f1fd; }
+.posee .chiffre.terme.barre-dizaine { background-image: linear-gradient(to top right, transparent 47%, #7a3db0 47% 53%, transparent 53%); background-repeat: no-repeat; background-position: center; background-size: 58% 76%; }
+.posee .avec-dix { grid-auto-flow: column; justify-content: center; }
+.posee .avec-dix::before { content: "1"; font-size: .72em; color: #7a3db0; }
 .posee .resultat-pose.juste { color: var(--vert); }
 .en-ligne { text-align: center; line-height: 1; font-size: 3rem; font-weight: 700; color: var(--gris); }
 .zone, .gagnee { position: absolute; left: -.5rem; right: -.5rem; border: .5rem solid #efb73a; border-radius: 1.4rem; pointer-events: none; transition: top .25s, height .25s; }
@@ -509,7 +515,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .colonnes .touches { gap: .7rem; }
 [data-forme="petite"] .colonnes .touches button { min-height: 6rem; }
 [data-forme="petite"] .posee .chiffre.retenue, [data-forme="petite"] .posee.trois .chiffre.retenue { width: 4.6rem; height: 4.4rem; font-size: 3.2rem; }
-[data-forme="petite"] .gagnee span { left: 72%; font-size: 1.9rem; }
+[data-forme="petite"] .gagnee span { left: 85%; font-size: 1.9rem; }
 
 /* Les claquements de mains */
 .deux-mains { display: flex; }
