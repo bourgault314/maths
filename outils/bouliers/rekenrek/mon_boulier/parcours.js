@@ -76,20 +76,21 @@
     "suivante-tete", "deux-tete", "melange-tete", "tout-tete", "seul-tete", "grandes", "grandes-tete",
     "table-2", "table-3", "table-4", "table-5", "table-6", "table-7", "table-8", "table-9", "table-10", "toutes",
     "table-2-tete", "table-3-tete", "table-4-tete", "table-5-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "table-10-tete", "toutes-tete",
-    "de", "doigts", "posee", "posee-tete", "aposer", "aposer-tete", "trois", "trois-tete", "claps"
+    "de", "doigts", "posee", "posee-tete", "aposer", "aposer-tete", "trois", "trois-tete", "claps", "autant", "autant-tete", "etapes"
   ]);
   // Les évaluations de evaluations.js, dans le même ordre.
   const EVALUATIONS = Object.freeze([
     "construis-oreille", "construis-chiffres", "construis-lettres", "lis-chiffres", "lis-lettres", "trouve-oreille", "trouve-lettres",
     "flash", "continue", "comptine-suite", "comptine-rebours", "comptine-deux", "file", "file-vingt", "dizaines", "voisin", "compare", "signes", "range",
     "ligne", "ligne-entre", "cachees", "doubles", "moities", "parite", "problemes", "ajoute", "enleve",
-    "table-2", "table-5", "table-10", "table-3", "table-4", "table-6", "table-7", "table-8", "table-9", "tables", "des", "doigts", "pose", "construis-claps", "trouve-claps"
+    "table-2", "table-5", "table-10", "table-3", "table-4", "table-6", "table-7", "table-8", "table-9", "tables", "des", "doigts", "pose", "construis-claps", "trouve-claps",
+    "compare-autant", "problemes-etapes", "pose-moins"
   ]);
   // Les noms des activités pour Ma classe : ceux de appli.js, à leur numéro (un test compare).
-  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition"]);
+  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition", "Je pose la soustraction"]);
   const RANG_PORTE = new Map(PORTES.map((porte, i) => [porte, i]));
   // Les numéros d'activité de core.js dont une réponse garde son calcul.
-  const COMPTER = 0, CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, COLONNES = 25;
+  const COMPTER = 0, CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, COLONNES = 25, RETRAIT = 26;
 
   // Une réponse fausse tient de 0 à 1000 : au-dessus, un pas de plus dit l'aide (place 5) ou les chiffres à l'envers (place 4).
   const PAS = 1001;
@@ -136,7 +137,7 @@
     const porte = RANG_PORTE.get(ligne.m);
     const palier = PALIERS.indexOf(ligne.p);
     if (porte === undefined || palier < 0) return null;
-    const garde = ligne.a === CONSTRUIRE ? Math.min(100, ligne.g || 0) : [AJOUTER, ENLEVER, TABLES, COLONNES].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
+    const garde = ligne.a === CONSTRUIRE ? Math.min(100, ligne.g || 0) : [AJOUTER, ENLEVER, TABLES, COLONNES, RETRAIT].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
     const trois = ligne.a === COLONNES ? (ligne.o || "").split("+") : [];
     const deuxieme = trois.length === 3 ? Number(trois[1]) : 0;
     const rangee = [
@@ -162,7 +163,7 @@
     const trou = porte.startsWith("trou") || (a === AJOUTER && porte.startsWith("suivante"));
     if (a === COLONNES) return deuxieme ? `${premier}+${deuxieme}+${n - premier - deuxieme}` : `${premier}+${n - premier}`;
     if (a === AJOUTER) return trou ? `${premier}+?=${premier + n}` : `${premier}+${n - premier}`;
-    if (a === ENLEVER) return `${premier}−${premier - n}`;
+    if (a === ENLEVER || a === RETRAIT) return `${premier}−${premier - n}`;
     if (a === TABLES) return trou ? `${premier}×?=${premier * n}` : `${premier}×${n / premier}`;
     return "";
   }

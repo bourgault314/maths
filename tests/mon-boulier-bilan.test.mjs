@@ -127,12 +127,55 @@ test("l'addition posée : deux ou trois nombres reviennent entiers, et la retenu
   assert.ok(ratee.evaluation && ratee.justes === 7 && ratee.precis, JSON.stringify(ratee));
 });
 
+test("la soustraction posée : le calcul revient entier, et chaque erreur a son conseil", () => {
+  const pose = (m, n, o, i, e = []) => ({ t: jour(26, i), c: 2, a: M.RETRAIT, p: 100, m, n, e, o });
+  const journal = [pose("aposer", 36, "43−7", 1, [46]), ...[2, 3, 4, 5].map((i) => pose("aposer", 35, "54−19", i, [45]))];
+  assert.deepEqual(P.lignes(journal.reduce(P.noter, P.creer())), journal);
+  const [x] = page(journal).reprendre;
+  assert.deepEqual([x.nom, x.precis], ["Je pose la soustraction, à poser, jusqu’à 100", "Pour 54 − 19, a répondu 45, 4 fois."]);
+  assert.match(x.conseil, /dizaine cassée n’est plus là/);
+  assert.match(x.lien, /&a=26&m=aposer&d=54019\.43007$/);
+  const conseil = (m, o, n, r) => B.conseiller(M.RETRAIT, m, 100, { n, r, o });
+  assert.match(conseil("posee", "54−19", 35, 34), /^Casser une dizaine/);
+  assert.match(conseil("posee", "58−13", 45, 44), /sans rien casser/);
+  assert.match(conseil("aposer", "43−7", 36, 27), /^Poser les unités sous les unités/);
+  assert.match(B.conseiller(M.RETRAIT, "posee", 100, null), /^Casser une dizaine/);
+});
+
+test("autant que : les canards de l'erreur, et l'exercice s'ouvre sur ce nombre", () => {
+  const vue = (n, r, i) => ({ t: jour(26, i), c: 0, a: M.COMPARER, p: 10, m: "autant", n, e: [r] });
+  const [x] = page([1, 2, 3, 4, 5].map((i) => vue(7, 6, i))).reprendre;
+  assert.deepEqual([x.nom, x.precis], ["Je compare, autant, jusqu’à 10", "Autant que 7 canards, a choisi 6, 5 fois."]);
+  assert.match(x.conseil, /canards/);
+  assert.match(x.lien, /&a=6&m=autant&d=7$/);
+  const ratee = page([], [evaluer(0, 10, M.COMPARER, "compare-autant", [0, 1, 2], jour(26), hasard(8))]);
+  assert.match(ratee.reprendre[0].precis, /^Autant que \d+ canards?, a choisi \d+\.$/);
+});
+
+test("les problèmes en deux étapes : le calcul se retrouve, et s'arrêter en chemin a son conseil", () => {
+  for (let k = 1; k < 40; k += 1) {
+    const une = evaluer(1, 20, M.PROBLEMES, "problemes-etapes", [], jour(26), hasard(k));
+    for (const q of une.q) {
+      const [a, b, c] = q.x;
+      const texte = B.ecrireErreur({ ...q, a: M.PROBLEMES, p: 20, r: 1 });
+      const [, x, g1, y, g2, z] = /^(\d+) ([+−]) (\d+) ([+−]) (\d+), a répondu 1$/.exec(texte) || [];
+      assert.deepEqual([x, y, z].map(Number), [a, b, c], texte);
+      const milieu = a + (g1 === "+" ? b : -b);
+      assert.equal(milieu + (g2 === "+" ? c : -c), q.n);
+      assert.match(B.conseiller(M.PROBLEMES, "etapes", 20, { ...q, r: milieu }), /après le premier geste/);
+      assert.match(B.conseiller(M.PROBLEMES, "etapes", 20, { ...q, r: 0 }), /en deux fois/);
+    }
+  }
+  const entrainement = [1, 2, 3, 4, 5].map((i) => l(M.PROBLEMES, "etapes", 9, jour(26, i), { e: [12] }));
+  assert.equal(page(entrainement).reprendre[0].precis, "En deux étapes : a répondu 12 au lieu de 9, 5 fois.");
+});
+
 // ---- La seconde relecture (25/12/2026) ----
 
 test("« Faire ensemble » sur un calcul raté commence par ce calcul, à trou ou en table aussi", () => {
   const h = hasard(12);
   let vues = 0;
-  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of [M.AJOUTER, M.ENLEVER, M.TABLES, M.COLONNES, M.DOUBLES, M.MOITIES]) {
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of [M.AJOUTER, M.ENLEVER, M.TABLES, M.COLONNES, M.RETRAIT, M.DOUBLES, M.MOITIES]) {
     if (!Object.keys(M.MENUS).some((g) => M.activites(p, g, c).includes(a))) continue;
     for (const m of M.portes(c, a, p)) {
       const serie = M.nouvelleSerie(p, h, { activite: a, porte: m, classe: c });

@@ -19,7 +19,7 @@
   "use strict";
 
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, COMPTER, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT } = M;
 
   const REGLES = Object.freeze({
     regardees: 10, minimum: 5, // les 10 dernières réponses d'une façon de jouer ; aucune affirmation avant 5
@@ -37,15 +37,16 @@
   const FACONS = {
     [CONSTRUIRE]: LUS, [LIRE]: LUS, [ECRIRE]: LUS, [MANUSCRIT]: LUS,
     [VOISIN]: { apres: "juste après", avant: "juste avant" },
-    [COMPARER]: { plus: "le plus", moins: "le moins" },
+    [COMPARER]: { plus: "le plus", moins: "le moins", autant: "autant" },
     [CONTINUER]: { cinq: "à partir de 5", dix: "à partir de 10", dizaines: "à partir des dizaines" },
     [SUITE]: { suite: "à l’endroit", rebours: "à l’envers", deux: "de deux en deux", dizaines: "de dix en dix" },
     [RANG]: { gauche: "toucher le bon", droite: "dans l’autre sens", place: "dire la place", bille: "les vingt billes" },
-    [PROBLEMES]: { ajoute: "on ajoute", enleve: "on enlève", partage: "on partage", cherche: "qu’est-ce qui a changé", ecart: "combien de plus", fois: "plusieurs fois", deplus: "de plus, de moins", piste: "avance, recule", tout: "tout mélangé" },
+    [PROBLEMES]: { ajoute: "on ajoute", enleve: "on enlève", partage: "on partage", cherche: "qu’est-ce qui a changé", ecart: "combien de plus", fois: "plusieurs fois", deplus: "de plus, de moins", piste: "avance, recule", tout: "tout mélangé", etapes: "en deux étapes" },
     [DIZAINES]: { nombre: "trouver le nombre", dedans: "combien dedans" },
     [RANGER]: { croissant: "du plus petit au plus grand", decroissant: "du plus grand au plus petit" },
     [MONTRER]: { de: "les dés", doigts: "les doigts" },
     [COLONNES]: { posee: "déjà posée", aposer: "à poser", trois: "trois nombres" },
+    [RETRAIT]: { posee: "déjà posée", aposer: "à poser" },
     [DROITE]: { lire: "lire", placer: "placer", entre: "entre deux dizaines" },
   };
   const CALCULS = { petits: "jusqu’à 10", cinq: "avec 5", dix: "avec 10", passage: "je passe la dizaine", presque: "presque doubles", neuf: "avec 8 ou 9", dixneuf: "avec 9, 19 ou 29",
@@ -77,10 +78,23 @@
 
   const espacer = (o) => o.replace(/([+−×÷=])/g, " $1 ").trim();
   const enListe = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} et ${l.at(-1)}` : String(l[0]));
+  // Un problème en deux étapes garde ses trois nombres et sa réponse : un seul couple de gestes va avec.
+  const faire = (n, geste, x) => (geste === "+" ? n + x : n - x);
+  const gestesDe = ([a, b, c], n) => ["+−", "−+", "−−"].find(([g1, g2]) => faire(faire(a, g1, b), g2, c) === n);
+  function enDeux(x, n) {
+    const g = gestesDe(x, n);
+    return g ? `${x[0]}${g[0]}${x[1]}${g[1]}${x[2]}` : "";
+  }
+  // S'être arrêté après le premier geste.
+  function enChemin({ x, n, r }) {
+    const g = x && gestesDe(x, n);
+    return Boolean(g) && faire(x[0], g[0], x[1]) === r;
+  }
   function question({ a, m, p, n, o, k, x }) {
     const b = base(m);
     if (a === SIGNES) return x ? enListe(x) : "";
     if (a === PARITE) return k ? String(k) : "";
+    if (a === COMPARER && b === "autant") return `autant que ${n} canard${n > 1 ? "s" : ""}`;
     if (a === COMPARER) return `${b === "plus" ? "le plus grand" : "le plus petit"}${x ? ` de ${enListe(x)}` : ""}`;
     if (a === RANGER) return x ? `ranger ${enListe(x)}` : "";
     if (a === VOISIN) return b === "apres" ? `juste après ${n - 1}` : `juste avant ${n + 1}`;
@@ -89,7 +103,7 @@
     if (a === DIZAINES && b === "dedans") return !k ? "" : Math.floor(k / 10) === k % 10 ? `combien dans ${k}` : `les ${n === Math.floor(k / 10) ? "dizaines" : "unités"} de ${k}`;
     if (a === DROITE && b === "entre") return k ? `la dizaine avant ${k}` : "";
     if (a === MOITIES) return o ? `la moitié de ${parseInt(o, 10)}` : `la moitié de ${2 * n}`;
-    if (a === PROBLEMES) return "";
+    if (a === PROBLEMES) return b === "etapes" && x ? espacer(enDeux(x, n)) : "";
     return o ? espacer(o) : String(n);
   }
   const valeur = (a, x) => (a === SIGNES ? ["<", "=", ">"][x] : a === PARITE ? ["pair", "impair"][x] : a === RANG ? (x === 1 ? "1er" : `${x}e`) : x);
@@ -99,7 +113,8 @@
   }
   const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1);
   const ecrireErreur = (e) => {
-    if (e.a === PROBLEMES) return `${nomDeFacon(e.a, e.m)} : ${reponse(e, true)}`;
+    if (e.a === PROBLEMES && !question(e)) return `${nomDeFacon(e.a, e.m)} : ${reponse(e, true)}`;
+    if (e.a === COMPARER && e.m === "autant") return `${question(e)}, a choisi ${e.r}`;
     if (e.a === COMPARER && !e.x) return `${question(e)} : ${reponse(e, true)}`; // l'entraînement ne garde pas les deux nombres
     const quoi = e.a === RANG ? "" : question(e);
     return quoi ? `${quoi}, ${reponse(e)}` : reponse(e, true);
@@ -138,12 +153,14 @@
         return petit ? "Compter les billes ensemble, puis redire le nombre." : p <= 10 ? "Montrer d’abord les 5 billes rouges, puis ce qui dépasse." : p <= 20 ? "Nommer la rangée de 10, puis lire ce qui dépasse." : "Compter les rangées pleines, puis les billes qui restent.";
       case FLASH: return petit ? "Laisser plus de temps, puis compter ensemble pour vérifier." : `Laisser plus de temps et faire dire ${p <= 10 ? "le groupe de 5" : "la rangée de 10"}, puis le reste.`;
       case VOISIN: return `${b === "apres" ? "Ajouter" : "Enlever"} une seule bille, et dire le nouveau nombre.`;
-      case COMPARER: return "Mettre les deux nombres l’un sous l’autre avec les billes.";
+      case COMPARER: return b === "autant" ? "Compter les canards en les pointant un par un, puis chercher ce nombre de billes." : "Mettre les deux nombres l’un sous l’autre avec les billes.";
       case CACHEES: return "Montrer les billes, en cacher une partie, et chercher ensemble ce qui manque.";
       case CONTINUER: return b === "cinq" ? "Dire « cinq » sans recompter, puis « six, sept »." : b === "dix" ? "Dire « dix » sans recompter, puis « onze, douze »." : "Dire la dizaine sans recompter, puis continuer.";
       case SUITE: return "Dire la suite ensemble à voix haute, en partant quelques nombres avant.";
       case RANG: return b === "bille" ? "Montrer la dixième bille, puis avancer à partir d’elle." : "Pointer un par un en disant « premier, deuxième, troisième ».";
-      case PROBLEMES: return "Jouer l’histoire avec les billes avant de répondre.";
+      case PROBLEMES:
+        if (b === "etapes") return dite && enChemin(dite) ? "Dire combien il y en a après le premier geste, puis demander ce qui se passe ensuite." : "Jouer l’histoire en deux fois avec les billes, et dire le nombre après chaque geste.";
+        return "Jouer l’histoire avec les billes avant de répondre.";
       case DOUBLES: return "Pousser le même nombre sur deux rangées, puis tout regarder.";
       case DIZAINES: return "Montrer les rangées pleines pour les dizaines, le reste pour les unités.";
       case SIGNES: return p > 20 ? "Comparer d’abord les dizaines, puis les unités." : "Mettre les deux nombres sur le boulier avant de choisir le signe.";
@@ -164,6 +181,13 @@
         const retenue = !dite || (dite.o || "").split("+").reduce((t, x) => t + (Number(x) % 10), 0) >= 10;
         if (dite && retenue && dite.n > dite.r && (dite.n - dite.r) % 10 === 0) return "Montrer que 10 unités font 1 dizaine, et écrire la retenue tout de suite.";
         return b === "aposer" ? "Poser les unités sous les unités, puis commencer par elles." : retenue ? "Calculer les unités d’abord, écrire la retenue, puis les dizaines." : "Calculer les unités d’abord, puis les dizaines.";
+      case RETRAIT: {
+        const [grand, petitNombre] = (dite?.o || "").split("−").map(Number);
+        const casser = !petitNombre || grand % 10 < petitNombre % 10;
+        if (casser && dite && dite.r === dite.n + 10) return "Montrer que la dizaine cassée n’est plus là : il en reste une de moins.";
+        if (b === "aposer" && petitNombre < 10) return "Poser les unités sous les unités, puis commencer par elles.";
+        return casser ? "Casser une dizaine en 10 unités sur le boulier, puis enlever les unités." : "Enlever les unités d’abord, puis les dizaines, sans rien casser.";
+      }
       case MANUSCRIT: return "Refaire le geste dans « Je trace », puis écrire le nombre avec les billes.";
       default: return "";
     }
@@ -177,14 +201,14 @@
 
   // Le nombre tiré, quand la ligne le garde : pour ouvrir l'exercice sur ce qui a été raté.
   function tireDe(l) {
-    if ([CONSTRUIRE, LIRE, ECRIRE, FLASH, CONTINUER, MANUSCRIT].includes(l.a)) return l.n;
+    if ([CONSTRUIRE, LIRE, ECRIRE, FLASH, CONTINUER, MANUSCRIT].includes(l.a) || (l.a === COMPARER && l.m === "autant")) return l.n;
     if ([DOUBLES, MOITIES].includes(l.a)) return parseInt(l.o, 10) || null; // 6+6, 12÷2 : le nombre tiré ouvre le calcul
     const calcul = /^(\d+)([+−×])(\d+)$/.exec(l.o || "");
     const trois = /^(\d+)\+(\d)\+(\d+)$/.exec(l.o || "");
     if (trois && l.a === COLONNES) return 1000 * Number(trois[1]) + 10 * Number(trois[3]) + Number(trois[2]);
     const trou = /^(\d+)([+×])\?=(\d+)$/.exec(l.o || "");
     if (trou) return 1000 * Number(trou[1]) + (trou[2] === "+" ? Number(trou[3]) - Number(trou[1]) : Number(trou[3]) / Number(trou[1]));
-    return calcul && [AJOUTER, ENLEVER, COLONNES, TABLES].includes(l.a) ? 1000 * Number(calcul[1]) + Number(calcul[3]) : null;
+    return calcul && [AJOUTER, ENLEVER, COLONNES, RETRAIT, TABLES].includes(l.a) ? 1000 * Number(calcul[1]) + Number(calcul[3]) : null;
   }
 
   // L'erreur dont parle la phrase ouvre l'exercice : le conseil doit aller avec la première question.
