@@ -1655,7 +1655,7 @@ window.MATHSGO_CATALOGUE = {
       "thumbnail": "assets/img/thumbnails/bouliers/mon-boulier.png?v=1",
       "collections": ["rekenrek"],
       "tags": ["rekenrek", "numeration", "entrainement"],
-      "cardDescription": "S’entraîner seul à compter, construire, lire et écrire les nombres jusqu’à 100, avec la voix qui lit les consignes."
+      "cardDescription": "S’entraîner seul à compter, lire, écrire les nombres et calculer jusqu’à 100, avec la voix qui lit les consignes."
     },
     "outils/bouliers/rekenrek/pousser_des_nombres.html": {
       "primaryNotion": "numeration",
@@ -6516,7 +6516,7 @@ window.MATHSGO_CATALOGUE = {
     {
       "id": "outils-bouliers-rekenrek-mon-boulier-html",
       "title": "Mon boulier",
-      "description": "S’entraîner seul à compter, construire, lire et écrire les nombres jusqu’à 100, avec la voix qui lit les consignes.",
+      "description": "S’entraîner seul à compter, lire, écrire les nombres et calculer jusqu’à 100, avec la voix qui lit les consignes.",
       "path": "outils/bouliers/rekenrek/mon_boulier.html",
       "domains": [
         "nombres-calculs"
