@@ -318,7 +318,8 @@ La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et rel
   rien inventé, c'est **le même seuil de 10 px** que boîte→plateau. Un seul seuil pour
   tous les gestes du jeu, donc rien de neuf à apprendre pour l'élève. Corollaire de
   sûreté : **un glissement raté ne détruit jamais** — la pièce revient d'où elle vient,
-  puisque le retrait a déjà son propre geste.
+  puisque le retrait a déjà son propre geste. Depuis le 25/12/2026, la ramener DANS LA BOÎTE l'enlève aussi : ce n'est pas un raté,
+  c'est ce que font les enfants.
 - **Un module partagé se vérifie page par page** (17/08). `ui.js`, `engine.js` et
   `render.js` servent le jeu ET l'atelier. Pour tout ajout, lister les PAGES qui
   chargent le module, puis se demander **quels ID de la nouveauté manquent à
@@ -2925,5 +2926,8 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   (`eauxOuvertes`, ui.js) ; avant, médaillon gris à cadenas (la condition au toucher, `montrerCondition`), pas de
   `#hometotsub`, et l'or du sentier part du lagon. Le mode classe ouvre tout. (2) Dans la liste d'un monde, le premier niveau
   pas encore réussi est allumé (`.lvcard.ici`) ; tant qu'aucun niveau du jeu n'est réussi, la main du niveau 1 le montre
-  (`.lvmain`). Pas de phrase ajoutée.
+  (`.lvmain`). Pas de phrase ajoutée. (3) Pour enlever une pièce, elle la ramenait dans la boîte : ce geste marche
+  (`surLaBoite`, ui.js ; la boîte s'allume), en plus du toucher. Lâchée ailleurs hors du plateau, la pièce rentre toujours chez
+  elle. Aux niveaux 1 et 2 du lagon, la petite main montre ce geste après 4 s sans rien faire, sur une pièce MAL placée
+  seulement, tant que l'élève n'a jamais enlevé de pièce (main-guide.js).
 - (à compléter à chaque session)

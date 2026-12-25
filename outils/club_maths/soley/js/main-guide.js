@@ -9,15 +9,19 @@
    - La main ne touche à rien : `pointer-events:none`, aucune pièce posée pour de vrai,
      aucune écriture dans la sauvegarde. Elle se tait dès qu'un doigt touche l'écran
      (l'élève essaie : on ne lui coupe pas la route) et reprend après une courte pause
-     tant qu'aucune pièce n'est posée. La première pièce posée la renvoie pour de bon
-     jusqu'à la prochaine ouverture du niveau.
+     tant qu'aucune pièce n'est posée.
    - Seulement tant que le niveau n'est pas réussi : qui l'a déjà gagné sait le geste.
    - « Animations : non » ou prefers-reduced-motion : la main ne voyage pas, elle reste
      immobile, posée sur la case, avec la pièce en transparence — l'indice sans le
      mouvement.
    - Transform/opacity seulement (SOLEY.md §6). Positions recalculées à chaque tour :
      un téléphone qu'on tourne ne laisse pas la main glisser vers une case périmée. */
-const MAIN_GUIDE={niveau:0,cycle:3400,pause:900,reprise:1600};
+/* ENLEVER UNE PIÈCE (25/12/2026, Gwenael : « dès le premier monde, on montre le geste comme on a montré le geste
+   déplacé »). Aux deux premiers niveaux du lagon, une pièce posée ailleurs que dans la solution, et plus aucun
+   geste pendant `attente` : la main la prend et la ramène dans la boîte. JAMAIS une pièce bien placée : on ne lui
+   ferait pas défaire ce qui est juste. Dès qu'il a enlevé une pièce une fois (`pieceEnlevee`, ui.js), c'est fini.
+   Au niveau 1, la boîte à nouveau pleine, la main remontre où poser le miroir. */
+const MAIN_GUIDE={niveau:0,enlever:[0,1],attente:4000,cycle:3400,pause:900,reprise:1600};
 let mainG=null;
 function mainGuideSVG(){
   /* LA MAIN DES TUTORIELS (18/12/2026). Gwenael : « tu regardes ce qui est fait en
@@ -33,10 +37,20 @@ function mainGuideSVG(){
     <path fill="none" stroke-width="1.4" d="M30 16C30 11 30.5 10 34 10S38 11 38 16Q38 18.5 34 18.5T30 16ZM31 30Q34 28.5 37 30M46.4 56.5Q49.4 54.5 52.4 56M62.2 57.5Q65.2 56 67.2 57.5M75.8 60.5Q77.8 59.5 79.8 60.5"/>
   </svg>`;
 }
-function mainGuideActif(){
-  return typeof cur!=='undefined'&&cur===MAIN_GUIDE.niveau&&
-    document.getElementById('play').classList.contains('active')&&
-    !Object.keys(state.placed).length&&!celebrating;
+/* la pièce à enlever : la première posée qui n'est pas dans la solution de référence */
+function mainGuideMalPosee(){
+  const p=Object.entries(state.placed).map(([k,v])=>({ti:v.ti,x:+k.split(',')[0],y:+k.split(',')[1]}));
+  return p.find(q=>!LV[cur].sol.some(([ti,x,y])=>x===q.x&&y===q.y&&
+    JSON.stringify(LV[cur].tools[ti])===JSON.stringify(LV[cur].tools[q.ti])));
+}
+/* le geste à montrer maintenant : 'poser', 'enlever', 'rien' (on attend), ou null (plus rien à montrer ici) */
+function mainGuideGeste(){
+  if(!mainG||cur!==mainG.niveau||celebrating||save.done[lvId(cur)]||
+    !document.getElementById('play').classList.contains('active'))return null;
+  if(tirage||document.querySelector('#hintov.show,#coursov.show'))return 'rien';
+  if(!Object.keys(state.placed).length)return cur===MAIN_GUIDE.niveau?'poser':pieceEnlevee?null:'rien';
+  if(pieceEnlevee)return cur===MAIN_GUIDE.niveau?'rien':null;
+  return mainGuideMalPosee()&&performance.now()-mainG.dernier>MAIN_GUIDE.attente?'enlever':'rien';
 }
 function mainGuideBouge(){
   return animationsActives()&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -47,28 +61,33 @@ function arreterMainGuide(){
   (mainG.anims||[]).forEach(a=>a.cancel());
   mainG.el.remove();
   document.removeEventListener('pointerdown',mainG.touche,true);
+  document.removeEventListener('pointerup',mainG.leve,true);
   window.removeEventListener('resize',mainG.resize);
   mainG=null;
 }
 /* où partir et où arriver, en pixels de la fenêtre (la main est en position:fixed) */
-function mainGuidePoints(){
-  const L=LV[MAIN_GUIDE.niveau],[ti,x,y]=L.sol[0];
+function mainGuidePoints(enlever){
+  const L=LV[cur],q=enlever?mainGuideMalPosee():null,[ti,x,y]=q?[q.ti,q.x,q.y]:L.sol[0];
   const chip=document.querySelector(`#toolbox .chip[data-i="${ti}"]`);
   if(!chip)return null;
   const cr=chip.getBoundingClientRect(), g=geoPlateau(), t=g.sc*CS;
   if(!cr.width||!t)return null;
-  return {ti,t,a:{x:cr.left+cr.width/2,y:cr.top+cr.height*.42},
-              b:{x:g.ox+(x+.5)*t,y:g.oy+(y+.5)*t}};
+  const boite={x:cr.left+cr.width/2,y:cr.top+cr.height*.42},plateau={x:g.ox+(x+.5)*t,y:g.oy+(y+.5)*t};
+  /* `t` : la case où la pièce arrive, entourée de pointillés */
+  return enlever?{ti,t:cr.width,a:plateau,b:boite}:{ti,t,a:boite,b:plateau};
 }
 function tourMainGuide(){
   if(!mainG)return;
-  if(!mainGuideActif()){
-    /* une pièce posée : la main a fini son travail. Autre écran : elle s'en va aussi. */
-    arreterMainGuide();return;
+  const geste=mainGuideGeste();
+  if(!geste){arreterMainGuide();return;}   /* gagné, geste connu, ou autre écran : elle s'en va */
+  if(geste==='rien'){
+    (mainG.anims||[]).forEach(a=>a.cancel());mainG.anims=[];mainG.el.style.display='none';
+    mainG.t=setTimeout(tourMainGuide,400);return;
   }
-  const P=mainGuidePoints();
+  const P=mainGuidePoints(geste==='enlever');
   if(!P){mainG.t=setTimeout(tourMainGuide,400);return;}
   const {main,piece,case:cs}=mainG;
+  if(mainG.ti!==P.ti){mainG.ti=P.ti;piece.innerHTML=`<svg viewBox="0 0 100 100">${pieceStatic(LV[cur].tools[P.ti])}</svg>`;}
   const pz=Math.round(Math.max(40,Math.min(P.t*.9,80)));
   piece.style.width=piece.style.height=pz+'px';
   cs.style.width=cs.style.height=Math.round(P.t)+'px';
@@ -120,23 +139,26 @@ function tourMainGuide(){
 }
 function lancerMainGuide(i){
   arreterMainGuide();
-  if(i!==MAIN_GUIDE.niveau||save.done[lvId(i)]||typeof document.body.animate!=='function')return;
+  if(!(i===MAIN_GUIDE.niveau||MAIN_GUIDE.enlever.includes(i)&&!pieceEnlevee)||save.done[lvId(i)]||typeof document.body.animate!=='function')return;
   const el=document.createElement('div');
   el.className='mainguide';el.setAttribute('aria-hidden','true');
-  el.innerHTML=`<div class="mg-case"></div><div class="mg-piece"><svg viewBox="0 0 100 100">${
-    pieceStatic(LV[i].tools[LV[i].sol[0][0]])}</svg></div><div class="mg-main">${mainGuideSVG()}</div>`;
+  el.style.display='none';
+  el.innerHTML=`<div class="mg-case"></div><div class="mg-piece"></div><div class="mg-main">${mainGuideSVG()}</div>`;
   document.body.appendChild(el);
-  mainG={el,main:el.querySelector('.mg-main'),piece:el.querySelector('.mg-piece'),case:el.querySelector('.mg-case')};
+  mainG={el,niveau:i,dernier:performance.now(),main:el.querySelector('.mg-main'),piece:el.querySelector('.mg-piece'),case:el.querySelector('.mg-case')};
   /* un doigt sur l'écran : la main s'efface tout de suite et laisse faire l'élève */
   mainG.touche=()=>{
     if(!mainG)return;
+    mainG.dernier=performance.now();
     clearTimeout(mainG.t);
     (mainG.anims||[]).forEach(a=>a.cancel());mainG.anims=[];
     mainG.el.style.display='none';
     mainG.t=setTimeout(tourMainGuide,MAIN_GUIDE.reprise);
   };
   mainG.resize=()=>{if(mainG&&mainG.el.style.display!=='none'){clearTimeout(mainG.t);mainG.t=setTimeout(tourMainGuide,250);}};
+  mainG.leve=()=>{if(mainG)mainG.dernier=performance.now();};
   document.addEventListener('pointerdown',mainG.touche,true);
+  document.addEventListener('pointerup',mainG.leve,true);
   window.addEventListener('resize',mainG.resize);
   /* le temps que le plateau prenne sa taille (relayout, boîte mesurée) */
   mainG.t=setTimeout(tourMainGuide,700);

@@ -2669,7 +2669,7 @@ function boardClick(ev){
   const c=caseSous(ev.clientX,ev.clientY);
   if(!c)return;
   const k=c.x+','+c.y;
-  if(state.placed[k]){delete state.placed[k];state.sel=null;overlayShown=false;redraw();return;}
+  if(state.placed[k]){delete state.placed[k];pieceEnlevee=true;state.sel=null;overlayShown=false;redraw();return;}
   if(state.sel===null)return;
   poserPiece(c.x,c.y,state.sel);
 }
@@ -2689,6 +2689,15 @@ function boardClick(ev){
 const SEUIL_TIRAGE=10;
 /* `var` : lu aussi par render.js (pas de victoire pendant un glisser), sans zone morte */
 var tirage=null; let apresTirage=false;
+/* il a déjà enlevé une pièce depuis qu'il a ouvert le jeu : la petite main n'a plus à le lui montrer (main-guide.js) */
+let pieceEnlevee=false;
+/* RAMENER UNE PIÈCE DANS LA BOÎTE L'ENLÈVE (Gwenael, 25/12/2026 : une nouvelle joueuse, « pour enlever, elle a pris et
+   elle a essayé de la replacer dans le plateau du bas »). Toute la colonne de la boîte compte, message compris : un
+   enfant ne vise pas. Partout ailleurs hors du plateau, la pièce rentre chez elle, comme avant. */
+function surLaBoite(x,y){
+  const r=document.getElementById('playright').getBoundingClientRect();
+  return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+}
 function surlignerCase(c){
   const el=document.getElementById('cible');
   if(!el)return;
@@ -2704,6 +2713,7 @@ function surlignerCase(c){
 function finTirage(){
   if(tirage&&tirage.fantome)tirage.fantome.remove();
   surlignerCase(null);
+  document.getElementById('toolbox').classList.remove('recoit');
   document.body.classList.remove('entirage');
   tirage=null;
 }
@@ -2751,7 +2761,9 @@ document.addEventListener('pointermove',ev=>{
   }
   tirage.fantome.style.left=ev.clientX+'px';
   tirage.fantome.style.top=ev.clientY+'px';
-  surlignerCase(caseSous(ev.clientX,ev.clientY));
+  const vise=caseSous(ev.clientX,ev.clientY);
+  surlignerCase(vise);
+  document.getElementById('toolbox').classList.toggle('recoit',Boolean(tirage.depuis&&!vise&&surLaBoite(ev.clientX,ev.clientY)));
 });
 document.addEventListener('pointerup',ev=>{
   if(!tirage)return;
@@ -2761,15 +2773,17 @@ document.addEventListener('pointerup',ev=>{
   apresTirage=true;
   const c=caseSous(ev.clientX,ev.clientY);
   /* Une pièce venue du PLATEAU ne se perd jamais : tout refus la remet d'où elle
-     vient. L'enlever a déjà son geste à elle — le clic —, donc un glissement raté ne
-     doit surtout pas effacer le travail de l'élève. */
+     vient. Pour l'enlever : la toucher, ou la ramener dans la boîte. Un glissement
+     raté ne doit surtout pas effacer le travail de l'élève. */
   const remettre=()=>{
     if(depuis)state.placed[depuis.x+','+depuis.y]={def:LV[cur].tools[i],ti:i};
     state.sel=null;redraw();
   };
   if(c&&state.placed[c.x+','+c.y]){refuser();remettre();return;}
   if(c){if(!poserPiece(c.x,c.y,i))remettre();return;}
-  if(depuis){remettre();return;}            /* lâchée hors du plateau : elle rentre chez elle */
+  /* ramenée dans la boîte : enlevée (elle a quitté le plateau dès qu'elle a été prise) */
+  if(depuis&&surLaBoite(ev.clientX,ev.clientY)){pieceEnlevee=true;state.sel=null;redraw();return;}
+  if(depuis){remettre();return;}            /* lâchée ailleurs hors du plateau : elle rentre chez elle */
   state.sel=null;renderToolbox();           /* venue de la boîte : on la repose */
 });
 /* geste interrompu par le système (appel, notification, défilement) : une pièce prise

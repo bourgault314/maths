@@ -788,6 +788,8 @@
   #cible{position:absolute;display:none;pointer-events:none;box-sizing:border-box;
     border:3px solid var(--gold);border-radius:9px;background:#ffc94d24;z-index:5;}
   #cible.non{border-color:#ff7a6b;background:#ff7a6b24;}
+  /* une pièce du plateau ramenée au-dessus de la boîte : lâchée là, elle est enlevée */
+  #toolbox.recoit{outline:3px dashed var(--gold);outline-offset:-3px;background:#ffc94d2e;}
   body.entirage{cursor:grabbing;}
   .chip svg{width:calc(var(--chip,58px) * .86);height:calc(var(--chip,58px) * .86);flex-shrink:0;}
   .chip span{font-size:clamp(9.5px,calc(var(--chip,58px) * .16),13px);color:var(--dim);font-weight:700;text-align:center;}

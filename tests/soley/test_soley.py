@@ -912,6 +912,15 @@ def principal():
         neuf15(); poser15(A15); tirer15(A15, {"x": 8, "y": 8})
         section("T15 lâchée hors du plateau : elle rentre chez elle, rien n'est perdu",
                 posees15() == [kA15], f"{posees15()}")
+        # ramenée dans la boîte : elle est enlevée, et se repose (Gwenael, 25/12/2026)
+        neuf15(); poser15(A15)
+        boite15 = pg15.evaluate("() => { const r = document.getElementById('toolbox').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }")
+        tirer15(A15, boite15)
+        ramenee15 = [posees15(), pg15.locator("#toolbox .chip.used").count(),
+                     pg15.locator("#toolbox.recoit, .fantome").count()]
+        poser15(B15)
+        section("T15 ramenée dans la boîte : elle est ENLEVÉE, et peut se reposer",
+                ramenee15 == [[], 0, 0] and posees15() == [kB15], f"{ramenee15} puis {posees15()}")
         neuf15(); poser15(A15); poser15(B15); tirer15(A15, B15)
         section("T15 lâchée sur une AUTRE pièce : refusée, les deux restent en place",
                 sorted(posees15()) == [kA15, kB15], f"{posees15()}")
@@ -1079,16 +1088,28 @@ def principal():
         m["touche"] = pg18.evaluate(etat)
         pg18.wait_for_timeout(1900)
         m["reprise"] = pg18.evaluate(etat)
-        pg18.evaluate("() => { SOLEY.state.placed['1,1'] = {def: SOLEY.LV[0].tools[0], ti: 0}; }")
-        pg18.wait_for_timeout(4600)
+        # posée au mauvais endroit : elle se tait, puis montre comment l'enlever (25/12/2026)
+        pg18.evaluate("() => { mainG.dernier = performance.now(); SOLEY.state.placed['1,1'] = {def: SOLEY.LV[0].tools[0], ti: 0}; redraw(); clearTimeout(mainG.t); tourMainGuide(); }")
         m["posee"] = pg18.evaluate(etat)
+        pg18.wait_for_timeout(4700)
+        m["enlever"] = pg18.evaluate("""() => {
+          const c = document.querySelector('.mg-case').getBoundingClientRect(), b = document.getElementById('toolbox').getBoundingClientRect();
+          return getComputedStyle(document.querySelector('.mainguide')).display === 'block' && c.top + c.height / 2 > b.top && c.top + c.height / 2 < b.bottom; }""")
+        # au niveau 2 : rien à l'arrivée, rien sur une pièce bien placée
         pg18.evaluate("() => SOLEY.openLevel(1)")
         pg18.wait_for_timeout(900)
         m["niveau2"] = pg18.evaluate(etat)
+        pg18.evaluate("() => { const [ti, x, y] = SOLEY.LV[1].sol[0]; SOLEY.state.placed[x + ',' + y] = {def: SOLEY.LV[1].tools[ti], ti}; mainG.dernier = -1e6; redraw(); }")
+        pg18.wait_for_timeout(900)
+        m["bonne"] = pg18.evaluate(etat)
+        # il a enlevé une pièce : plus jamais
+        pg18.evaluate("() => { pieceEnlevee = true; SOLEY.state.placed = {}; redraw(); }")
+        pg18.wait_for_timeout(900)
+        m["connu"] = pg18.evaluate(etat)
         m["placees"] = pg18.evaluate("() => Object.keys(SOLEY.state.placed).length")
-        section("T18 petite main du niveau 1 : visible, case de la solution, se tait au toucher, revient, part à la 1re pièce, absente ailleurs",
+        section("T18 petite main du niveau 1 : visible, case de la solution, se tait au toucher, revient ; montre comment enlever une pièce mal posée, jamais une bonne, et plus jamais ensuite",
                 m == {"ouvert": "block", "arrivee": True, "touche": "none", "reprise": "block",
-                      "posee": "absente", "niveau2": "absente", "placees": 0}, str(m))
+                      "posee": "none", "enlever": True, "niveau2": "none", "bonne": "none", "connu": "absente", "placees": 0}, str(m))
         ctx18.close()
         # T19 — LE RATTRAPAGE DES COURS MANQUÉS (socle pédagogique, 18/12/2026 ; scénarios
         # élargis après le contre-avis Codex) : à l'arrivée, les cours jamais vus, l'un
