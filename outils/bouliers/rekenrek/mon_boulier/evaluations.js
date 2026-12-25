@@ -299,7 +299,11 @@
     const rates = evaluation.q.filter((q) => q.r !== null);
     const combien = (m) => rates.filter((q) => q.m === m).length;
     const m = rates.map((q) => q.m).reduce((a, b) => (combien(b) > combien(a) ? b : a));
-    return { porte: m, dabord: [...new Set(rates.filter((q) => q.m === m).map((q) => q.k))] };
+    return { porte: m, dabord: [...new Set(rates.filter((q) => q.m === m).map(aReprendre))] };
+  }
+  // Le nombre qui rouvre une question : celui tiré ; pour un problème en deux étapes, tout le calcul.
+  function aReprendre({ m, k, n, x = [] }) {
+    return m === "etapes" && x.length === 3 && M.gestesEnDeux(x, n) ? M.codeEtapes(x, n) : k;
   }
 
   // ---- Les évaluations finies ----
@@ -357,7 +361,7 @@
       .slice(-M.REGLES.evaluationsMax);
   }
 
-  const api = { REGLE, EVALUATIONS, FACONS, pour, prete, evaluationDe, tirer, pieges, ensuite, porteApres, aRevoir, ligne, ecrite, activiteDe, note, reussie, valide, derniere, essai, activiteValide, faite, groupeFait, prochaine, ecrire, relire };
+  const api = { REGLE, EVALUATIONS, FACONS, pour, prete, evaluationDe, tirer, pieges, ensuite, porteApres, aRevoir, aReprendre, ligne, ecrite, activiteDe, note, reussie, valide, derniere, essai, activiteValide, faite, groupeFait, prochaine, ecrire, relire };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulierEvaluations = api;
 })(typeof globalThis === "object" ? globalThis : this);

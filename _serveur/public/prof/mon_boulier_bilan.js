@@ -78,18 +78,19 @@
 
   const espacer = (o) => o.replace(/([+−×÷=])/g, " $1 ").trim();
   const enListe = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} et ${l.at(-1)}` : String(l[0]));
-  // Un problème en deux étapes garde ses trois nombres et sa réponse : un seul couple de gestes va avec.
-  const faire = (n, geste, x) => (geste === "+" ? n + x : n - x);
-  const gestesDe = ([a, b, c], n) => ["+−", "−+", "−−"].find(([g1, g2]) => faire(faire(a, g1, b), g2, c) === n);
+  // Un problème en deux étapes garde ses trois nombres et sa réponse : ses gestes s'en déduisent.
+  const premier = ([a, b], geste) => (geste === "+" ? a + b : a - b);
   function enDeux(x, n) {
-    const g = gestesDe(x, n);
-    return g ? `${x[0]}${g[0]}${x[1]}${g[1]}${x[2]}` : "";
+    const g = M.gestesEnDeux(x, n);
+    return g ? `${x[0]}${g[0]}${x[1]}${g[1]}${x[2]}`.replace(/-/g, "−") : "";
   }
   // S'être arrêté après le premier geste.
   function enChemin({ x, n, r }) {
-    const g = x && gestesDe(x, n);
-    return Boolean(g) && faire(x[0], g[0], x[1]) === r;
+    const g = x && M.gestesEnDeux(x, n);
+    return Boolean(g) && premier(x, g[0]) === r;
   }
+  // Bon résultat, mais des nombres mal recopiés ou mal placés, ou une retenue fausse (jugerPose de core.js).
+  const malPosee = (e) => [COLONNES, RETRAIT].includes(e.a) && e.r === e.n;
   function question({ a, m, p, n, o, k, x }) {
     const b = base(m);
     if (a === SIGNES) return x ? enListe(x) : "";
@@ -107,7 +108,10 @@
     return o ? espacer(o) : String(n);
   }
   const valeur = (a, x) => (a === SIGNES ? ["<", "=", ">"][x] : a === PARITE ? ["pair", "impair"][x] : a === RANG ? (x === 1 ? "1er" : `${x}e`) : x);
-  function reponse({ a, n, r }, seule) {
+  function reponse({ a, n, r, pas }, seule) {
+    if (malPosee({ a, n, r })) return pas ? "opération mal posée" : "bon résultat, mais opération mal posée";
+    // À l'entraînement, une opération posée se corrige colonne par colonne : on garde le nombre où l'erreur mène.
+    if (pas && [COLONNES, RETRAIT].includes(a)) return `arrive à ${r}`;
     if (a === RANGER) return `a pris ${r} au lieu de ${n}`;
     return seule || a === RANG ? `a répondu ${valeur(a, r)} au lieu de ${valeur(a, n)}` : `a répondu ${valeur(a, r)}`;
   }
@@ -119,7 +123,7 @@
     const quoi = e.a === RANG ? "" : question(e);
     return quoi ? `${quoi}, ${reponse(e)}` : reponse(e, true);
   };
-  const erreursDuJournal = (lignes) => lignes.filter((l) => l.e.length).map((l) => ({ ...l, r: l.e[0] }));
+  const erreursDuJournal = (lignes) => lignes.filter((l) => l.e.length).map((l) => ({ ...l, r: l.e[0], pas: true }));
   const erreursDe = (x) => x.q.filter((q) => q.r !== null).map((q) => ({ ...q, a: E.activiteDe(x), p: x.p, o: E.ecrite(x, q) }));
 
   // Une seule phrase : deux nombres pris l'un pour l'autre, sinon l'erreur qui revient, sinon la dernière. Et l'erreur dont elle parle.
@@ -137,6 +141,7 @@
   // ---- Quoi faire ensemble ----
 
   function conseiller(a, m, palier, dite) {
+    if (dite && malPosee({ ...dite, a })) return "Reposer l’opération ensemble : les mêmes nombres, les unités sous les unités, puis la retenue ou la dizaine cassée.";
     // Un petit nombre raté dans un grand palier : le conseil du petit nombre.
     const p = [CONSTRUIRE, LIRE, ECRIRE, FLASH].includes(a) && dite && dite.n <= 20 ? Math.min(palier, dite.n <= 10 ? 10 : 20) : palier;
     const b = base(m);
@@ -233,7 +238,7 @@
       if (derniere) {
         const { porte, dabord } = E.aRevoir(derniere);
         const { texte, dite } = preciser(erreursDe(derniere).filter((x) => x.m === porte));
-        bloque = { m: porte, dabord: enTete(dite?.k, dabord), evaluation: true, justes: E.note(derniere), sur: derniere.q.length, precis: texte, conseil: conseiller(a, porte, p, dite), t: derniere.t };
+        bloque = { m: porte, dabord: enTete(dite && E.aReprendre(dite), dabord), evaluation: true, justes: E.note(derniere), sur: derniere.q.length, precis: texte, conseil: conseiller(a, porte, p, dite), t: derniere.t };
       } else if (faibles.length) {
         const { m, vues } = faibles[0];
         const erreurs = erreursDuJournal(vues);

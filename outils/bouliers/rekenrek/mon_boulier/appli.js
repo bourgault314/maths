@@ -49,7 +49,7 @@
       evaluation: "Évaluation", enUnEssai: (n) => `${n} questions, un seul essai`, ilFaut: (n) => `Il faut ${n} bonnes réponses`, commencer: "Commencer", moitieFaite: (n) => `Encore ${n} questions`, evaluationDe: "Évaluation : que veux-tu montrer ?", nomsEvaluation: { compare: "Le plus, le moins", problemes: "En une étape", ligne: "Je lis et je place", tables: "Toutes les tables" }, entrainer: "Je m’entraîne",
       valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Essai", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
       verifier: "Vérifier", suivant: "Suivant",
-      oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
+      oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", malPosee: "Le résultat est bon, mais regarde comme on la pose.", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", changer: "Changer d’activité",
       bilan: "Mon bilan", bilanVide: "Joue un peu, et reviens voir ici !", connus: "Je connais bien", revoirs: "À revoir", encours: "J’apprends",
       trouve: (n) => (n > 1 ? `Tu as trouvé ${n} nombres du premier coup !` : n === 1 ? "Tu as trouvé 1 nombre du premier coup !" : "Continue, tu vas y arriver !"),
@@ -97,7 +97,7 @@
       evaluation: "Test", enUnEssai: (n) => `${n} questions, one try each`, ilFaut: (n) => `You need ${n} correct answers`, commencer: "Start", moitieFaite: (n) => `${n} more questions`, evaluationDe: "Test: what do you want to show?", nomsEvaluation: { compare: "The most, the fewest", problemes: "In one step", ligne: "I read and I place", tables: "All the tables" }, entrainer: "I practise",
       valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Attempt", "Score", "Mistakes"], reussies: "Tests passed",
       verifier: "Check", suivant: "Next",
-      oui: "Yes!", encore: "Try again", montre: "Look: it is ", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
+      oui: "Yes!", encore: "Try again", montre: "Look: it is ", malPosee: "The answer is right, but look how to set it out.", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", changer: "Change activity",
       bilan: "My progress", bilanVide: "Play a little, then come back here!", connus: "I know these well", revoirs: "To practise", encours: "I’m learning",
       trouve: (n) => (n > 1 ? `You got ${n} numbers right first time!` : n === 1 ? "You got 1 number right first time!" : "Keep going, you’ll get there!"),
@@ -552,7 +552,7 @@
     etat.ecran = "jeu";
     etat.serie = questions[faites.length];
     etat.porte = etat.serie.porte;
-    if (seulement(COLONNES)) etat.serie.etape = sorte() === "aposer" ? "place" : "u"; // quittée en route, elle se reprend du début
+    if (enColonnes()) etat.serie.etape = sorte() === "aposer" ? "place" : "u"; // quittée en route, elle se reprend du début
     etat.sansBoulier = seCache();
     etat.epreuve.depuis = Date.now();
     preparer();
@@ -561,10 +561,10 @@
     else if (etat.porte === "oreille") dire(...enonce());
     else { direSeul(...enonce()); lancerClaps(); }
   }
-  function repondreEvaluation(valeur) {
+  function repondreEvaluation(valeur, juste = true) {
     const { serie, epreuve } = etat;
     if (Date.now() - epreuve.depuis < 500) return; // un double toucher ne répond pas à la question d'après
-    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, valeur);
+    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, juste ? valeur : -1);
     if (resultat === "suite") { direSeul(mot(valeur)); dessiner(); return; }
     epreuve.faites.push({ serie, ligne: E.ligne(serie, resultat === "juste" ? null : valeur) });
     const { e, faites, questions } = epreuve;
@@ -691,9 +691,9 @@
     minuterie = window.setTimeout(() => { etat.fete = true; dessiner(); if (voixSeule()) ajouterParoles(...lectureFete()); }, 1300);
   }
   const contexte = () => ({ c: etat.classe, a: etat.activite, m: etat.porte + (seCache() && etat.sansBoulier ? "-tete" : "") });
-  function repondre(valeur) {
+  function repondre(valeur, juste) {
     if (!etat.serie || fini() || (etat.flash && etat.flash !== "cache")) return;
-    if (evalue()) { repondreEvaluation(valeur); return; }
+    if (evalue()) { repondreEvaluation(valeur, juste); return; }
     if (Date.now() - etat.rate < 600) return; // un double toucher ne prend pas les deux essais
     const { serie } = etat;
     const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : enColonnes() ? M.verifierColonne(serie, etat.pose) : M.repondre(serie, valeur);
@@ -846,9 +846,9 @@
   function validerColonne() {
     const { serie, pose } = etat;
     if (fini() || (serie.etape === "place" ? pose.lignes.some((l) => l.join("") === "") : pose[serie.etape] === "")) return;
-    if (!evalue()) { repondre(M.valeurPosee(serie, pose)); return; }
+    if (!evalue()) { repondre(serie.etape === "place" ? serie.attendu : M.valeurPosee(serie, pose)); return; } // des nombres mal posés : comme jugerPose
     // Pendant l'évaluation, rien n'est dit juste ou faux : on passe à la colonne d'après, et seul le résultat compte.
-    if (serie.etape === "d") { if (pose.u !== "") repondre(M.valeurJugee(serie, pose)); else viser("u"); return; }
+    if (serie.etape === "d") { if (pose.u !== "") { const { valeur, juste } = M.jugerPose(serie, pose); repondre(valeur, juste); } else viser("u"); return; }
     serie.etape = serie.etape === "place" ? "u" : "d";
     colonneSuivante();
   }
@@ -1348,6 +1348,7 @@
     if (serie.etat === "encore") return `<div class="message encore">${enColonnes() && chemin ? chemin : `${T.encore}${chemin ? ` : ${chemin}` : ""}`}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
+    if (enColonnes() && serie.etat === "montre" && etat.ratees[0] === serie.attendu) return `<div class="message encore">${T.malPosee}</div>`;
     if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
     if (fin) return `<div class="message encore">${conclut}</div>`;
     // Une erreur d'évaluation : ce que l'enfant avait répondu, barré, puis la bonne réponse.

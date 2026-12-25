@@ -118,7 +118,7 @@ test("l'addition posée : deux ou trois nombres reviennent entiers, et la retenu
   assert.deepEqual(P.lignes(journal.reduce(P.noter, P.creer())), journal);
   const [x] = page(journal).reprendre;
   assert.equal(x.nom, "Je pose l’addition, trois nombres, jusqu’à 100");
-  assert.equal(x.precis, "Pour 46 + 7 + 28, a répondu 61, 4 fois.");
+  assert.equal(x.precis, "Pour 46 + 7 + 28, arrive à 61, 4 fois.");
   assert.match(x.conseil, /retenue/);
   assert.match(x.lien, /&a=25&m=trois&d=46287\.28568$/);
   // Les nombres du lien sont bien ceux que l'appli sait tirer.
@@ -132,7 +132,7 @@ test("la soustraction posée : le calcul revient entier, et chaque erreur a son 
   const journal = [pose("aposer", 36, "43−7", 1, [46]), ...[2, 3, 4, 5].map((i) => pose("aposer", 35, "54−19", i, [45]))];
   assert.deepEqual(P.lignes(journal.reduce(P.noter, P.creer())), journal);
   const [x] = page(journal).reprendre;
-  assert.deepEqual([x.nom, x.precis], ["Je pose la soustraction, à poser, jusqu’à 100", "Pour 54 − 19, a répondu 45, 4 fois."]);
+  assert.deepEqual([x.nom, x.precis], ["Je pose la soustraction, à poser, jusqu’à 100", "Pour 54 − 19, arrive à 45, 4 fois."]);
   assert.match(x.conseil, /dizaine cassée n’est plus là/);
   assert.match(x.lien, /&a=26&m=aposer&d=54019\.43007$/);
   const conseil = (m, o, n, r) => B.conseiller(M.RETRAIT, m, 100, { n, r, o });
@@ -140,6 +140,11 @@ test("la soustraction posée : le calcul revient entier, et chaque erreur a son 
   assert.match(conseil("posee", "58−13", 45, 44), /sans rien casser/);
   assert.match(conseil("aposer", "43−7", 36, 27), /^Poser les unités sous les unités/);
   assert.match(B.conseiller(M.RETRAIT, "posee", 100, null), /^Casser une dizaine/);
+  // Bon résultat, mais 44 − 18 posé au lieu de 43 − 17 : ce qui est écrit est vrai, et le conseil parle de la pose.
+  const mal = { a: M.RETRAIT, m: "aposer", p: 100, n: 26, r: 26, o: "43−17" };
+  assert.equal(B.ecrireErreur(mal), "43 − 17, bon résultat, mais opération mal posée");
+  assert.match(B.conseiller(M.RETRAIT, "aposer", 100, mal), /^Reposer l’opération/);
+  assert.equal(page([1, 2, 3, 4, 5].map((i) => pose("aposer", 26, "43−17", i, [26]))).reprendre[0].precis, "Pour 43 − 17, opération mal posée, 5 fois.");
 });
 
 test("autant que : les canards de l'erreur, et l'exercice s'ouvre sur ce nombre", () => {
@@ -166,6 +171,13 @@ test("les problèmes en deux étapes : le calcul se retrouve, et s'arrêter en c
       assert.match(B.conseiller(M.PROBLEMES, "etapes", 20, { ...q, r: 0 }), /en deux fois/);
     }
   }
+  // « Faire ensemble » rouvre le calcul dont parle la phrase, mêmes nombres et mêmes gestes.
+  const ratee = evaluer(1, 20, M.PROBLEMES, "problemes-etapes", [0, 1, 2], jour(26), hasard(3));
+  const x = page([], [ratee]).reprendre[0];
+  const premier = Number(/&d=(\d+)/.exec(x.lien)[1]);
+  const s = M.nouvelleSerie(20, hasard(9), { activite: M.PROBLEMES, porte: "etapes", classe: 1, dabord: [premier] });
+  const [, a, g1, b, g2, c] = /^Pour (\d+) ([+−]) (\d+) ([+−]) (\d+),/.exec(x.precis);
+  assert.deepEqual([s.termes, s.gestes.replace(/-/g, "−")], [[a, b, c].map(Number), g1 + g2], x.precis);
   const entrainement = [1, 2, 3, 4, 5].map((i) => l(M.PROBLEMES, "etapes", 9, jour(26, i), { e: [12] }));
   assert.equal(page(entrainement).reprendre[0].precis, "En deux étapes : a répondu 12 au lieu de 9, 5 fois.");
 });
