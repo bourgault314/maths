@@ -295,7 +295,7 @@
       const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
       return tables.flatMap((t) => de(1, 10).map((n) => 1000 * n + t));
     }
-    if (activite === MANUSCRIT) return de(1, Math.min(palier, 99)); // une case par chiffre, deux au plus
+    if (activite === MANUSCRIT) return de(1, palier); // une case par chiffre
     if (activite === DIZAINES) return de(11, palier);
     if (activite === RANGER || activite === SIGNES) return de(1, palier);
     if (activite === DROITE) return de(1, palier).filter((n) => (porte === "entre" ? n > 10 && n % 10 : n % 5));

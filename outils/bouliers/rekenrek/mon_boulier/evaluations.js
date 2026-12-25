@@ -221,6 +221,7 @@
   function pieges(classe, palier, activite, porte) {
     if (palier <= 10) return [];
     const nombres = M.tirables(activite, palier, porte, classe);
+    if (activite === M.MANUSCRIT) return palier === 100 ? [100] : []; // le seul à trois chiffres : sans cela, il ne viendrait presque jamais
     if (activite === VOISIN) return nombres.filter((n) => !u(n));
     if ((activite === AJOUTER || activite === ENLEVER) && ["tout", "melange"].includes(porte)) return M.calculs(activite, palier, "passage");
     if (activite === COLONNES && porte === "aposer") return nombres.filter((n) => n < 10000 || n % 1000 < 10); // 28 + 6

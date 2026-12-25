@@ -41,7 +41,7 @@
       combienDedans: { dizaines: (n) => `Dans ${n}, combien de dizaines entières ?`, unites: (n) => `Dans ${n}, quel est le chiffre des unités ?` },
       graduation: "Trait", dePlus: (n) => `Il y en a ${n} de plus`, portesFois: "fois", caFait: ", ça fait ", dire: { "+": "plus", "−": "moins", "×": "fois", "=": "égale" }, combienTrou: "combien",
       etFait: (a, b) => `${a} et ${b}, ça fait`, parTas: "À partir des dizaines", cache: "Sans les revoir", continuerJusqua: (base, n) => `Il y en a déjà ${base}. Continue jusqu’à ${n}`,
-      ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}`, de: "Combien de points ?", doigts: "Combien de doigts sont levés ?", double: "Combien de billes en tout ?",
+      ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["centaines", "dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}`, de: "Combien de points ?", doigts: "Combien de doigts sont levés ?", double: "Combien de billes en tout ?",
       canard: (r) => `Touche le ${r} canard en partant de la mare`, canardDe: "Quelle est la place du canard entouré ?", canardNo: "Canard ", billeRang: (r) => `Touche la ${r} bille`, laBille: (r) => `C’est la ${r} bille`, estLe: (r) => `C’est le ${r}`,
       reste: (t, b, r) => `${t}, on enlève ${b}, il reste ${r}`, chacun: (t, k) => `${t} partagé en deux, ça fait ${k} chacun`,
       combien: "Combien de billes ?", montrer: "Montrer", revoir: "Revoir",
@@ -87,7 +87,7 @@
       combienDedans: { dizaines: (n) => `How many whole tens are there in ${n}?`, unites: (n) => `Which digit is in the ones place in ${n}?` },
       graduation: "Mark", dePlus: (n) => `There ${n === 1 || n === "one" ? "is" : "are"} ${n} more`, portesFois: "times", caFait: " makes ", dire: { "+": "plus", "−": "minus", "×": "times", "=": "equals" }, combienTrou: "what",
       etFait: (a, b) => `${a} and ${b} make`, parTas: "Starting from tens", cache: "Without seeing them again", continuerJusqua: (base, n) => `There are already ${base}. Count on to ${n}`,
-      ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}`, de: "How many dots?", doigts: "How many fingers are up?", double: "How many beads in all?",
+      ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["hundreds", "tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}`, de: "How many dots?", doigts: "How many fingers are up?", double: "How many beads in all?",
       canard: (r) => `Touch the ${r} duck, starting from the pond`, canardDe: "Which place is the circled duck in?", canardNo: "Duck ", billeRang: (r) => `Touch the ${r} bead`, laBille: (r) => `It is the ${r} bead`, estLe: (r) => `It is the ${r}`,
       reste: (t, b, r) => `${t} take away ${b} leaves ${r}`, chacun: (t, k) => `${t} shared by two makes ${k} each`,
       combien: "How many beads?", montrer: "Show me", revoir: "See again",
@@ -826,7 +826,7 @@
     const lignes = termes.map((n, i) => `<span class="plus">${i === termes.length - 1 ? "+" : ""}</span>${[0, 1].map((k) => unCase(`${i}${k}`, `terme t${i}`, T.caseDe(i + 1, k), k ? n % 10 : Math.floor(n / 10) || "")).join("")}`).join("");
     const retenue = `<span></span>${unCase("r", "retenue", T.cases.r, retenueDe() || "")}<span></span>`;
     const resultat = `<span></span>${unCase("d", "resultat-pose", T.cases.d, Math.floor(attendu / 10))}${unCase("u", "resultat-pose", T.cases.u, attendu % 10)}`;
-    return `${sorte() === "aposer" && etape !== "place" ? `<div class="en-ligne">${calculPose((n) => n)}</div>` : ""}<div class="posee">${retenue}${lignes}<span class="barre"></span>${resultat}</div>`;
+    return `${sorte() === "aposer" && etape !== "place" ? `<div class="en-ligne">${calculPose((n) => n)}</div>` : ""}<div class="posee${termes.length > 2 ? " trois" : ""}">${retenue}${lignes}<span class="barre"></span>${resultat}</div>`;
   }
   // Sur le boulier, un cadre entoure les rangées qu'on est en train de compter ; la rangée pleine de la retenue porte son nom.
   function cadres() {
@@ -1092,9 +1092,10 @@
       const enLigne = !grand();
       const deuxLignes = seulement(COLONNES) && large;
       boutons = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(chiffre).join("") + (enLigne ? chiffre(0) + efface + ok : efface + chiffre(0) + ok);
-      colonnes = enLigne ? (large ? 12 : 6) : petite || !large || deuxLignes ? 6 : 3;
+      const aCote = seulement(COLONNES) && !large;
+      colonnes = enLigne ? (large ? 12 : 6) : aCote ? 3 : petite || !large || deuxLignes ? 6 : 3;
       if (!enLigne && colonnes === 6) boutons = [1, 2, 3, 4, 5].map(chiffre).join("") + efface + [6, 7, 8, 9, 0].map(chiffre).join("") + ok;
-      largeur = petite ? 6.4 : enLigne ? (large ? 8 : 10) : deuxLignes ? 7 : large ? 11 : 10;
+      largeur = aCote ? (petite ? 6 : 9) : petite ? 6.4 : enLigne ? (large ? 8 : 10) : deuxLignes ? 7 : large ? 11 : 10;
     }
     return `<div class="touches" style="grid-template-columns:repeat(${colonnes},${largeur}rem)">${boutons}</div>`;
   }
@@ -1235,10 +1236,10 @@
   function feuilles() {
     const chiffres = [...String(etat.serie.nombre)];
     const montre = etat.serie.etat === "montre";
-    return `<div class="feuilles">${chiffres.map((c, i) => `<div class="feuille${fini() && !montre ? " juste" : ""}">
-      <svg data-case="${i}" viewBox="0 0 100 140" role="img" aria-label="${fini() ? c : chiffres.length > 1 ? T.places[i] : T.activites[MANUSCRIT]}">
+    return `<div class="feuilles${chiffres.length > 2 ? " trois" : ""}">${chiffres.map((c, i) => `<div class="feuille${fini() && !montre ? " juste" : ""}">
+      <svg data-case="${i}" viewBox="0 0 100 140" role="img" aria-label="${fini() ? c : chiffres.length > 1 ? T.places.at(i - chiffres.length) : T.activites[MANUSCRIT]}">
       ${montre ? TRACES[c].map((d) => `<path d="${d}"/>`).join("") : etat.encre[i].map((t) => `<polyline points="${lignePoints(t)}"/>`).join("")}</svg>
-      ${chiffres.length > 1 && etat.classe > 0 ? `<small>${T.places[i]}</small>` : ""}
+      ${chiffres.length > 1 && etat.classe > 0 ? `<small>${T.places.at(i - chiffres.length)}</small>` : ""}
       ${!fini() && etat.encre[i].length ? `<button class="gomme" data-faire="gommer" data-valeur="${i}" aria-label="${T.gommer}">${trait(CROIX, 26, 3.5)}</button>` : ""}</div>`).join("")}</div>`;
   }
   // Un chiffre illisible ou à l'envers se réécrit sans compter d'erreur ; au troisième, on montre le modèle, et il le refait.
@@ -1289,8 +1290,10 @@
   function panneau() {
     const a = action();
     const rangee = rangeeNombre();
+    // Sur un écran en hauteur, le clavier de l'addition posée se met à côté : tout tient sans faire défiler.
+    const cote = seulement(COLONNES) && document.documentElement.dataset.forme !== "large";
     return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${lier(consigne())}</h1></div>
-      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne, [COLONNES]: posee }[etat.activite]?.() ?? ""}${touches()}
+      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${cote ? '<div class="cote">' : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne, [COLONNES]: posee }[etat.activite]?.() ?? ""}${touches()}${cote ? "</div>" : ""}
       ${seCache() && !fini() && !etat.epreuve ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
       <div class="bas"><div aria-live="polite">${message()}</div>${etat.serie && defiPossible() ? `<button class="action defi" data-faire="essayerDefi">${T.defi(M.pousseesMini(etat.serie.nombre))}</button>` : ""}${a ? `<button class="action${a.suivant ? " suivant" : ""}" data-faire="action">${a.nom}${a.suivant && etat.serie ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>` : ""}</div>`;
   }

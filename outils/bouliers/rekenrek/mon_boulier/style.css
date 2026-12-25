@@ -383,6 +383,13 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="large"] .jeu.grand .feuille svg[data-case] { width: 17rem; height: 23.8rem; }
 [data-forme="petite"] .jeu .feuille svg[data-case] { width: 15rem; height: 21rem; }
 [data-forme="petite"] .jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 20rem; height: 28rem; }
+.feuilles.trois { gap: 1.2rem; }
+.jeu .feuilles.trois .feuille svg[data-case] { width: 14rem; height: 19.6rem; }
+[data-forme="large"] .jeu.grand .feuilles.trois { gap: 1rem; }
+[data-forme="large"] .jeu.grand .feuilles.trois .feuille svg[data-case] { width: 12rem; height: 16.8rem; }
+.jeu:not(:has(.boulier)) .feuilles.trois .feuille svg[data-case] { width: 21rem; height: 29.4rem; }
+[data-forme="petite"] .jeu .feuilles.trois .feuille svg[data-case] { width: 12rem; height: 16.8rem; }
+[data-forme="petite"] .jeu:not(:has(.boulier)) .feuilles.trois .feuille svg[data-case] { width: 12.4rem; height: 17.4rem; }
 [data-forme="petite"] .cacher { height: 4.4rem; font-size: 1.9rem; }
 [data-forme="petite"] .table { width: 36rem; }
 [data-forme="petite"] .mains { gap: 1.4rem; }
@@ -488,9 +495,13 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="haute"] .colonnes, [data-forme="petite"] .colonnes, .colonnes .panneau { gap: 1rem; }
 [data-forme="petite"] .posee .chiffre { height: 4.8rem; font-size: 4rem; }
 [data-forme="petite"] .posee { gap: .3rem .6rem; padding-block: .6rem .8rem; }
+.colonnes .cote { display: flex; align-items: center; justify-content: center; gap: 2.4rem; }
+[data-forme="petite"] .colonnes .cote { gap: 1rem; }
+[data-forme="large"] .posee.trois .chiffre { height: 5.4rem; font-size: 4.6rem; }
+[data-forme="large"] .posee.trois { gap: .3rem .6rem; padding-block: .6rem .8rem; }
 [data-forme="petite"] .colonnes .touches { gap: .7rem; }
 [data-forme="petite"] .colonnes .touches button { min-height: 6rem; }
-[data-forme="petite"] .posee .chiffre.retenue { width: 4.6rem; height: 4.4rem; font-size: 3.2rem; }
+[data-forme="petite"] .posee .chiffre.retenue, [data-forme="petite"] .posee.trois .chiffre.retenue { width: 4.6rem; height: 4.4rem; font-size: 3.2rem; }
 [data-forme="petite"] .gagnee span { left: 72%; font-size: 1.9rem; }
 
 /* Les claquements de mains */
