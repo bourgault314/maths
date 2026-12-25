@@ -462,6 +462,8 @@ export const RECETTES = [
     garde: ["_serveur/public/index.php", "_serveur/public/infos.php", "_serveur/public/app.webmanifest", "_serveur/public/app-android.webmanifest"] },
   { fichier: "tests/suivi-fenetre-applis-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/index.php", "_serveur/public/fenetre-applis.js", "_serveur/public/lib/entetes.php"] },
+  // Tous les niveaux sur 19 tailles d'iPhone et d'iPad : rien de coupé, rien qui se chevauche (25/12/2026).
+  { fichier: "tests/soley-tailles-ecrans.cjs", appli: "soley", besoin: ["playwright"], garde: SOLEY },
   { fichier: "tests/soley-suivi-ecrans.cjs", appli: "soley", besoin: ["playwright"], serveur: true,
     garde: [...SOLEY, "assets/js/code-en-cases"] },
 
