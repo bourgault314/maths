@@ -400,6 +400,29 @@
   // justes parmi les `seules + 1` dernières sans aide, la dernière juste. Au
   // bout de MAXIMUM questions, on s'arrête : le type est « à revoir ».
   const MAXIMUM = 12;
+  // « Relie » (25/12/2026) : les questions à relier d'une étoile par cœur,
+  // celles de « Je tente », travaillées seules. relie : ce qu'on relie, ou
+  // null (l'étoile n'en a pas).
+  const aRelier = (code, graine) => G.tente(code, {graine}).filter(x => x.forme === "associer");
+  function relie(code) {
+    const etoile = CARTE.etoile(code);
+    if (!etoile || typesDe(code).length) return null;
+    const q = aRelier(code, 1)[0];
+    if (!q) return null;
+    const quoi = q.morceaux.phrase.replace(/^Relie /, "").replace(/\.$/, "");
+    return quoi.charAt(0).toUpperCase() + quoi.slice(1);
+  }
+  function leconRelie(code, n, {graine = 1, exclure = []} = {}) {
+    const base = x => x.cleBase || x.cle;
+    const deja = new Set(exclure);
+    const vues = new Set();
+    const questions = [];
+    for (let k = 1; k <= 24 && questions.length < 12; k += 1) {
+      aRelier(code, (graine ^ Math.imul(k, 0x9e3779b1)) >>> 0).forEach(x => { if (!vues.has(base(x))) { vues.add(base(x)); questions.push(x); } });
+    }
+    questions.sort((a, b) => deja.has(base(a)) - deja.has(base(b)));
+    return {nom: "Relie", seules: SEULES.moins, questions: questions.map(x => Object.assign(x, {sorteLecon: "type"}))};
+  }
   function suivreType(reponses, seules) {
     const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
     const objectif = Math.max(1, seules || 1);
@@ -424,5 +447,5 @@
     const reste = Array.from({length: combien}, (_, i) => i + 1).filter(n => (marques || [])[n - 1] !== "ok");
     return reste.find(n => n !== rate) || reste[0] || null;
   }
-  return Object.freeze({TYPES, MAXIMUM, typesDe, numero, types, typeDe, leconType, suivreType, typeAProposer});
+  return Object.freeze({TYPES, MAXIMUM, typesDe, numero, types, typeDe, leconType, relie, leconRelie, suivreType, typeAProposer});
 });
