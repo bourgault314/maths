@@ -242,7 +242,7 @@ test("deux onglets du même élève : aucun n'efface les réponses de l'autre", 
 test("fermer pendant un envoi : la réponse arrivée depuis reste à envoyer, même si le navigateur refuse le paquet", async () => {
   const envois = [];
   const c = P.creerClient({
-    stockage: ((s) => () => s)(stockage()), stockageSession: ((s) => () => s)(stockage({ [P.CLE_CODE]: CODE })), navigator: { sendBeacon: () => false },
+    stockage: ((s) => () => s)(stockage()), stockageSession: ((s) => () => s)(stockage({ [P.CLE_CODE]: CODE, "mathsgo-suivi-dernier-geste": String(Date.now()) })), navigator: { sendBeacon: () => false },
     fetch: (url, o) => {
       const corps = JSON.parse(o.body);
       if (!corps.parcours) return Promise.resolve(reponse(corps.lire ? { existe: false } : { prenom: "Léa" }));
@@ -320,4 +320,16 @@ test("la page lit le billet avant tout, puis charge le moteur du suivi avant la 
   const ordre = ["MATHSGO_ENTREE", "mon-espace-fenetre.js", "mon_boulier/core.js", "mon_boulier/evaluations.js", "mon_boulier/parcours.js", "code-en-cases.js", "mon_boulier/suivi.js", "mon_boulier/memoire.js", "mon_boulier/appli.js"].map((m) => page.indexOf(m));
   assert.ok(ordre.every((i, k) => i > 0 && (!k || i > ordre[k - 1])), String(ordre));
   assert.equal(new Set([...page.matchAll(/mon_boulier\/[a-z]+\.(?:js|css)\?v=([\w-]+)/g)].map((m) => m[1])).size, 1, "une seule version");
+});
+
+test("un code sans l'instant du dernier geste : « C'est toujours toi ? » d'abord, et rien ne part", async () => {
+  const appels = [];
+  const c = P.creerClient({
+    stockage: ((s) => () => s)(stockage()), stockageSession: ((s) => () => s)(stockage({ [P.CLE_CODE]: CODE })), navigator: { sendBeacon: () => false },
+    fetch: (url) => { appels.push(url); return Promise.resolve(reponse({ existe: false })); },
+  });
+  c.demarrerSuivi();
+  await attendre();
+  assert.equal(c.gardeVisible, true);
+  assert.deepEqual(appels, []);
 });

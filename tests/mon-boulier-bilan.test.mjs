@@ -74,7 +74,7 @@ test("un onglet par niveau : le compte des évaluations de l'appli, et le niveau
 
 test("les nombres : souvent raté, à revoir, réussi, pas assez vu ; demander l'aide n'est pas se tromper", () => {
   const b = page([l(M.LIRE, "chiffres", 7, jour(26, 1), { e: [6] }), l(M.LIRE, "chiffres", 7, jour(26, 2), { e: [6] }), l(M.LIRE, "chiffres", 7, jour(26, 3)),
-    ...[4, 5].map((i) => l(M.LIRE, "chiffres", 6, jour(26, i), { h: 1 })), ...[6, 7, 8].map((i) => l(M.LIRE, "chiffres", 3, jour(26, i))), l(M.LIRE, "chiffres", 2, jour(26, 9)),
+    ...[4, 5, 10].map((i) => l(M.LIRE, "chiffres", 6, jour(26, i), { h: 1 })), ...[6, 7, 8].map((i) => l(M.LIRE, "chiffres", 3, jour(26, i))), l(M.LIRE, "chiffres", 2, jour(26, 9)),
     l(M.MANUSCRIT, "billes", 13, jour(26, 20), { v: 1 })]);
   const etat = (n) => b.nombres.cases[n - 1].etat;
   assert.deepEqual([etat(7), etat(6), etat(3), etat(2), etat(20)], ["rate", "revoir", "reussi", "non", "non"]);
@@ -149,13 +149,15 @@ test("trop peu de réponses par façon de jouer, ou par nombre : on ne juge pas 
   const b = page([...suite(M.VOISIN, "avant", 25, 0, 3), ...suite(M.VOISIN, "apres", 26, 0, 2)]);
   assert.deepEqual([b.juge, b.reprendre], [false, []]);
   const deux = [1, 2].map((i) => l(M.LIRE, "chiffres", 7, jour(26, i), { e: [6] }));
-  assert.equal(page(deux).nombres.cases[6].etat, "revoir");
+  assert.equal(page(deux).nombres.cases[6].etat, "non");
   assert.equal(page([...deux, l(M.LIRE, "chiffres", 7, jour(26, 3), { e: [6] })]).nombres.cases[6].etat, "rate");
   assert.deepEqual(rangee(page([l(M.LIRE, "chiffres", 7, jour(26), { h: 1 }), ...deux]), "lis-chiffres").aidees, [true, false, false]);
 });
 
 test("les conseils et les phrases suivent l'erreur", () => {
   assert.doesNotMatch(B.conseiller(M.CONSTRUIRE, "oreille", 10, { n: 2, r: 3 }), /5 billes/);
+  assert.match(B.conseiller(M.CONSTRUIRE, "oreille", 20, { n: 7, r: 8 }), /5 billes/);
+  assert.doesNotMatch(B.conseiller(M.COLONNES, "posee", 100, { n: 45, r: 44, o: "23+22" }), /retenue/);
   assert.match(B.conseiller(M.COLONNES, "posee", 100, { n: 83, r: 73, o: "28+55" }), /retenue/);
   assert.doesNotMatch(B.conseiller(M.COLONNES, "aposer", 100, { n: 45, r: 35, o: "23+22" }), /retenue/);
   assert.equal(B.ecrireErreur({ a: M.COMPARER, m: "plus", p: 20, n: 8, r: 7 }), "le plus grand : a répondu 7 au lieu de 8");

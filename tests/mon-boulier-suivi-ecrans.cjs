@@ -197,6 +197,10 @@ async function eleve(nav, s, format, vp) {
   await page.waitForTimeout(500);
   await photo(page, `${format}-4-bilan`);
 
+  // Un code sans l'instant du dernier geste vaut « trop vieux » (AGENTS.md).
+  await page.evaluate(() => sessionStorage.removeItem("mathsgo-suivi-dernier-geste"));
+  await page.reload();
+  await page.waitForSelector("#suivi-garde:not([hidden])");
   // Dix minutes sans un geste, puis le retour sur la page.
   await page.evaluate(() => sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now() - 11 * 60000)));
   await page.reload();

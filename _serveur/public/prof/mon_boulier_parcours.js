@@ -1210,12 +1210,12 @@
       try {
         const onglet = stockageSession();
         const brut = onglet ? onglet.getItem(CLE_DERNIER_GESTE) : null;
-        if (brut !== null && brut !== "") {
+        if (brut !== null && /^\d+$/.test(brut)) {
           const lu = Number(brut);
-          if (Number.isFinite(lu) && lu >= 0 && lu <= maintenant()) return lu;
+          if (Number.isFinite(lu) && lu <= maintenant()) return lu;
         }
       } catch (_) {}
-      return maintenant();
+      return null; // un code sans instant valide vaut « trop vieux » (AGENTS.md)
     }
 
     function noterDernierGeste(instant) {
@@ -1232,7 +1232,7 @@
     let gardeErreur = "";
 
     function absenceTropLongue() {
-      return suiviActif() && maintenant() - derniereActivite >= GARDE_INACTIVITE_MS;
+      return suiviActif() && (derniereActivite === null || maintenant() - derniereActivite >= GARDE_INACTIVITE_MS);
     }
 
     function verifierGarde() {

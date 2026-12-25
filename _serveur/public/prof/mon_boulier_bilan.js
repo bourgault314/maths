@@ -121,7 +121,9 @@
 
   // ---- Quoi faire ensemble ----
 
-  function conseiller(a, m, p, dite) {
+  function conseiller(a, m, palier, dite) {
+    // Un petit nombre raté dans un grand palier : le conseil du petit nombre.
+    const p = [CONSTRUIRE, LIRE, ECRIRE, FLASH].includes(a) && dite && dite.n <= 20 ? Math.min(palier, dite.n <= 10 ? 10 : 20) : palier;
     const b = base(m);
     if (b === "claps") return "Frapper lentement, compter ensemble à voix haute, puis dire combien.";
     const n = dite && dite.n > 10 && dite.n < 20 ? dite.n : 0;
@@ -159,8 +161,9 @@
       case PARITE: return p > 20 ? "Regarder seulement le chiffre des unités." : "Mettre les billes deux par deux.";
       case MONTRER: return p <= 5 || b === "de" ? "Dire le nombre d’un coup d’œil, puis vérifier en comptant." : "Montrer une main entière, dire « cinq », puis compter les autres doigts.";
       case COLONNES:
-        if (dite && dite.n > dite.r && (dite.n - dite.r) % 10 === 0 && (dite.o || "").split("+").reduce((t, x) => t + (Number(x) % 10), 0) >= 10) return "Montrer que 10 unités font 1 dizaine, et écrire la retenue tout de suite.";
-        return b === "aposer" ? "Poser les unités sous les unités, puis commencer par elles." : "Calculer les unités d’abord, écrire la retenue, puis les dizaines.";
+        const retenue = !dite || (dite.o || "").split("+").reduce((t, x) => t + (Number(x) % 10), 0) >= 10;
+        if (dite && retenue && dite.n > dite.r && (dite.n - dite.r) % 10 === 0) return "Montrer que 10 unités font 1 dizaine, et écrire la retenue tout de suite.";
+        return b === "aposer" ? "Poser les unités sous les unités, puis commencer par elles." : retenue ? "Calculer les unités d’abord, écrire la retenue, puis les dizaines." : "Calculer les unités d’abord, puis les dizaines.";
       case MANUSCRIT: return "Refaire le geste dans « Je trace », puis écrire le nombre avec les billes.";
       default: return "";
     }
@@ -276,7 +279,7 @@
       const rates = siennes.filter((v) => v.r !== null).length; // demander l'aide n'est pas se tromper
       const etat = siennes.length >= REGLES.nombreMinimum && 2 * rates >= siennes.length ? "rate"
         : siennes.length >= REGLES.nombreMinimum && siennes.at(-1).juste && 4 * siennes.filter((v) => !v.juste).length <= siennes.length ? "reussi"
-          : siennes.some((v) => !v.juste) ? "revoir" : "non";
+          : siennes.length >= REGLES.nombreMinimum && siennes.some((v) => !v.juste) ? "revoir" : "non";
       return { n: i + 1, etat, max: i + 1 <= max };
     });
     const fois = new Map();

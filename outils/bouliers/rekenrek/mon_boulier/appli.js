@@ -1693,7 +1693,7 @@
     if (!menu) return;
     Object.assign(etat, { menu, activite, ecran: "portes" });
     const cachee = seCache() && m.endsWith("-tete");
-    if (portes().includes(cachee ? m.replace("-tete", "") : m)) FAIRE.versPorte(m, d.split(".").map(Number));
+    if (portes().includes(cachee ? m.replace("-tete", "") : m)) FAIRE.versPorte(m, d.split(".").filter((x) => /^\d+$/.test(x)).map(Number));
   }
 
   memoire.demarrer(() => { reprendreReglages(); if (memoire.voir()) allerVoir(); dessiner(); }, (quoi) => {
