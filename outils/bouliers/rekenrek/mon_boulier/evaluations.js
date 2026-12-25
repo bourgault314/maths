@@ -308,10 +308,16 @@
     const liste = pour(classe, palier, activite);
     return liste.length > 0 && liste.every((e) => valide(evaluations, e));
   }
-  function groupeValide(evaluations, classe, palier, menu) {
-    const liste = M.activites(palier, menu, classe).filter((a) => pour(classe, palier, a).length > 0);
-    return liste.length > 0 && liste.every((a) => activiteValide(evaluations, classe, palier, a));
+  // Une activité est faite, à cette classe et à ce palier, quand ses évaluations sont réussies. Là où il n'y en a pas,
+  // dix bonnes réponses du premier coup suffisent ; pour « Je compte », être allé jusqu'au bout une fois.
+  function faite(evaluations, journal, classe, palier, activite) {
+    if (pour(classe, palier, activite).length > 0) return activiteValide(evaluations, classe, palier, activite);
+    const bonnes = journal.filter((l) => l.a === activite && l.c === classe && l.p === palier && M.reussie(l)).length;
+    return bonnes >= (activite === M.COMPTER ? 1 : M.REGLES.bravoTousLes);
   }
+  const groupeFait = (evaluations, journal, classe, palier, menu) => M.activites(palier, menu, classe).every((a) => faite(evaluations, journal, classe, palier, a));
+  // La prochaine à faire : la première du menu qui ne l'est pas encore. Rien n'est fermé pour autant.
+  const prochaine = (evaluations, journal, classe, palier, menu) => M.activites(palier, menu, classe).find((a) => !faite(evaluations, journal, classe, palier, a)) ?? null;
 
   // Rangé court, rien que des nombres et des noms connus : [t, c, p, e, s, [[m, k, n, r, …x], …]], l'instant en secondes.
   function ecrire(evaluations) {
@@ -330,7 +336,7 @@
       .slice(-M.REGLES.evaluationsMax);
   }
 
-  const api = { REGLE, EVALUATIONS, FACONS, pour, prete, evaluationDe, tirer, pieges, ensuite, porteApres, aRevoir, ligne, ecrite, activiteDe, note, reussie, valide, derniere, essai, activiteValide, groupeValide, ecrire, relire };
+  const api = { REGLE, EVALUATIONS, FACONS, pour, prete, evaluationDe, tirer, pieges, ensuite, porteApres, aRevoir, ligne, ecrite, activiteDe, note, reussie, valide, derniere, essai, activiteValide, faite, groupeFait, prochaine, ecrire, relire };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulierEvaluations = api;
 })(typeof globalThis === "object" ? globalThis : this);
