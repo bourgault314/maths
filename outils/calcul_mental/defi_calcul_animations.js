@@ -209,25 +209,243 @@
     });
   }
 
+  // Les autres droites, les tableaux et l'axe du temps, pas à pas : le dessin
+  // de l'aide, dont chaque morceau porte son `pas` (defi_calcul_aides.js,
+  // « UN DESSIN PAS À PAS »). `vers` : les phrases, une par pas.
+  const lu = morceaux => (morceaux || []).map(m => (m.vu !== undefined ? m.vu : m.t)).join("").trim();
+  const inconnu = morceaux => (morceaux || []).some(m => m.vu !== undefined);
+  const virgule = v => `${v < 0 ? "−" : ""}${String(Math.round(Math.abs(v) * 1e6) / 1e6).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))(?<!,\d*)/g, "\u202f")}`;
+  const avecSigne = v => `${v < 0 ? "−" : "+"} ${virgule(Math.abs(v))}`;
+  const pasAPas = (image, phrases, autres = () => ({})) => phrases.map((phrase, film) => ({
+    image: Object.freeze(Object.assign({}, image, {film}, autres(film))), phrase, vus: film === phrases.length - 1 ? 9 : 0, seTrace: true
+  }));
+  // (`tout` : le dessin entier, avec ses lignes, pour « À retenir ». Pas à pas,
+  // la phrase sous le dessin dit déjà ce que ces lignes écrivent.)
+  const pileAPas = (image, blocs, phrases, garder = () => true) => {
+    const etapes = pasAPas(Object.assign({}, image, {blocs: blocs.filter(b => !b.ligne || garder(b))}), phrases);
+    etapes[etapes.length - 1].tout = image;
+    return etapes;
+  };
+  const sansLignes = () => false;
+
+  function droiteDesRelatifs(image) {
+    const {sauts, oppose, n, depart, arrivee, total} = image;
+    if (oppose) return pasAPas(image, [
+      `Je place ${virgule(n)}.`, `De 0 à ${virgule(n)}, il y a ${virgule(Math.abs(n))} pas.`, `De l’autre côté de 0, ${virgule(Math.abs(n))} pas aussi : ${virgule(-n)}.`
+    ]);
+    if (!sauts || !sauts.length || sauts.length > 2 || image.dernierSaut) return null;
+    const vers = ([a, b]) => `${avecSigne(b - a)} : j’arrive à ${virgule(b)}.`;
+    if (image.trouDepart) {
+      const [[a, b]] = sauts;
+      const saut = image.etiquettes ? image.etiquettes[0] : avecSigne(b - a);
+      return pasAPas(image, [
+        `J’arrive à ${virgule(b)}. D’où je suis parti ?`, `J’ai fait un saut : ${saut}.`, `Je fais le saut à l’envers : ${virgule(b)} ${avecSigne(a - b)} = ${virgule(a)}.`
+      ]);
+    }
+    if (image.trouSaut) return pasAPas(image, [
+      `De ${virgule(depart)} à ${virgule(arrivee)} : quel saut ?`, ...sauts.map(vers),
+      image.retire ? `Le saut est ${avecSigne(arrivee - depart)}. Retirer ${virgule(total)} fait le même saut.` : `En tout, le saut est ${avecSigne(total)}.`
+    ]);
+    const aZero = sauts.length === 2 && sauts[0][1] === 0;
+    return pasAPas(image, [
+      `Je pars de ${virgule(sauts[0][0])}.${aZero ? " Je vais d’abord à 0." : ""}`,
+      ...sauts.map((saut, i) => (i && aZero ? `Il reste ${vers(saut)}` : vers(saut)))
+    ]);
+  }
+
+  function lesSautsComptes(image) {
+    const {fin, pas} = image;
+    if (image.parUnite) return null;
+    const combien = Math.round(fin / pas);
+    const parUnite = Math.round(1000 / pas) / 1000;
+    const arrets = [0];
+    const phrases = [`Dans ${virgule(fin)}, combien de sauts de ${virgule(pas)} ?`];
+    const parUn = Number.isInteger(parUnite) && parUnite > 1 && fin > 1;
+    if (parUn) { arrets.push(parUnite); phrases.push(`De 0 à 1, il y a ${parUnite} sauts.`); }
+    arrets.push(combien);
+    phrases.push(`De 0 à ${virgule(fin)}, il y a ${parUn && Number.isInteger(fin) ? `${fin} fois ${parUnite} sauts : ` : ""}${combien} sauts.`);
+    return arrets.map((film, i) => ({image: Object.freeze(Object.assign({}, image, {film, avant: arrets[i - 1] || 0})), phrase: phrases[i], vus: i === arrets.length - 1 ? 9 : 0, seTrace: true}));
+  }
+
+  function lesCarres(image) {
+    const {n, k} = image;
+    return pasAPas(image, [
+      `${n} est entre deux carrés : ${k * k} et ${(k + 1) * (k + 1)}.`, `${k * k}, c’est ${k} × ${k}.`,
+      `${(k + 1) * (k + 1)}, c’est ${k + 1} × ${k + 1}.`, `√${n} est donc entre ${k} et ${k + 1}.`
+    ]);
+  }
+
+  function axeDuTemps(image) {
+    const {temps} = image.blocs[0];
+    const suiteLignes = image.blocs.slice(1);
+    if (suiteLignes.some(b => !b.ligne)) return null;
+    const nb = temps.bonds.length;
+    // (L'heure d'arrivée : montrée dès le début quand on la connaît.)
+    const rang = i => (temps.retour ? nb - i : i);
+    const instants = temps.instants.map((t, i) => ({t, k: rang(i)})).sort((a, b) => a.k - b.k).map(x => lu(x.t));
+    const connue = !inconnu(temps.instants[temps.retour ? 0 : nb]);
+    const pas = temps.instants.map((_, i) => (rang(i) === nb && connue ? 0 : rang(i)));
+    const bonds = temps.bonds.map((b, i) => Object.assign({}, b, {pas: temps.retour ? nb - i : i + 1}));
+    const ordre = [...bonds].sort((a, b) => a.pas - b.pas);
+    const total = suiteLignes.map(b => lu(b.ligne)).filter(t => t.includes(" = ")).map(t => ` En tout, ${t.split(" = ").pop()}.`).join("");
+    // (Des durées seules, sans heures sous l'axe : bout à bout.)
+    const sansHeures = instants.some(t => !t);
+    if (sansHeures && (nb < 2 || temps.retour)) return null;
+    if (sansHeures) return pileAPas(image, [{temps: Object.assign({}, temps, {pas, bonds})}, ...suiteLignes.map(b => Object.assign({}, b, {pas: nb}))], [
+      "Je mets les durées bout à bout.", ...ordre.map((b, i) => `${i ? "Puis" : "D’abord"} ${lu(b.n)}.${i === nb - 1 ? total : ""}`)
+    ]);
+    return pileAPas(image, [{temps: Object.assign({}, temps, {pas, bonds})}, ...suiteLignes.map(b => Object.assign({}, b, {pas: nb}))], [
+      `Je pars de ${instants[0]}. Je vais ${nb > 1 ? "d’abord " : ""}à ${instants[1]}.`,
+      ...ordre.map((b, i) => `${temps.retour ? "−" : "+"} ${lu(b.n)} : j’arrive à ${instants[i + 1]}.${i === nb - 1 ? total : ""}`)
+    ]);
+  }
+
+  // Un tableau (ou deux droites) de proportionnalité : une colonne à la fois.
+  function lesColonnes(image) {
+    const [bloc, ...lignes] = image.blocs;
+    if (lignes.some(b => !b.ligne)) return null;
+    const nom = bloc.tableau ? "tableau" : "double";
+    const cle = bloc.tableau ? "colonnes" : "points";
+    const dessin = bloc[nom];
+    const colonnes = dessin[cle];
+    const phrases = [nom === "tableau" ? "Je range les nombres dans le tableau." : "Je place les nombres sur les deux droites."];
+    let pas = 0;
+    let bon = true;
+    const rangs = colonnes.map((c, i) => {
+      const [h, b] = [inconnu(c.h), inconnu(c.b)];
+      if (!h && !b) return [0, 0];
+      pas += 1;
+      const fl = dessin.fleches.filter(f => f.a === i);
+      const [haut, bas] = [fl.find(f => f.haut), fl.find(f => !f.haut)];
+      const d = fl.length ? colonnes[fl[0].de] : null;
+      if (haut && bas && !h) phrases.push(`En haut, ${lu(haut.op)}. En bas aussi : ${lu(d.b)} ${lu(bas.op)} = ${lu(c.b)}.`);
+      else if (h && !b && (bas || haut)) phrases.push(`En bas, ${lu(d.b)} ${lu((bas || haut).op)} = ${lu(c.b)}. En haut aussi : ${lu(d.h)} ${lu((bas || haut).op)} = ${lu(c.h)}.`);
+      else {
+        const [, , p, q] = lignes.map(l => /^(\S+) = (\S+) \+ (\S+)/.exec(lu(l.ligne))).find(Boolean) || [];
+        const de = x => colonnes.find(k => lu(k.h).split(/\s/)[0] === x);
+        if (!p || !de(p) || !de(q)) bon = false;
+        else phrases.push(`En haut, ${p} + ${q} = ${lu(c.h)}. En bas aussi : ${lu(de(p).b)} + ${lu(de(q).b)} = ${lu(c.b)}.`);
+      }
+      const dernier = i === colonnes.length - 1;
+      return [h || !dernier ? pas : 0, b || !dernier ? pas : 0];
+    });
+    if (!bon || !pas) return null;
+    const colonne = (c, i) => Object.assign({}, c, {pas: rangs[i]});
+    const fleches = dessin.fleches.map(f => Object.assign({}, f, {pas: Math.max(...rangs[f.a])}));
+    return pileAPas(image, [{[nom]: Object.assign({}, dessin, {[cle]: colonnes.map(colonne), fleches})},
+      ...lignes.map(l => Object.assign({}, l, {pas: /passe par 1/.test(lu(l.ligne)) ? 1 : pas}))], phrases);
+  }
+
+  // Une droite graduée et ses lignes : arrondir, encadrer, estimer, une
+  // distance, un intervalle.
+  function laDroiteGraduee(image) {
+    const droites = image.blocs.filter(b => b.droite);
+    const lignes = image.blocs.filter(b => b.ligne);
+    if (droites.length + lignes.length !== image.blocs.length) return null;
+    const texte = l => lu(l.ligne).replace(/[.\s]+$/, "");
+    const phrase = t => (/[?!]$/.test(t) ? t : `${t}.`);
+    // Estimer : un nombre à la fois (`tour`), puis le calcul.
+    if (droites.some(b => b.tour !== undefined)) {
+      let k = -1;
+      return pileAPas(image, image.blocs.map(b => (b.ligne ? Object.assign({}, b, {pas: (k += 1)}) : b)), lignes.map(l => phrase(texte(l))), sansLignes);
+    }
+    if (droites.length !== 1) return null;
+    const {droite} = droites[0];
+    const croix = droite.croix || [];
+    const reperes = droite.reperes || [];
+    const ponts = droite.ponts || [];
+    const refaire = (change, pasDesLignes) => {
+      let i = -1;
+      return image.blocs.map(b => (b.droite ? {droite: Object.assign({}, droite, change)} : Object.assign({}, b, {pas: pasDesLignes[(i += 1)]})));
+    };
+    const poser = (liste, ...pas) => liste.map((x, i) => Object.assign({}, x, {pas: pas[i]}));
+    if (croix.length === 1 && reperes.length === 2 && (droite.pointilles || []).length === 1) {
+      const [n, bas, haut, milieu] = [lu(croix[0].nom), lu(reperes[0].nom), lu(reperes[1].nom), lu(droite.pointilles[0].nom)];
+      const ecart = croix[0].v - droite.pointilles[0].v;
+      const pile = Math.abs(ecart) < 1e-6;
+      const choix = pile || ecart > 0 ? haut : bas;
+      return pileAPas(image, refaire({pointilles: poser(droite.pointilles, 1)}, lignes.map((_, i) => (i === lignes.length - 1 ? 2 : 1))), [
+        `${n} est entre ${bas} et ${haut}.`,
+        pile ? `${n} est pile au milieu : je prends le nombre du dessus.` : `Le milieu, c’est ${milieu}. ${n} est ${ecart > 0 ? "après" : "avant"} : il est plus près de ${choix}.`,
+        `${n} ≈ ${choix}.`
+      ], sansLignes);
+    }
+    if (croix.length === 1 && reperes.length === 2 && !ponts.length && !droite.pointilles) {
+      const [n, a, b] = [lu(croix[0].nom), lu(reperes[0].nom), lu(reperes[1].nom)];
+      if (inconnu(reperes[0].nom) && inconnu(reperes[1].nom)) {
+        const mots = /Le (\S+) d’avant/.exec(texte(lignes[0] || {ligne: []}));
+        if (!mots) return null;
+        return pileAPas(image, refaire({reperes: poser(reperes, 1, 2)}, lignes.map(() => 0)), [
+          `Je place ${n} entre deux ${mots[1]}s.`, `Le ${mots[1]} d’avant, c’est ${a}.`, `Le ${mots[1]} d’après, c’est ${b}. ${a} < ${n} < ${b}.`
+        ], sansLignes);
+      }
+      if (lignes.length !== 2) return null;
+      return pileAPas(image, refaire({croix: poser(croix, 1)}, [0, 1]), [phrase(texte(lignes[0])), `Entre les deux, je peux prendre ${n}.`], sansLignes);
+    }
+    if (!ponts.length || reperes.length) return null;
+    const centre = croix.find(c => c.ton === "orange");
+    const bouts = croix.filter(c => c !== centre && c.ton !== "gris");
+    const nom = c => lu(c.nom);
+    const derniere = lignes.filter(l => l.ton === "bleu").map(texte);
+    if (!centre) {
+      if (bouts.length !== 2) return null;
+      const place = v => virgule(v);
+      return pileAPas(image, refaire({ponts: ponts.map(p => Object.assign({}, p, {pas: 1}))}, lignes.map(l => (l.ton === "vert" ? 0 : 2))), [
+        `Je place ${nom(bouts[0])} et ${nom(bouts[1])} sur la droite.`,
+        ponts.map(p => `De ${place(Math.min(p.de, p.a))} à ${place(Math.max(p.de, p.a))}, il y a ${lu(p.nom)}.`).join(" "),
+        `La distance : ${phrase(derniere[0])} Elle n’est jamais négative.`
+      ], sansLignes);
+    }
+    if (bouts.length !== 2 || ponts.length !== 2) return null;
+    const [g, d] = [...bouts].sort((a, b) => a.v - b.v);
+    if (inconnu(centre.nom)) {
+      return pileAPas(image, refaire({
+        croix: croix.map(c => Object.assign({}, c, {pas: c === centre ? 1 : 0})), ponts: ponts.map(p => Object.assign({}, p, {pas: 2}))
+      }, lignes.map(l => (l.ton !== "bleu" ? 0 : /centre/.test(texte(l)) ? 1 : 2))), [
+        `L’intervalle va de ${nom(g)} à ${nom(d)}.`, phrase(derniere[0]), `De ${nom(centre)} à ${nom(d)}, il y a ${lu(ponts[1].nom)} : c’est le rayon.`
+      ], sansLignes);
+    }
+    const parBout = c => (c === g ? 1 : c === d ? 2 : 0);
+    const r = lu(ponts[0].nom);
+    return pileAPas(image, refaire({
+      croix: croix.map(c => Object.assign({}, c, {pas: parBout(c), apresArc: true})), ponts: ponts.map(p => Object.assign({}, p, {pas: Math.min(p.de, p.a) < centre.v ? 1 : 2})), pasCrochets: 2
+    }, lignes.map(l => (l.ton === "bleu" ? 2 : 0))), [
+      lignes[0].ton === "orange" ? phrase(texte(lignes[0])) : `${phrase(texte(lignes[0]))} Le centre est ${nom(centre)}.`, `Je recule de ${r} : j’arrive à ${nom(g)}.`, `Du centre, j’avance de ${r} : j’arrive à ${nom(d)}.${droite.crochets ? ` L’intervalle est [${nom(g)} ; ${nom(d)}].` : ""}`
+    ], l => l.ton === "bleu");
+  }
+
+  function pileQuiAvance(image) {
+    const [bloc] = image.blocs;
+    if (image.masque || image.film) return null;
+    if (bloc.temps) return axeDuTemps(image);
+    if (bloc.tableau || bloc.double) return lesColonnes(image);
+    return image.blocs.some(b => b.droite) ? laDroiteGraduee(image) : null;
+  }
+
   // « Revoir les étapes », dans « À retenir » : les mêmes étapes, sans rien à
   // toucher ; et le dessin fini, à la même taille qu'elles.
   function etapesDuCours(image) {
-    const etapes = image && (image.outil === "droite-sauts" || (image.film && image.sorte === "concret")) ? etapesDe(image) : null;
-    if (!etapes || etapes.length < 2) return null;
+    const etapes = image ? etapesDe(image) : null;
+    if (!etapes || etapes.length < 2 || !(etapes.every(e => e.seTrace) || (image.film && image.sorte === "concret"))) return null;
     const sansTouche = im => Object.freeze(Object.assign({}, im, {blocs: Object.freeze(im.blocs.map(b => (b.schema ? {schema: Object.freeze(Object.assign({}, b.schema, {formes: b.schema.formes.filter(z => !z.touche)}))} : b)))}));
     if (image.film) return {etapes: etapes.map(etape => Object.assign({}, etape, {image: sansTouche(etape.image), phrase: etape.phrase.replace(/ Touche[ -][^.]*\./, "")})), fini: image};
-    return {etapes, fini: Object.freeze(Object.assign({}, etapes[etapes.length - 1].image, {fige: true}))};
+    const derniere = etapes[etapes.length - 1];
+    return {etapes, fini: derniere.tout || Object.freeze(Object.assign({}, derniere.image, {fige: true}))};
   }
 
   function enEtapes(image) {
     if (image && image.outil === "t3-pile" && Array.isArray(image.blocs)) {
       const etapes = pile(image);
       // (`cherche` : une place reste vide, à trouver à l'étape d'après.)
-      return etapes && etapes.map(({cherche, ...etape}) => Object.assign(etape, {image: Object.freeze(Object.assign({}, etape.image, cherche ? {masque: true, donne: false, trouves: 0} : {masque: false, donne: true}))}));
+      if (!etapes) return pileQuiAvance(image);
+      return etapes.map(({cherche, ...etape}) => Object.assign(etape, {image: Object.freeze(Object.assign({}, etape.image, cherche ? {masque: true, donne: false, trouves: 0} : {masque: false, donne: true}))}));
     }
     if (image && !image.masque && image.outil === "jetons-relatifs") return image.soustraire ? retirerJetons(image) : ajouterJetons(image);
     if (image && !image.masque && image.outil === "facteurs-relatifs") return lesSignes(image);
     if (image && !image.masque && image.outil === "droite-sauts") return droiteASauts(image);
+    if (image && !image.masque && image.outil === "droite-relatifs") return droiteDesRelatifs(image);
+    if (image && !image.masque && image.outil === "sauts-comptes") return lesSautsComptes(image);
+    if (image && !image.masque && image.outil === "droite-carres") return lesCarres(image);
     if (!image || image.outil !== "litteral") return null;
     if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
     if (image.sorte === "produit") return developperDeux(image);
@@ -293,7 +511,7 @@
       const p = doc.createElement("p");
       p.className = "jap-phrase";
       // Une phrase par ligne ; un calcul ne se coupe pas.
-      etape.phrase.match(/[^.!]+[.!]/g).forEach(phrase => {
+      etape.phrase.match(/[^.!?]+[.!?]/g).forEach(phrase => {
         const span = doc.createElement("span");
         ecrire(span, phrase.trim().replace(/ (?=[+−×=])/g, "\u00a0").replace(/([+−×=]) (?=[\d(−𝑥])/gu, "$1\u00a0"));
         p.append(span, " ");

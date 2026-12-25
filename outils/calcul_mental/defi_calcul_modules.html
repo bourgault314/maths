@@ -8834,8 +8834,8 @@
         let minuterie = 0;
         const gauche = japBouton("Revenir", "secondary", () => (film.rang() === etapes.length - 1 ? film.revoir() : film.revenir()));
         const droite = japBouton("Suivant", "primary", () => (film.rang() === etapes.length - 1 ? action() : film.suivant()));
-        // (L'élève touche le dessin : c'est « On fait ensemble ».)
-        montrerJap({nom: "montre", module: id, niveau: n}, etapes.some(e => e.seTrace || e.phrase.includes("Touche")) ? "On fait ensemble" : titre, zone, [gauche, droite]);
+        // (Le dessin avance pas à pas : c’est « On fait ensemble ».)
+        montrerJap({nom: "montre", module: id, niveau: n}, etapes.length > 1 ? "On fait ensemble" : titre, zone, [gauche, droite]);
         const reponses = [...ligne.querySelectorAll(".expected-answer")];
         film = ANIMATIONS.monter({
           lieu: dessin, phrases, etapes,

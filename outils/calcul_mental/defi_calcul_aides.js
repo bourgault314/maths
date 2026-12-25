@@ -7295,6 +7295,14 @@
   function pasRelatifs(valeurs) {
     return [1, 0.5, 0.25, 0.1].find(p => valeurs.every(v => Math.abs(v / p - Math.round(v / p)) < 1e-6)) || 0.1;
   }
+  // UN DESSIN PAS À PAS (« On fait ensemble », 25/12/2026) : `film`, le pas
+  // montré ; un morceau qui porte un `pas` plus loin n'est pas encore là, celui
+  // du pas montré arrive (une flèche se trace). Rien ne change de place. Sans
+  // `film`, le dessin est entier, comme avant ; `fige` : rien ne bouge.
+  const plusTard = (o, pas) => Number.isInteger(o.film) && pas !== undefined && pas > o.film;
+  const arrive = (o, pas) => Number.isInteger(o.film) && pas === o.film && !o.fige && pas > 0;
+  const auPas = (o, pas, dessin, classe = "dc-vient") => (plusTard(o, pas) ? "" : arrive(o, pas) ? `<g class="${classe}">${dessin}</g>` : dessin);
+  const seTrace = (o, pas) => (arrive(o, pas) ? ' class="dc-fl-trace" pathLength="1"' : "");
   function droiteRelatifs(o) {
     const W = REL.largeur;
     const cache = Boolean(o.masque);
@@ -7352,34 +7360,40 @@
       return t;
     };
     // Les sauts : un arc au-dessus, son étiquette (« − 4 », « + ? »).
-    const arc = (a, b, texte, etat = "", dessus = 0) => {
+    const arc = (a, b, texte, etat = "", dessus = 0, rang = undefined) => {
+      if (plusTard(o, rang)) return "";
       const xa = X(a);
       const xb = X(b);
       const m = (xa + xb) / 2;
       const h = Math.min(52, 20 + Math.abs(xb - xa) * 0.22) + dessus;
       const retour = b < a;
       const x2 = retour ? xb + 5 : xb - 5;
+      if (arrive(o, rang)) {
+        const d = `d="M${xa} ${y - 10} Q${m} ${y - 10 - 2 * h} ${x2} ${y - 10}" fill="none"`;
+        return `<path class="dc-fl-trace" pathLength="1" ${d} stroke="${REL.bleu}" stroke-width="4"/><path class="dc-fl-bout" ${d} stroke="none" marker-end="url(#${id}-b)"/>`
+          + (texte === null ? "" : `<g class="dc-fl-bout">${pastille(m, y - 10 - h - 4, texte, etat, 17)}</g>`);
+      }
       return `<path d="M${xa} ${y - 10} Q${m} ${y - 10 - 2 * h} ${x2} ${y - 10}" fill="none" stroke="${REL.bleu}" stroke-width="3"${retour ? ' stroke-dasharray="7 4"' : ""} marker-end="url(#${id}-b)"/>`
         + (texte === null ? "" : pastille(m, y - 10 - h - 4, texte, etat, 17));
     };
     if (o.oppose) {
       // L'opposé : deux arcs depuis 0, de même longueur, de chaque côté.
-      s += arc(0, o.n, `${nombre(Math.abs(o.n))} pas`) + arc(0, -o.n, `${nombre(Math.abs(o.n))} pas`);
-      s += point(o.n) + point(-o.n, {cherche: chercheCache, trouve: cache && !chercheCache});
+      s += arc(0, o.n, `${nombre(Math.abs(o.n))} pas`, "", 0, 1) + arc(0, -o.n, `${nombre(Math.abs(o.n))} pas`, "", 0, 2);
+      s += point(o.n) + auPas(o, 2, point(-o.n, {cherche: chercheCache, trouve: cache && !chercheCache}), "dc-fl-bout");
       return s + "</svg>";
     }
     if (o.trouDepart) {
       // « □ − 7 = −12 » : on part d'un nombre caché, on arrive au nombre donné.
       const [[a, b]] = sauts;
-      s += arc(a, b, (o.etiquettes || [sautTexte(b - a)])[0]);
-      s += point(b) + point(a, {cherche: chercheCache, trouve: cache && !chercheCache});
+      s += arc(a, b, (o.etiquettes || [sautTexte(b - a)])[0], "", 0, 1);
+      s += point(b) + auPas(o, 2, point(a, {cherche: chercheCache, trouve: cache && !chercheCache}));
       return s + "</svg>";
     }
     if (o.trouSaut) {
       // « −3 + □ = 5 » : les deux points sont donnés ; les sauts à trouver
       // (étape 0 : « ? » ; étape 1 : leurs longueurs ; la fin : le saut
       // entier, sous l'axe).
-      sauts.forEach(([a, b]) => { s += arc(a, b, etape >= 1 ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && etape >= 1 ? "trouve" : ""); });
+      sauts.forEach(([a, b], k) => { s += arc(a, b, etape >= 1 ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && etape >= 1 ? "trouve" : "", 0, k + 1); });
       s += point(o.depart) + point(o.arrivee);
       // (Le saut entier, sous l'axe, entre les deux points : au-dessus, il
       // cachait les étiquettes des sauts.)
@@ -7390,11 +7404,11 @@
           const texte = `− □ = ${sautTexte(o.arrivee - o.depart)}${fini ? `, donc □ = ${relatif(o.total)}` : ""}`;
           const w = Math.max(40, texte.length * 17 * 0.6 + 18);
           const xm = Math.min(Math.max((X(o.depart) + X(o.arrivee)) / 2, w / 2 + 6), W - w / 2 - 6);
-          s += pastille(xm, y + 74, texte, fini && cache ? "trouve" : "", 17);
+          s += auPas(o, sauts.length + 1, pastille(xm, y + 74, texte, fini && cache ? "trouve" : "", 17));
         }
         return s + "</svg>";
       }
-      if (fini) s += pastille((X(o.depart) + X(o.arrivee)) / 2, y + 74, `en tout : ${sautTexte(o.total)}`, cache ? "trouve" : "", 17);
+      if (fini) s += auPas(o, sauts.length + 1, pastille((X(o.depart) + X(o.arrivee)) / 2, y + 74, `en tout : ${sautTexte(o.total)}`, cache ? "trouve" : "", 17));
       return s + "</svg>";
     }
     // Une somme : le départ, (0), l'arrivée.
@@ -7407,9 +7421,9 @@
       const vu = !cache || k === 0 || etape >= 1;
       // (`dernierSaut: "cache"` : de 0 à l'arrivée, le saut est la réponse.)
       if (o.dernierSaut === "cache" && cache && !fini && k > 0) { s += arc(a, b, null, "", k === hautDe ? 26 : 0); return; }
-      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "", k === hautDe ? 26 : 0);
+      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "", k === hautDe ? 26 : 0, k + 1);
     });
-    s += point(o.depart) + point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache});
+    s += point(o.depart) + auPas(o, sauts.length, point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache}), "dc-fl-bout");
     return s + "</svg>";
   }
   function decrireDroiteRelatifs(o) {
@@ -8213,14 +8227,19 @@
       const x1 = gauche + k * pas;
       const x2 = x1 + pas;
       const haut = Math.min(30, pas * 0.6 + 8);
-      s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
+      // (Pas à pas : `film`, combien de sauts ; ceux d'après `avant` se tracent
+      // l'un après l'autre.)
+      if (o.film !== undefined && k >= o.film) break;
+      const neuf = o.film !== undefined && !o.fige && k >= (o.avant || 0);
+      const attente = neuf ? `animation-delay:${Math.round((k - (o.avant || 0)) * Math.min(260, 1500 / n))}ms;animation-duration:.3s` : "";
+      s += `<path${neuf ? ` class="dc-fl-trace" pathLength="1" style="${attente}"` : ""} d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
       // (2e relecture de Codex, point 10 : `cacheNumero`, le numéro d'un saut
       // qui écrirait la réponse — 0,75 ÷ 0,25 : le 3e saut — n'est pas écrit.)
       // (Trop de sauts : les numéros se touchaient. Un seul par unité, « 4, 8,
       // 12… », ou de 5 en 5.)
-      if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
+      if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text${neuf ? ` class="dc-vient" style="${attente}"` : ""} x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
     }
-    s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : o.remplir ? '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>' : "?"} sauts de ${nombre(o.pas)}</text>`;
+    if (o.film === undefined || o.film >= n) s += `<text${o.film !== undefined && !o.fige ? ' class="dc-fl-bout"' : ""} x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : o.remplir ? '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>' : "?"} sauts de ${nombre(o.pas)}</text>`;
     return s + "</svg>";
   }
   function decrireSautsComptes(o) {
@@ -8570,7 +8589,7 @@
       if (voisin) {
         const i = r - k;
         const etat = !o.masque ? "" : vu(i) ? "trouve" : "cherche";
-        s += `<text x="${X(r)}" y="${y + 38}" text-anchor="middle" font-size="22" font-weight="800" fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : r}</text>`;
+        s += auPas(o, i + 1, `<text x="${X(r)}" y="${y + 38}" text-anchor="middle" font-size="22" font-weight="800" fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : r}</text>`);
       }
     }
     // Le nombre : une croix sur la droite, son nom au-dessus (un trait le
@@ -8580,7 +8599,7 @@
     s += `<line x1="${xn}" y1="${y - 52}" x2="${xn}" y2="${y - 40}" stroke="${FQ.encre}" stroke-width="1.6" stroke-dasharray="4 3"/>`
       + `<text x="${xn}" y="${y - 58}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">${nombre(n)}</text>`
       + `<path d="M${xn - 7} ${y - 7} L${xn + 7} ${y + 7} M${xn - 7} ${y + 7} L${xn + 7} ${y - 7}" stroke="${FQ.encre}" stroke-width="3.2" stroke-linecap="round"/>`;
-    if (!o.masque || o.fini) s += `<text x="${xn}" y="${y + 66}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">√${nombre(n)}</text>`;
+    if (!o.masque || o.fini) s += auPas(o, 3, `<text x="${xn}" y="${y + 66}" text-anchor="middle" font-size="19" font-weight="800" fill="${FQ.encre}">√${nombre(n)}</text>`);
     const H = y + 76;
     return `<svg class="dc-droite-carres" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDroiteCarres(o)}">${s}</svg>`;
   }
@@ -9085,10 +9104,11 @@
         s += `<line x1="${n(x)}" y1="${yH - 9}" x2="${n(x)}" y2="${yH + 9}" stroke="${T3D.encre}" stroke-width="2.4"/>`
           + `<line x1="${n(x)}" y1="${yB - 9}" x2="${n(x)}" y2="${yB + 9}" stroke="${T3D.encre}" stroke-width="2.4"/>`
           + `<line x1="${n(x)}" y1="${yH + 14}" x2="${n(x)}" y2="${yB - 14}" stroke="${T3D.gris}" stroke-width="1.2" stroke-dasharray="3 4"/>`
-          + t3Morceaux(o, p.h, x, yH - 15, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s
-          + t3Morceaux(o, p.b, x, yB + 33, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s;
+          + auPas(o, (p.pas || [])[0], t3Morceaux(o, p.h, x, yH - 15, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s)
+          + auPas(o, (p.pas || [])[1], t3Morceaux(o, p.b, x, yB + 33, {taille: p.zero ? 17 : taille, encre: p.zero ? T3D.gris : T3D.encre}).s, "dc-fl-bout");
       });
       fl.forEach(f => {
+        if (plusTard(o, f.pas)) return;
         const xa = X(d.points[f.de].v);
         const xb = X(d.points[f.a].v);
         const dir = xb > xa ? 1 : -1;
@@ -9098,7 +9118,7 @@
         const yb = f.haut ? yH - 38 - rang * 22 : yB + 42 + rang * 22;
         const sens = f.haut ? -1 : 1;
         const yc = yb + sens * Math.min(26, 10 + Math.abs(x2 - x1) / 6);
-        s += `<path d="M ${n(x1)} ${yb} Q ${n((x1 + x2) / 2)} ${n(yc)} ${n(x2)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
+        s += `<path${seTrace(o, f.pas)} d="M ${n(x1)} ${yb} Q ${n((x1 + x2) / 2)} ${n(yc)} ${n(x2)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
         const tx = x2 - (x1 + x2) / 2;
         const ty = yb - yc;
         const tl = Math.hypot(tx, ty) || 1;
@@ -9107,8 +9127,8 @@
         const ah = 7;
         const bx = x2 - ux * ah;
         const by = yb - uy * ah;
-        s += `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(x2)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
-          + t3Morceaux(o, f.op, (x1 + x2) / 2, f.haut ? (yb + yc) / 2 - 8 : (yb + yc) / 2 + 22, {taille: 18, encre: T3F.couleur}).s;
+        s += auPas(o, f.pas, `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(x2)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+          + t3Morceaux(o, f.op, (x1 + x2) / 2, f.haut ? (yb + yc) / 2 - 8 : (yb + yc) / 2 + 22, {taille: 18, encre: T3F.couleur}).s, "dc-fl-bout");
       });
       return s;
     }};
@@ -9131,17 +9151,18 @@
           const x = x0 + cw * i;
           const yy = y + ch * j;
           s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${cw}" height="${ch}" fill="#fff" stroke="${T3D.encre}" stroke-width="2"/>`
-            + t3Morceaux(o, m, x + cw / 2, yy + 32, {taille}).s;
+            + auPas(o, (c.pas || [])[j], t3Morceaux(o, m, x + cw / 2, yy + 32, {taille}).s, j || (c.pas || [])[1] === undefined ? "dc-fl-bout" : "dc-vient");
         });
       });
       fl.forEach(f => {
+        if (plusTard(o, f.pas)) return;
         const xa = x0 + cw * f.de + cw / 2 + 8;
         const xb = x0 + cw * f.a + cw / 2 - 8;
         const yb = f.haut ? y - 4 : y + 2 * ch + 4;
         const sens = f.haut ? -1 : 1;
         const yc = yb + sens * 30;
         const n = v => v.toFixed(1);
-        s += `<path d="M ${n(xa)} ${yb} Q ${n((xa + xb) / 2)} ${n(yc)} ${n(xb)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
+        s += `<path${seTrace(o, f.pas)} d="M ${n(xa)} ${yb} Q ${n((xa + xb) / 2)} ${n(yc)} ${n(xb)} ${yb}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round"/>`;
         // La pointe, posée sur la tangente d'arrivée.
         const tx = xb - (xa + xb) / 2;
         const ty = yb - yc;
@@ -9151,8 +9172,8 @@
         const ah = 7;
         const bx = xb - ux * ah;
         const by = yb - uy * ah;
-        s += `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(xb)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
-          + t3Morceaux(o, f.op, (xa + xb) / 2, f.haut ? yc + 2 : yc + 12, {taille: 18, encre: T3F.couleur}).s;
+        s += auPas(o, f.pas, `<path d="M ${n(bx - uy * ah * .7)} ${n(by + ux * ah * .7)} L ${n(xb)} ${n(yb)} L ${n(bx + uy * ah * .7)} ${n(by - ux * ah * .7)}" fill="none" stroke="${T3F.couleur}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+          + t3Morceaux(o, f.op, (xa + xb) / 2, f.haut ? yc + 2 : yc + 12, {taille: 18, encre: T3F.couleur}).s, "dc-fl-bout");
       });
       return s;
     }};
@@ -9498,9 +9519,9 @@
       const y = y0 + yl;
       const n1 = v => v.toFixed(1);
       let s = "";
-      if (d.crochets) {
+      if (d.crochets && !plusTard(o, d.pasCrochets)) {
         const [b1, b2] = d.crochets;
-        s += `<line x1="${n1(X(b1))}" y1="${y}" x2="${n1(X(b2))}" y2="${y}" stroke="${T3D.vert}" stroke-width="7" stroke-linecap="butt" opacity=".55"/>`;
+        s += `<line${arrive(o, d.pasCrochets) ? ' class="dc-fl-bout"' : ""} x1="${n1(X(b1))}" y1="${y}" x2="${n1(X(b2))}" y2="${y}" stroke="${T3D.vert}" stroke-width="7" stroke-linecap="butt" opacity=".55"/>`;
       }
       s += `<line x1="${n1(x0 - 14)}" y1="${y}" x2="${n1(x0 + n * u + 18)}" y2="${y}" stroke="${T3D.encre}" stroke-width="2.2"/>`
         + `<path d="M ${n1(x0 + n * u + 10)} ${y - 6} L ${n1(x0 + n * u + 20)} ${y} L ${n1(x0 + n * u + 10)} ${y + 6}" fill="none" stroke="${T3D.encre}" stroke-width="2.2" stroke-linejoin="round"/>`;
@@ -9508,19 +9529,20 @@
         const t = v === 0 ? 9 : 5;
         s += `<line x1="${n1(X(v))}" y1="${y - t}" x2="${n1(X(v))}" y2="${y + t}" stroke="${v === 0 ? T3D.encre : T3D.gris}" stroke-width="${v === 0 ? 2.2 : 1.4}"/>`;
       }
-      if (d.crochets) {
+      if (d.crochets && !plusTard(o, d.pasCrochets)) {
         d.crochets.forEach((b, i) => {
           const x = X(b);
           const sens = i ? -1 : 1;
-          s += `<path d="M ${n1(x + sens * 7)} ${y - 13} L ${n1(x)} ${y - 13} L ${n1(x)} ${y + 13} L ${n1(x + sens * 7)} ${y + 13}" fill="none" stroke="${T3D.vert}" stroke-width="3.2" stroke-linejoin="round"/>`;
+          s += `<path${arrive(o, d.pasCrochets) ? ' class="dc-fl-bout"' : ""} d="M ${n1(x + sens * 7)} ${y - 13} L ${n1(x)} ${y - 13} L ${n1(x)} ${y + 13} L ${n1(x + sens * 7)} ${y + 13}" fill="none" stroke="${T3D.vert}" stroke-width="3.2" stroke-linejoin="round"/>`;
         });
       }
       ponts.forEach(p => {
+        if (plusTard(o, p.pas)) return;
         const xa = X(Math.min(p.de, p.a)) + 3;
         const xb = X(Math.max(p.de, p.a)) - 3;
         const hp = Math.min(30, 10 + (xb - xa) / 4);
-        s += `<path d="M ${n1(xa)} ${y - 8} Q ${n1((xa + xb) / 2)} ${n1(y - 8 - 2 * hp)} ${n1(xb)} ${y - 8}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
-          + t3Morceaux(o, p.nom, (xa + xb) / 2, y - 14 - hp, {taille: 18, encre: T3D.orange}).s;
+        s += `<path${seTrace(o, p.pas)} d="M ${n1(xa)} ${y - 8} Q ${n1((xa + xb) / 2)} ${n1(y - 8 - 2 * hp)} ${n1(xb)} ${y - 8}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + auPas(o, p.pas, t3Morceaux(o, p.nom, (xa + xb) / 2, y - 14 - hp, {taille: 18, encre: T3D.orange}).s, "dc-fl-bout");
       });
       const avec0 = (d.croix || []).some(c => c.v === 0) || Boolean(d.reperes);
       if (!avec0 && d.de <= 0 && d.a >= 0) {
@@ -9533,14 +9555,14 @@
         // (Lot « les manques du collège » : une croix tout près du milieu —
         // 0,555… au centième — son nombre au-dessus n'est pas barré.)
         const pres = (d.croix || []).some(c => c.haut && Math.abs(X(c.v) - x) < 60);
-        s += `<line x1="${n1(x)}" y1="${y - (pres ? 10 : 24)}" x2="${n1(x)}" y2="${y + 12}" stroke="${T3D.gris}" stroke-width="1.8" stroke-dasharray="4 4"/>`
-          + t3Morceaux(o, p.nom || [], x, y + 32, {taille: 15, encre: T3D.gris}).s;
+        s += auPas(o, p.pas, `<line x1="${n1(x)}" y1="${y - (pres ? 10 : 24)}" x2="${n1(x)}" y2="${y + 12}" stroke="${T3D.gris}" stroke-width="1.8" stroke-dasharray="4 4"/>`
+          + t3Morceaux(o, p.nom || [], x, y + 32, {taille: 15, encre: T3D.gris}).s);
       });
       (d.reperes || []).forEach(r => {
         const x = X(r.v);
         const encre = T3P_ENCRES[r.ton] || T3D.gris;
         s += `<line x1="${n1(x)}" y1="${y - (d.gros ? 12 : 10)}" x2="${n1(x)}" y2="${y + (d.gros ? 12 : 10)}" stroke="${d.gros ? T3D.encre : encre}" stroke-width="${r.ton === "rouge" ? 3 : d.gros ? 2.4 : 1.8}"/>`
-          + t3Morceaux(o, r.nom || [], x, y + (d.gros ? 40 : 32), {taille, encre}).s;
+          + auPas(o, r.pas, t3Morceaux(o, r.nom || [], x, y + (d.gros ? 40 : 32), {taille, encre}).s);
       });
       // (Deux nombres en haut, trop près l'un de l'autre : le second monte.)
       const enHautX = [];
@@ -9549,9 +9571,9 @@
         const encre = T3P_ENCRES[c.ton] || T3D.encre;
         const monte = c.haut && enHautX.some(xx => Math.abs(xx - x) < 74) ? 24 : 0;
         if (c.haut) enHautX.push(x);
-        s += `<path d="M ${n1(x - 7)} ${y - 7} L ${n1(x + 7)} ${y + 7} M ${n1(x - 7)} ${y + 7} L ${n1(x + 7)} ${y - 7}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`
+        s += auPas(o, c.pas, `<path d="M ${n1(x - 7)} ${y - 7} L ${n1(x + 7)} ${y + 7} M ${n1(x - 7)} ${y + 7} L ${n1(x + 7)} ${y - 7}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`
           + (monte ? `<line x1="${n1(x)}" y1="${y - 10}" x2="${n1(x)}" y2="${y - 34}" stroke="${encre}" stroke-width="1.2"/>` : "")
-          + t3Morceaux(o, c.nom || [], x, c.haut ? y - 16 - monte : y + 31, {taille, encre}).s;
+          + t3Morceaux(o, c.nom || [], x, c.haut ? y - 16 - monte : y + 31, {taille, encre}).s, c.apresArc ? "dc-fl-bout" : "dc-vient");
       });
       return s;
     }};
@@ -10104,12 +10126,13 @@
         // (`quarts` : un petit trait par quart d'heure ; `coupe` : l'axe coupé.)
         for (let k = 1; k < (b.quarts || 1); k += 1) s += `<path d="M ${n(xs[i] + b.l * k / b.quarts)} ${n(y - 6)} v 12" stroke="${T3D.encre}" stroke-width="1.6"/>`;
         if (b.coupe) { const c = (xs[i] + xs[i + 1]) / 2; s += `<path d="M ${n(c - 5)} ${n(y)} h 10" stroke="#fff" stroke-width="5"/><path d="M ${n(c - 9)} ${n(y + 8)} l 8 -16 M ${n(c + 1)} ${n(y + 8)} l 8 -16" fill="none" stroke="${T3D.encre}" stroke-width="2.2"/>`; }
+        if (plusTard(o, b.pas)) return;
         const [a, z] = d.retour ? [xs[i + 1] - 5, xs[i] + 5] : [xs[i] + 5, xs[i + 1] - 5];
         const sens = z > a ? 1 : -1;
         const m = (a + z) / 2;
-        s += `<path d="M ${n(a)} ${n(y - 10)} Q ${n(m)} ${n(y - 52)} ${n(z)} ${n(y - 12)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
-          + `<path d="M ${n(z - sens * 12)} ${n(y - 13)} L ${n(z)} ${n(y - 10)} L ${n(z - sens * 4)} ${n(y - 22)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
-          + t3Morceaux(o, b.n, m, y - 42, {taille: 20, encre: T3D.orange}).s;
+        s += `<path${seTrace(o, b.pas)} d="M ${n(a)} ${n(y - 10)} Q ${n(m)} ${n(y - 52)} ${n(z)} ${n(y - 12)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + auPas(o, b.pas, `<path d="M ${n(z - sens * 12)} ${n(y - 13)} L ${n(z)} ${n(y - 10)} L ${n(z - sens * 4)} ${n(y - 22)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
+          + t3Morceaux(o, b.n, m, y - 42, {taille: 20, encre: T3D.orange}).s, "dc-fl-bout");
       });
       // (Deux heures trop proches : celle du bord s'écarte.)
       const long = d.instants.map(t => chaineLargeur(t.map(m => (m.vu !== undefined ? m.vu : m.t)).join(""), 20));
@@ -10118,7 +10141,7 @@
         return j < 0 || !long[i] || !long[j] ? 0 : (i ? 1 : -1) * Math.max(0, (long[i] + long[j]) / 2 + 10 - Math.abs(xs[i] - xs[j]));
       });
       d.instants.forEach((t, i) => {
-        s += `<line x1="${n(xs[i])}" y1="${n(y - 9)}" x2="${n(xs[i])}" y2="${n(y + 9)}" stroke="${T3D.encre}" stroke-width="2.6"/>` + t3Morceaux(o, t, xs[i] + pousse[i], y + 34, {taille: 20}).s;
+        s += auPas(o, (d.pas || [])[i], `<line x1="${n(xs[i])}" y1="${n(y - 9)}" x2="${n(xs[i])}" y2="${n(y + 9)}" stroke="${T3D.encre}" stroke-width="2.6"/>` + t3Morceaux(o, t, xs[i] + pousse[i], y + 34, {taille: 20}).s, "dc-fl-bout");
       });
       return s;
     }};
@@ -10459,7 +10482,7 @@
   function t3pDesTours(o) {
     const tours = (o.blocs || []).filter(b => b.tour !== undefined).map(b => b.tour);
     if (!tours.length) return o;
-    const k = !o.masque || o.fini ? Math.max(...tours) : Math.min(o.trouves || 0, Math.max(...tours));
+    const k = Number.isInteger(o.film) ? Math.min(o.film, Math.max(...tours)) : !o.masque || o.fini ? Math.max(...tours) : Math.min(o.trouves || 0, Math.max(...tours));
     return Object.assign({}, o, {blocs: o.blocs.filter(b => b.tour === undefined || b.tour === k)});
   }
   function t3Pile(o) {
@@ -10490,7 +10513,7 @@
       return `<svg class="dc-t3-pile" viewBox="0 0 ${Math.ceil(large + 10 + droite)} ${Math.ceil(H + 12)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
     }
     // (`vide` : la place d'une ligne qui viendra à la dernière étape.)
-    blocs.forEach((b, k) => { if (!o.blocs[k].vide) s += b.draw(W / 2, y); y += b.h; });
+    blocs.forEach((b, k) => { if (!o.blocs[k].vide) s += auPas(o, o.blocs[k].pas, b.draw(W / 2, y)); y += b.h; });
     return `<svg class="dc-t3-pile"${o.ligneEnCours ? ' data-ligne-en-cours=""' : ""} viewBox="0 0 ${W} ${Math.ceil(y + 6)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
   }
   // Les aides de la 3e à la 1re au téléphone (choix de Gwenaël, 24/12/2026 :

@@ -2485,10 +2485,13 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-fl-bout { opacity: 0; animation: dc-fin-neuve .3s 1s ease-out forwards; }
 .dc-fl-trace.dc-fl-vite { animation-duration: .35s; animation-delay: 0s; }
 .dc-fl-bout.dc-fl-vite { animation-delay: .35s; }
+/* (« On fait ensemble » : un nombre arrive à son tour.) */
+.dc-vient { opacity: 0; animation: dc-vient .4s .15s ease-out forwards; }
+@keyframes dc-vient { to { opacity: 1; } }
 @keyframes dc-fl-trace { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .dc-fl-trace { animation: none; stroke-dashoffset: 0; }
-  .dc-fl-bout { animation: none; opacity: 1; }
+  .dc-fl-bout, .dc-vient { animation: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dc-chaine .dc-barre-neuve { animation: none; stroke-dashoffset: 0; }
