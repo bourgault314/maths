@@ -168,7 +168,7 @@ async function attendreQue(page, lire, essais = 40) {
           const montre = await attendreQue(s.page, async () => { const m = await appel(s.page, "montre"); return m && m.montre ? m : null; });
           assert.ok(montre && montre.brillent >= 1, `${cle} : au 3e refus, la colonne brille`);
           assert.ok(memePlace(await boite(s.page, ".place-value-tool"), tableau), `${cle} : le tableau ne bouge pas`);
-          await s.page.click("[data-place-value-source]");
+          await s.page.click("[data-place-value-source].dc-montre");
           await s.page.click(".place-value-head.dc-montre");
           await pause(s.page, 600);
           assert.equal((await appel(s.page, "glisse")).fini, true, `${cle} : le geste refait est pris`);

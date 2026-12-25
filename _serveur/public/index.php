@@ -546,13 +546,13 @@ try {
   /* Les gestes : les boutons du téléphone, dessinés comme là-bas, numérotés. */
   .inst-gestes { list-style: none; counter-reset: geste; margin: 18px 0 0; padding: 0; }
   .feuille .inst-gestes li { counter-increment: geste; gap: 12px; padding: 5px 0; border: 0; }
-  .inst-gestes li::before { content: counter(geste); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #c2570c; color: #fff; font: 800 16px/1 var(--sans); }
+  .inst-gestes li::before { content: counter(geste); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--action); color: #fff; font: 800 16px/1 var(--sans); }
   .inst-gestes b { display: inline-flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 18px; border: 1px solid #dcdfe6; border-radius: 14px; background: #eef0f4; color: #111; font: 500 17px/1.2 system-ui, -apple-system, Roboto, sans-serif; }
   .inst-gestes b svg { flex: none; }
   .inst-gestes .signe { justify-content: center; width: 50px; padding: 0; border-radius: 50%; }
   /* La barre d'adresse de l'iPhone (iOS 27), son bouton entouré. */
   .inst-gestes .adresse-ios { gap: 8px; padding: 0 14px 0 6px; border-radius: 99px; font-size: 16px; }
-  .inst-gestes .adresse-ios i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #c2570c; }
+  .inst-gestes .adresse-ios i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--action); }
   .inst-gestes .plein { border-color: #0a6ae0; border-radius: 99px; background: #0a6ae0; color: #fff; font-weight: 600; }
   .inst-gestes small { font: 600 15px/1.3 var(--sans); color: var(--doux); }
   .inst-boutons { display: flex; gap: 12px; margin-top: 20px; }
@@ -889,7 +889,7 @@ try {
         <li><b>Écran d’accueil</b></li>
         <li><b class="plein">Ajouter</b></li>
       </ol>
-      <div class="inst-boutons"><button type="button" id="installer-fait">C’est fait</button></div>
+      <div class="inst-boutons"><button type="button" class="non" id="installer-apres">Plus tard</button><button type="button" id="installer-fait">C’est fait</button></div>
     </div>
   </dialog>
 </main>
@@ -2446,7 +2446,7 @@ try {
         noterHaut(code, hautCourant);
         // Une séance en direct ou une évaluation commence pendant que la question
         // est posée : la question s'efface (pas les gestes demandés par l'élève).
-        if ((!$("direct-lien").hidden || !$("evaluation-lien").hidden) && !$("installer-question").hidden && $("installer-non").dataset.reponse) fermerInstaller();
+        if ((!$("direct-lien").hidden || !$("evaluation-lien").hidden) && $("feuille-installer").dataset.seule) fermerInstaller();
         const propose = Number(donnees.rythme);
         if (propose >= 2000 && propose <= 60000) attente = propose;
       } else if (reponse.status === 404) {
@@ -3252,8 +3252,8 @@ try {
   //
   // Choix de Gwenaël : pas de bouton qui reste (« c'est moche »). La question
   // est posée une fois, sur téléphone et tablette, quand l'élève tape son code
-  // et qu'il a déjà travaillé un AUTRE jour. « Plus tard » : elle revient deux
-  // semaines après, et là c'est Oui ou Non ; « Non » est définitif. Celui qui
+  // et qu'il a déjà travaillé un AUTRE jour. « Plus tard » : elle revient une
+  // semaine après, et là c'est Oui ou Non ; « Non » est définitif. Celui qui
   // change d'avis la trouve en haut de la page Infos (./#installer).
   // La réponse est gardée PAR APPAREIL (l'icône y est aussi), sans cookie : le
   // seul rangement durable de cette page, un mot et un jour, rien de l'élève.
@@ -3272,11 +3272,11 @@ try {
   // Gwenaël sur son iPhone (24/12/2026). false l'éteint ; « Installer l'appli »,
   // dans la page Infos, marche toujours.
   const INSTALLER_AUTO = true;
-  const INSTALLER_JOURS = 14;
+  const INSTALLER_JOURS = 7;
   function lireInstaller() {
     try {
       const lu = JSON.parse(window.localStorage.getItem(CLE_INSTALLER) || "null");
-      return lu && typeof lu === "object" && ["oui", "non", "plus-tard"].includes(lu.reponse) && jourValide(lu.jour) ? lu : null;
+      return lu && typeof lu === "object" && ["oui", "non", "plus-tard", "gestes"].includes(lu.reponse) && jourValide(lu.jour) ? lu : null;
     } catch (_) { return null; }
   }
   // Vrai si la réponse est bien gardée (navigation privée, mémoire pleine : non).
@@ -3308,12 +3308,15 @@ try {
     try { enAppli = window.matchMedia("(display-mode: standalone)").matches; } catch (_) {}
     return appareilInstaller(window.navigator, enAppli);
   }
-  // La question se pose-t-elle ? Rien de répondu, ou « plus tard » il y a deux semaines.
+  // La question se pose-t-elle ? Rien de répondu, « plus tard » il y a une
+  // semaine, ou les gestes montrés un autre jour sans « C'est fait » (25/12/2026).
   function installerADemander(lu, aujourdhui) {
-    return !lu || (lu.reponse === "plus-tard" && jourDecale(lu.jour, INSTALLER_JOURS) <= aujourdhui);
+    return !lu || (lu.reponse === "plus-tard" && jourDecale(lu.jour, INSTALLER_JOURS) <= aujourdhui)
+      || (lu.reponse === "gestes" && lu.jour < aujourdhui);
   }
   function ouvrirInstaller(gestes) {
     const boite = $("feuille-installer");
+    delete boite.dataset.seule; // ouverte sans que l'élève l'ait demandé : voir proposerInstaller
     $("installer-titre").textContent = gestes ? "Touche ces boutons dans l’ordre" : "Mettre maths&go sur ton écran d’accueil\u00a0?";
     $("installer-question").hidden = gestes;
     $("installer-gestes").hidden = !gestes;
@@ -3339,11 +3342,24 @@ try {
     if (codeAffiche !== code || gardeVisible || $("ecran-espace").hidden || document.visibilityState === "hidden") return;
     if (!hautCourant || !$("direct-lien").hidden || !$("evaluation-lien").hidden || document.querySelector("dialog[open]")) return;
     const lu = lireInstaller();
-    if (!installerADemander(lu, jourDeLAppareil()) || !noterInstaller("plus-tard")) return;
+    if (!installerADemander(lu, jourDeLAppareil())) return;
+    // Il a déjà dit « Oui » sans toucher « C'est fait » : les gestes reviennent
+    // tout de suite, une fois par jour au plus. Android, quand le téléphone peut
+    // demander lui-même « Installer ? » : la question, car il lui faut une touche.
+    const enCours = Boolean(lu) && lu.reponse === "gestes";
+    if (!noterInstaller(enCours ? "gestes" : "plus-tard")) return;
+    if (enCours) {
+      $("installer-non").textContent = "Plus tard";
+      $("installer-non").dataset.reponse = "gestes";
+      ouvrirInstaller(!inviteInstaller);
+      $("feuille-installer").dataset.seule = "oui";
+      return;
+    }
     const deuxieme = Boolean(lu);
     $("installer-non").textContent = deuxieme ? "Non" : "Plus tard";
     $("installer-non").dataset.reponse = deuxieme ? "non" : "plus-tard";
     ouvrirInstaller(false);
+    $("feuille-installer").dataset.seule = "oui";
   }
   // (« Annuler », venu de la page Infos : la réponse d'avant ne change pas.)
   $("installer-non").addEventListener("click", () => {
@@ -3352,7 +3368,7 @@ try {
   });
   $("installer-oui").addEventListener("click", async () => {
     const invite = inviteInstaller;
-    if (!invite) { noterInstaller("oui"); ouvrirInstaller(true); return; }
+    if (!invite) { noterInstaller("gestes"); ouvrirInstaller(true); return; }
     // Elle ne sert qu'une fois ; refusée au dernier moment : « plus tard ».
     inviteInstaller = null;
     fermerInstaller();
@@ -3360,9 +3376,12 @@ try {
       await invite.prompt();
       const choix = await invite.userChoice;
       noterInstaller(choix && choix.outcome === "accepted" ? "oui" : "plus-tard");
-    } catch (_) { noterInstaller("oui"); ouvrirInstaller(true); }
+    } catch (_) { noterInstaller("gestes"); ouvrirInstaller(true); }
   });
+  // Seul « C'est fait » arrête la question ; fermer les gestes autrement la
+  // laisse revenir un autre jour.
   $("installer-fait").addEventListener("click", () => { noterInstaller("oui"); fermerInstaller(); });
+  $("installer-apres").addEventListener("click", () => { noterInstaller("gestes"); fermerInstaller(); });
   $("feuille-installer").addEventListener("click", event => {
     // Le voile : un clic hors du cadre (un clic au clavier n'a pas de place).
     if (event.target !== $("feuille-installer")) return;
