@@ -5777,7 +5777,28 @@
     });
     zone.appendChild(liste);
   }
+  // (25/12/2026) L'élève a fini la chasse de « Mes premiers repères » :
+  // l'aide lui remontre l'objet là où il l'a trouvé, sans écrire sa mesure.
+  // Avant, ou sans 3D, l'aide reste la carte du repère.
+  let chasseFaite = false;
+  const montrerLaCour = oui => { chasseFaite = Boolean(oui); };
+  const VUS = new Set(["l1", "l10", "l13", "l14", "l15", "m4", "m6", "m7", "c2", "c3", "c8"]);
+  function vusDansLaCour(zone, codes) {
+    const g = el("div", `vus n${codes.length}`);
+    codes.forEach(c => {
+      const f = el("div", "vu");
+      const i = el("img");
+      i.src = `./conversions-reperes/cour-${c}.jpg`;
+      i.alt = "";
+      i.draggable = false;
+      f.append(i, el("span", "", carte().typo(carte().repere(c).objet)));
+      g.appendChild(f);
+    });
+    zone.append(g, el("div", "note", codes.length > 1 ? "Dans la cour, quelles mesures as-tu vues\u00a0?" : "Dans la cour, quelle mesure as-tu vue\u00a0?"));
+  }
   function outilCarteRepere(zone, question) {
+    const codes = question.forme === "associer" ? question.reperes : question.morceaux.sorte === "objets" ? question.morceaux.reperes : [question.repere];
+    if (chasseFaite && codes.every(c => VUS.has(c))) { vusDansLaCour(zone, codes); return; }
     if (question.forme === "associer") { lignesRepere(zone, question.reperes); return; }
     if (question.morceaux.sorte === "objets") { lignesRepere(zone, question.morceaux.reperes); return; }
     zone.appendChild(carteRepere(question.repere));
@@ -6157,7 +6178,7 @@
     return s;
   }
 
-  return Object.freeze({droiteEchelle, carteReunion, figQ7, paveQ8, chaineD4, calendrierD4, friseQ6, droiteQuartsD5, horlogeQ6, tableauProp, bandePuissances, droiteHeures, etapesVitesse, axeArcs, supportQ10, deuxBarres, figurePb, figureA5, aireTache, correctionAire, doubleDroite, barrePartagee, texteFractions, echelle, numeration, montrer, outil, image, correctionGlisse, carteRepere, referencesUnites2, icone, imageRepere, regle, horlogeHeure, schema, glisseUnite, glisseNombre, barreHeure, verre, balance, horloge, paquets, lignes, REFERENCES,
+  return Object.freeze({montrerLaCour, droiteEchelle, carteReunion, figQ7, paveQ8, chaineD4, calendrierD4, friseQ6, droiteQuartsD5, horlogeQ6, tableauProp, bandePuissances, droiteHeures, etapesVitesse, axeArcs, supportQ10, deuxBarres, figurePb, figureA5, aireTache, correctionAire, doubleDroite, barrePartagee, texteFractions, echelle, numeration, montrer, outil, image, correctionGlisse, carteRepere, referencesUnites2, icone, imageRepere, regle, horlogeHeure, schema, glisseUnite, glisseNombre, barreHeure, verre, balance, horloge, paquets, lignes, REFERENCES,
     rangeePieces, etiquette, monnaie, horloges, horlogesImage, axe, axeTemps, tableauHeures, grandeurs, ceinture, reporte, arrondis, perimAire, carreA1, decoupeA2, calculA2, droiteC9, exempleC9,
     trotteuse, horlogeSec, barreMinute, axeSec, barreQ3, plancheQ3, barreQ4, correctionB33,
     regroupeA3, calculA3, cubesV1, cubesQuestion, deuxV1, rectQ5,
