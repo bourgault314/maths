@@ -157,7 +157,7 @@
   // ---- Le tirage ----
 
   // La même question reconnue d'un essai à l'autre : le nombre ; pour comparer, les deux ; pour un problème, sa sorte aussi.
-  const cle = (activite, { m, k, x }) => (activite === COMPARER && m !== "autant" ? [...x].sort((a, b) => a - b).join() : activite === PROBLEMES ? `${m} ${k}` : String(k));
+  const cle = (activite, { m, k, x }) => (activite === COMPARER && m !== "autant" ? [...(x || [])].sort((a, b) => a - b).join() : activite === PROBLEMES ? `${m} ${k}` : String(k));
   const cleDe = (s) => cle(s.activite, { m: s.porte, k: s.tire, x: s.paire });
   // Dans une même évaluation, « 8 ? 1 » et « 1 ? 8 » sont la même question ; quatre cartes à ranger aussi, dans n'importe quel ordre.
   const memeQuestion = (s) => [...(s.activite === SIGNES ? s.termes : s.activite === RANGER ? s.cartes : s.facon === "etapes" ? s.termes : [])].sort((a, b) => a - b).join();
@@ -299,7 +299,11 @@
     const rates = evaluation.q.filter((q) => q.r !== null);
     const combien = (m) => rates.filter((q) => q.m === m).length;
     const m = rates.map((q) => q.m).reduce((a, b) => (combien(b) > combien(a) ? b : a));
-    return { porte: m, dabord: [...new Set(rates.filter((q) => q.m === m).map((q) => q.k))] };
+    return { porte: m, dabord: [...new Set(rates.filter((q) => q.m === m).map(aReprendre))] };
+  }
+  // Le nombre qui rouvre une question : celui tiré ; pour un problème en deux étapes, tout le calcul.
+  function aReprendre({ m, k, n, x = [] }) {
+    return m === "etapes" && x.length === 3 && M.gestesEnDeux(x, n) ? M.codeEtapes(x, n) : k;
   }
 
   // ---- Les évaluations finies ----
@@ -314,7 +318,7 @@
   // La question telle qu'elle s'écrit : « 8+5 », « 34 ? 43 » ; vide quand le nombre suffit.
   function ecrite(evaluation, q) {
     const activite = activiteDe(evaluation);
-    if ([SIGNES, RANGER, COMPARER].includes(activite)) return q.x.join(" ? ");
+    if ([SIGNES, RANGER, COMPARER].includes(activite)) return (q.x || []).join(" ? ");
     return activite === PROBLEMES ? "" : M.ecriture(M.question(evaluation.p, activite, q.m, q.k));
   }
   const note = (evaluation) => evaluation.q.filter((q) => q.r === null).length;
@@ -357,7 +361,7 @@
       .slice(-M.REGLES.evaluationsMax);
   }
 
-  const api = { REGLE, EVALUATIONS, FACONS, pour, prete, tirer, pieges, ensuite, porteApres, aRevoir, ligne, ecrite, activiteDe, note, reussie, valide, derniere, essai, activiteValide, faite, groupeFait, prochaine, ecrire, relire };
+  const api = { REGLE, EVALUATIONS, FACONS, pour, prete, evaluationDe, tirer, pieges, ensuite, porteApres, aRevoir, aReprendre, ligne, ecrite, activiteDe, note, reussie, valide, derniere, essai, activiteValide, faite, groupeFait, prochaine, ecrire, relire };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulierEvaluations = api;
 })(typeof globalThis === "object" ? globalThis : this);

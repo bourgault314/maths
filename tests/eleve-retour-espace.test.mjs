@@ -85,6 +85,7 @@ const JAMAIS = [
   "outils/calcul_mental/defi_calcul_modules.html",
   "outils/calcul_mental/coffres_magiques_solo.html",
   "outils/calcul_mental/flash_anzan.html",
+  "outils/bouliers/rekenrek/mon_boulier.html",
   "outils/club_maths/soley.html",
   "outils/splat_univers.html",
   "outils/splat.html",

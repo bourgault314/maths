@@ -567,6 +567,23 @@ if ($autorise) {
         }
         return "en place (" . number_format((float)filesize($chemin), 0, ',', ' ') . " octets, empreinte " . substr(md5_file($chemin), 0, 10) . ")";
     });
+    // Mon boulier (25/12/2026) : les moteurs de l'appli et la page d'un élève, servis d'ici pour la même raison.
+    verif($lignes, "Moteurs Mon boulier servis localement", function () {
+        $attendus = ['prof/mon_boulier_core.js' => 'MonBoulier', 'prof/mon_boulier_evaluations.js' => 'MonBoulierEvaluations',
+            'prof/mon_boulier_bilan.js' => 'MonBoulierBilan', 'prof/mon_boulier_parcours.js' => 'MonBoulierParcours'];
+        $morceaux = [];
+        foreach ($attendus as $fichier => $marque) {
+            $chemin = __DIR__ . '/' . $fichier;
+            if (!is_file($chemin) || filesize($chemin) === 0) {
+                throw new RuntimeException("$fichier absent : à déposer avec le dossier prof/.");
+            }
+            if (!str_contains((string)file_get_contents($chemin), $marque)) {
+                throw new RuntimeException("$fichier n'est pas le moteur attendu.");
+            }
+            $morceaux[] = basename($fichier) . " " . substr(md5_file($chemin), 0, 10);
+        }
+        return "en place (" . implode(', ', $morceaux) . ")";
+    });
     // Lot 7 (03/09/2026) : le logo et les icônes sont servis d'ici, la
     // politique de contenu n'accepte plus d'image d'un autre domaine. S'ils
     // manquent, les deux pages s'affichent sans logo et sans favicon.

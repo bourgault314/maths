@@ -149,6 +149,15 @@ test("le moteur Solèy servi par suivi.mathsgo.re est la copie exacte de celui d
   );
 });
 
+// Mon boulier (25/12/2026) : le bilan et la progression.
+for (const [nom, copie] of [["core.js", "mon_boulier_core.js"], ["evaluations.js", "mon_boulier_evaluations.js"], ["parcours.js", "mon_boulier_parcours.js"]]) {
+  test(`Mon boulier : ${copie} servi par suivi.mathsgo.re est la copie exacte de celui de l'appli`, () => {
+    const original = `outils/bouliers/rekenrek/mon_boulier/${nom}`;
+    assert.ok(readFileSync(join(racine, original)).equals(readFileSync(join(racine, "_serveur/public/prof", copie))),
+      `recopie le fichier (cp ${original} _serveur/public/prof/${copie}) et ajoute-le à la liste FTP.`);
+  });
+}
+
 test("l'espace élève charge ses moteurs d'ici, avec une version qui suit leur contenu", () => {
   const page = readFileSync(join(racine, "_serveur/public/index.php"), "utf8");
   assert.match(page, /url: "prof\/defi_tables_mon_parcours\.js\?v=<\?= htmlspecialchars\(\$versionMoteur, ENT_QUOTES\) \?>"/);
@@ -171,6 +180,7 @@ test("l'espace élève charge ses moteurs d'ici, avec une version qui suit leur 
   assert.match(page, /\$versionConversions = version_moteur\('defi_conversions_parcours\.js'\);/);
   assert.match(page, /url: "prof\/soley-parcours\.js\?v=<\?= htmlspecialchars\(\$versionSoley, ENT_QUOTES\) \?>"/);
   assert.match(page, /\$versionSoley = version_moteur\('soley-parcours\.js'\);/);
+  assert.match(page, /url: "prof\/mon_boulier_parcours\.js\?v=<\?= htmlspecialchars\(\$versionMonBoulier, ENT_QUOTES\) \?>"/);
   assert.doesNotMatch(page, /https?:\/\/[^"']*\.js/, "aucun script d'un autre domaine");
 });
 
