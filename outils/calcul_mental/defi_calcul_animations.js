@@ -177,7 +177,7 @@
     const n = nombres.filter(v => v < 0).length;
     if (!n) return null;
     const mot = quotient ? "nombre" : "facteur";
-    const etat = signes => Object.freeze(Object.assign({}, image, {masque: true, signes}));
+    const etat = signes => Object.freeze(Object.assign({}, image, {masque: true, signes, place: true}));
     return [
       {image: etat(0), phrase: "Je regarde d’abord les signes.", vus: 0},
       {image: etat(1), phrase: `${n} ${n > 1 ? `${mot}s négatifs` : `${mot} négatif`}, c’est ${n % 2 ? "impair" : "pair"} : le ${quotient ? "quotient" : "produit"} est ${n % 2 ? "négatif" : "positif"}.`, vus: 0},
@@ -198,14 +198,24 @@
     if (points.some(p => !Number.isInteger(p) || p < 0)) return null;
     const pas = v => `${v < 0 ? "−" : "+"} ${espace(v)}`;
     const detour = sauts.length === 2 && sauts[0].val * sauts[1].val < 0;
-    const etat = film => Object.freeze(Object.assign({}, image, {film, acquis: film === sauts.length ? image.acquis : []}));
-    const somme = sauts.length > 1 && !detour ? `${sauts.map(s => espace(s.val)).join(" + ")} = ${espace(sauts.reduce((n, s) => n + s.val, 0))}` : "";
-    const plan = !direct || sauts.length < 2 ? "" : detour ? `${pas(direct)}, c’est ${pas(sauts[0].val)}, puis ${pas(sauts[1].val)}. ` : "";
+    // (Gwenaël, 25/12/2026 : un nombre n'apparaît que lorsque la flèche arrive
+    // dessus. L'arrivée est là dès le début quand l'énoncé la donne : 540 + □ = 700.)
+    const etat = film => Object.freeze(Object.assign({}, image, {film, arriveeConnue: !direct, acquis: film === sauts.length ? image.acquis : []}));
+    const mot = v => `${v < 0 ? "j’enlève" : "j’ajoute"} ${espace(v)}`;
+    if (direct && detour) {
+      const trop = Math.abs(sauts[1].val);
+      return [`${espace(direct)}, c’est ${espace(sauts[0].val)} − ${trop}.`,
+        `${majuscule(mot(sauts[0].val))} : ${espace(depart)} ${pas(sauts[0].val)} = ${espace(points[1])}.`,
+        `C’est ${trop} de trop, donc ${mot(sauts[1].val)} : ${espace(points[1])} ${pas(sauts[1].val)} = ${espace(points[2])}.`
+      ].map((phrase, i) => ({image: etat(i), phrase, vus: i === 2 ? 9 : 0, seTrace: true}));
+    }
+    const somme = sauts.length > 1 ? `${sauts.map(s => espace(s.val)).join(" + ")} = ${espace(sauts.reduce((n, s) => n + s.val, 0))}` : "";
     return points.map((p, i) => {
-      const fait = i ? `${espace(points[i - 1])} ${pas(sauts[i - 1].val)} = ${espace(p)}.` : `${plan || `Je pars de ${espace(p)}. `}`.trim();
+      const fait = i ? `${espace(points[i - 1])} ${pas(sauts[i - 1].val)} = ${espace(p)}.` : `Je pars de ${espace(p)}.`;
       const fin = i === sauts.length;
       const conclusion = !fin ? "" : direct ? ` ${pas(direct)}, c’est fait.` : somme ? ` ${sauts[0].val < 0 ? "J’ai reculé" : "J’ai avancé"} de ${somme}.` : "";
-      return {image: etat(i), phrase: `${fait}${fin ? conclusion : !i && plan ? "" : ` Je vais ${i ? "" : "d’abord "}à ${espace(points[i + 1])}.`}`, vus: fin ? 9 : 0, seTrace: true};
+      const suite = direct ? ` ${majuscule(fin ? "" : mot(sauts[i].val))}.` : ` Je vais ${i ? "" : "d’abord "}à ${espace(points[i + 1])}.`;
+      return {image: etat(i), phrase: `${fait}${fin ? conclusion : suite}`, vus: fin ? 9 : 0, seTrace: true};
     });
   }
 
@@ -474,23 +484,33 @@
       const phrases = [`Je cherche ${c} × ${t} : je compte de ${t} en ${t}.`];
       if (cinq) phrases.push(`5 × ${t} = ${5 * t}.`, `Encore ${c - 5} fois ${t} : ${c} × ${t} = ${c * t}.`);
       else phrases.push(`${c} fois ${t} : ${c} × ${t} = ${c * t}.`);
-      return devoile(im, phrases, chaque(b => {
-        if (b.type === "rect") return 0;
-        const ligne = b.y > 142 ? 1 : 0;
-        const entre = b.y - ligne * 144 > 94;
-        // (Une case tous les 90 : la case k, ou le saut qui mène à la case k + 1.)
-        const k = ligne * 6 + (entre ? Math.round((b.x - 100) / 90) + 1 : Math.round((b.x - 55) / 90));
-        if (!entre && b.y - ligne * 144 < 29) return 0;
-        return k === 0 ? 0 : k > c ? 9 : !cinq || k <= 5 ? 1 : 2;
-      }));
+      return devoile(im, phrases, boites => {
+        // (Onze cases sur une ligne, ou deux lignes au téléphone.)
+        const cases = boites.filter(b => b.type === "rect");
+        return boites.map(b => {
+          // (Les cases, et « 3×6 » au-dessus : là depuis le début.)
+          if (b.type === "rect" || b.texte.includes("×")) return 0;
+          const dedans = cases.findIndex(c0 => b.x > c0.x1 && b.x < c0.x2 && b.y > c0.y1 && b.y < c0.y2);
+          // (Dessous : le saut qui part de la case d'avant.)
+          const ligne = Math.max(...cases.filter(c0 => c0.y2 < b.y + 1).map(c0 => c0.y1));
+          const k = dedans >= 0 ? dedans : cases.findLastIndex(c0 => c0.y1 === ligne && c0.x < b.x) + 1;
+          return k === 0 ? 0 : k > c ? 9 : !cinq || k <= 5 ? 1 : 2;
+        });
+      });
     },
     points(im) {
       const {rangees: n, parRangee: p} = im;
-      const large = 138 / n;
-      return devoile(im, [`Une colonne : ${p} points.`, `Je compte de ${p} en ${p} : ${n > 4 ? `${p}, ${2 * p}, ${3 * p}… jusqu’à ${n * p}` : Array.from({length: n}, (_, i) => (i + 1) * p).join(", ")}.`, `${n} fois ${p}, c’est ${n * p}.`], chaque(b => {
-        if (b.y1 > 57 && b.x > 80 && b.x2 - b.x1 < 40 && b.y2 < (b.type === "rect" ? 1e4 : 1e4)) return b.x < 87 + large ? 0 : 1;
-        return b.x < 80 && b.x2 < 80 ? 0 : b.x2 - b.x1 > 130 && b.y1 > 50 && b.type === "rect" && b.y1 < 65 ? 0 : 2;
-      }));
+      return devoile(im, [`Une colonne : ${p} point${p > 1 ? "s" : ""}.`, `Je compte de ${p} en ${p} : ${n > 4 ? `${p}, ${2 * p}, ${3 * p}… jusqu’à ${n * p}` : Array.from({length: n}, (_, i) => (i + 1) * p).join(", ")}.`, `${n} fois ${p}, c’est ${n * p}.`], boites => {
+        const ronds = boites.filter(b => b.type === "circle");
+        const premier = Math.min(...ronds.map(b => b.x));
+        const [haut, bas] = [Math.min(...ronds.map(b => b.y)), Math.max(...ronds.map(b => b.y))];
+        const largeur = ronds[0].x2 - ronds[0].x1 + 8;
+        return boites.map(b => {
+          // (Les points d'un paquet, et le trait qui l'entoure.)
+          if (b.y1 > haut - 12 && b.y2 < bas + 12 && b.x2 - b.x1 < largeur && b.x > premier - 1) return b.x < premier + 1 ? 0 : 1;
+          return b.x < premier - 12 && b.x2 < premier ? 0 : 2;
+        });
+      });
     },
     "tableau-fleches"(im) {
       const monte = im.operation === "×";
@@ -498,9 +518,10 @@
       const arrivee = chiffres.replace(/[^\d]/g, "");
       const ajoute = /0/.test(arrivee);
       const p = virgule(im.p);
-      const signes = im.etiquette && im.etiquette !== `${im.operation} ${p}` ? `${im.etiquette}, c’est ${im.operation} ${p} : c` : `${im.operation} ${p} : c`;
+      const signes = im.etiquette && im.etiquette !== `${im.operation} ${p}` ? (/^1$|^1,0*$/.test(virgule(im.depart)) ? `${im.etiquette} : c` : `${im.etiquette}, c’est ${im.operation} ${p} : c`) : `${im.operation} ${p} : c`;
       const phrases = [`J’écris ${virgule(im.depart)} dans le tableau.`, `${signes}haque chiffre ${monte ? "monte" : "descend"} ${enRangs(im.p)}.`];
       if (ajoute) phrases.push(`J’écris les 0 : ${chiffres}.`);
+      // (« 10⁴ = □ » : la réponse ne se dit pas avant que les chiffres bougent.)
       return devoile(im, phrases, boites => {
         const bas = Math.min(...boites.filter(b => b.type === "rect" && b.y1 > 118).map(b => b.y1), 1e4);
         return boites.map(b => (b.y1 < bas - 6 && b.y < 84 ? 0 : b.y1 < bas - 2 || b.type === "rect" ? 1 : b.type === "text" && b.texte !== "0" ? 1 : 2));
@@ -517,8 +538,9 @@
       return devoile(im, [`${b}, c’est ${m.map(virgule).join(" + ")} : je coupe le rectangle.`, ...m.map(v => `${virgule(v)} × ${a} = ${virgule(v * a)}.`), `En tout : ${m.map(v => virgule(v * a)).join(" + ")} = ${virgule(a * b)}.`], boites => {
         const cadre = boites.filter(x => x.type === "rect" && x.y1 < 48);
         const bas = Math.max(...cadre.map(x => x.y2));
+        const droite = Math.max(...cadre.map(x => x.x2));
         const coupes = [...new Set(cadre.map(x => Math.round(x.x2)))].sort((x, y) => x - y);
-        return boites.map(x => (x.y > bas ? m.length + 1 : x.y1 > 60 && x.x > 62 && (x.type === "text" || (x.type === "rect" && x.y2 < bas - 4)) ? coupes.findIndex(c => x.x < c) + 1 : 0));
+        return boites.map(x => (x.y > bas ? m.length + 1 : x.type === "line" && x.x2 > droite + 4 ? m.length : x.y1 > 60 && x.x > 62 && (x.type === "text" || (x.type === "rect" && x.y2 < bas - 4)) ? (coupes.findIndex(c => x.x < c) + 1 || m.length) : 0));
       });
     },
     // Doubler le double, couper en deux plusieurs fois.
@@ -532,6 +554,8 @@
     parts(im) {
       const part = im.total / im.parts;
       if (im.cherche === "nombre") return devoile(im, [`${virgule(im.total)}, coupé en ${im.parts} : une part, c’est ${virgule(part)}.`, `${im.pris} parts : ${im.pris} × ${virgule(part)} = ${virgule(im.pris * part)}.`], chaque(b => (b.y < 98 ? 0 : 1)));
+      // (Le nombre de parts est ce qu'on cherche : une seule part d'abord.)
+      if (im.cherche === "parts") return devoile(im, [`Combien de fois ${virgule(part)} dans ${virgule(im.total)} ?`, `${im.parts} fois : ${im.parts} × ${virgule(part)} = ${virgule(im.total)}.`], chaque(() => 0), [Object.freeze(Object.assign({}, im, {premiere: true}))]);
       return devoile(im, [`Je partage ${virgule(im.total)} en ${im.parts} parts égales.`, `Une part, c’est ${virgule(part)} : ${im.parts} × ${virgule(part)} = ${virgule(im.total)}.`], chaque(b => (b.y < 98 && !(b.type === "text" && b.y > 50) ? 0 : 1)));
     },
     "tableau-rang"(im) {
@@ -554,6 +578,12 @@
     "carre-quadrille"(im) {
       const {n} = im;
       if (im.mode === "cote") return devoile(im, [`Un carré de ${virgule(n * n)} carreaux.`, "Combien de carreaux sur un côté ? Le même nombre en haut et à gauche.", `${n} × ${n} = ${virgule(n * n)} : le côté mesure ${n}.`], chaque(b => (b.y > 235 || (b.x > 70 && b.y1 > 48) ? 0 : b.type === "text" || b.type === "rect" ? 2 : 1)));
+      if (!n) return devoile(im, ["0 au carré, c’est 0 × 0.", "0 × 0 = 0."], chaque(b => (b.type === "text" && b.texte.includes("×") ? 0 : 1)));
+      if (n === 1) return devoile(im, ["Un carré de 1 carreau de côté.", "1 × 1 = 1 : un seul carreau."], chaque(b => (b.y > 235 ? 1 : 0)));
+      if (im.mode === "decomposition") {
+        const r = n - 10;
+        return devoile(im, [`${n}, c’est 10 + ${r} : je coupe le carré.`, `${n} × 10 = ${10 * n}.`, `${n} × ${r} = ${n * r}.`, `En tout : ${10 * n} + ${n * r} = ${n * n}.`], chaque(b => (b.y > 240 ? 3 : b.x2 > 256 ? 2 : b.y1 > 100 && b.y2 < 180 && b.x2 - b.x1 < 140 && b.x1 > 74 && b.type !== "line" ? 1 : 0)));
+      }
       return devoile(im, [`Un carré : ${n} carreaux en haut, ${n} carreaux à gauche.`, `${n} rangées de ${n} carreaux.`, `${n} × ${n} = ${virgule(n * n)}.`], chaque(b => (b.y > 235 ? 2 : b.type === "line" && b.x > 70 ? 1 : 0)));
     },
     cube(im) {
@@ -683,8 +713,12 @@
         const reste = im.gauche.filter(p => p.tache && !p.barre).length;
         const nombre = im.droite.find(p => p.v !== undefined);
         if (!reste || !nombre) return null;
-        return devoile(im, ["Les deux côtés valent autant.", `J’enlève ${enX(taches)} de chaque côté : c’est toujours égal.`, `Il reste ${enX(reste)} = ${virgule(nombre.v)}. ${reste > 1 ? `Je divise par ${reste} : ` : ""}${X} = ${im.lignes[1].valeur}.`], chaque(b => (b.y < 140 ? 0 : b.y < 170 ? 1 : 2)),
-          [Object.freeze(Object.assign({}, im, {gauche: nu(im.gauche), droite: nu(im.droite)}))]);
+        // (Chaque ligne s'écrit quand on y est, à sa place.)
+        const [geste, fin] = im.lignes;
+        const attend = l => Object.assign({}, l, {texte: "", valeur: undefined});
+        const etat = (barre, lignes) => Object.freeze(Object.assign({}, im, barre ? {} : {gauche: nu(im.gauche), droite: nu(im.droite)}, {lignes}));
+        return devoile(im, ["Les deux côtés valent autant.", `J’enlève ${enX(taches)} de chaque côté : c’est toujours égal.`, `Il reste ${enX(reste)} = ${virgule(nombre.v)}. ${reste > 1 ? `Je divise par ${reste} : ` : ""}${X} = ${fin.valeur}.`], chaque(() => 0),
+          [etat(false, [attend(geste), attend(fin)]), etat(true, [geste, attend(fin)])]);
       }
       if (im.sorte !== "barre" || !im.ligne || im.masque) return null;
       const debut = Object.freeze(Object.assign({}, im, {masque: true, enX: true}));
@@ -856,7 +890,7 @@
     numeration(im) {
       const noms = {2: "centaines", 1: "dizaines", 0: "unités", "-1": "dixièmes", "-2": "centièmes", "-3": "millièmes"};
       const net = t => t.replace(/^\+\s*/, "");
-      if (im.inconnue || im.lignes.some(l => l.nombre > 9 || !noms[l.unite])) return null;
+      if (im.inconnue || im.lignes.some(l => l.nombre > 9 || !Number.isInteger(l.nombre) || !noms[l.unite])) return null;
       return devoile(im, [...im.lignes.map(l => `${net(l.texte)} : ${l.nombre} dans les ${noms[l.unite]}.`), `Je lis le nombre : ${virgule(im.resultat.nombre)}.`], chaque(b => (b.y < 24 ? 0 : b.type === "line" && b.y2 - b.y1 > 60 ? 0 : Math.min(im.lignes.length, Math.floor((b.y - 27) / 42)))));
     },
     "fois-fraction"(im) {
@@ -955,13 +989,15 @@
         const {nombre: n, taille: t} = im.paquets;
         return devoile(im, [`Un paquet : ${t} jetons −, c’est −${t}.`, `${n} paquets de ${t} jetons −.`, `${im.distance} = ${im.grandeur} jetons − : −${im.grandeur}.`], boites => {
           const premier = boites.filter(b => b.type === "rect" && b.y1 < 40).sort((a, b) => a.x - b.x)[0];
-          return boites.map(b => (b.y > 165 ? 2 : b.y > 130 ? 1 : b.x < premier.x2 + 1 ? 0 : 1));
+          // (Le compte s'écrit avec les paquets ; le total, après.)
+          const bas = Math.max(...boites.map(b => b.y2));
+          return boites.map(b => (b.y > bas - 34 ? 2 : b.y > premier.y2 + 36 ? 1 : b.x < premier.x2 + 1 ? 0 : 1));
         });
       }
       return devoile(im, im.produit !== undefined ? ["Je regarde les deux nombres connus.", "Je compte les nombres négatifs.", "Puis je calcule sans les signes."] : ["Je regarde les signes.", "Je compte les facteurs négatifs.", "Puis je calcule sans les signes."], boites => {
         const lignes = rangees(textesDe(boites));
         const cherche = im.produit !== undefined ? textesDe(boites).filter(b => b.y < 65 && valeurDe(b.texte.replace(/[()]/g, "")) === im.cherche)[0] : null;
-        const autour = b => cherche && b.y < 65 && Math.abs(b.x - cherche.x) < 6;
+        const autour = b => b === cherche;
         return boites.map(b => (autour(b) ? 2 : b.y < 64 ? 0 : bandeDe(lignes, b) >= lignes.length - 1 ? 2 : 1));
       });
     },
@@ -1127,6 +1163,9 @@
       const avant = blocs[i - 1];
       const texte = lu(b.ligne);
       const tAvant = avant.ligne ? lu(avant.ligne) : "";
+      // (Ce qui explique la dernière flèche arrive avec elle.)
+      const fleche = avant.fleches && avant.fleches.ops[avant.fleches.ops.length - 1];
+      if (fleche && (texte.startsWith(`${fleche.g} : `) || /^Le même nombre pour les deux/.test(texte))) return true;
       return finis(tAvant) || /^controle/.test(b.ton || "") || (b.ton === "gris" && !texte.includes("=") && i === blocs.length - 1)
         // (Une phrase écrite sur deux lignes.)
         || Boolean(avant.ligne && b.ton === avant.ton && /^[a-zà-ÿ]{2}/.test(texte) && !/=|[.:]\s*$/.test(tAvant))
@@ -1146,7 +1185,13 @@
     const debuts = [];
     let k = 0;
     let rangs = null;
+    // (« 10⁻² = 1 ÷ 100 », écrit en dessous, explique une ligne déjà là : avec elle.)
+    const explique = i => {
+      const [t, ton] = [blocs[i].ligne ? lu(blocs[i].ligne) : "", blocs[i].ton];
+      return i === blocs.length - 1 && ton === "gris" && t.includes(" = ") ? blocs.findIndex((b, j) => j < i && b.ligne && lu(b.ligne).startsWith(`${t.split(" = ")[0]} = `)) : -1;
+    };
     const ranges = blocs.map((b, i) => {
+      if (explique(i) >= 0) { debuts[i] = debuts[explique(i)]; return Object.assign({}, b, {pas: debuts[i]}); }
       if (i && !colle(i)) k += 1;
       debuts[i] = k;
       const neuf = Object.assign({}, b, {pas: k});
@@ -1157,7 +1202,24 @@
       else if (b.grille && (b.grille.coin === undefined || b.grille.coin === "×")) {
         const {haut, gauche} = b.grille;
         const alEnvers = [...haut, ...gauche].some(m => caches(m).length);
-        neuf.grille = Object.assign({}, b.grille, {pas: alEnvers ? {tetes: plus()} : {cases: plus()}});
+        const pas = {};
+        neuf.grille = Object.assign({}, b.grille, {pas});
+        // (Une case calculée par une ligne d'en dessous s'écrit avec elle :
+        // « 3√3 × √3 = 9 », « 15𝑥 + 15𝑥 = 30𝑥 ».)
+        const produit = c => (haut.length ? `${lu(gauche[Math.floor(c / haut.length)])} × ${lu(haut[c % haut.length]).replace(/^(−.*)$/, "($1)")} = ` : "");
+        const calculs = b.grille.cases.map((_, c) => blocs.findIndex((x, j) => j > i && x.ligne && lu(x.ligne).startsWith(produit(c))));
+        if (alEnvers) {
+          const trouvees = b.grille.cases.map(c => caches(c)[0]);
+          const suite = suivante(i);
+          if (trouvees.some(c => c !== undefined) && suite) {
+            quand(suite, v => { pas.tetes = v; });
+            pas.cases = trouvees.map(() => 0);
+            trouvees.forEach((c, j) => { if (c !== undefined) quand(ligneDe(c, i) || suite, v => { pas.cases[j] = v; }); });
+          } else pas.tetes = plus();
+        } else if (calculs.every(j => j > 0)) {
+          pas.cases = [];
+          calculs.forEach((j, c) => quand(j, v => { pas.cases[c] = v; }));
+        } else pas.cases = plus();
       } else if (b.barres) {
         const pas = {};
         neuf.barres = Object.assign({}, b.barres, {pas});

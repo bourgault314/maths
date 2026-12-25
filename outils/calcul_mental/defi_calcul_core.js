@@ -860,30 +860,60 @@
   // (Lot « soustraction en ligne », 19/12/2026, planche N12 validée : depuis
   // une dizaine entière, `moins` — 40 − 3 = 30 + 10 − 3 = 30 + 7 = 37 —, au
   // lieu du tableau « 3 | 10 », qu'un élève lit 310.)
+  // Lot « l'échange se voit » (25/12/2026, validé par Gwenaël) : le même
+  // calcul en ligne pour le complément (79 + □ = 80 : 79 + 1 = 70 + 9 + 1 =
+  // 70 + 10 = 80, `complement`) et pour les décimaux (9 + 4,4 = 9 + 4 + 0,4 ;
+  // `parts` : {avant, x, signe, y, apres}), au lieu des tableaux où la
+  // dizaine changeait sans qu'on voie l'échange.
+  function partsDeLigne({n, u, d, moins, complement, parts}) {
+    if (parts) return parts;
+    if (complement) return {avant: n - u, x: u, signe: "+", y: d};
+    return moins ? {avant: n - 10, x: 10, signe: "−", y: -d} : {avant: n - u, x: u, signe: "+", y: d};
+  }
   function ligneDizaineImage(L, k, donne = -1, revele = false) {
-    const {n, u, d, moins} = L;
-    const base = moins ? n - 10 : n - u;
+    const {n, u, d, moins, complement, parts} = L;
+    const nb = formaterNombre;
+    const {avant, x, signe, y, apres} = partsDeLigne(L);
     // (71 + 9 : 70 + 10 ; 71 + 19 : 70 + 20.)
-    const milieu = moins ? 10 + d : u + d;
-    const t = (x, c = "") => Object.freeze({t: String(x), c});
+    const milieu = exact(signe === "−" ? x - y : x + y);
+    const total = exact(n + d);
+    const t = (v, c = "") => Object.freeze({t: String(v), c});
     const ton = i => (revele || donne === i ? "" : "vert");
     // (Planche N13 validée le 19/12/2026 : une accolade orange sous
     // « 10 − 3 » (« 1 + 9 ») pointe vers la case de la ligne du dessous.)
     const acc = (m, ou) => Object.freeze(Object.assign({}, m, {accolade: ou}));
-    const lignes = [
-      moins
-        ? {gauche: `${formaterNombre(n)} − ${-d}`, droite: [t(formaterNombre(base)), t(" + "), acc(t(10, "orange"), "de"), t(" − "), acc(t(-d, "orange"), "a")]}
-        : {gauche: `${formaterNombre(n)} + ${d}`, droite: [t(formaterNombre(base)), t(" + "), acc(t(u, "orange"), "de"), t(" + "), acc(t(d, "orange"), "a")]},
-      {droite: [t(formaterNombre(base)), t(" + "), acc(revele || k >= 1 ? t(milieu, ton(0)) : Object.freeze({ici: true}), "pointe")]}
-    ];
-    if (revele || k >= 1) lignes.push({droite: [revele || k >= 2 ? t(formaterNombre(n + d), ton(1)) : Object.freeze({ici: true})]});
-    return {
-      outil: "decimaux-en-ligne",
-      consigne: k === 0 && !revele ? [`${formaterNombre(n)}, c’est ${formaterNombre(base)} + ${moins ? 10 : u}.`] : [],
-      lignes: Object.freeze(lignes.map(l => Object.freeze(Object.assign({}, l, {droite: Object.freeze(l.droite)})))),
+    const ici = Object.freeze({ici: true});
+    const debut = avant === undefined ? [] : [t(nb(avant)), t(" + ")];
+    const suite = apres === undefined ? [] : [t(" + "), t(nb(apres))];
+    const ligne = (z, bout) => [...debut, acc(t(nb(x), "orange"), "de"), t(` ${signe} `), acc(z, "a"), ...bout];
+    const trouve = i => revele || k > i;
+    const image = {outil: "decimaux-en-ligne", ligneDizaine: L, valeur: milieu, hauteurMin: 130};
+    let lignes;
+    if (complement) {
+      // (Ce que l'énoncé donne, 80 = 70 + 10, est là dès le début : la case
+      // est ce qu'il faut ajouter.)
+      lignes = [
+        {gauche: `${nb(n)} +`, gaucheCase: trouve(1) ? t(d, ton(1)) : k === 1 ? ici : t("?", "bleu"), droite: ligne(trouve(0) ? t(d, ton(0)) : ici, suite)},
+        {droite: [...debut, acc(t(milieu), "pointe")]},
+        {droite: [t(nb(total))]}
+      ];
+      image.valeur = d;
+      image.hauteurMin = 154;
+    } else {
+      lignes = [
+        {gauche: parts ? parts.gauche : `${nb(n)} ${moins ? "−" : "+"} ${nb(Math.abs(d))}`, droite: ligne(t(nb(y), "orange"), suite)},
+        {droite: [...debut, trouve(0) ? acc(t(nb(milieu), ton(0)), "pointe") : Object.freeze({ici: true, ...(apres === undefined ? {} : {accolade: "pointe"})}), ...suite]}
+      ];
+      if (trouve(0)) lignes.push({droite: [trouve(1) ? t(nb(total), ton(1)) : ici]});
+    }
+    const coupe = `${nb(n)}, c’est ${nb(avant)} + ${complement ? `${u}. ${nb(total)}, c’est ${nb(avant)} + 10` : moins ? 10 : u}.`;
+    const consigne = [parts ? parts.dit : coupe];
+    return Object.assign(image, {
+      consigne: k === 0 && !revele ? consigne : [],
+      ...(complement && !revele && k > 0 ? {placeConsigne: consigne} : {}),
+      lignes: Object.freeze(lignes.map(l => Object.freeze(Object.assign({}, l, {droite: Object.freeze(l.droite)}))))
       // (3 lignes, ou la consigne et 2 lignes : la même hauteur à chaque étape.)
-      ligneDizaine: L, valeur: milieu, hauteurMin: 130
-    };
+    });
   }
   function tableauEtat(spec, etat) {
     if (spec.enLigne) {
@@ -1057,15 +1087,10 @@
   }
   // Le complément à la dizaine : 74 + □ = 80 → 4 + □ = 10.
   function tableauDizaineSuivante(a, cible) {
-    const rs = rangsJusqua(cible);
+    // (Lot « l'échange se voit », 25/12/2026 : le tableau écrivait 7 | 9 puis
+    // 8 | 0, sans l'échange. Gwenaël : « c'est bon ce que tu proposes ».)
     const u = a % 10;
-    return {
-      cols: colonnesTout(rs, 1), lab: labTout(rs),
-      lignes: [{label: formaterNombre(a), cells: rs.map(x => (x > a ? null : celT(chiffreTexte(a, x))))},
-        {label: "+ ?", trouve: `+ ${formaterNombre(cible - a)}`, cells: rs.map(x => (x === 1 ? CIBLE_T : null))}],
-      res: {label: formaterNombre(cible), cells: rs.map(x => celT(chiffreTexte(cible, x)))},
-      valeur: 10 - u, etape: {texte: `${u} + ${CASE} = 10`, reponse: 10 - u}
-    };
+    return {enLigne: Object.freeze({n: a, u, d: cible - a, complement: true}), valeur: 10 - u, etape: {texte: `${u} + ${CASE} = 10`, reponse: 10 - u}};
   }
   // Ajouter ou retrancher un chiffre d'un seul saut (A10, A11, leurs leçons
   // comprises) : le tableau, ou null (deux sauts : la droite).
@@ -10123,8 +10148,20 @@
   // échange », CM2. Pas de carrés (rien à ajouter aux dixièmes) : le
   // tableau de numération de D4, les unités avec les unités.
   const avecUnEntier = calcul => calcul.module === "D6" && (Number.isInteger(calcul.donnees.a) || Number.isInteger(calcul.donnees.b));
+  // (9 + 4,4 = 9 + 4 + 0,4 = 13 + 0,4 : la dizaine passe, le tableau et sa
+  // retenue ne le montraient pas.)
+  function deuxEnLigne(calcul) {
+    const {a, b, ea, eb} = calcul.donnees;
+    if (ea + eb < 10) return null;
+    const reste = exact(a + b - ea - eb);
+    const coupe = Number.isInteger(a) ? b : a;
+    const parts = Object.freeze({x: ea, signe: "+", y: eb, apres: reste, gauche: `${f(a)} + ${f(b)}`, dit: `${f(coupe)}, c’est ${f(Math.floor(coupe))} + ${f(reste)}.`});
+    return {enLigne: Object.freeze({n: a, d: b, parts}), valeur: ea + eb, etape: {texte: `${ea} + ${eb} = ${CASE}`, reponse: ea + eb}};
+  }
   function deuxTableau(calcul, inconnue) {
     const {a, b, r, ea, eb} = calcul.donnees;
+    const passage = deuxEnLigne(calcul);
+    if (passage) return tableauEtat(passage, inconnue ? "aide" : "trouve");
     const retenue = ea + eb >= 10 ? [1] : [];
     const change = new Set([0, ...retenue]);
     return {
