@@ -321,6 +321,7 @@
       serie.paire = hasard() < 0.5 ? [nombre, autre] : [autre, nombre];
       serie.attendu = porte === "plus" ? Math.max(nombre, autre) : Math.min(nombre, autre);
     }
+    serie.place = Math.floor(hasard() * 4); // où tombe la bonne réponse quand il y a quatre choix
     return serie;
   }
 
@@ -510,14 +511,19 @@
     return serie.etat === "juste" && serie.bonnes % REGLES.bravoTousLes === 0;
   }
 
-  // Quatre réponses : la bonne et trois voisines, rangées.
-  function choixVoisins(n, palier) {
-    const choix = [n];
-    for (const ecart of [1, -1, 10, -10, 2, -2, 3, -3, 4]) {
-      const v = n + ecart;
-      if (choix.length < 4 && v >= 0 && v <= palier) choix.push(v);
-    }
-    return choix.sort((a, b) => a - b);
+  // Quatre réponses rangées : la bonne et trois voisines, dont une à un près. « place » (0 à 3) : combien sont
+  // plus petites. Tirée à chaque question, sinon la bonne réponse serait presque toujours le deuxième bouton.
+  function choixVoisins(n, palier, place) {
+    const ecarts = [1, 10, 2, 3];
+    const petits = ecarts.map((e) => n - e).filter((v) => v >= 0);
+    const grands = ecarts.map((e) => n + e).filter((v) => v <= palier);
+    const avant = Math.max(3 - grands.length, Math.min(place, petits.length));
+    return [n, ...petits.slice(0, avant), ...grands.slice(0, 3 - avant)].sort((a, b) => a - b);
+  }
+  // Entre deux dizaines : quatre dizaines qui se suivent, la bonne à la place tirée.
+  function choixDizaines(d, place) {
+    const debut = Math.max(0, Math.min(60, d - 10 * place));
+    return [0, 10, 20, 30].map((k) => debut + k);
   }
 
   // ---- La voix ----
@@ -690,7 +696,7 @@
     CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT,
     MENUS, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
-    choixVoisins, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
+    choixVoisins, choixDizaines, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
     evaluable, regleEvaluation, portesEvaluees, tirerEvaluation, question, note, ligneEvaluee, reussieEvaluation, porteValide, activiteValide, groupeValide, ecrireEvaluations, relireEvaluations,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
