@@ -555,6 +555,18 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
   écriture nouvelle de l'appareil passe par `stockageAppareil()`, jamais par
   `window.localStorage` directement.
 
+## Titres pour Google (depuis le 25/12/2026)
+
+- Toute nouvelle appli publiée reçoit dès sa création un titre et, si besoin,
+  une description pour Google dans `scripts/lib/seo-textes.mjs`, puis
+  `npm run seo:generer` ; sinon `tests/seo-publication.test.mjs` rougit.
+- Le titre dit ce qu'un parent ou un enseignant tape (la notion, le matériel,
+  la classe, « en ligne » ou « à imprimer »), en 65 caractères au plus. Jamais
+  « gratuit » (choix de Gwenaël), jamais une promesse que l'outil ne tient pas.
+- Ces textes ne changent rien à l'écran : le nom affiché reste celui du
+  catalogue. Une page dont le script change `document.title` garde, en
+  français, le titre écrit dans la page.
+
 ## Compteur de visites (depuis le 06/11/2026)
 
 - Chaque page HTML du plan du site (`sitemap.xml`) charge

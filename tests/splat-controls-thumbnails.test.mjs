@@ -87,9 +87,9 @@ test("la collection et les outils portent tous le nom Splat avec son point d’e
   assert.match(catalogue, /"outils\/splat_tache_barre\.html": \{[\s\S]{0,180}?"cardTitle": "Petit SPLAT!"/);
   assert.match(catalogue, /"outils\/splat_equations\.html": \{[\s\S]{0,180}?"cardTitle": "SPLAT! — équations"/);
   assert.match(legacyCatalogue, /"id": "splat",[\s\S]*?"title": "SPLAT!"/);
-  assert.match(classic, /<title>SPLAT! — relations et inconnues/);
-  assert.match(equations, /<title>SPLAT! — équations/);
-  assert.match(petit, /<title>Petit SPLAT! — fiches et schémas en barres/);
+  assert.match(classic, /<title>SPLAT!/);
+  assert.match(equations, /<title>SPLAT!\s*équations/);
+  assert.match(petit, /<title>Petit SPLAT!/);
 });
 
 test("la collection Splat dispose d’un bandeau propre et credite Steve Wyborney", () => {

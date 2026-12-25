@@ -186,7 +186,7 @@ test("la carte : trois listes, un vrai calcul raté sans dire de qui, aucun pré
 
 test("VERSION : le manifeste est celui du lot", () => {
   const version = readFileSync(join(racine, "_serveur/public/VERSION"), "utf8");
-  assert.match(version, /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-[a-z0-9-]+$/m);
+  assert.match(version, /^lot soley-[a-z0-9-]+$|^lot mon-boulier-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-[a-z0-9-]+$/m);
 });
 
 test("relecture Codex du 18/12 : une étoile perdue trois fois (« à voir en classe ») reste dans « Gagnée par », à l'écran comme dans le tableau", () => {

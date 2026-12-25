@@ -887,13 +887,16 @@ test("la soustraction posée : chaque erreur se reconnaît, et l'évaluation reg
   assert.equal(M.verifierColonne(sans, ecrit({ u: "3", r: "3" })), "encore", "rien à casser");
   assert.equal(M.ecriture(neuve()), "43−17");
   const s = neuve("aposer");
-  assert.equal(M.valeurJugee(s, ecrit({})), 26);
-  assert.equal(M.valeurJugee(s, ecrit({ r: "" })), 26, "dizaine cassée de tête, résultat juste : permis, comme la retenue de l'addition");
-  for (const x of [{ u: "4", r: "" }, { d: "3" }, { u: "5" }, { lignes: [["1", "7"], ["4", "3"]] }, { r: "2" }]) assert.notEqual(M.valeurJugee(s, ecrit(x)), 26, JSON.stringify(x));
-  assert.notEqual(M.valeurJugee(M.question(100, RETRAIT, "aposer", 43007), ecrit({ lignes: [["4", "3"], ["7", ""]], d: "3" })), 36, "43 − 7 mal aligné, résultat juste");
+  assert.deepEqual(M.jugerPose(s, ecrit({})), { valeur: 26, juste: true });
+  assert.deepEqual(M.jugerPose(s, ecrit({ r: "" })), { valeur: 26, juste: true }, "dizaine cassée de tête, résultat juste : permis, comme la retenue de l'addition");
+  for (const x of [{ u: "4", r: "" }, { d: "3" }, { u: "5" }, { lignes: [["1", "7"], ["4", "3"]] }, { r: "2" }]) assert.equal(M.jugerPose(s, ecrit(x)).juste, false, JSON.stringify(x));
+  // 44 − 18 donne aussi 26 : ce ne sont pas les nombres demandés. Le nombre noté reste celui que l'enfant a écrit.
+  assert.deepEqual(M.jugerPose(s, ecrit({ lignes: [["4", "4"], ["1", "8"]] })), { valeur: 26, juste: false });
+  assert.deepEqual(M.jugerPose(s, ecrit({ lignes: [["1", "7"], ["4", "3"]], d: "3" })), { valeur: 36, juste: false });
+  assert.deepEqual(M.jugerPose(M.question(100, RETRAIT, "aposer", 43007), ecrit({ lignes: [["4", "3"], ["7", ""]], d: "3" })), { valeur: 36, juste: false }, "43 − 7 mal aligné, résultat juste");
   // Écrire tout ce qu'on peut écrire dans les cases du calcul : le bon résultat, avec la bonne dizaine cassée ou rien.
   const cases = ["", ..."0123456789"];
-  const justes = cases.flatMap((r) => cases.slice(1).flatMap((x) => cases.slice(1).filter((y) => M.valeurJugee(s, ecrit({ r, u: x, d: y })) === 26).map((y) => [r, x, y])));
+  const justes = cases.flatMap((r) => cases.slice(1).flatMap((x) => cases.slice(1).filter((y) => M.jugerPose(s, ecrit({ r, u: x, d: y })).juste).map((y) => [r, x, y])));
   assert.deepEqual(justes, [["", "6", "2"], ["3", "6", "2"]]);
   const journal = [];
   M.verifierColonne(s, ecrit({ lignes: [["1", "7"], ["4", "3"]] }));
@@ -979,15 +982,60 @@ test("deux questions pareilles dans une évaluation : seulement quand il n'y en 
   }
 });
 
+test("40 − 17 : le zéro des unités s'écrit ; l'oublier se refait, sans compter une erreur", () => {
+  const s = M.question(100, RETRAIT, "aposer", 40017);
+  const ecrit = (u) => ({ lignes: [["4", u], ["1", "7"]], u: "3", r: "3", d: "2" });
+  assert.equal(M.verifierColonne(s, ecrit("")), "encore");
+  assert.equal(s.essais, 0);
+  assert.equal(M.jugerPose(s, ecrit("")).juste, false);
+  assert.equal(M.jugerPose(s, ecrit("0")).juste, true);
+  assert.equal(M.verifierColonne(s, ecrit("0")), "suite");
+});
+
+test("à l'entraînement aussi, un problème en deux étapes raté revient avec les mêmes nombres", () => {
+  const h = hasard(77);
+  const s = M.nouvelleSerie(20, h, { activite: PROBLEMES, porte: "etapes", classe: 1 });
+  const rate = [s.termes, s.gestes, s.attendu];
+  M.repondre(s, 99);
+  M.repondre(s, 99);
+  const suivants = [1, 2, 3].map(() => { M.questionSuivante(s, h); const vu = [s.termes, s.gestes, s.attendu]; M.repondre(s, s.attendu); return vu; });
+  assert.ok(suivants.some((vu) => JSON.stringify(vu) === JSON.stringify(rate)));
+  // Même au petit palier, où il n'y a que quelques réponses : jamais deux fois de suite le même problème.
+  for (let k = 0; k < 40; k += 1) {
+    const petite = M.nouvelleSerie(10, h, { activite: PROBLEMES, porte: "etapes", classe: 1 });
+    for (let q = 0; q < 60; q += 1) {
+      const avant = petite.attendu;
+      if (q % 3 === 0) { M.repondre(petite, 99); M.repondre(petite, 99); } else M.repondre(petite, avant);
+      M.questionSuivante(petite, h);
+      assert.notEqual(petite.attendu, avant);
+    }
+  }
+});
+
+test("un problème en deux étapes raté se reprend avec les mêmes nombres et les mêmes gestes", () => {
+  const h = hasard(31);
+  for (const palier of [10, 20, 59]) for (let i = 0; i < 400; i += 1) {
+    const q = M.nouvelleSerie(palier, h, { activite: PROBLEMES, porte: "etapes", classe: 1 });
+    const code = M.codeEtapes(q.termes, q.attendu);
+    const s = M.nouvelleSerie(palier, h, { activite: PROBLEMES, porte: "etapes", classe: 1, dabord: [code] });
+    assert.deepEqual([s.termes, s.gestes, s.attendu, s.milieu], [q.termes, q.gestes, q.attendu, q.milieu]);
+    assert.ok(M.portes(1, PROBLEMES, palier).includes("etapes"));
+    M.questionSuivante(s, h);
+    assert.ok(s.attendu <= palier);
+  }
+  // Un nombre inventé dans l'adresse n'ouvre rien d'impossible.
+  const s = M.nouvelleSerie(10, h, { activite: PROBLEMES, porte: "etapes", classe: 1, dabord: [1991212, 9999999, 4000000] });
+  assert.ok(s.attendu <= 10 && s.termes.every((n) => n <= 12));
+});
+
 test("l'addition posée en évaluation : un résultat juste ne cache ni des nombres mal recopiés, ni une retenue fausse", () => {
   const serie = M.question(100, COLONNES, "aposer", 49005);
   const juste = { lignes: [["4", "9"], ["", "5"]], u: "4", r: "1", d: "5" };
-  assert.equal(M.valeurJugee(serie, juste), 54);
-  assert.equal(M.valeurJugee(serie, { ...juste, r: "" }), 54, "la retenue peut rester en tête");
-  assert.equal(M.valeurJugee(serie, { ...juste, lignes: [["", "5"], ["4", "9"]] }), 54, "dans l'ordre qu'on veut");
+  assert.deepEqual(M.jugerPose(serie, juste), { valeur: 54, juste: true });
+  assert.ok(M.jugerPose(serie, { ...juste, r: "" }).juste, "la retenue peut rester en tête");
+  assert.ok(M.jugerPose(serie, { ...juste, lignes: [["", "5"], ["4", "9"]] }).juste, "dans l'ordre qu'on veut");
   for (const faute of [{ lignes: [["", "1"], ["", "1"]] }, { lignes: [["4", "9"], ["5", ""]] }, { r: "9" }, { d: "4" }]) {
-    const v = M.valeurJugee(serie, { ...juste, ...faute });
-    assert.ok(v !== 54 && M.entier(v, 0, 999), JSON.stringify(faute));
+    assert.deepEqual(M.jugerPose(serie, { ...juste, ...faute }), { valeur: faute.d ? 44 : 54, juste: false }, JSON.stringify(faute));
   }
 });
 
