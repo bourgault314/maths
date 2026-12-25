@@ -20,7 +20,7 @@
 <!-- L'élève venu de son espace (suivi de classe, étape 2) : le billet #b=… sort de l'adresse avant tout -->
 <script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
 <script src="soley/js/entree.js?v=20261223-1"></script>
-<link rel="stylesheet" href="soley/css/soley.css?v=20261224-10">
+<link rel="stylesheet" href="soley/css/soley.css?v=20261225-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -59,12 +59,12 @@
   <a class="retour-espace" id="lien-retour" href="https://suivi.mathsgo.re/" aria-label="Retour à mon espace" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>
   <p id="suivi-repere" class="suivi-repere" hidden></p>
   <div id="wlist"></div>
-  <!-- Le monde sous-marin des élèves : un seul médaillon, toujours ouvert (soley/js/sous-marin.js) -->
+  <!-- Le monde sous-marin des élèves : un seul médaillon, ouvert avec le monde 2 (soley/js/sous-marin.js) -->
   <div id="abysse">
     <svg class="chapelet" width="150" height="40" viewBox="0 0 150 40" aria-hidden="true"><g fill="none" stroke="#d9f6ff" stroke-width="1.4" opacity=".7"><circle cx="52" cy="16" r="3"/><circle cx="76" cy="14" r="2"/><circle cx="96" cy="22" r="2.600"/><circle cx="118" cy="10" r="3.500"/></g></svg>
     <button id="plonger" type="button">
-      <span class="medaille"><span class="mdisque"><svg class="wico" viewBox="0 0 46 46" aria-hidden="true"></svg></span></span>
-      <span class="plaque"><span class="wname">Les niveaux des élèves</span><span id="plongermot"></span></span>
+      <span class="medaille"><span class="mdisque"><svg class="wico" viewBox="0 0 46 46" aria-hidden="true"></svg></span><span class="mcadenas"></span></span>
+      <span class="plaque"><span class="wname">Les niveaux des élèves</span><span id="plongermot"></span><span class="wcond"></span></span>
     </button>
   </div>
   <footer class="site-footer">
@@ -184,9 +184,9 @@
 <script src="soley/js/engine.js?v=20261225-1"></script>
 <script src="soley/js/render.js?v=20261224-22"></script>
 <script src="soley/js/ciel-austral.js?v=20261224-2"></script>
-<script src="soley/js/sous-marin.js?v=20261224-1"></script>
+<script src="soley/js/sous-marin.js?v=20261225-1"></script>
 <script src="soley/js/niveaux-eleves.js?v=20261224-1"></script>
-<script src="soley/js/ui.js?v=20261225-1"></script>
+<script src="soley/js/ui.js?v=20261225-3"></script>
 <script src="soley/js/main-guide.js"></script>
 </body>
 </html>

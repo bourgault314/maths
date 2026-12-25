@@ -2161,6 +2161,28 @@ function eveillerZones(ouverts){
   }),{rootMargin:'40px 0px'});
   document.querySelectorAll('#wlist .vigie').forEach(v=>veilleurZones.observe(v));
 }
+/* LES NIVEAUX DES ÉLÈVES ATTENDENT LE MONDE 2 (Gwenael, 25/12/2026 : une nouvelle joueuse « se demandait s'il
+   fallait qu'elle clique sur le niveau des élèves »). Tant que le lagon n'est pas réussi, le sous-marin du bas est
+   fermé comme un monde, celui du haut n'est pas là, et l'or du sentier part du lagon. */
+/* un monde peut avoir DEUX portes depuis le chemin de l'école : on les annonce
+   toutes, séparées par « ou » — sinon l'élève qui a suivi les écoles ne
+   comprendrait pas pourquoi la porte s'ouvre */
+const conditionDe=wid=>portesDeMonde(wid).map(pid=>{
+  const pw=WORLDS.find(w=>w.id===pid), s=seuilDe(pid), nb=decouvertesMonde(pid).length;
+  return `Réussis ${s} niveaux de « ${pw.label} » (${reussisMonde(pid)}/${s})`+
+    (nb?`, dont ses ${nb} découvertes (${decouvertesReussies(pid)}/${nb})`:'');
+}).join(' — ou ');
+const eauxOuvertes=()=>mondeDeverrouille('canne');
+/* un monde fermé ne montre que son nom ; ce qu'il faut réussir s'ouvre quand on le touche, un seul à la fois, et se referme
+   au toucher suivant (Gwenael, 24/12/2026 : « c'est trop lourd, ça cache tout le décor ») */
+function montrerCondition(bt){
+  document.querySelectorAll('.wrow.locked,#plonger.locked').forEach(b=>{
+    const oui=b===bt&&!b.classList.contains('montre');b.classList.toggle('montre',oui);b.setAttribute('aria-expanded',String(oui));});
+  if(!bt)return;
+  /* #plonger est centré par un transform : c'est son médaillon qui tremble */
+  const t=bt.id==='plonger'?bt.querySelector('.medaille'):bt;
+  t.classList.remove('shake');void t.offsetWidth;if(bt.classList.contains('montre'))t.classList.add('shake');
+}
 function renderHome(){
   const totF=LV.reduce((a,l)=>a+l.fruits.length,0);
   const gotF=LV.reduce((a,l,i)=>a+(save.fruits[lvId(i)]||0),0);
@@ -2177,7 +2199,7 @@ function renderHome(){
     `<span><b class="nb">${cocheIco(15)} ${nd}/${LV.length}</b> <i class="mot mot-n">niveaux</i></span><span><b class="nb">${soleilIco(true,15)} ${totE}/${LV.length*3}</b> <i class="mot">petits soleils</i></span><span><b class="nb">${fruitMini('letchi')} ${gotF}/${totF}</b> <i class="mot">fruits péi</i></span>`+
     /* Gwenael (23/12/2026) : de n'importe où sur la carte, droit au monde sous-marin */
     /* (les ateliers chargent ui.js sans le monde sous-marin) */
-    (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`+
+    (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves"${eauxOuvertes()?'':' hidden'}>${SousMarin.petit}</button>`+
     /* sans code, la flèche ramène aux jeux du site ; sous un code, celle de Mon espace prend sa place (soley.css) */
     `<a id="retour-site" href="/outils/index.html?domain=jeux-recherches&amp;notion=strategie" aria-label="Retour aux jeux de maths&amp;go" title="Retour aux jeux"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>`:'');
   if(SUIVI)SUIVI.majAccueil(); /* l'élève à code : sa ligne de suivi et la flèche reviennent dans la pastille */
@@ -2192,7 +2214,7 @@ function renderHome(){
   const pc=v=>(100*v).toFixed(3)+'%';
   /* sentier : or jusqu'au monde en cours, pointillé pâle au-delà */
   const m=morceauxSentier();
-  const fait=m.slice(0,enCours+1).join(' '), reste=m.slice(enCours+1).join(' ');
+  const fait=m.slice(eauxOuvertes()?0:1,enCours+1).join(' '), reste=[...(eauxOuvertes()?[]:[m[0]]),...m.slice(enCours+1)].join(' ');
   let sentier=`<path d="${m.join(' ')}" fill="none" stroke="#2a1a1466" stroke-width="22" stroke-linecap="round"/>
     <path d="${m.join(' ')}" fill="none" stroke="#e2c98f" stroke-width="12" stroke-linecap="round" opacity=".5"/>
     <path d="${reste}" fill="none" stroke="#fff6e0" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 13" opacity=".85"/>
@@ -2206,15 +2228,7 @@ function renderHome(){
     const nd2=idxs.filter(i=>save.done[lvId(i)]).length;
     const e2=idxs.reduce((a,i)=>a+etoiles(i),0);
     const ouvert=ouverts[wi];
-    /* un monde peut avoir DEUX portes depuis le chemin de l'école : on les annonce
-       toutes, séparées par « ou » — sinon l'élève qui a suivi les écoles ne
-       comprendrait pas pourquoi la porte s'ouvre */
-    const porte=pid=>{
-      const pw=WORLDS.find(w=>w.id===pid), s=seuilDe(pid), nb=decouvertesMonde(pid).length;
-      return `Réussis ${s} niveaux de « ${pw.label} » (${reussisMonde(pid)}/${s})`+
-        (nb?`, dont ses ${nb} découvertes (${decouvertesReussies(pid)}/${nb})`:'');
-    };
-    const condTexte=ouvert?'':portesDeMonde(w.id).map(porte).join(' — ou ');
+    const condTexte=ouvert?'':conditionDe(w.id);
     /* anneau de progression autour du médaillon (fraction des niveaux réussis) */
     const R=41, C=2*Math.PI*R, f=idxs.length?nd2/idxs.length:0;
     /* monde ouvert : ce qui reste à réussir est gris CLAIR, cerné de brun (Gwenael, 24/12/2026 : l'ancien doré foncé passait pour une ombre) */
@@ -2251,15 +2265,10 @@ function renderHome(){
       ${etapes}${vigies}${joueur}
     </div>`;
   eveillerZones(ouverts);
-  /* un monde fermé ne montre que son nom ; ce qu'il faut réussir s'ouvre quand on le touche, un seul à la fois, et se referme
-     au toucher suivant (Gwenael, 24/12/2026 : « c'est trop lourd, ça cache tout le décor ») */
-  const montrer=bt=>document.querySelectorAll('.wrow.locked').forEach(b=>{
-    const oui=b===bt&&!b.classList.contains('montre');b.classList.toggle('montre',oui);b.setAttribute('aria-expanded',String(oui));});
-  document.getElementById('wlist').onclick=ev=>{if(!ev.target.closest('.wrow'))montrer(null);};
+  if(typeof SousMarin==='object')SousMarin.fermer(eauxOuvertes()?'':conditionDe('canne'),cadenas);
+  document.getElementById('wlist').onclick=ev=>{if(!ev.target.closest('.wrow'))montrerCondition(null);};
   document.querySelectorAll('.wrow').forEach(bt=>bt.addEventListener('click',()=>{
-    if(bt.classList.contains('locked')){
-      montrer(bt);bt.classList.remove('shake');void bt.offsetWidth;if(bt.classList.contains('montre'))bt.classList.add('shake');return;
-    }
+    if(bt.classList.contains('locked')){montrerCondition(bt);return;}
     entreeMonde(bt);
     openWorld(bt.dataset.w);
   }));
@@ -2351,6 +2360,11 @@ function openWorld(wid){
   /* les niveaux défis ferment la grille, sous leur propre titre ; les autres gardent
      leur numéro dans l'ordre du monde */
   const ordinaires=idxs.filter(i=>!LV[i].defi), defis=idxs.filter(i=>LV[i].defi);
+  /* PAR OÙ COMMENCER (Gwenael, 25/12/2026 : une nouvelle joueuse, entrée dans le lagon, « savait pas sur quoi cliquer ») :
+     le premier niveau pas encore réussi est allumé, comme le monde en cours sur la carte. Tant qu'aucun niveau du jeu
+     n'est réussi, la petite main du niveau 1 le montre aussi. */
+  const ici=modeClasse?undefined:ordinaires.find(i=>!save.done[lvId(i)]);
+  const main=ici!==undefined&&!LV.some((l,i)=>save.done[lvId(i)])&&typeof mainGuideSVG==='function';
   const carte=(gi,li)=>{
     const done=save.done[lvId(gi)];
     const e=etoiles(gi);
@@ -2360,13 +2374,14 @@ function openWorld(wid){
        vide ; il devient plein, et se touche, quand le cours peut se relire. Vide, il
        laisse passer le toucher : c'est la carte qui s'ouvre. */
     return `<div class="lvcell">
-      <button class="lvcard ${done?'done':''}" data-i="${gi}">
+      <button class="lvcard ${done?'done':''}${gi===ici?'ici':''}" data-i="${gi}">
         ${apporteCours(gi)&&!lc.length?`<span class="lvlivre" role="img" aria-label="Cours à découvrir">${coursIco(false)}</span>`:''}
         ${LV[gi].defi||MARQUES_DEFI.has(lvId(gi))?'<span class="lvdefi">Défi</span>':''}
         <div class="num">${numeroDansMonde(gi)}</div>
         <div class="lvinfo"><div class="lvnom">${LV[gi].name.replace(/ ([?!])/g,'\u00a0$1')}</div>
         <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
       </button>
+      ${main&&gi===ici?`<div class="lvmain" aria-hidden="true">${mainGuideSVG()}</div>`:''}
       ${lc.length?`<div class="lvpied"><button class="lvcours" data-cours="${lc.join(' ')}" data-niveau="${gi}" type="button" aria-label="Revoir le cours du niveau ${numeroDansMonde(gi)}, ${LV[gi].name}" title="Revoir le cours">${coursIco(true)}</button></div>`:''}
     </div>`;
   };

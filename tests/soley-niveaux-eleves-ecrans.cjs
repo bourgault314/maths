@@ -218,6 +218,14 @@ async function demarrer() {
     const ami = await fenetre("camarade", {depart: code => { if (sessionStorage.getItem("recette")) return; sessionStorage.setItem("recette", "1"); sessionStorage.setItem("mathsgo-suivi-code", code); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, donnees: s.codeAmi});
     await ami.goto(SITE + "soley.html");
     await ami.waitForFunction(() => /1 niveau à essayer/.test(document.getElementById("plongermot").textContent), null, {timeout: 15000});
+    // Fermé jusqu'au monde 2 (25/12/2026) : le toucher dit ce qu'il faut réussir ; le lagon réussi, il s'ouvre.
+    assert.equal(await ami.locator("#hometotsub").isVisible(), false, "début du jeu : pas de sous-marin en haut");
+    await ami.click("#plonger");
+    assert.equal(await ami.locator("#eaux.active").count(), 0, "début du jeu : on ne plonge pas");
+    assert.match(await ami.innerText("#plonger .wcond"), /Le lagon/);
+    await ami.evaluate(() => { idxMonde("lagon").forEach(i => SUIVI.noter("victoire", lvId(i), {fruits: 0, pieces: 3})); rechargerSauvegarde(); });
+    await ami.waitForSelector("#hometotsub", {state: "visible"});
+    assert.equal(await ami.locator("#plonger .wcond").isVisible(), false);
     await ami.click("#plonger");
     const compte = () => ami.evaluate(async code => (await (await fetch("https://suivi.mathsgo.re/api/niveaux.php", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "miens", code})})).json()).niveaux.map(n => [n.essais, n.reussites]), s.code);
     await ami.click("#homecoin .liste .niveau");

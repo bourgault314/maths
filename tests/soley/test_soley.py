@@ -392,6 +392,17 @@ def principal():
                 and "dont ses 5 découvertes (0/5)" in cond,
                 cond.strip())
 
+        # T8c bis — les niveaux des élèves attendent le monde 2 (25/12/2026)
+        page.click("#plonger", force=True)
+        eaux = page.evaluate("""() => ({
+          plonge: document.getElementById('eaux').classList.contains('active'),
+          cond: getComputedStyle(document.querySelector('#plonger .wcond')).display !== 'none'
+            && document.querySelector('#plonger .wcond').textContent,
+          haut: getComputedStyle(document.getElementById('hometotsub')).display,
+        })""")
+        section("T8 début du jeu : niveaux des élèves fermés, condition au toucher, pas de sous-marin en haut",
+                not eaux["plonge"] and "Réussis 7 niveaux" in (eaux["cond"] or "") and eaux["haut"] == "none", str(eaux))
+
         # T8d — zéro défilement horizontal sur l'accueil téléphone
         defil = page.evaluate("() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })")
         section("T8 accueil téléphone : zéro défilement horizontal",
@@ -444,13 +455,20 @@ def principal():
                 "toucher à la canne",
                 etat["pitons"] and not etat["foret"],
                 f"pitons={etat['pitons']}, forêt={etat['foret']} — {etat['condForet']}")
+        section("T8 monde 2 ouvert : les niveaux des élèves aussi",
+                pg4.evaluate("() => !document.querySelector('#plonger.locked') && !document.getElementById('hometotsub').hidden"), "")
         pg4.click(".wrow[data-w='lagon']")
         cartes = pg4.evaluate("""() => ({
+          ici: [...document.querySelectorAll('.lvcard.ici')].map(b => +b.dataset.i),
+          attendu: idxMonde('lagon').find(i => !LV[i].defi && !save.done[lvId(i)]),
+          main: document.querySelectorAll('.lvmain').length,
           zigzagPleins: document.querySelectorAll(".lvcard[data-i='1'] .sunico.plein").length,
           zigzagVides: document.querySelectorAll(".lvcard[data-i='1'] .sunico.vide").length,
           premierPleins: document.querySelectorAll(".lvcard[data-i='0'] .sunico.plein").length,
           premierVides: document.querySelectorAll(".lvcard[data-i='0'] .sunico.vide").length,
         })""")
+        section("T8 un seul niveau allumé : le premier pas encore réussi, sans la main du tout début",
+                cartes["ici"] == [cartes["attendu"]] and cartes["main"] == 0, str(cartes["ici"]))
         section("T8 soleils sur les cartes : 3 pleins (fruits + maîtrise) et 2 pleins + 1 vide",
                 cartes["zigzagPleins"] == 3 and cartes["zigzagVides"] == 0
                 and cartes["premierPleins"] == 2 and cartes["premierVides"] == 1,

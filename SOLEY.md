@@ -2920,4 +2920,10 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   de Bellecombe) : bras le long du corps, ou occupés. Sa barbe : mâchoire et menton, sous le nez. Escalade : sur la paroi il est
   de dos, casqué, sans barbe ; on ne le reconnaît que quand il marche en bas. ULM : il est dans la cabine, derrière la vitre.
   Champs de canne : l'allée d'origine est préférée, ne pas la refaire. Cascade : l'eau bascule en courbe (`mt-bascule`, `mt-file`).
+- **25/12 : le premier geste évident.** Une nouvelle joueuse hésitait à toucher « Les niveaux des élèves », puis, dans le lagon,
+  « savait pas sur quoi cliquer ». (1) Le monde sous-marin n'est plus toujours ouvert : il s'ouvre avec le monde 2
+  (`eauxOuvertes`, ui.js) ; avant, médaillon gris à cadenas (la condition au toucher, `montrerCondition`), pas de
+  `#hometotsub`, et l'or du sentier part du lagon. Le mode classe ouvre tout. (2) Dans la liste d'un monde, le premier niveau
+  pas encore réussi est allumé (`.lvcard.ici`) ; tant qu'aucun niveau du jeu n'est réussi, la main du niveau 1 le montre
+  (`.lvmain`). Pas de phrase ajoutée.
 - (à compléter à chaque session)
