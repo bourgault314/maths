@@ -513,6 +513,10 @@ export const ECARTEES = [
     raison: "Mon boulier et le suivi (25/12/2026) : élève et professeur sur une copie du VRAI serveur PHP, que " +
       "cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
       "(node tests/mon-boulier-suivi-ecrans.cjs) ; le serveur est couvert par _serveur/tests/lancer.php." },
+  { fichier: "tests/suivi-effet-portes-ecrans.cjs",
+    raison: "Mon espace, l'effet au toucher des portes (26/12/2026) : lance lui-même un serveur PHP, absent de " +
+      "cette suite. À jouer à la main avant un dépôt FTP (node tests/suivi-effet-portes-ecrans.cjs) ; " +
+      "un décor : l'ouverture d'une appli est couverte par les autres recettes." },
   { fichier: "tests/soley-niveaux-eleves-ecrans.cjs",
     raison: "Solèy, étape 6 et mesures par niveau (23/12/2026) : visiteur, élève et professeur sur une copie du " +
       "VRAI serveur PHP, que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
