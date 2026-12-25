@@ -545,13 +545,13 @@ try {
   /* Les gestes : les boutons du téléphone, dessinés comme là-bas, numérotés. */
   .inst-gestes { list-style: none; counter-reset: geste; margin: 18px 0 0; padding: 0; }
   .feuille .inst-gestes li { counter-increment: geste; gap: 12px; padding: 5px 0; border: 0; }
-  .inst-gestes li::before { content: counter(geste); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #c2570c; color: #fff; font: 800 16px/1 var(--sans); }
+  .inst-gestes li::before { content: counter(geste); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--action); color: #fff; font: 800 16px/1 var(--sans); }
   .inst-gestes b { display: inline-flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 18px; border: 1px solid #dcdfe6; border-radius: 14px; background: #eef0f4; color: #111; font: 500 17px/1.2 system-ui, -apple-system, Roboto, sans-serif; }
   .inst-gestes b svg { flex: none; }
   .inst-gestes .signe { justify-content: center; width: 50px; padding: 0; border-radius: 50%; }
   /* La barre d'adresse de l'iPhone (iOS 27), son bouton entouré. */
   .inst-gestes .adresse-ios { gap: 8px; padding: 0 14px 0 6px; border-radius: 99px; font-size: 16px; }
-  .inst-gestes .adresse-ios i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #c2570c; }
+  .inst-gestes .adresse-ios i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--action); }
   .inst-gestes .plein { border-color: #0a6ae0; border-radius: 99px; background: #0a6ae0; color: #fff; font-weight: 600; }
   .inst-gestes small { font: 600 15px/1.3 var(--sans); color: var(--doux); }
   .inst-boutons { display: flex; gap: 12px; margin-top: 20px; }
@@ -888,7 +888,8 @@ try {
         <li><b>Écran d’accueil</b></li>
         <li><b class="plein">Ajouter</b></li>
       </ol>
-      <div class="inst-boutons"><button type="button" id="installer-fait">C’est fait</button></div>
+      <p class="inst-mot">Perdu ? Ferme le menu du téléphone&nbsp;: ces boutons sont toujours là.</p>
+      <div class="inst-boutons"><button type="button" class="non" id="installer-apres">Plus tard</button><button type="button" id="installer-fait">C’est fait</button></div>
     </div>
   </dialog>
 </main>
@@ -3273,7 +3274,7 @@ try {
   function lireInstaller() {
     try {
       const lu = JSON.parse(window.localStorage.getItem(CLE_INSTALLER) || "null");
-      return lu && typeof lu === "object" && ["oui", "non", "plus-tard"].includes(lu.reponse) && jourValide(lu.jour) ? lu : null;
+      return lu && typeof lu === "object" && ["oui", "non", "plus-tard", "gestes"].includes(lu.reponse) && jourValide(lu.jour) ? lu : null;
     } catch (_) { return null; }
   }
   // Vrai si la réponse est bien gardée (navigation privée, mémoire pleine : non).
@@ -3305,9 +3306,11 @@ try {
     try { enAppli = window.matchMedia("(display-mode: standalone)").matches; } catch (_) {}
     return appareilInstaller(window.navigator, enAppli);
   }
-  // La question se pose-t-elle ? Rien de répondu, ou « plus tard » il y a deux semaines.
+  // La question se pose-t-elle ? Rien de répondu, « plus tard » il y a deux
+  // semaines, ou les gestes montrés un autre jour sans « C'est fait » (25/12/2026).
   function installerADemander(lu, aujourdhui) {
-    return !lu || (lu.reponse === "plus-tard" && jourDecale(lu.jour, INSTALLER_JOURS) <= aujourdhui);
+    return !lu || (lu.reponse === "plus-tard" && jourDecale(lu.jour, INSTALLER_JOURS) <= aujourdhui)
+      || (lu.reponse === "gestes" && lu.jour < aujourdhui);
   }
   function ouvrirInstaller(gestes) {
     const boite = $("feuille-installer");
@@ -3349,7 +3352,7 @@ try {
   });
   $("installer-oui").addEventListener("click", async () => {
     const invite = inviteInstaller;
-    if (!invite) { noterInstaller("oui"); ouvrirInstaller(true); return; }
+    if (!invite) { noterInstaller("gestes"); ouvrirInstaller(true); return; }
     // Elle ne sert qu'une fois ; refusée au dernier moment : « plus tard ».
     inviteInstaller = null;
     fermerInstaller();
@@ -3357,9 +3360,12 @@ try {
       await invite.prompt();
       const choix = await invite.userChoice;
       noterInstaller(choix && choix.outcome === "accepted" ? "oui" : "plus-tard");
-    } catch (_) { noterInstaller("oui"); ouvrirInstaller(true); }
+    } catch (_) { noterInstaller("gestes"); ouvrirInstaller(true); }
   });
+  // Seul « C'est fait » arrête la question ; fermer les gestes autrement la
+  // laisse revenir un autre jour.
   $("installer-fait").addEventListener("click", () => { noterInstaller("oui"); fermerInstaller(); });
+  $("installer-apres").addEventListener("click", () => { noterInstaller("gestes"); fermerInstaller(); });
   $("feuille-installer").addEventListener("click", event => {
     // Le voile : un clic hors du cadre (un clic au clavier n'a pas de place).
     if (event.target !== $("feuille-installer")) return;

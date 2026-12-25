@@ -109,6 +109,24 @@ async function recette(nom, nav) {
     ok(!(await ouverte(p)) && (await garde(p)).reponse === "oui", `${ua} : C'est fait`);
     await p.context().close();
   });
+  // Les gestes vus sans « C'est fait » (25/12/2026) : ils reviennent un autre jour, pas le jour même.
+  for (const sortie of ["Plus tard", "le voile", "page quittée"]) jouer(async () => {
+    const p = await ouvrirPage(nav, {ua: "iphone"});
+    await entrer(p);
+    await p.click("#installer-oui");
+    if (sortie === "Plus tard") await p.click("#installer-apres");
+    if (sortie === "le voile") await p.mouse.click(195, 20);
+    ok((await garde(p)).reponse === "gestes", `gestes, ${sortie} : pas « oui »`);
+    await p.evaluate(() => sessionStorage.clear());
+    await entrer(p);
+    ok(!(await ouverte(p)), `gestes, ${sortie} : pas deux fois le même jour`);
+    await p.evaluate(j => { localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "gestes", jour: j})); sessionStorage.clear(); }, il_y_a(1));
+    await entrer(p);
+    ok(await ouverte(p), `gestes, ${sortie} : la question revient le lendemain`);
+    await p.click("#installer-oui");
+    ok(await p.isVisible("#installer-gestes"), `gestes, ${sortie} : Oui les montre encore`);
+    await p.context().close();
+  });
   // Android, quand le téléphone propose : « Oui » lui passe la main, sans gestes.
   for (const [choix, reponse] of [["accepted", "oui"], ["dismissed", "plus-tard"]]) jouer(async () => {
     const p = await ouvrirPage(nav, {ua: "android"});
