@@ -172,8 +172,8 @@ svg { display: block; flex: none; }
 .paire.autant { gap: 1.1rem; }
 .troupe { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
 .troupe svg { width: 54rem; max-width: 100%; height: auto; }
-[data-forme="large"] .troupe svg { width: 37rem; }
-[data-forme="large"] .paire.autant { gap: .8rem; }
+[data-forme="large"] .troupe svg { width: 34rem; }
+[data-forme="large"] .paire.autant { gap: .6rem; }
 [data-forme="petite"] .troupe svg { width: 38rem; }
 .etiquette { width: 9rem; font-size: 5.6rem; font-weight: 700; line-height: 1; }
 .signe { font-size: 5.6rem; font-weight: 700; }
@@ -336,6 +336,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="large"] .jeu.grand .ecouter { padding: 0 1.8rem; gap: 1rem; }
 [data-forme="large"] .jeu.grand .ecouter + .nombre { min-width: 12rem; padding: .4rem 1rem; }
 [data-forme="large"] .jeu.grand .consigne h1.longue { font-size: 2.4rem; }
+[data-forme="petite"] .jeu.grand .consigne h1.longue { font-size: 2.1rem; }
 [data-forme="large"] .jeu.grand .rangee:has(.mot + .nombre) { flex-wrap: wrap; justify-content: center; }
 .jeu.grand .nombre.mot { font-size: 3rem; min-width: 0; padding: .4rem 1.6rem; }
 

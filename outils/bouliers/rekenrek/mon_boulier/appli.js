@@ -189,7 +189,7 @@
     const garde = memoire.reglages();
     classeChoisie = garde.classe !== null;
     etat.ecran = classeChoisie ? "activites" : "classe";
-    etat.langue = garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr");
+    etat.langue = garde.langue || "fr"; // en français, tant que l’enfant n’a pas touché « EN »
     if (classeChoisie) Object.assign(etat, { classe: garde.classe, palier: garde.palier });
     etat.bleu = garde.bleu;
     etat.voix = garde.voix;
