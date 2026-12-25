@@ -175,7 +175,7 @@
   const garde = memoire.reglages();
   const etat = {
     ecran: garde.classe === null ? "classe" : "activites",
-    langue: garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr"),
+    langue: garde.langue || "fr", // en français, tant que l'enfant n'a pas touché « EN »
     classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix, son: garde.son,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
     serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", epreuve: null, defi: null, pose: null, flash: "", // flash : « pret » → « attente » → « montre » → « cache »
