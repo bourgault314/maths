@@ -94,11 +94,30 @@ test("« Continuer » propose le premier type pas réussi, un autre que celui qu
 
 test("la page : la liste s'ouvre, rien n'est obligatoire, les marques sont notées", () => {
   assert.ok(html.indexOf("conversions_types.js") > html.indexOf("conversions_generateurs.js"));
-  const liste = html.slice(html.indexOf("function ouvrirTypes("), html.indexOf("Mes conversions du jour", html.indexOf("function ouvrirTypes(")));
+  const debut = html.indexOf("function lignesListe(");
+  const liste = html.slice(debut, html.indexOf("Mes conversions du jour", debut));
+  assert.ok(debut > 0 && liste.indexOf('id: "lecon"') < liste.indexOf("TYPES.types(code).forEach"), "« La leçon » en première ligne");
   assert.ok(liste.indexOf("if (suivant)") < liste.indexOf('"Je tente →"'), "« Je tente » seulement quand tous les types sont réussis");
   assert.equal(liste.split('"Je tente').length, 2);
-  assert.match(html, /passer: liste\}\)/, "la première leçon se passe");
+  const apprends = html.slice(html.indexOf("function jApprends("), html.indexOf("const CLE_FAITS_LISTE"));
+  assert.match(apprends, /noterLecon\(p, code, "commencee"/);
+  assert.match(apprends, /ouvrirListe\(code\);/, "la liste s'ouvre dans toutes les étoiles");
+  assert.ok(!/onTeMontre\(|aToi\(/.test(apprends), "la leçon n'est jamais imposée");
+  assert.match(html, /oublierFaits\(\);\s+etat\.parcours = P\.effacer/, "effacer son historique efface les coches de l'appareil");
   assert.match(html, /noterMarques\(code, parType\)/, "« Je tente » met les marques à jour");
   assert.equal((html.match(/finTente\(code, resultats, erreurs, total, questions\)/g) || []).length, 2, "à la fin, et à « J'arrête »");
   assert.match(html, /noterMarques\(code, \{\[n\]: reussi \? "appris" : "revoir"\}\)/);
+});
+
+test("« Relie » : les étoiles par cœur qui en ont, sans répéter une question", () => {
+  const parCoeur = CARTE.ORDRE_ETOILES.filter(c => !T.types(c).length);
+  assert.deepEqual(parCoeur.filter(c => !T.relie(c)), ["P3"]);
+  CARTE.ORDRE_ETOILES.filter(c => T.types(c).length).forEach(c => assert.equal(T.relie(c), null));
+  parCoeur.filter(c => T.relie(c)).forEach(c => {
+    assert.match(T.relie(c), /^Chaque .+ à s/);
+    const {questions, seules} = T.leconRelie(c, "relie", {graine: 7});
+    assert.ok(questions.length > seules, `${c} : assez de questions`);
+    assert.ok(questions.every(x => x.forme === "associer"));
+    assert.equal(new Set(questions.map(x => x.cleBase || x.cle)).size, questions.length);
+  });
 });

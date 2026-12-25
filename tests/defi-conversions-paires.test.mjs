@@ -66,7 +66,7 @@ test("le jeu n'est que dans J'apprends : Je tente ne l'appelle pas, rien n'est e
   const corps = html.slice(debut, html.indexOf("\n    function aRetenir(", debut));
   assert.ok(!/noterSeance|sauver|P\.\w+\(|localStorage|etat\.parcours/.test(corps), "rien d'enregistré");
   const appels = [...html.matchAll(/jeuPaires\(/g)].map(m => m.index);
-  const montre = html.indexOf("function onTeMontre(");
+  const montre = html.indexOf("function lignesListe(");
   const finMontre = html.indexOf("\n    function ", montre + 30);
-  appels.filter(i => i < debut || i > debut + corps.length).forEach(i => assert.ok(i > montre && i < finMontre, "appelé depuis la leçon seulement"));
+  appels.filter(i => i < debut || i > debut + corps.length).forEach(i => assert.ok(i > montre && i < finMontre, "appelé depuis la liste de J'apprends seulement"));
 });

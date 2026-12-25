@@ -58,6 +58,23 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
+      // Rechargée pendant une déconnexion, ou rouverte par « précédent » juste
+      // après (25/12/2026, retenirLeDepart) : Mon espace a peut-être encore le
+      // code de l'élève parti, on va le lui faire oublier.
+      // Une page ouverte autrement efface la marque, sans rien faire d'autre.
+      // (L'entrée posée dans l'historique perd son étiquette : sinon l'appli
+      // reculerait, et ce départ serait annulé.)
+      try {
+        var depart = window.sessionStorage.getItem("mathsgo-suivi-depart");
+        window.sessionStorage.removeItem("mathsgo-suivi-depart");
+        var arrivee = window.performance.getEntriesByType ? window.performance.getEntriesByType("navigation")[0] : null;
+        var revenue = arrivee ? arrivee.type === "reload" || arrivee.type === "back_forward" : window.performance.navigation.type > 0;
+        if (depart && revenue && !entree.billet && !window.sessionStorage.getItem("mathsgo-suivi-code")) {
+          window.document.documentElement.style.visibility = "hidden";
+          window.history.replaceState(null, "");
+          window.location.replace("https://suivi.mathsgo.re/?oublier=1");
+        }
+      } catch (e) {}
       // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
       // écran n'a pas de barres, la feuille blanche va jusqu'en bas.
       try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
@@ -798,6 +815,8 @@
       // (tenu à part de l'identifiant du minuteur, voir traiterReponseEnvoi).
       let envoiGroupe = false;
       let envoiEnVol = false;
+      // Le dernier envoi parti : sa promesse, sa révision, et ce qu'il emporte.
+      let dernierVol = null;
       let renvoiDemande = false;
       let relance = null;
       let echecsSuccessifs = 0;
@@ -1085,16 +1104,23 @@
         renvoiDemande = false;
         const code = codeSuivi;
         const base = sync.revision;
-        appelSuivi("/api/parcours.php", {
-          method: "POST",
-          headers: {"Content-Type": "text/plain;charset=UTF-8"},
-          body: paquetParcours(code, parcours, base)
-        }).then(reponse => {
+        const travail = JSON.stringify(parcours);
+        const vol = posterParcours(paquetParcours(code, parcours, base));
+        dernierVol = {vol, base, travail};
+        vol.then(reponse => {
           envoiEnVol = false;
           // Réponse tardive d'un élève qui n'est plus là (« Ce n'est pas
           // moi » entre-temps) : elle ne touche à rien, ni case, ni révision.
           if (code !== codeSuivi) return;
-          traiterReponseEnvoi(reponse, base);
+          traiterReponseEnvoi(reponse, base, travail);
+        });
+      }
+
+      function posterParcours(paquet) {
+        return appelSuivi("/api/parcours.php", {
+          method: "POST",
+          headers: {"Content-Type": "text/plain;charset=UTF-8"},
+          body: paquet
         });
       }
 
@@ -1118,7 +1144,7 @@
       //  429  trop de demandes — on attend ce que le serveur demande ;
       //  5xx/0  panne ou coupure — on garde tout ici, relances à 2 s, 10 s,
       //       60 s, puis au retour du réseau et au prochain démarrage.
-      function traiterReponseEnvoi(reponse, base) {
+      function traiterReponseEnvoi(reponse, base, travail) {
         const donnees = reponse.donnees;
         if (reponse.statut === 200 && donnees && donnees.ok) {
           sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base + 1;
@@ -1128,6 +1154,12 @@
           // 07/10/2026), une série notée pendant le vol puis une fermeture
           // d'onglet avant les 700 ms ne partaient pas : sendBeacon ne part que
           // si dirty, et la série attendait la prochaine ouverture.
+          // Lot « la dernière réponse » (25/12/2026) : OU une réponse donnée
+          // pendant le vol, dont l'envoi groupé a été remplacé par l'envoi de
+          // fermeture (l'appli cachée juste après). Celui-là portait l'ancienne
+          // révision : refusé (409), et personne ne lit ce refus. On compare donc
+          // ce que l'envoi emportait à ce que l'élève a fait depuis.
+          if (!envoiGroupe && JSON.stringify(parcours) !== travail) renvoiDemande = true;
           sync.dirty = renvoiDemande || envoiGroupe;
           echecsSuccessifs = 0;
           fusionsSuccessives = 0;
@@ -1224,18 +1256,22 @@
       // part tout de suite (un onglet caché a encore le temps de l'attendre) ;
       // « dirty » reste levé jusqu'à la réponse, et l'onglet qui revient au
       // premier plan renvoie ce qui attend encore.
+      // Rend vrai si le navigateur s'en charge.
       function envoyerAvantDeFermer() {
-        if (!envoiPossible() || !sync.dirty) return;
-        const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
-        let parti = false;
-        try {
-          if (navigator.sendBeacon) parti = navigator.sendBeacon(SUIVI_URL + "/api/parcours.php",
-            new Blob([paquet], {type: "text/plain;charset=UTF-8"})) === true;
-        } catch (_) {
-          parti = false;
-        }
+        if (!envoiPossible() || !sync.dirty) return false;
+        const parti = confierAuNavigateur(paquetParcours(codeSuivi, parcours, sync.revision));
         annulerEnvoiGroupe();
         if (!parti) envoyerMaintenant();
+        return parti;
+      }
+
+      function confierAuNavigateur(paquet) {
+        try {
+          return Boolean(navigator.sendBeacon) && navigator.sendBeacon(SUIVI_URL + "/api/parcours.php",
+            new Blob([paquet], {type: "text/plain;charset=UTF-8"})) === true;
+        } catch (_) {
+          return false;
+        }
       }
 
       let nonGarde = false;
@@ -1601,7 +1637,7 @@
       // l'appareil prêt pour le camarade suivant.
       function quitterSuivi() {
         fermerSortie();
-        envoyerAvantDeFermer();
+        const reste = resteAvantDePartir();
         // (L'activité s'arrête avec son élève : une minuterie en route ne finit
         // plus sa série dans la case du suivant — relecture de Codex, 23/12.)
         changementsDEleve += 1;
@@ -1632,9 +1668,103 @@
         renderRepere();
         renderGarde();
         renderParcours();
+        // (Avant l'accueil : pendant le départ, l'historique garde une entrée.)
+        if (reste) finirLesEnvois(reste, () => { try { window.location.replace(SUIVI_URL + "/?oublier=1"); } catch (_) {} });
         // (Aucun bouton de l'élève d'avant ne reste à l'écran.)
         versAccueil();
-        try { window.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {}
+        if (!reste) { try { window.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {} }
+      }
+
+      // Lot « la dernière réponse » (25/12/2026), d'après Défi tables : se
+      // déconnecter à l'instant d'une réponse, alors qu'un envoi est déjà en
+      // route. Celui-ci fait avancer la révision : l'envoi de fermeture, qui
+      // porte l'ancienne, est refusé (409), et personne ne lit ce refus — la
+      // dernière réponse restait sur l'appareil jusqu'au retour de l'élève.
+      // Même chose quand le navigateur refuse l'envoi de fermeture (progression
+      // trop grosse) : l'envoi ordinaire était coupé par le départ de la page.
+      // L'élève est déjà déconnecté à l'écran ; la page finit ses envois (deux
+      // secondes au plus), puis part. Pas arrivée à temps, la réponse reste
+      // dans SA case, et part quand il revient.
+      const ATTENTE_DEPART_MS = 2000;
+
+      function resteAvantDePartir() {
+        if (!envoiPossible() || !sync.dirty) return null;
+        // (L'envoi de fermeture part quand même, si la page meurt avant la fin.)
+        envoyerAvantDeFermer();
+        if (!envoiEnVol) envoyerMaintenant();
+        if (!envoiEnVol || !dernierVol) return null;
+        // (Tout est retenu ici : après, la page n'est plus à cet élève.)
+        const code = codeSuivi;
+        return Object.assign({code, parcours, options: optionsFusion(),
+          // (Un onglet mis à jour a pu écrire sa case entre-temps : voir envoiPossible.)
+          depasse: () => PARCOURS.versionEnAvance(storage(), code)}, dernierVol);
+      }
+
+      // Pendant ces deux secondes, Mon espace (une autre adresse, une autre
+      // mémoire) garde encore le code : il ne l'oublie qu'à ?oublier=1. Quitter
+      // la page autrement laissait l'espace de l'élève au suivant (relecture de
+      // Codex, 25/12). Donc, tant qu'elle n'est pas partie :
+      //  — « précédent » reste dans la page et la fait partir (suivreHistorique) ;
+      //  — un lien touché aussi (déconnecté, la flèche mène au catalogue) ;
+      //  — rechargée ou rouverte, elle repart aussitôt (la marque, lue dans le <head>) ;
+      //  — par l'icône, Mon espace est prévenu, même sans toucher (un minuteur).
+      let departEnCours = null;
+      function retenirLeDepart(partirVite) {
+        departEnCours = partirVite;
+        suivreHistorique(ecranCourant);
+        try { stockageSession().setItem("mathsgo-suivi-depart", "1"); } catch (_) {}
+        try { window.dispatchEvent(new Event("mathsgo-depart")); } catch (_) {}
+        window.addEventListener("click", event => {
+          if (!event.target || !event.target.closest || !event.target.closest("a[href]")) return;
+          event.preventDefault();
+          partirVite();
+        }, true);
+        // (Revenu ici par le cache du navigateur : même chose que rechargée.)
+        window.addEventListener("pageshow", event => { if (event.persisted) partirVite(); });
+      }
+
+      function finirLesEnvois(reste, partir) {
+        let parti = false;
+        let enRoute = "";
+        // Ouverte dans Mon espace (par l'icône), l'appli prévient d'habitude
+        // aussitôt : le cadre se fermerait avant la fin (mon-espace-fenetre.js).
+        window.mathsgoDepartEnCours = true;
+        const sortir = () => {
+          if (parti) return;
+          parti = true;
+          window.clearTimeout(limite);
+          window.mathsgoDepartEnCours = false;
+          try { window.dispatchEvent(new Event("mathsgo-depart")); } catch (_) {}
+          partir();
+        };
+        const partirVite = () => {
+          // (Déjà parti, mais Mon espace n'a pas encore répondu : on le redemande.)
+          if (parti) { partir(); return; }
+          // (Le départ de la page couperait cet envoi : le navigateur s'en charge.)
+          if (enRoute && !reste.depasse()) confierAuNavigateur(enRoute);
+          sortir();
+        };
+        const limite = window.setTimeout(partirVite, ATTENTE_DEPART_MS);
+        retenirLeDepart(partirVite);
+        const suivre = ({statut, donnees}, base, travail) => {
+          if (parti) return undefined;
+          let aEnvoyer = reste.parcours;
+          let revision = base;
+          if (statut === 200 && donnees && donnees.ok) {
+            if (JSON.stringify(aEnvoyer) === travail) return sortir();
+            revision = Number.isInteger(donnees.revision) ? donnees.revision : base + 1;
+          } else if (statut === 409 && donnees && donnees.parcours !== undefined) {
+            // Un autre appareil a écrit entre-temps : réunis, jamais écrasés.
+            const recu = PARCOURS.recevoir(aEnvoyer, donnees.parcours, reste.options);
+            if (recu.lectureSeule || !recu.apporte) return sortir();
+            aEnvoyer = reste.parcours = recu.parcours;
+            revision = Number.isInteger(donnees.revision) ? donnees.revision : base;
+          } else return sortir();
+          if (reste.depasse()) return sortir();
+          enRoute = paquetParcours(reste.code, aEnvoyer, revision);
+          return posterParcours(enRoute).then(reponse => suivre(reponse, revision, JSON.stringify(aEnvoyer)));
+        };
+        reste.vol.then(reponse => suivre(reponse, reste.base, reste.travail)).catch(sortir);
       }
 
       // Le garde-fou de temps (lot 8, C-9 ; resserré le 06/09/2026, lot
@@ -2885,7 +3015,7 @@
       function suivreHistorique(name) {
         ecranCourant = name;
         try {
-          if (name !== ACCUEIL) {
+          if (name !== ACCUEIL || departEnCours) {
             if (!surEntreeInterne()) window.history.pushState({[MARQUE_HISTORIQUE]: true}, "");
           } else if (surEntreeInterne()) {
             retourHistoriqueAttendu = true;
@@ -2895,6 +3025,15 @@
       }
 
       function retourNavigateur() {
+        // Déconnecté, mais les envois finissent : on reste, et on part vers
+        // l'écran du code (retenirLeDepart).
+        if (departEnCours) {
+          const attendu = retourHistoriqueAttendu;
+          retourHistoriqueAttendu = false;
+          suivreHistorique(ecranCourant);
+          if (!attendu) departEnCours();
+          return;
+        }
         if (retourHistoriqueAttendu) {
           retourHistoriqueAttendu = false;
           // L'élève a déjà rouvert un écran pendant que l'entrée se retirait.

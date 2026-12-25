@@ -9766,7 +9766,7 @@
         }
         if (m.monte) {
           const largeur = t3Morceaux(o, m.monte, 0, 0, {taille, encre: T3D.orange});
-          const dx = (b[0] >= a[0] ? 1 : -1) * ((largeur.largeur || 70) / 2 + (o.une ? 18 : 12));
+          const dx = (b[0] >= a[0] ? 1 : -1) * ((largeur.largeur || 70) / 2 + 20);
           s += fond(X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, largeur.largeur || 20) + t3Morceaux(o, m.monte, X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, {taille, encre: T3D.orange}).s;
         }
       });

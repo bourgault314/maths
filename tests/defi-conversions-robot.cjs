@@ -855,23 +855,39 @@ async function jouerAToi(page, carnet, nom, {sansFaute = false} = {}) {
   }
   return bouge;
 }
+// Une ligne de la liste de « J'apprends » (la leçon, un type, les paires…).
+const ligne = (page, id) => page.locator(`.type[data-ligne="${id}"]`);
+const coche = (page, id) => ligne(page, id).evaluate(e => e.classList.contains("ok"));
 // « J'apprends », la liste des types (24/12/2026) : le premier type avec une
 // erreur et « Je ne sais pas », les autres justes ; chaque type réussi prend
 // sa coche ; le dernier mène à « À retenir ». Une étoile par cœur n'a pas de
 // types : un seul « À toi ».
 async function jouerTypes(page, carnet, nom, code) {
   const types = LISTES.types(code);
-  if (!types.length) return jouerAToi(page, carnet, nom);
-  const liste = (await page.locator(".type").count()) === types.length ? [] : [`la liste n'a pas ${types.length} types`];
+  // Une étoile par cœur (25/12/2026) : « Relie », puis les questions.
+  if (!types.length) {
+    let ecarts = [];
+    if (LISTES.relie(code)) {
+      await appuyer(page, ligne(page, "relie"));
+      await attendre(page, 50);
+      ecarts = await jouerAToi(page, carnet, `${nom} · Relie`, {sansFaute: true});
+      if (!(await coche(page, "relie"))) ecarts.push("« Relie », tout juste, n'a pas sa coche");
+      await carnet.photo(page, `${nom} · Relie, la liste après`, ecarts);
+    }
+    await appuyer(page, ligne(page, "questions"));
+    await attendre(page, 50);
+    return jouerAToi(page, carnet, nom);
+  }
+  const liste = (await page.locator(".type:not([data-ligne=lecon])").count()) === types.length ? [] : [`la liste n'a pas ${types.length} types`];
   await carnet.photo(page, `${nom} · la liste des types`, liste);
   let bouge = [];
   for (const [k, t] of types.entries()) {
     const nomT = types.length > 1 ? `${nom} · type ${t.n}` : nom;
     for (let essai = 0; essai < 2; essai += 1) {
-      await appuyer(page, page.locator(".type").nth(k));
+      await appuyer(page, ligne(page, t.n));
       await attendre(page, 50);
       bouge = bouge.concat(await jouerAToi(page, carnet, nomT, {sansFaute: k > 0 || essai > 0}));
-      if (!(await page.locator(".types").count()) || await page.locator(".type").nth(k).evaluate(e => e.classList.contains("ok"))) break;
+      if (!(await page.locator(".types").count()) || await coche(page, t.n)) break;
       if (essai) bouge.push(`le type ${t.n}, tout juste, n'est pas réussi`);
     }
     if (await page.locator(".types").count()) {
@@ -956,17 +972,27 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
   await appuyer(page, page.locator("#voile .btn").filter({hasText: "J'apprends"}).first());
   await attendre(page, 50);
 
+  // La liste (25/12/2026) : la leçon, puis ce qu'on travaille.
   const tous = etape.apprends.map((_, i) => i);
   const montres = new Set(etoiles[0].montre || tous);
+  await carnet.photo(page, "J'apprends · la liste");
+  await appuyer(page, ligne(page, "lecon"));
+  await attendre(page, 50);
   await jouerLecon(page, carnet, etape, etoiles[0].montre || tous);
-  // Lot R1-refonte : la liste à recopier vient avant À toi.
+  // Lot R1-refonte : la liste à recopier finit la leçon.
   if (await page.locator(".liste-avant").count()) {
-    await carnet.photo(page, "La liste à recopier (avant À toi)");
+    await carnet.photo(page, "La liste à recopier (fin de la leçon)");
     await appuyer(page, page.locator("#cadre button.btn").last());
     await attendre(page, 50);
   }
-  // Le jeu de paires des repères (08/12/2026), entre la leçon et À toi.
-  for (let partie = 1; partie <= 3 && await page.locator(".paires").count(); partie += 1) await jouerPaires(page, carnet, `Les paires ${partie}`);
+  if (!(await page.locator(".types").count()) || !(await coche(page, "lecon"))) await carnet.photo(page, "La leçon finie", ["la leçon finie ne ramène pas à la liste avec sa coche"]);
+  // Le jeu de paires des repères (08/12/2026).
+  if (await ligne(page, "paires").count()) {
+    await appuyer(page, ligne(page, "paires"));
+    await attendre(page, 50);
+    for (let partie = 1; partie <= 3 && await page.locator(".paires").count(); partie += 1) await jouerPaires(page, carnet, `Les paires ${partie}`);
+    if (!(await page.locator(".types").count()) || !(await coche(page, "paires"))) await carnet.photo(page, "Les paires finies", ["les paires finies ne ramènent pas à la liste avec leur coche"]);
+  }
   // À toi : une erreur à la 1re question, puis juste jusqu'au bout.
   const bouge = await jouerTypes(page, carnet, "À toi", etoiles[0].code);
   // (06/12/2026 : la leçon finie ne donne plus l'étoile, elle mène à « Je tente ».)
@@ -984,6 +1010,8 @@ async function jouerEtape(navigateur, base, taille, code, carnet) {
       if (neufs.length) {
         e.montre.forEach(i => montres.add(i));
         await appuyer(page, page.locator("#voile .btn").filter({hasText: "J'apprends"}).first());
+        await attendre(page, 50);
+        await appuyer(page, ligne(page, "lecon"));
         await attendre(page, 50);
         await jouerLecon(page, carnet, etape, e.montre, nom);
       } else {
@@ -1168,25 +1196,27 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (tout)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
     await contexte.close();
   }
-  // L'élève choisit ce qu'il apprend (24/12/2026) : la leçon se passe la
-  // première fois ; un type réussi, un type en cours, un type raté.
+  // L'élève choisit ce qu'il apprend (24/12/2026) : la liste s'ouvre tout de
+  // suite, « Commencer » mène à la leçon ; un type réussi, un type en cours, un type raté.
   {
     let p = P.creer();
     CARTE.ORDRE_ETOILES.slice(0, CARTE.ORDRE_ETOILES.indexOf("C9")).forEach(c => { p = P.noterRetour(gagner(p, c, P.ajouterJours(hier, -1), true), c, "juste", hier); });
     const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
     await toucherEtoile(page, "C9");
     await appuyer(page, page.locator("#voile .btn").filter({hasText: "J'apprends"}).first());
-    await carnet.photo(page, "J'apprends · la leçon, la première fois", (await page.getByText("Passer la leçon").count()) ? [] : ["la leçon ne se passe pas"]);
-    await cliquerTexte(page, "Passer la leçon");
-    await carnet.photo(page, "J'apprends · la liste, la première fois", (await page.getByText("Commencer").count()) ? [] : ["pas de « Commencer »"]);
-    await appuyer(page, page.locator(".type").nth(1));
+    await carnet.photo(page, "J'apprends · la liste, la première fois", (await page.getByText("Commencer").count()) && await page.locator(".type").first().getAttribute("data-ligne") === "lecon" ? [] : ["pas de « Commencer », ou la leçon n'est pas en premier"]);
+    await cliquerTexte(page, "Commencer");
+    await carnet.photo(page, "J'apprends · la leçon depuis « Commencer »", (await page.locator(".types").count()) ? ["« Commencer » n'ouvre pas la leçon"] : []);
+    await appuyer(page, page.locator(".bseance .rond").first());
+    await carnet.photo(page, "J'apprends · la leçon quittée", (await page.locator(".types").count()) && !(await coche(page, "lecon")) ? [] : ["la leçon quittée ne ramène pas à la liste, ou elle a sa coche"]);
+    await appuyer(page, ligne(page, 2));
     for (let i = 0; i < 12 && !(await finAToi(page)); i += 1) await repondre(page, null);
     await carnet.photo(page, "J'apprends · un type réussi", (await page.locator(".type.ok").count()) === 1 ? [] : ["le type réussi n'a pas sa coche"]);
-    await appuyer(page, page.locator(".type").first());
+    await appuyer(page, ligne(page, 1));
     await repondre(page, null);
     await appuyer(page, page.locator(".bseance .rond").first());
     await carnet.photo(page, "J'apprends · un type en cours", (await page.getByText("en cours", {exact: true}).count()) === 1 ? [] : ["pas de type « en cours »"]);
-    await appuyer(page, page.locator(".type").nth(2));
+    await appuyer(page, ligne(page, 3));
     for (let i = 0; i < 12 && !(await finAToi(page)); i += 1) { await repondre(page, null, false); if (await page.locator(".zone .etiq.pas-encore").count()) await repondre(page, null, false); await suivant(page); }
     await carnet.photo(page, "J'apprends · un type raté", (await page.locator(".type.revoir").count()) === 1 ? [] : ["pas de type « à revoir »"]);
     if (erreurs.length) carnet.ecrans.push({nom: "Erreurs (types)", defauts: erreurs.slice(0, 3), png: await page.screenshot()});
@@ -1206,7 +1236,7 @@ async function jouerCommun(navigateur, base, taille, carnet) {
       await toucherEtoile(page, code);
       await appuyer(page, page.locator("#voile").getByText("Aller à").first());
       await attendre(page, 50);
-      if (LISTES.types(code).length) await appuyer(page, page.locator(".type").first());
+      await appuyer(page, ligne(page, LISTES.types(code).length ? 1 : "questions"));
       for (let i = 0; i < combien && !(await page.getByText(mot).count()); i += 1) {
         await repondre(page, null, false);
         if (await page.locator(".zone .etiq.pas-encore").count()) await repondre(page, null, false);
