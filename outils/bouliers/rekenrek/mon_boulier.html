@@ -13,17 +13,45 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
 <link rel="apple-touch-icon" href="/assets/img/mon-boulier-180.png">
 <meta name="apple-mobile-web-app-title" content="Mon boulier">
-<link rel="stylesheet" href="mon_boulier/style.css?v=20261225-33">
+<link rel="stylesheet" href="mon_boulier/style.css?v=20261225-42s">
+<script>
+  // L'élève venu de Mon espace arrive avec un billet (#b=…, une fois, deux minutes), jamais son code :
+  // il sort de la barre d'adresse avant tout, puis parcours.js l'échange.
+  // Le professeur venu de Ma classe arrive sur un exercice (#voir=1&c=…&p=…&a=…&m=…&d=…) : rien n'est lu ni gardé.
+  (function () {
+    var entree = { billet: "" }, voir = {};
+    try {
+      var reste = [], morceaux = String(location.hash || "").replace(/^#/, "").split("&"), aEffacer = false;
+      for (var i = 0; i < morceaux.length; i++) {
+        var egal = morceaux[i].indexOf("="), cle = morceaux[i].slice(0, Math.max(egal, 0)), valeur = morceaux[i].slice(egal + 1);
+        try { valeur = decodeURIComponent(valeur); } catch (e) { valeur = ""; }
+        if (cle === "b") entree.billet = valeur;
+        if (/^(voir|[cpamd])$/.test(cle)) voir[cle] = valeur;
+        if (cle === "b" || cle === "code" || cle === "fiche") aEffacer = true;
+        else if (morceaux[i]) reste.push(morceaux[i]);
+      }
+      if (aEffacer) history.replaceState(null, "", location.pathname + location.search + (reste.length ? "#" + reste.join("&") : ""));
+    } catch (e) {}
+    window.MATHSGO_ENTREE = entree;
+    window.MON_BOULIER_VOIR = voir.voir === "1" ? voir : null;
+    // L'appli ne change jamais ce qui suit « # » : si l'adresse change dans l'onglet, la page repart de zéro.
+    window.addEventListener("hashchange", function () { location.reload(); });
+  })();
+</script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
 <div id="appli"></div>
-<script src="mon_boulier/core.js?v=20261225-33"></script>
-<script src="mon_boulier/histoires.js?v=20261225-33"></script>
-<script src="mon_boulier/evaluations.js?v=20261225-33"></script>
-<script src="mon_boulier/memoire.js?v=20261225-33"></script>
-<script src="mon_boulier/mains.js?v=20261225-33"></script>
-<script src="mon_boulier/ecriture.js?v=20261225-33"></script>
-<script src="mon_boulier/appli.js?v=20261225-33"></script>
+<script src="mon_boulier/core.js?v=20261225-42s"></script>
+<script src="mon_boulier/histoires.js?v=20261225-42s"></script>
+<script src="mon_boulier/evaluations.js?v=20261225-42s"></script>
+<script src="mon_boulier/parcours.js?v=20261225-42s"></script>
+<script src="/assets/js/code-en-cases.js?v=20261111-2"></script>
+<script src="mon_boulier/suivi.js?v=20261225-42s"></script>
+<script src="mon_boulier/memoire.js?v=20261225-42s"></script>
+<script src="mon_boulier/mains.js?v=20261225-42s"></script>
+<script src="mon_boulier/ecriture.js?v=20261225-42s"></script>
+<script src="mon_boulier/appli.js?v=20261225-42s"></script>
 </body>
 </html>
