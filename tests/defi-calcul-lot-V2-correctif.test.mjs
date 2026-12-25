@@ -143,7 +143,11 @@ test("Codex 1 — la page relit la case du moment : au retour du serveur au dém
   const envoi = corps("traiterReponseEnvoi");
   avant(envoi, "PARCOURS.avecLaCaseDuMoment(storage(), codeSuivi, parcours, optionsFusion())", "PARCOURS.recevoir(relue.parcours, donnees.parcours, optionsFusion())", "après un 409 : la case du moment, puis la ligne du serveur");
   // Plus aucune fusion qui parte du seul parcours en mémoire.
-  assert.equal((SCRIPT.match(/PARCOURS\.recevoir\(/g) || []).length, 2);
+  // (Lot « la dernière réponse », 25/12/2026 : la troisième, en se déconnectant, n'écrit jamais la case.)
+  assert.equal((SCRIPT.match(/PARCOURS\.recevoir\(/g) || []).length, 3);
+  const depart = SCRIPT.slice(SCRIPT.indexOf("function finirLesEnvois("), SCRIPT.indexOf("const GARDE_INACTIVITE_MS"));
+  assert.match(depart, /PARCOURS\.recevoir\(/);
+  assert.doesNotMatch(depart, /storage\(\)|sauverCase|sauverSync/);
   assert.doesNotMatch(SCRIPT, /PARCOURS\.recevoir\(parcours,/);
   const sauver = corps("sauverCase");
   // (Lot « journal des étoiles », relecture de Codex du 14/12, point 3 : la case du moment est réunie EN ENTIER à chaque
