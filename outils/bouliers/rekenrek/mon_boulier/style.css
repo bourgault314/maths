@@ -460,3 +460,35 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .reussite b { font-size: 2.1rem; }
 
 @media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite { animation: none; } }
+
+/* L'addition posée : les couleurs de l'outil du site */
+.posee { display: grid; grid-template-columns: 5rem 8.4rem 8.4rem; gap: .5rem .6rem; align-items: center; justify-items: center; padding: 1rem 2.4rem 1.2rem 1rem; border-radius: 2.4rem; background: #fff; }
+.chiffre { width: 100%; height: 6.6rem; border: .3rem solid transparent; border-radius: 1.4rem; display: grid; place-items: center; font-size: 5.2rem; font-weight: 700; line-height: 1; }
+.t0 { color: var(--bleu); }
+.t1 { color: var(--vert); }
+.t2 { color: var(--brun); }
+.plus { font-size: 5rem; font-weight: 700; line-height: 1; }
+.barre { grid-column: 1 / -1; width: 100%; height: .5rem; border-radius: .3rem; background: var(--encre); }
+.chiffre.active { background: #fff3cf; border-color: #efd28a; }
+.chiffre.retenue { width: 5.4rem; height: 5.4rem; font-size: 3.8rem; color: #6b2fa0; }
+.chiffre.ouvert { border: .3rem dashed #a9bfd3; }
+.chiffre.ouvert.retenue { border-color: #b79bd3; }
+.chiffre.ouvert.ici { border: .5rem solid var(--orange); background: #fff8f1; }
+.chiffre.ouvert.retenue.ici { border-color: #7a3db0; background: #f8f1fd; }
+.resultat-pose.juste { color: var(--vert); }
+.en-ligne { font-size: 3rem; font-weight: 700; color: var(--gris); }
+.zone, .gagnee { position: absolute; left: -.5rem; right: -.5rem; border: .5rem solid #efb73a; border-radius: 1.4rem; pointer-events: none; transition: top .25s, height .25s; }
+.gagnee { border-color: #7a3db0; }
+.gagnee span { position: absolute; left: 86%; top: 50%; transform: translate(-50%, -50%); padding: .2rem 1.2rem; border-radius: 2rem; background: #7a3db0; color: #fff; font-size: 2.2rem; font-weight: 700; white-space: nowrap; }
+.zone[hidden], .gagnee[hidden] { display: none; }
+[data-forme="large"] .jeu.grand.colonnes .panneau { width: 48rem; }
+.colonnes .message { font-size: 2.6rem; text-align: center; }
+.colonnes .reussite b { font-size: 2.6rem; }
+[data-forme="haute"] .chiffre { height: 5.6rem; font-size: 4.6rem; }
+[data-forme="haute"] .colonnes, [data-forme="petite"] .colonnes, .colonnes .panneau { gap: 1rem; }
+[data-forme="petite"] .chiffre { height: 4.8rem; font-size: 4rem; }
+[data-forme="petite"] .posee { gap: .3rem .6rem; padding-block: .6rem .8rem; }
+[data-forme="petite"] .colonnes .touches { gap: .7rem; }
+[data-forme="petite"] .colonnes .touches button { min-height: 6rem; }
+[data-forme="petite"] .chiffre.retenue { width: 4.6rem; height: 4.4rem; font-size: 3.2rem; }
+[data-forme="petite"] .gagnee span { left: 72%; font-size: 1.9rem; }
