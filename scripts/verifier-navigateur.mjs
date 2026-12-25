@@ -404,6 +404,8 @@ export const RECETTES = [
     garde: ["outils/evaluations_nationales/"] },
 
   { fichier: "tests/defi-conversions-ecrans.cjs", appli: "defi-conversions", besoin: ["playwright"], garde: DEFI_CONVERSIONS },
+  // « Projeter une série » (24/12/2026), mode professeur : les réglages, le tableau, le corrigé, puis toutes les étoiles à 6 tailles.
+  { fichier: "tests/defi-conversions-projeter-ecrans.cjs", appli: "defi-conversions", besoin: ["playwright"], garde: DEFI_CONVERSIONS },
   // Lot 5 de Défi conversions (06/12/2026) : l'onglet de « Ma classe », la fiche d'un élève, la porte de Mon
   // espace, et l'appli ouverte par le billet (ligne de suivi, « ← Mon espace », un geste parti en version 3)
   // — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
