@@ -185,8 +185,10 @@
     ];
   }
 
-  // La droite à sauts : l'élève touche le nombre d'après, la flèche y va
-  // (« On fait ensemble », modèle 650 + □ = 1 000 validé le 25/12/2026).
+  // La droite à sauts : « Suivant », et la flèche se trace (« On fait
+  // ensemble », modèle 650 + □ = 1 000, 25/12/2026. Gwenaël : toucher 700
+  // n'apporte rien quand la phrase dit déjà d'y aller ; on ne touche que ce
+  // qui est un geste de maths, dix jetons contre un).
   const espace = n => String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, "\u202f");
   function droiteASauts(image) {
     const {depart, sauts, direct} = image;
@@ -196,24 +198,25 @@
     if (points.some(p => !Number.isInteger(p) || p < 0)) return null;
     const pas = v => `${v < 0 ? "−" : "+"} ${espace(v)}`;
     const detour = sauts.length === 2 && sauts[0].val * sauts[1].val < 0;
-    const etat = (film, appel) => Object.freeze(Object.assign({}, image, {film, acquis: film === sauts.length ? image.acquis : []}, appel ? {appel} : {}));
+    const etat = film => Object.freeze(Object.assign({}, image, {film, acquis: film === sauts.length ? image.acquis : []}));
     const somme = sauts.length > 1 && !detour ? `${sauts.map(s => espace(s.val)).join(" + ")} = ${espace(sauts.reduce((n, s) => n + s.val, 0))}` : "";
     const plan = !direct || sauts.length < 2 ? "" : detour ? `${pas(direct)}, c’est ${pas(sauts[0].val)}, puis ${pas(sauts[1].val)}. ` : "";
     return points.map((p, i) => {
       const fait = i ? `${espace(points[i - 1])} ${pas(sauts[i - 1].val)} = ${espace(p)}.` : `${plan || `Je pars de ${espace(p)}. `}`.trim();
       const fin = i === sauts.length;
       const conclusion = !fin ? "" : direct ? ` ${pas(direct)}, c’est fait.` : somme ? ` ${sauts[0].val < 0 ? "J’ai reculé" : "J’ai avancé"} de ${somme}.` : "";
-      return {image: etat(i, fin ? 0 : i + 1), phrase: `${fait}${fin ? conclusion : ` Touche ${espace(points[i + 1])}.`}`, vus: fin ? 9 : 0, seTrace: true};
+      return {image: etat(i), phrase: `${fait}${fin ? conclusion : !i && plan ? "" : ` Je vais ${i ? "" : "d’abord "}à ${espace(points[i + 1])}.`}`, vus: fin ? 9 : 0, seTrace: true};
     });
   }
 
   // « Revoir les étapes », dans « À retenir » : les mêmes étapes, sans rien à
   // toucher ; et le dessin fini, à la même taille qu'elles.
   function etapesDuCours(image) {
-    const etapes = image && image.outil === "droite-sauts" ? etapesDe(image) : null;
+    const etapes = image && (image.outil === "droite-sauts" || (image.film && image.sorte === "concret")) ? etapesDe(image) : null;
     if (!etapes || etapes.length < 2) return null;
-    const sans = etapes.map(etape => Object.assign({}, etape, {image: Object.freeze(Object.assign({}, etape.image, {appel: null})), phrase: etape.phrase.replace(/ Touche [^.]*\./, "")}));
-    return {etapes: sans, fini: Object.freeze(Object.assign({}, sans[sans.length - 1].image, {fige: true}))};
+    const sansTouche = im => Object.freeze(Object.assign({}, im, {blocs: Object.freeze(im.blocs.map(b => (b.schema ? {schema: Object.freeze(Object.assign({}, b.schema, {formes: b.schema.formes.filter(z => !z.touche)}))} : b)))}));
+    if (image.film) return {etapes: etapes.map(etape => Object.assign({}, etape, {image: sansTouche(etape.image), phrase: etape.phrase.replace(/ Touche[ -][^.]*\./, "")})), fini: image};
+    return {etapes, fini: Object.freeze(Object.assign({}, etapes[etapes.length - 1].image, {fige: true}))};
   }
 
   function enEtapes(image) {
@@ -327,7 +330,7 @@
       const dire = attente => {
         // (Ce qui est à toucher dans le dessin fait avancer, au doigt comme
         // au clavier : la page n'a pas besoin de « Suivant ».)
-        const cible = scene.querySelector("[data-touche]");
+        const cible = neuf.querySelector("[data-touche]");
         if (cible) {
           const avancer = () => { if (rang === vers && rang < etapes.length - 1) aller(rang + 1); };
           cible.setAttribute("role", "button");
@@ -385,7 +388,7 @@
       });
       // Le reste du dessin (cadres, « = 0 », cases vides) : ce qui est neuf
       // apparaît quand les pièces sont arrivées, ce qui part s'efface.
-      const autres = g => [...g.children].filter(e => !e.matches("[data-piece]"));
+      const autres = g => [...g.children].filter(e => !e.matches("[data-piece], [data-touche]"));
       const deja = new Set(autres(ancien).map(forme));
       const restent = new Set(autres(neuf).map(forme));
       autres(neuf).filter(e => !deja.has(forme(e))).forEach(e => animer(e, [{opacity: 0}, {opacity: 1}], {delay: fin + DUREE * 0.8, duration: 300}));

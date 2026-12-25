@@ -8763,7 +8763,7 @@
         const manip = CORE.manipulationDe(calcul);
         const perles = manip && manip.outil === "perles" ? manip : null;
         // (Un dessin qui se construit, étape par étape.)
-        const facon = ANIMATIONS && !perles && (choisie ? [image] : CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image)).find(f => ANIMATIONS.etapesDe(f) && (!manip || f.outil !== "droite-sauts"));
+        const facon = ANIMATIONS && !perles && (choisie || (image && image.film && image.nom === "Jetons") ? [image] : CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image)).find(f => ANIMATIONS.etapesDe(f) && (!manip || f.outil !== "droite-sauts"));
         const etapes = facon ? ANIMATIONS.etapesDe(facon) : null;
         if (etapes) { montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}); return; }
         const lieu = document.createElement("div");
@@ -8835,7 +8835,7 @@
         const gauche = japBouton("Revenir", "secondary", () => (film.rang() === etapes.length - 1 ? film.revoir() : film.revenir()));
         const droite = japBouton("Suivant", "primary", () => (film.rang() === etapes.length - 1 ? action() : film.suivant()));
         // (L'élève touche le dessin : c'est « On fait ensemble ».)
-        montrerJap({nom: "montre", module: id, niveau: n}, etapes.some(e => e.seTrace) ? "On fait ensemble" : titre, zone, [gauche, droite]);
+        montrerJap({nom: "montre", module: id, niveau: n}, etapes.some(e => e.seTrace || e.phrase.includes("Touche")) ? "On fait ensemble" : titre, zone, [gauche, droite]);
         const reponses = [...ligne.querySelectorAll(".expected-answer")];
         film = ANIMATIONS.monter({
           lieu: dessin, phrases, etapes,
@@ -8891,7 +8891,7 @@
         // étape, avec la phrase de chacune. Demande de Gwenaël, 25/12/2026.)
         const {apprends} = CORE.niveauDe(cleDe(id, n)).niveau;
         const enLignes = RETENIR ? RETENIR.carte(cleDe(id, n)) : null;
-        const pas = ANIMATIONS && !CORE.carteParCoeur(cleDe(id, n)) && !(enLignes && (enLignes.image || enLignes.sansDessin)) ? ANIMATIONS.etapesDuCours(apprends.image) : null;
+        const pas = ANIMATIONS && !CORE.carteParCoeur(cleDe(id, n)) && !(enLignes && (enLignes.image || enLignes.sansDessin)) ? ANIMATIONS.etapesDuCours(CORE.imageDuCours(cleDe(id, n)) || apprends.image) : null;
         if (pas) {
           const lieu = zone.querySelector(".dc-retenir .dc-aide");
           const phrases = document.createElement("div");
@@ -10318,7 +10318,7 @@
         } else if (coeur) {
           const schema = CORE.schemaParCoeur(serie.apprends);
           zone.image.innerHTML = schema ? AIDES.dessinerImage(schema) : "";
-        } else zone.image.innerHTML = AIDES.dessinerImage(serie.apprends.image);
+        } else zone.image.innerHTML = AIDES.dessinerImage(CORE.imageDuCours(`${serie.module}-${serie.niveau}`) || serie.apprends.image);
         zone.image.classList.toggle("dc-coeur-zone", surCarte);
         // Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et
         // 25 validées par Gwenaël) : de la 5e à la seconde, une phrase

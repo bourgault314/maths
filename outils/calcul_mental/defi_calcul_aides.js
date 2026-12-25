@@ -832,7 +832,6 @@
   //   directEnCours : la fin, le saut direct se trace, tous les sauts pâles
   //   film     : (« On fait ensemble », 25/12/2026) combien de sauts sont
   //              faits ; le dernier se trace, ceux d'avant restent nets.
-  //              `appel` : le rang du point que l'élève doit toucher.
   //              `fige` : le dessin fini de « À retenir », rien ne se trace.
   function droiteSauts(o) {
     const g = geometrieDroite(o);
@@ -968,14 +967,6 @@
         + `<rect x="${mx - lw / 2}" y="${yy + 9}" width="${lw}" height="26" rx="13" fill="#fff" stroke="#143451" stroke-width="2"/>`
         + `<text x="${mx}" y="${yy + 28}" text-anchor="middle" font-size="17" fill="#143451">${texte}</text>`
         + (o.directEnCours || vient ? "</g>" : "");
-    }
-    // (Le point à toucher : un cadre orange qui bat, et toute la place autour
-    // répond au doigt.)
-    if (Number.isInteger(o.appel)) {
-      const x = plan.x[o.appel];
-      const w = Math.max(T.mini, nombre(plan.valeurs[o.appel]).length * T.carPoint + 18) + 10;
-      s += `<g data-touche="" aria-label="Aller à ${nombre(plan.valeurs[o.appel])}"><rect x="${x - Math.max(w, 90) / 2}" y="${y - 40}" width="${Math.max(w, 90)}" height="${T.point + 78}" fill="transparent"/>`
-        + `<rect class="dc-appel" x="${x - w / 2}" y="${y + 10}" width="${w}" height="${T.point + 23}" rx="11" fill="none" stroke="#e8710a" stroke-width="4"/></g>`;
     }
     return s + "</svg>";
   }
@@ -10046,6 +10037,11 @@
         if (z.fl) return `<path d="M${(x0 + z.fl[0]).toFixed(1)} ${(y0 + z.fl[2]).toFixed(1)} H${(x0 + z.fl[1]).toFixed(1)} m-7 -5 l7 5 l-7 5" fill="none" stroke="${T3D.orange}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
         if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         // (`o`, un rond : une bille.)
+        // (« On fait ensemble » : une place vide, et l'endroit à toucher.)
+        if (z.vide) return `<circle cx="${(x0 + z.vide[0]).toFixed(1)}" cy="${(y0 + z.vide[1]).toFixed(1)}" r="${z.vide[2] - 1}" fill="#fff" stroke="#8aa0b2" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+        if (z.touche) return `<g data-touche="" aria-label="${z.nom}"><rect class="dc-appel" x="${(x0 + z.touche[0] - 4).toFixed(1)}" y="${(y0 + z.touche[1] - 4).toFixed(1)}" width="${z.touche[2] + 8}" height="${z.touche[3] + 8}" rx="9" fill="#fff" fill-opacity="0" stroke="#e8710a" stroke-width="4"/></g>`;
+        if (z.o && z.piece) return `<g data-piece="${z.piece}"${z.de ? ` data-de="${z.de}"` : ""}><circle cx="${(x0 + z.o[0]).toFixed(1)}" cy="${(y0 + z.o[1]).toFixed(1)}" r="${z.o[2]}" fill="${T3P_ENCRES[z.ton] || T3D.bleu}"/>`
+          + `<text x="${(x0 + z.o[0]).toFixed(1)}" y="${(y0 + z.o[1] + 4.3).toFixed(1)}" text-anchor="middle" font-size="${z.nom.length > 2 ? 11.5 : 13}" font-weight="800" fill="#fff">${z.nom}</text></g>`;
         if (z.o) return `<circle cx="${(x0 + z.o[0]).toFixed(1)}" cy="${(y0 + z.o[1]).toFixed(1)}" r="${z.o[2]}" fill="${T3P_ENCRES[z.ton] || T3D.bleu}"/>`
           // (`nom` : ce que vaut le jeton.)
           + (z.nom ? `<text x="${(x0 + z.o[0]).toFixed(1)}" y="${(y0 + z.o[1] + 4.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">${z.nom}</text>` : "");
