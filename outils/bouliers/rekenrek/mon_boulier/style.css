@@ -146,6 +146,12 @@ svg { display: block; flex: none; }
 .resultat .action.clair { background: #fff; }
 .message s { margin-right: 1.6rem; color: #7d8c9b; }
 .notes .oui { background: var(--vert); border-color: var(--vert); color: #fff; }
+.notes .fait { background: var(--bleu); border-color: var(--bleu); }
+.notes small { font-size: 2rem; }
+.portes .evaluation .image svg { max-width: 100%; max-height: 100%; }
+.annonce { gap: 2.6rem; }
+.annonce p { margin: 0; font-size: 2.8rem; text-align: center; }
+.annonce .image svg { width: 11rem !important; height: 11rem !important; }
 .note-sur { font-size: 3.4rem; }
 .note-sur b { font-size: 5.4rem; }
 .reussies { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.4rem; font-size: 2.4rem; }
@@ -296,6 +302,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="large"] .jeu.grand .panneau { width: 38rem; }
 [data-forme="large"] .jeu.grand .bas { flex-direction: column; gap: 1.2rem; min-height: 5rem; justify-content: flex-start; }
 .jeu.grand .bas { min-height: 5rem; }
+.jeu.grand .cacher + .bas { min-height: 4rem; }
 [data-forme="large"] .jeu.grand .panneau { gap: 1.2rem; }
 .jeu.grand .touches button { min-height: 6.2rem; }
 [data-forme="large"] .jeu.grand .rangee:has(.signe) .nombre { min-width: 9rem; padding: .4rem 1rem; }
@@ -345,6 +352,8 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .portes.petites:has(> :nth-child(9)) .carte { flex-basis: 14rem; }
 [data-forme="petite"] .portes.petites .carte b { font-size: 1.9rem; }
 [data-forme="petite"] .portes .image { width: 100%; height: 6rem; font-size: 3rem; border-radius: 1.4rem; }
+[data-forme="petite"] .portes:has(> :nth-child(10)) .image { height: 5rem; }
+[data-forme="petite"] .portes.petites:has(> :nth-child(10)) .carte { min-height: 10rem; }
 [data-forme="petite"] .portes .image.long { font-size: 2.4rem; }
 [data-forme="petite"] .portes:has(> :nth-child(9)) .image.long { font-size: 1.9rem; }
 [data-forme="petite"] .image.long { font-size: 2.2rem; }
@@ -431,4 +440,4 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .message.reussite { min-height: 6rem; padding: .6rem 1.8rem .6rem 1.4rem; gap: .8rem; font-size: 3rem; }
 [data-forme="petite"] .reussite b { font-size: 2.1rem; }
 
-@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite, 
+@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite { animation: none; } }

@@ -5,6 +5,8 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
+const E = require("../outils/bouliers/rekenrek/mon_boulier/evaluations.js");
+const HISTOIRES = require("../outils/bouliers/rekenrek/mon_boulier/histoires.js");
 const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
   DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE } = M;
 
@@ -239,14 +241,16 @@ test("les rangs jusqu'à vingtième, sur les vingt billes, à partir du CP", () 
 });
 
 test("petits problèmes : l'histoire et la réponse vont ensemble, sans dépasser le palier", () => {
+  const bonne = (s) => { const [a, b] = s.termes; return { ajoute: a + b, enleve: a - b, partage: a / b, cherche: b - a, ecart: b - a, deplus: a + b, piste: s.inverse ? a - b : a + b, fois: a * b }[s.facon]; };
   assert.ok(!M.portes(0, PROBLEMES, 5).includes("fois") && !M.portes(0, PROBLEMES, 10).includes("ecart"));
   for (const palier of [5, 10, 20]) {
     for (const porte of M.portes(0, PROBLEMES, palier)) {
       for (const s of toutes(PROBLEMES, porte, palier)) {
         const [a, b] = s.termes;
-        assert.equal(s.attendu, { ajoute: a + b, enleve: a - b, partage: a / b, cherche: b - a, deplus: a + b, piste: s.histoire === 2 ? a - b : a + b, fois: a * b }[porte]);
+        assert.equal(s.attendu, bonne(s));
+        assert.ok(porte === "tout" || s.facon === porte);
         assert.ok(a >= 1 && b >= 1 && a <= palier && s.attendu >= 1 && s.attendu <= palier);
-        assert.ok([0, 1, 2].includes(s.histoire));
+        assert.ok(Number.isInteger(s.histoire) && s.histoire >= 0 && s.histoire < M.HISTOIRES[s.facon][1]);
         assert.equal(M.somme(M.plateau(s)), 0, "l'enfant construit lui-même");
       }
     }
@@ -468,39 +472,237 @@ test("le journal garde l'aide et les poussées", () => {
   assert.deepEqual([1, 7, 10, 13, 36, 100].map(M.pousseesMini), [1, 1, 1, 2, 4, 10]);
 });
 
-test("l'évaluation : dix questions, un tirage neuf à chaque essai, les nombres ratés reviennent", () => {
-  for (const palier of [5, 10, 20, 100]) {
+// Toutes les évaluations de toutes les classes, à tous les paliers.
+const toutesLesEvaluations = () => M.CLASSES.flatMap(({ paliers }, c) => paliers.flatMap((p) => Object.values(M.MENUS).flat().flatMap((a) => E.pour(c, p, a))));
+const sansTete = (m) => m.replace("-tete", "");
+
+test("les évaluations : une seule règle, dix questions et huit bonnes réponses, rien jusqu'à 5", () => {
+  assert.deepEqual(M.REGLES.evaluation, { questions: 10, valide: 8 });
+  const combien = (c, p) => toutesLesEvaluations().filter((e) => e.classe === c && e.palier === p).length;
+  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 16, 24, 25, 23, 24, 26, 35]);
+  assert.equal(new Set(E.EVALUATIONS.map((e) => e.id)).size, E.EVALUATIONS.length);
+  for (const e of toutesLesEvaluations()) {
+    assert.equal(e.familles.reduce((n, f) => n + f.combien, 0), 10, e.id);
+    assert.ok(![COMPTER, TRACER, M.MANUSCRIT].includes(e.activite));
+  }
+});
+
+test("les évaluations : chaque tirage respecte ses familles, les nombres ratés reviennent, l'ordre change", () => {
+  const suite = hasard(11);
+  for (const e of toutesLesEvaluations()) {
     let avant = [];
-    for (let essai = 0; essai < 2000; essai += 1) {
-      const q = M.tirerEvaluation(CONSTRUIRE, palier, "oreille", avant);
-      assert.equal(q.length, M.REGLES.evaluation.questions);
-      if (palier === 5) assert.ok([1, 2, 3, 4, 5].every((n) => q.filter((k) => k === n).length === 2)); // chaque nombre deux fois
-      else assert.equal(new Set(q).size, 10); // jusqu'à 10 : chaque nombre une fois
-      assert.ok(q.every((k, i) => i === 0 || k !== q[i - 1]));
-      assert.ok(q.every((k) => k >= 1 && k <= palier));
-      const rates = avant.filter((x) => x.r !== null).map((x) => x.k);
-      assert.ok(rates.every((k) => q.includes(k)), "un nombre raté revient");
-      if (avant.length) assert.notEqual(q[0], avant[0].k); // jamais le même ordre
-      if (avant.length && palier > 20) assert.ok(avant.every((x) => x.r !== null || !q.includes(x.k)), "les autres sont nouveaux");
-      if (palier > 20 && rates.length === 0) assert.deepEqual(q.map((k) => Math.floor((k - 1) / 10)).sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); // toute l'étendue
-      avant = q.map((k, i) => ({ k, n: k, r: essai % 3 && i % 3 === 1 ? 0 : null }));
+    for (let essai = 0; essai < 12; essai += 1) {
+      const q = E.tirer(e, avant, suite);
+      const ou = `${e.id} ${e.classe} ${e.palier}`;
+      assert.equal(q.length, 10, ou);
+      for (const f of e.familles) {
+        const dedans = q.filter((s) => (!f.portes || f.portes.includes(sansTete(s.porte))) && (!f.nombre || f.nombre(s.tire)) && (!f.serie || f.serie(s)));
+        assert.ok(dedans.length >= f.combien, `${ou} : il manque des questions d'une famille`);
+      }
+      assert.ok(q.every((s) => e.portes.includes(s.porte) && s.palier === e.palier && s.activite === e.activite), ou);
+      assert.ok(q.every((s, i) => i === 0 || s.tire !== q[i - 1].tire || s.porte !== q[i - 1].porte || JSON.stringify(s.paire) !== JSON.stringify(q[i - 1].paire)), `${ou} : deux fois de suite la même question`);
+      avant = q.map((s, i) => E.ligne(s, i === essai % 10 ? 0 : null));
+    }
+  }
+  // Jusqu'à 10, chaque nombre une fois ; un nombre raté revient à l'essai d'après, même parmi cent.
+  for (const palier of [10, 20, 59, 100]) {
+    const e = E.pour(palier === 10 ? 0 : 1, palier, CONSTRUIRE)[0];
+    for (let i = 0; i < 300; i += 1) {
+      const premier = E.tirer(e, [], suite);
+      assert.equal(new Set(premier.map((s) => s.tire)).size, 10);
+      const avant = premier.map((s, j) => E.ligne(s, j === 2 || j === 5 ? 0 : null));
+      const second = E.tirer(e, avant, suite).map((s) => s.tire);
+      assert.ok(second.includes(avant[2].k) && second.includes(avant[5].k));
+      assert.notEqual(second[0], avant[0].k);
+      if (palier === 100) assert.ok(new Set([...second, ...avant.map((x) => x.k)]).size >= 14); // les autres changent
     }
   }
 });
 
-test("l'évaluation : gardée à part du journal, réussie à huit sur dix pour cette façon de jouer, cette classe et ce palier", () => {
-  const faire = (t, m, fautes, p = 10) => ({ t: t * 1000, c: 0, p, a: CONSTRUIRE, m, q: Array.from({ length: 10 }, (_, i) => ({ k: i + 1, n: i + 1, r: i < fautes ? 0 : null })) });
-  const liste = [faire(1, "oreille", 3), faire(2, "oreille", 2), faire(3, "oreille", 10)];
-  assert.deepEqual(M.relireEvaluations(M.ecrireEvaluations(liste)), liste);
-  assert.deepEqual(liste.map(M.note), [7, 8, 0]);
-  assert.ok(!M.porteValide([liste[0]], 0, 10, CONSTRUIRE, "oreille"));
-  assert.ok(M.porteValide(liste, 0, 10, CONSTRUIRE, "oreille")); // un échec ensuite n'enlève rien
-  assert.ok(!M.porteValide(liste, 0, 5, CONSTRUIRE, "oreille") && !M.porteValide(liste, 1, 10, CONSTRUIRE, "oreille"));
-  assert.ok(!M.activiteValide(liste, 0, 10, CONSTRUIRE));
-  liste.push(faire(4, "chiffres", 0));
-  assert.ok(M.activiteValide(liste, 0, 10, CONSTRUIRE));
-  assert.ok(!M.groupeValide(liste, 0, 10, "compte")); // il manque les autres activités du groupe
-  for (const abime of ["", "{}", "[1]", '[[1,0,10,1,"oreille",[["x"]]]]', '[[1,0,10,1,"oreille",null]]']) assert.deepEqual(M.relireEvaluations(abime), []);
+test("les évaluations : tout ce qui est demandé existe à l'entraînement, dans la même classe et au même palier", () => {
+  const suite = hasard(3);
+  for (const e of toutesLesEvaluations()) {
+    const portes = M.portes(e.classe, e.activite, e.palier);
+    for (let i = 0; i < 5; i += 1) for (const s of E.tirer(e, [], suite)) {
+      assert.ok(portes.includes(s.porte), `${e.id} ${s.porte}`);
+      assert.ok(M.tirables(e.activite, e.palier, sansTete(s.porte), e.classe).includes(s.tire), `${e.id} ${s.tire}`);
+    }
+    // Ce qu'il faut réussir avant se trouve dans le menu (boulier caché, pour les calculs).
+    for (const m of e.prets.flat()) assert.ok(portes.includes(m) || (M.SANS_BOULIER.includes(e.activite) && portes.includes(sansTete(m))), `${e.id} ${m}`);
+  }
+});
+
+test("les numéros du suivi : toutes les façons de jouer sont dans la liste, une seule fois", () => {
+  assert.equal(new Set(E.FACONS).size, E.FACONS.length);
+  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id], [96, "oreille", "toutes-tete", 38, "construis-oreille", "tables"]);
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of Object.values(M.MENUS).flat()) {
+    if (!M.activites(p, Object.keys(M.MENUS).find((m) => M.MENUS[m].includes(a)), c).includes(a)) continue;
+    for (const m of M.portes(c, a, p)) assert.ok(E.FACONS.includes(m) && (!M.SANS_BOULIER.includes(a) || E.FACONS.includes(`${m}-tete`)), m);
+  }
+});
+
+test("les évaluations : le tirage est équilibré, sans question ni place qui revienne trop", () => {
+  const suite = hasard(17);
+  const passages = 200;
+  for (const e of toutesLesEvaluations()) {
+    const ou = `${e.id} ${e.classe} ${e.palier}`;
+    const fois = new Map();
+    const places = Array(10).fill(0); // les pièges, selon leur place dans l'évaluation
+    const ordres = new Set();
+    const dur = (s) => e.familles.some((f) => f.piege && (!f.portes || f.portes.includes(sansTete(s.porte))) && (!f.nombre || f.nombre(s.tire)) && (!f.serie || f.serie(s)));
+    for (let i = 0; i < passages; i += 1) {
+      const q = E.tirer(e, [], suite);
+      const noms = q.map((s) => `${s.porte} ${s.tire}`);
+      ordres.add(noms.join());
+      for (const nom of new Set(noms)) fois.set(nom, (fois.get(nom) || 0) + 1);
+      q.forEach((s, j) => { if (dur(s)) places[j] += 1; });
+    }
+    assert.ok(ordres.size >= passages - 2, `${ou} : toujours dans le même ordre`);
+    assert.ok(Math.max(...places) - Math.min(...places) < 0.3 * passages, `${ou} : les pièges ont une place préférée`);
+    // Dès qu'il y a de quoi varier, aucune question ne tombe presque à chaque fois.
+    if (fois.size > 20) assert.ok(Math.max(...fois.values()) < 0.92 * passages, `${ou} : ${[...fois].sort((x, y) => y[1] - x[1])[0]}`);
+  }
+});
+
+test("jamais zéro à construire, ni à l'entraînement, ni à l'évaluation", () => {
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) {
+    for (const porte of M.portes(c, CONSTRUIRE, p)) {
+      assert.equal(Math.min(...M.tirables(CONSTRUIRE, p, porte, c)), 1);
+      const s = M.nouvelleSerie(p, hasard(p), { activite: CONSTRUIRE, porte, classe: c, pieges: E.pieges(c, p, CONSTRUIRE, porte) });
+      for (let i = 0; i < 500; i += 1) { assert.ok(s.attendu >= 1 && s.attendu <= p); M.repondre(s, i % 4 ? s.attendu : 0); M.questionSuivante(s); }
+    }
+    for (const e of E.pour(c, p, CONSTRUIRE)) for (let i = 0; i < 50; i += 1) assert.ok(E.tirer(e).every((s) => s.attendu >= 1));
+  }
+});
+
+test("l'entraînement au-delà de 10 : trois questions sur dix au moins dans les pièges, et tous les nombres passent", () => {
+  assert.deepEqual(E.pieges(0, 10, CONSTRUIRE, "oreille"), []);
+  for (const [c, p, a, porte] of [[1, 100, CONSTRUIRE, "oreille"], [2, 100, ECRIRE, "oreille"], [1, 100, SUITE, "suite"], [1, 100, VOISIN, "avant"], [1, 100, FLASH, "flash-2"], [1, 59, DROITE, "entre"], [2, 100, TABLES, "toutes"]]) {
+    const pieges = E.pieges(c, p, a, porte);
+    assert.ok(pieges.length >= 6, `${a} ${porte}`);
+    const s = M.nouvelleSerie(p, hasard(9), { activite: a, porte, classe: c, pieges });
+    const vus = [];
+    for (let i = 0; i < 2000; i += 1) { vus.push(s.tire); M.questionSuivante(s, Math.random); }
+    const part = vus.filter((n) => pieges.includes(n)).length / vus.length;
+    assert.ok(part >= 0.28 && part < 0.6, `${a} ${porte} : ${part}`);
+    assert.equal(new Set(vus).size, s.nombres.length);
+    assert.ok(vus.every((n, i) => i === 0 || n !== vus[i - 1]));
+  }
+});
+
+test("de l'entraînement à l'évaluation : huit sur dix du premier coup, dans chaque façon de jouer demandée", () => {
+  const lignes = (a, m, fautes, c = 0, p = 10) => Array.from({ length: 10 }, (_, i) => ({ t: 1, c, a, p, m, n: 1, e: i < fautes ? [2] : [] }));
+  const ensuite = (journal, a, m, c = 0, p = 10, faites = []) => {
+    const x = E.ensuite(journal, faites, c, p, a, m);
+    return x && (x.porte || (x.evaluer ? `évaluation ${x.evaluer.id}` : `après ${x.apres.id}`));
+  };
+  assert.equal(ensuite(lignes(CONSTRUIRE, "oreille", 3), CONSTRUIRE, "oreille"), null);
+  assert.equal(ensuite(lignes(CONSTRUIRE, "oreille", 2), CONSTRUIRE, "oreille"), "évaluation construis-oreille");
+  assert.equal(ensuite(lignes(CONSTRUIRE, "oreille", 0).slice(1), CONSTRUIRE, "oreille"), null); // neuf questions seulement
+  assert.equal(ensuite(lignes(CONSTRUIRE, "oreille", 0, 1), CONSTRUIRE, "oreille"), null); // une autre classe
+  // Après et avant : les deux.
+  assert.equal(ensuite(lignes(VOISIN, "apres", 0), VOISIN, "apres"), "avant");
+  assert.ok(!E.prete(lignes(VOISIN, "apres", 0), E.pour(0, 10, VOISIN)[0]) && E.prete([...lignes(VOISIN, "apres", 0), ...lignes(VOISIN, "avant", 1)], E.pour(0, 10, VOISIN)[0]));
+  assert.equal(ensuite([...lignes(VOISIN, "apres", 0), ...lignes(VOISIN, "avant", 1)], VOISIN, "avant"), "évaluation voisin");
+  // Une étape avant ce que l'évaluation demande.
+  assert.equal(ensuite(lignes(FLASH, "flash-5", 0), FLASH, "flash-5"), "flash-3");
+  assert.equal(ensuite(lignes(FLASH, "flash-1", 0), FLASH, "flash-1"), "évaluation flash");
+  assert.equal(ensuite(lignes(CONTINUER, "cinq", 0), CONTINUER, "cinq"), "dix");
+  assert.equal(ensuite(lignes(PROBLEMES, "ajoute", 0), PROBLEMES, "ajoute"), "enleve");
+  assert.equal(ensuite(lignes(PROBLEMES, "tout", 0), PROBLEMES, "tout"), "évaluation problemes");
+  // Les calculs : tout mélangé, puis la même chose boulier caché, puis les calculs à trou.
+  const tout = lignes(AJOUTER, "tout", 0, 1);
+  assert.equal(ensuite(tout, AJOUTER, "tout", 1), "tout-tete");
+  assert.equal(ensuite([...tout, ...lignes(AJOUTER, "tout-tete", 0, 1)], AJOUTER, "tout-tete", 1), "trou-tete");
+  assert.equal(ensuite([...lignes(AJOUTER, "tout-tete", 0, 1), ...lignes(AJOUTER, "trou-tete", 0, 1)], AJOUTER, "trou-tete", 1), "évaluation ajoute");
+  assert.equal(ensuite(lignes(TABLES, "table-2-tete", 0, 2, 100), TABLES, "table-2-tete", 2, 100), "évaluation table-2");
+  // Depuis chaque façon de jouer, en réussissant tout, on arrive toujours à l'évaluation.
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of Object.values(M.MENUS).flat()) {
+    if (E.pour(c, p, a).length === 0) continue;
+    for (const depart of M.portes(c, a, p)) {
+      if (a === SUITE && (depart === "ecoute" || depart === "dizaines")) continue; // sans évaluation
+      const journal = [];
+      let m = depart;
+      let etapes = 0;
+      for (let x = null; !x?.evaluer; etapes += 1) {
+        assert.ok(etapes < 20, `${a} ${p} ${depart} tourne en rond`);
+        journal.push(...lignes(a, m, 0, c, p));
+        x = E.ensuite(journal, [], c, p, a, m);
+        assert.ok(x, `${a} ${p} ${m}`);
+        m = x.porte;
+      }
+    }
+  }
+  // Déjà réussie : la suite, puis l'activité suivante quand il n'y a plus rien ici.
+  const faite = (e) => ({ t: 1000, c: 0, p: 10, e, s: 8, q: Array.from({ length: 10 }, (_, i) => ({ m: "oreille", k: i + 1, n: i + 1, r: null })) });
+  assert.equal(ensuite(lignes(CONSTRUIRE, "oreille", 0), CONSTRUIRE, "oreille", 0, 10, [faite("construis-oreille")]), "après construis-oreille");
+  const [oreille, chiffres] = E.pour(0, 10, CONSTRUIRE);
+  assert.equal(E.porteApres([faite("construis-oreille")], oreille), "chiffres");
+  assert.equal(E.porteApres([faite("construis-chiffres")], chiffres), null);
+});
+
+test("après une évaluation ratée, l'entraînement commence par les nombres ratés", () => {
+  const e = E.pour(0, 10, VOISIN)[0];
+  const q = E.tirer(e, [], hasard(4)).map((s) => E.ligne(s, s.porte === "avant" ? 0 : null));
+  q[q.findIndex((x) => x.m === "apres")].r = 0;
+  const { porte, dabord } = E.aRevoir({ q });
+  assert.equal(porte, "avant");
+  assert.deepEqual([...dabord].sort(), [...new Set(q.filter((x) => x.m === "avant").map((x) => x.k))].sort());
+  const s = M.nouvelleSerie(10, hasard(4), { activite: VOISIN, porte, dabord });
+  for (const k of dabord) { assert.equal(s.tire, k); M.questionSuivante(s); }
+});
+
+test("les évaluations : gardées à part du journal, réussies à huit sur dix pour cette classe et ce palier", () => {
+  const faire = (t, e, fautes, p = 10) => ({ t: t * 1000, c: 0, p, e, s: 8, q: Array.from({ length: 10 }, (_, i) => ({ m: "oreille", k: i + 1, n: i + 1, r: i < fautes ? 0 : null })) });
+  const liste = [faire(1, "construis-oreille", 3), faire(2, "construis-oreille", 2), faire(3, "construis-oreille", 10)];
+  const [e] = E.pour(0, 10, CONSTRUIRE);
+  assert.deepEqual(E.relire(E.ecrire(liste)), liste);
+  assert.deepEqual(liste.map(E.note), [7, 8, 0]);
+  assert.deepEqual(liste.map((x) => E.essai(liste, x)), [1, 2, 3]);
+  assert.ok(!E.valide([liste[0]], e));
+  assert.ok(E.valide(liste, e)); // un échec ensuite n'enlève rien
+  assert.ok(!E.valide(liste, E.pour(1, 10, CONSTRUIRE)[0]));
+  assert.ok(!E.activiteValide(liste, 0, 10, CONSTRUIRE));
+  liste.push(faire(4, "construis-chiffres", 0));
+  assert.ok(E.activiteValide(liste, 0, 10, CONSTRUIRE));
+  assert.ok(!E.activiteValide(liste, 0, 5, CONSTRUIRE)); // pas d'évaluation : jamais « réussi »
+  assert.ok(!E.groupeValide(liste, 0, 10, "compte")); // il manque les autres activités du groupe
+  // Chaque sorte de question se garde et se relit, avec rien que des nombres et des noms connus.
+  for (const x of toutesLesEvaluations()) {
+    const finie = { t: 5000, c: x.classe, p: x.palier, e: x.id, s: 8, q: E.tirer(x, [], hasard(7)).map((s, i) => E.ligne(s, i % 3 ? null : 0)) };
+    const texte = E.ecrire([finie]);
+    assert.deepEqual(E.relire(texte), [finie], x.id);
+    for (const q of finie.q) assert.equal(typeof E.ecrite(finie, q), "string");
+  }
+  for (const abime of ["", "{}", "[1]", '[[1,0,10,"construis-oreille",8,[["x"]]]]', '[[1,0,10,"construis-oreille",8,null]]', '[[1,0,10,"inconnue",8,[["oreille",1,1,null]]]]', '[[1,0,10,"construis-oreille",8,[["<b>",1,1,null]]]]']) assert.deepEqual(E.relire(abime), []);
+});
+
+test("les petits problèmes : assez d'histoires, bien écrites avec tous les nombres, et crédibles", () => {
+  for (const langue of ["fr", "en"]) {
+    assert.deepEqual(Object.keys(HISTOIRES[langue]), Object.keys(M.HISTOIRES));
+    for (const [sorte, liste] of Object.entries(HISTOIRES[langue])) assert.equal(liste.length, M.HISTOIRES[sorte][1], `${langue} ${sorte}`);
+  }
+  const suite = hasard(21);
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const porte of M.portes(c, PROBLEMES, p)) {
+    const s = M.nouvelleSerie(p, suite, { activite: PROBLEMES, porte, classe: c });
+    const sortes = new Set();
+    for (let i = 0; i < 1500; i += 1) {
+      sortes.add(s.facon);
+      assert.ok(s.attendu >= 1 && s.attendu <= p);
+      const [grandes] = M.HISTOIRES[s.facon];
+      if (s.facon !== "fois" && Math.max(...s.termes) > 20) assert.ok(s.histoire < grandes, "les gâteaux et les oiseaux s'arrêtent à 20");
+      for (const langue of ["fr", "en"]) {
+        const texte = HISTOIRES[langue][s.facon][s.histoire](...s.termes);
+        assert.doesNotMatch(texte, /undefined|NaN|(^|\s)1 [a-zé]| {2}/, texte);
+        assert.match(texte, langue === "fr" ? /\S \?$/ : /\S\?$/, texte);
+        if (langue === "fr") assert.doesNotMatch(texte, /\w[?!:]|'|\b1\b [^:]*bille/, texte);
+      }
+      if (s.facon === "deplus" || s.facon === "piste") assert.equal(/moins|recules/.test(HISTOIRES.fr[s.facon][s.histoire](...s.termes)), s.inverse);
+      M.repondre(s, i % 5 ? s.attendu : 0);
+      M.questionSuivante(s, suite);
+    }
+    if (porte === "tout") assert.deepEqual([...sortes].sort(), M.portes(c, PROBLEMES, p).filter((x) => x !== "tout").sort());
+  }
 });
 
 test("quatre choix : la bonne réponse n'a pas de place préférée", () => {
@@ -515,4 +717,10 @@ test("quatre choix : la bonne réponse n'a pas de place préférée", () => {
     const vues = places(a, m, choix);
     assert.ok(Math.min(...vues) > 600 && Math.max(...vues) < 1400, `${a} ${vues}`);
   }
+});
+
+test("la feuille de style est entière : chaque accolade ouverte est refermée", () => {
+  const css = readFileSync(new URL("../outils/bouliers/rekenrek/mon_boulier/style.css", import.meta.url), "utf8");
+  assert.equal(css.split("{").length, css.split("}").length);
+  assert.match(css, /\}\s*$/);
 });

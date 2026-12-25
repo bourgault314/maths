@@ -7,6 +7,7 @@
   "use strict";
 
   const M = window.MonBoulier;
+  const E = window.MonBoulierEvaluations;
   const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
     DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT } = M;
   const memoire = window.MonBoulierMemoire;
@@ -40,43 +41,9 @@
       ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}`, double: "Combien de billes en tout ?",
       canard: (r) => `Touche le ${r} canard en partant de la mare`, canardDe: "Quelle est la place du canard entouré ?", canardNo: "Canard ", billeRang: (r) => `Touche la ${r} bille`, laBille: (r) => `C’est la ${r} bille`, estLe: (r) => `C’est le ${r}`,
       reste: (t, b, r) => `${t}, on enlève ${b}, il reste ${r}`, chacun: (t, k) => `${t} partagé en deux, ça fait ${k} chacun`,
-      histoires: {
-        ajoute: [
-          (a, b) => `Tu as ${a} bille${a > 1 ? "s" : ""}. On t’en donne ${b === 1 ? "une" : b}. Combien en as-tu maintenant ?`,
-          (a, b) => `Il y a ${a} oiseau${a > 1 ? "x" : ""} sur la branche. ${b === 1 ? "Un autre arrive" : `${b} autres arrivent`}. Combien y en a-t-il maintenant ?`,
-          (a, b) => `Dans le panier, il y a ${a} mangue${a > 1 ? "s" : ""} et ${b} banane${b > 1 ? "s" : ""}. Combien de fruits en tout ?`],
-        enleve: [
-          (t, b) => `Tu as ${t} billes. Tu en perds ${b === 1 ? "une" : b}. Combien t’en reste-t-il ?`,
-          (t, b) => `Il y a ${t} oiseaux sur la branche. ${b === 1 ? "Un oiseau s’envole" : `${b} oiseaux s’envolent`}. Combien en reste-t-il ?`,
-          (t, b) => `Il y a ${t} gâteaux. On en mange ${b === 1 ? "un" : b}. Combien en reste-t-il ?`],
-        partage: [
-          (t) => `Deux enfants se partagent ${t} billes. Ils en ont autant l’un que l’autre. Combien chacun en a-t-il ?`,
-          (t) => `On range ${t} gâteaux dans deux assiettes, autant dans chacune. Combien de gâteaux par assiette ?`,
-          (t) => `${t} oiseaux se posent sur deux branches, autant sur chacune. Combien d’oiseaux par branche ?`],
-        cherche: [
-          (a, n) => `Tu avais ${a} bille${a > 1 ? "s" : ""}. On t’en donne. Maintenant tu en as ${n}. Combien t’en a-t-on donné ?`,
-          (a, n) => `Il y avait ${a} oiseau${a > 1 ? "x" : ""} sur la branche. D’autres arrivent. Maintenant il y en a ${n}. Combien sont arrivés ?`,
-          (a, n) => `Tu as ${a} image${a > 1 ? "s" : ""}. Tu en veux ${n}. Combien t’en manque-t-il ?`],
-        ecart: [
-          (a, n) => `Léo a ${n} billes. Mina a ${a} bille${a > 1 ? "s" : ""}. Combien de billes Léo a-t-il de plus que Mina ?`,
-          (a, n) => `Il y a ${n} mangues et ${a} banane${a > 1 ? "s" : ""}. Combien de mangues de plus que de bananes ?`,
-          (a, n) => `Il y a ${n} enfants et ${a} chaise${a > 1 ? "s" : ""}. Combien d’enfants n’auront pas de chaise ?`],
-        deplus: [
-          (a, b) => `Léo a ${a} bille${a > 1 ? "s" : ""}. Mina en a ${b} de plus que Léo. Combien de billes a Mina ?`,
-          (a, b) => `Tu as ${a} image${a > 1 ? "s" : ""}. Ta sœur en a ${b} de plus que toi. Combien d’images a-t-elle ?`,
-          (a, b) => `Léo a ${a} bille${a > 1 ? "s" : ""}. Il en a ${b} de moins que Mina. Combien de billes a Mina ?`],
-        piste: [
-          (a, b) => `Ton pion est sur la case ${a}. Tu avances de ${b}. Sur quelle case arrives-tu ?`,
-          (a, b) => `Tu es sur la case ${a}. Tu tires la carte ${b} : tu avances. Où arrives-tu ?`,
-          (a, b) => `Ton pion est sur la case ${a}. Tu recules de ${b}. Sur quelle case arrives-tu ?`],
-        fois: [
-          (a, b) => `Il y a ${a} sacs. Dans chaque sac, il y a ${b} billes. Combien de billes en tout ?`,
-          (a, b) => `Tu achètes ${a} paquets de ${b} gâteaux. Combien de gâteaux as-tu ?`,
-          (a, b) => `On plante ${a} rangées de ${b} fleurs. Combien de fleurs en tout ?`],
-      },
       combien: "Combien de billes ?", regarde: "Regarde bien…", montrer: "Montrer", revoir: "Revoir",
-      evaluation: "Évaluation", enUnEssai: (n) => `${n} questions, un seul essai`, evaluationDe: "Évaluation : que veux-tu montrer ?", entrainer: "Je m’entraîne",
-      valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", recommencer: "Recommencer", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
+      evaluation: "Évaluation", enUnEssai: (n) => `${n} questions, un seul essai`, ilFaut: (n) => `Il faut ${n} bonnes réponses`, commencer: "Commencer", moitieFaite: (n) => `Encore ${n} questions`, evaluationDe: "Évaluation : que veux-tu montrer ?", nomsEvaluation: { ligne: "Je lis et je place", tables: "Toutes les tables" }, entrainer: "Je m’entraîne",
+      valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Essai", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
       verifier: "Vérifier", suivant: "Suivant",
       oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", changer: "Changer d’activité",
@@ -118,43 +85,9 @@
       ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}`, double: "How many beads in all?",
       canard: (r) => `Touch the ${r} duck, starting from the pond`, canardDe: "Which place is the circled duck in?", canardNo: "Duck ", billeRang: (r) => `Touch the ${r} bead`, laBille: (r) => `It is the ${r} bead`, estLe: (r) => `It is the ${r}`,
       reste: (t, b, r) => `${t} take away ${b} leaves ${r}`, chacun: (t, k) => `${t} shared by two makes ${k} each`,
-      histoires: {
-        ajoute: [
-          (a, b) => `You have ${a} marble${a > 1 ? "s" : ""}. You are given ${b} more. How many do you have now?`,
-          (a, b) => `There ${a > 1 ? `are ${a} birds` : "is 1 bird"} on the branch. ${b} more ${b > 1 ? "arrive" : "arrives"}. How many are there now?`,
-          (a, b) => `In the basket there ${a > 1 ? `are ${a} mangoes` : "is 1 mango"} and ${b} banana${b > 1 ? "s" : ""}. How many fruits in all?`],
-        enleve: [
-          (t, b) => `You have ${t} marbles. You lose ${b}. How many are left?`,
-          (t, b) => `There are ${t} birds on the branch. ${b} ${b > 1 ? "fly" : "flies"} away. How many are left?`,
-          (t, b) => `There are ${t} cakes. We eat ${b}. How many are left?`],
-        partage: [
-          (t) => `Two children share ${t} marbles equally. How many does each one get?`,
-          (t) => `We put ${t} cakes on two plates, the same number on each. How many cakes on each plate?`,
-          (t) => `${t} birds land on two branches, the same number on each. How many birds on each branch?`],
-        cherche: [
-          (a, n) => `You had ${a} marble${a > 1 ? "s" : ""}. You are given some more. Now you have ${n}. How many were you given?`,
-          (a, n) => `There ${a > 1 ? `were ${a} birds` : "was 1 bird"} on the branch. More arrive. Now there are ${n}. How many arrived?`,
-          (a, n) => `You have ${a} sticker${a > 1 ? "s" : ""}. You want ${n}. How many are missing?`],
-        ecart: [
-          (a, n) => `Leo has ${n} marbles. Mina has ${a} marble${a > 1 ? "s" : ""}. How many more marbles does Leo have than Mina?`,
-          (a, n) => `There are ${n} mangoes and ${a} banana${a > 1 ? "s" : ""}. How many more mangoes than bananas?`,
-          (a, n) => `There are ${n} children and ${a} chair${a > 1 ? "s" : ""}. How many children will have no chair?`],
-        deplus: [
-          (a, b) => `Leo has ${a} marble${a > 1 ? "s" : ""}. Mina has ${b} more than Leo. How many marbles does Mina have?`,
-          (a, b) => `You have ${a} sticker${a > 1 ? "s" : ""}. Your sister has ${b} more than you. How many stickers does she have?`,
-          (a, b) => `Leo has ${a} marble${a > 1 ? "s" : ""}. He has ${b} fewer than Mina. How many marbles does Mina have?`],
-        piste: [
-          (a, b) => `Your counter is on square ${a}. You move forward ${b}. Which square do you land on?`,
-          (a, b) => `You are on square ${a}. You draw card ${b}: move forward. Where do you land?`,
-          (a, b) => `Your counter is on square ${a}. You move back ${b}. Which square do you land on?`],
-        fois: [
-          (a, b) => `There are ${a} bags. Each bag has ${b} marbles. How many marbles in all?`,
-          (a, b) => `You buy ${a} packs of ${b} cakes. How many cakes do you have?`,
-          (a, b) => `We plant ${a} rows of ${b} flowers. How many flowers in all?`],
-      },
       combien: "How many beads?", regarde: "Look carefully…", montrer: "Show me", revoir: "See again",
-      evaluation: "Test", enUnEssai: (n) => `${n} questions, one try each`, evaluationDe: "Test: what do you want to show?", entrainer: "I practise",
-      valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", recommencer: "Start again", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Score", "Mistakes"], reussies: "Tests passed",
+      evaluation: "Test", enUnEssai: (n) => `${n} questions, one try each`, ilFaut: (n) => `You need ${n} correct answers`, commencer: "Start", moitieFaite: (n) => `${n} more questions`, evaluationDe: "Test: what do you want to show?", nomsEvaluation: { ligne: "I read and I place", tables: "All the tables" }, entrainer: "I practise",
+      valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Attempt", "Score", "Mistakes"], reussies: "Tests passed",
       verifier: "Check", suivant: "Next",
       oui: "Yes!", encore: "Try again", montre: "Look: it is ", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", changer: "Change activity",
@@ -224,6 +157,7 @@
   // L'évaluation : une feuille cochée, la même partout.
   const FEUILLE = '<rect x="9" y="7" width="30" height="37" rx="4" fill="#fff"/><path d="M18 4h12v7H18z" fill="#f9c23c"/><path d="M15 20l3 3 5-6M15 33l3 3 5-6" stroke="#0a8f8a" stroke-width="3.4"/><path d="M28 21h6M28 34h6"/>';
   const grandeFeuille = `<svg style="width:14rem;height:14rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FEUILLE}</svg>`;
+  const petiteFeuille = `<svg style="width:5rem;height:5rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FEUILLE}</svg>`;
   const MAISON = '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5h4v5"/>';
 
   const racine = document.getElementById("appli");
@@ -288,6 +222,8 @@
   const voixSeule = () => etat.voix ?? M.CLASSES[etat.classe].voix;
   const direSeul = (...phrases) => { if (voixSeule()) dire(...phrases); else taire(); };
   const mot = (n) => M.enLettres(n, etat.langue);
+  // « ? » et « : » restent avec le mot d'avant quand la ligne est courte.
+  const lier = (texte) => texte.replace(/ ([?!:])/g, "\u00a0$1");
 
   // Deux notes douces pour une bonne réponse. Rien pour une erreur.
   let audio = null;
@@ -329,9 +265,8 @@
   const seCache = () => M.SANS_BOULIER.includes(etat.activite);
   // Pendant une évaluation, rien n'est dit juste ou faux ; à la fin, chaque erreur se revoit (« vue » : laquelle).
   const evalue = () => etat.epreuve !== null && etat.epreuve.vue === null;
-  const valide = (a) => M.activiteValide(memoire.evaluations(), etat.classe, etat.palier, a);
-  const porteValide = (m) => M.porteValide(memoire.evaluations(), etat.classe, etat.palier, etat.activite, m);
-  const portesEvaluees = () => M.portesEvaluees(etat.classe, etat.activite, etat.palier);
+  const valide = (a) => E.activiteValide(memoire.evaluations(), etat.classe, etat.palier, a);
+  const evaluations = () => E.pour(etat.classe, etat.palier, etat.activite);
   const coche = (fait) => (fait ? `<i class="valide" role="img" aria-label="${T.valide}">${trait(COCHE, 26, 4.5)}</i>` : "");
   const cacheBase = () => seulement(CONTINUER) && etat.porte.endsWith("-cache") && !fini();
   const parDix = () => seulement(COMPTER) && grand();
@@ -381,7 +316,7 @@
     if (seulement(PARITE)) return T.parite(nombre(serie.nombre));
     if (seulement(DROITE)) return T[etat.porte](nombre(serie.nombre));
     if (seulement(DIZAINES)) return T.combienDedans[serie.cherche](nombre(serie.nombre));
-    return T.histoires[etat.porte][serie.histoire](...serie.termes);
+    return window.MonBoulierHistoires[etat.langue][serie.facon][serie.histoire](...serie.termes);
   }
   // « 3 dizaines et 4 unités », ou dans l'autre ordre.
   function dizainesEtUnites(serie, dit = false) {
@@ -408,12 +343,12 @@
     if (seulement(RANGER)) return T.bienRange;
     if (seulement(DROITE) && etat.porte === "entre") return T.estEntre(nombre(n), nombre(attendu), nombre(attendu + 10));
     if (!seulement(PROBLEMES)) return "";
-    if (etat.porte === "cherche") return T.font(nombre(termes[0]), nombre(attendu), nombre(termes[1]));
-    if (etat.porte === "piste") return T.arrive(nombre(attendu));
-    if (etat.porte === "ecart") return T.dePlus(nombre(attendu));
-    if (etat.porte === "fois") return `${nombre(termes[0])} ${T.portesFois} ${nombre(termes[1])}${T.caFait}${nombre(attendu)}`;
-    if (etat.porte === "partage") return T.chacun(nombre(termes[0]), nombre(attendu));
-    return (etat.porte === "enleve" ? T.reste : T.font)(nombre(termes[0]), nombre(termes[1]), nombre(attendu));
+    if (etat.serie.facon === "cherche") return T.font(nombre(termes[0]), nombre(attendu), nombre(termes[1]));
+    if (etat.serie.facon === "piste") return T.arrive(nombre(attendu));
+    if (etat.serie.facon === "ecart") return T.dePlus(nombre(attendu));
+    if (etat.serie.facon === "fois") return `${nombre(termes[0])} ${T.portesFois} ${nombre(termes[1])}${T.caFait}${nombre(attendu)}`;
+    if (etat.serie.facon === "partage") return T.chacun(nombre(termes[0]), nombre(attendu));
+    return (etat.serie.facon === "enleve" ? T.reste : T.font)(nombre(termes[0]), nombre(termes[1]), nombre(attendu));
   }
 
   // ---- Les écrans de choix, lus bouton après bouton ----
@@ -430,22 +365,26 @@
     if (activite === AJOUTER || activite === ENLEVER) return T.avec(base === "neuf" && grand() ? "neufSeul" : base, activite === AJOUTER) || T.portes[base === "dizaines" ? "desDizaines" : base];
     return T.portes[base] ?? "";
   }
+  // Ces activités n'ont qu'une façon de jouer, sans nom : le choix est entre s'entraîner et l'évaluation.
+  const SEULES = ["seul", "grandes"];
   // Le nom d'une porte, en une ou deux parties : « Juste après » + « sans le boulier ».
   function nomDePorte(p) {
     const [base, sans] = p.split("-");
-    const nom = p.startsWith("table-") ? T.table(sans) : titreDePorte(base, etat.activite);
+    if (SEULES.includes(base)) return [T.entrainer];
+    if (p.startsWith("table-")) return [T.table(sans), ...(p.endsWith("-tete") ? [T.tete] : [])];
+    const nom = titreDePorte(base, etat.activite);
     if (sans === "tete") return [CACHEES, DOUBLES].includes(etat.activite) ? [T.tete] : [nom, T.tete];
     return sans === "cache" ? [nom, T.cache] : [nom];
   }
+  const nomDit = (p) => { const [nom, sans] = nomDePorte(p); return sans ? `${nom}, ${sans.toLowerCase()}` : nom; };
+  const nomEvaluation = (e) => T.nomsEvaluation[e.id] ?? nomDit(e.portes[0]);
   function lecturePortes() {
-    if (seulement(FLASH)) return [T.vitesse, ...portes().map((p, i) => [T.vitesses[i], cible("porte", p)])];
     const choix = etat.ecran === "evaluations";
-    return [choix ? T.evaluationDe : T.comment, ...(choix ? portesEvaluees() : portes()).map((p) => {
-      const [nom, sans] = nomDePorte(p);
-      return [sans ? `${nom}, ${sans.toLowerCase()}` : nom, cible(choix ? "evaluer" : "porte", p)];
-    }), ...(!choix && M.evaluable(etat.activite) ? [[T.evaluation, cible("evaluations")]] : [])];
+    if (seulement(FLASH)) return [T.vitesse, ...portes().map((p, i) => [T.vitesses[i], cible("porte", p)]), ...(evaluations().length ? [[T.evaluation, cible("evaluations")]] : [])];
+    if (choix) return [T.evaluationDe, ...evaluations().map((e) => [nomEvaluation(e), cible("annoncer", e.id)])];
+    return [T.comment, ...portes().map((p) => [nomDit(p), cible("porte", p)]), ...(evaluations().length ? [[T.evaluation, cible("evaluations")]] : [])];
   }
-  const lectureFete = () => [[T.changer, cible("changer")], [T.continuer, cible("continuer")]];
+  const lectureFete = () => { const { nom, faire } = grosBouton(); return faire === "continuer" ? [[T.changer, cible("changer")], [nom, cible(faire)]] : [[nom, cible(faire)]]; };
 
   // ---- Les changements d'écran ----
 
@@ -453,26 +392,27 @@
     window.clearTimeout(minuterie);
     etat.ecran = ecran;
     etat.serie = null;
-    if (ecran !== "resultat") etat.epreuve = null;
+    if (ecran !== "resultat" && ecran !== "annonce") etat.epreuve = null;
     etat.fete = false;
     etat.effacement = false;
     taire();
     dessiner();
   }
-  const choixAFaire = () => portes().length > 1 || M.evaluable(etat.activite);
+  const choixAFaire = () => portes().length > 1 || evaluations().length > 0;
   function ouvrir(activite) {
     etat.activite = activite;
     if (!choixAFaire()) { commencer(portes()[0]); return; }
     aller("portes");
     direSeul(...lecturePortes());
   }
-  function commencer(porte) {
+  // « dabord » : les nombres ratés à une évaluation, par lesquels l'entraînement commence.
+  function commencer(porte, dabord = []) {
     window.clearTimeout(minuterie);
     etat.ecran = "jeu";
     etat.epreuve = null;
     etat.porte = porte;
-    const ici = [etat.activite, porte, etat.palier].join();
-    etat.serie = seulement(COMPTER) || ecoute() ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte, avant: dernieres[ici] });
+    const ici = [etat.classe, etat.activite, porte, etat.palier].join();
+    etat.serie = seulement(COMPTER) || ecoute() ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte, classe: etat.classe, avant: dernieres[ici], dabord, pieges: E.pieges(etat.classe, etat.palier, etat.activite, porte) });
     if (etat.serie) dernieres[ici] = etat.serie;
     preparer();
     lireLaQuestion();
@@ -484,50 +424,84 @@
 
   // ---- L'évaluation ----
 
-  // Les mêmes choix qu'à l'entraînement, avec une coche sur ceux qui sont réussis.
+  const enPause = {}; // les évaluations arrêtées à la pause, pour les reprendre tant que l'appli reste ouverte
+  const ouEnEst = (e) => [e.id, e.classe, e.palier].join();
+
   function choisirEvaluation() {
-    if (portesEvaluees().length === 1) { evaluer(portesEvaluees()[0]); return; }
+    if (evaluations().length === 1) { annoncer(evaluations()[0].id); return; }
     aller("evaluations");
     direSeul(...lecturePortes());
   }
-  function evaluer(porte) {
-    const { classe: c, palier: p, activite: a } = etat;
-    const avant = memoire.evaluations().filter((e) => e.c === c && e.p === p && e.a === a && e.m === porte).at(-1)?.q;
-    etat.porte = porte;
-    etat.epreuve = { questions: M.tirerEvaluation(a, p, porte, avant), faites: [], vue: null, depuis: 0 };
-    etat.sansBoulier = false;
-    poserQuestion();
+  // La règle se dit avant de commencer : dix questions, un seul essai, huit bonnes réponses.
+  function annoncer(id) {
+    const e = evaluations().find((x) => x.id === id);
+    const epreuve = enPause[ouEnEst(e)] || { e, questions: E.tirer(e, E.derniere(memoire.evaluations(), e)?.q), faites: [], vue: null, revue: false, depuis: 0 };
+    etat.epreuve = epreuve;
+    aller("annonce");
+    direSeul(...lectureAnnonce());
+  }
+  const lectureAnnonce = () => {
+    const { questions, faites } = etat.epreuve;
+    return [...(faites.length ? [T.moitieFaite(mot(questions.length - faites.length))] : [T.evaluation, T.enUnEssai(mot(questions.length)), T.ilFaut(mot(E.REGLE.valide))]), [faites.length ? T.continuer : T.commencer, cible("poserQuestion")]];
+  };
+  function ecranAnnonce() {
+    const { e, questions, faites } = etat.epreuve;
+    const reste = questions.length - faites.length;
+    const [titre, regle] = faites.length ? [T.moitieFaite(reste), ""] : [T.activites[e.activite] + (evaluations().length > 1 ? ` : ${nomEvaluation(e)}` : ""), `<p>${T.enUnEssai(questions.length)}. ${T.ilFaut(E.REGLE.valide)}.</p>`];
+    return `<main class="ecran resultat annonce"><div class="titre"><h1>${titre}</h1>${boutonVoix("direAnnonce")}</div>
+      <span class="image">${grandeFeuille}</span><div class="notes">${questions.map((_, i) => `<i class="${i < faites.length ? "fait" : ""}"></i>`).join("")}</div>${regle}
+      <div class="choix"><button class="action suivant" data-faire="poserQuestion">${faites.length ? T.continuer : T.commencer}${trait(FLECHE_SUITE, 30, 3.5)}</button></div></main>`;
   }
   function poserQuestion() {
     const { questions, faites } = etat.epreuve;
+    const avant = etat.ecran === "jeu" ? etat.porte : "";
     etat.ecran = "jeu";
-    etat.serie = M.question(etat.palier, etat.activite, etat.porte, questions[faites.length]);
+    etat.serie = questions[faites.length];
+    etat.porte = etat.serie.porte;
+    etat.sansBoulier = seCache();
     etat.epreuve.depuis = Date.now();
     preparer();
-    lireLaQuestion();
+    // La consigne entière quand elle change ; sinon seulement la question.
+    if (avant !== etat.porte) lireLaQuestion();
+    else if (etat.porte === "oreille") dire(...enonce());
+    else direSeul(...enonce());
   }
   function repondreEvaluation(valeur) {
     const { serie, epreuve } = etat;
     if (Date.now() - epreuve.depuis < 500) return; // un double toucher ne répond pas à la question d'après
     const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, valeur);
     if (resultat === "suite") { direSeul(mot(valeur)); dessiner(); return; }
-    epreuve.faites.push({ serie, ligne: M.ligneEvaluee(serie, resultat === "juste" ? null : valeur) });
-    if (epreuve.faites.length < epreuve.questions.length) { poserQuestion(); return; }
-    memoire.noterEvaluation({ t: Date.now(), c: etat.classe, p: etat.palier, a: etat.activite, m: etat.porte, q: epreuve.faites.map((f) => f.ligne) });
+    epreuve.faites.push({ serie, ligne: E.ligne(serie, resultat === "juste" ? null : valeur) });
+    const { e, faites, questions } = epreuve;
+    delete enPause[ouEnEst(e)];
+    if (faites.length === e.pause) { enPause[ouEnEst(e)] = epreuve; annoncer(e.id); return; }
+    if (faites.length < questions.length) { poserQuestion(); return; }
+    epreuve.bilan = { t: Date.now(), c: e.classe, p: e.palier, e: e.id, s: E.REGLE.valide, q: faites.map((f) => f.ligne) };
+    memoire.noterEvaluation(epreuve.bilan);
     aller("resultat");
-    if (reussieEvaluation()) sonner();
+    if (E.reussie(epreuve.bilan)) sonner();
     direSeul(...lectureResultat());
   }
   const erreurs = () => etat.epreuve.faites.filter((f) => f.ligne.r !== null);
-  const bonnesEvaluation = () => etat.epreuve.faites.length - erreurs().length;
-  const reussieEvaluation = () => bonnesEvaluation() >= M.regleEvaluation(etat.activite).valide;
-  const lectureResultat = () => [reussieEvaluation() ? T.valide : T.pasEncore, T.sur(mot(bonnesEvaluation()), mot(etat.epreuve.faites.length)), ...(erreurs().length ? [[T.voirErreurs, cible("erreurs")]] : [])];
+  // Réussie : la suite. Ratée : d'abord revoir ses erreurs, puis s'entraîner en commençant par elles.
+  function boutonsResultat() {
+    const voir = { nom: T.voirErreurs, faire: "erreurs" };
+    if (E.reussie(etat.epreuve.bilan)) return [{ nom: T.suivant, faire: "apresEvaluation", fleche: true }, ...(erreurs().length ? [voir] : [])];
+    const entrainer = { nom: T.entrainer, faire: "revoirErreurs", fleche: true };
+    return etat.epreuve.revue ? [entrainer, voir] : [voir, entrainer];
+  }
+  function lectureResultat() {
+    const { bilan } = etat.epreuve;
+    const [gros] = boutonsResultat();
+    return [E.reussie(bilan) ? T.valide : T.pasEncore, T.sur(mot(E.note(bilan)), mot(bilan.q.length)), [gros.nom, cible(gros.faire)]];
+  }
   // Une erreur se revoit avec la bonne réponse sur le boulier, comme à l'entraînement.
   function revoir(i) {
     const { serie, ligne } = erreurs()[i];
     etat.ecran = "jeu";
     etat.epreuve.vue = i;
     etat.serie = serie;
+    etat.porte = serie.porte;
     serie.etat = "montre";
     if (seulement(RANGER)) serie.poses = serie.ordre.length;
     preparer();
@@ -539,15 +513,32 @@
   }
   function revoirSuivante() {
     if (etat.epreuve.vue + 1 < erreurs().length) { revoir(etat.epreuve.vue + 1); return; }
+    etat.epreuve.revue = true;
+    quitterRevoir();
+  }
+  function quitterRevoir() {
     etat.epreuve.vue = null;
     aller("resultat");
+    if (etat.epreuve.revue) { const [gros] = boutonsResultat(); direSeul([gros.nom, cible(gros.faire)]); }
+  }
+  function revoirErreurs() {
+    const { porte, dabord } = E.aRevoir(etat.epreuve.bilan);
+    commencer(porte, dabord);
+  }
+  // Une évaluation réussie mène à la façon de jouer d'après, sinon à l'activité d'après.
+  function suivreEvaluation(e) {
+    const porte = E.porteApres(memoire.evaluations(), e);
+    etat.sansBoulier = false;
+    if (porte) commencer(porte); else FAIRE.changer();
   }
   function ecranResultat() {
-    const { faites } = etat.epreuve;
-    const reussi = reussieEvaluation();
+    const { faites, bilan } = etat.epreuve;
+    const reussi = E.reussie(bilan);
+    // Un nombre raté se montre ; un calcul aussi. Pour comparer ou ranger, la case reste vide : tout est dans « Voir mes erreurs ».
+    const rate = ({ ligne }) => (E.ecrite(bilan, ligne) ? ([AJOUTER, ENLEVER, TABLES, MOITIES, DOUBLES].includes(etat.activite) ? `<small>${E.ecrite(bilan, ligne)}</small>` : "") : seulement(PARITE) ? ligne.k : seulement(PROBLEMES) ? "" : ligne.n);
     return `<main class="ecran resultat"><div class="titre">${reussi ? `<span class="grande-coche">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${reussi ? T.valide : T.pasEncore}</h1>${boutonVoix("direResultat")}</div>
-      <div class="notes">${faites.map((f) => (f.ligne.r === null ? `<i class="oui">${trait(COCHE, 34, 4.5)}</i>` : `<i>${f.ligne.o || [SIGNES, PARITE].includes(etat.activite) ? "" : f.ligne.n}</i>`)).join("")}</div><p class="note-sur">${T.sur(`<b>${bonnesEvaluation()}</b>`, faites.length)}</p>
-      <div class="choix">${erreurs().length ? `<button class="action suivant" data-faire="erreurs">${T.voirErreurs}</button>` : ""}<button class="action clair" data-faire="evaluer" data-valeur="${etat.porte}">${T.recommencer}</button><button class="action clair" data-faire="${reussi ? "retour" : "porte"}" data-valeur="${etat.porte}">${reussi ? T.evaluations : T.entrainer}</button></div></main>`;
+      <div class="notes">${faites.map((f) => (f.ligne.r === null ? `<i class="oui">${trait(COCHE, 34, 4.5)}</i>` : `<i class="non">${rate(f)}</i>`)).join("")}</div><p class="note-sur">${T.sur(`<b>${E.note(bilan)}</b>`, faites.length)}</p>
+      <div class="choix">${boutonsResultat().map((b, i) => `<button class="action ${i ? "clair" : "suivant"}" data-faire="${b.faire}">${b.nom}${b.fleche && !i ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>`).join("")}</div></main>`;
   }
   const toutLEnonce = () => [...(enonceSeul() ? [] : [consigne()]), ...enonce()];
   // Ce qui se dit à chaque question, en plus de la consigne du début.
@@ -760,7 +751,7 @@
 
   function ecranActivites() {
     const onglets = M.CLASSES[etat.classe].paliers.map((p) => `<button data-faire="palier" data-valeur="${p}" aria-pressed="${p === etat.palier}">${T.jusqua}${p}</button>`).join("");
-    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}">${coche(M.groupeValide(memoire.evaluations(), etat.classe, etat.palier, m))}<span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
+    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}">${coche(E.groupeValide(memoire.evaluations(), etat.classe, etat.palier, m))}<span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
     return `<main class="ecran menu"><div class="onglets">${boutonVoix("direActivites")}${onglets}</div><div class="cartes groupes">${cartes}</div></main>`;
   }
 
@@ -796,7 +787,8 @@
 
   function ecranPortes() {
     const choix = etat.ecran === "evaluations";
-    const montrees = choix ? portesEvaluees() : portes();
+    const montrees = choix ? evaluations().map((e) => e.portes[0]) : portes();
+    const ouverte = !choix && evaluations().length > 0;
     const cartes = montrees.map((p, i) => {
       let image, nom;
       if (etat.activite === FLASH) {
@@ -811,19 +803,20 @@
         const exemples = ajoute
           ? { petits: "3 + 4", cinq: grand() || etat.palier === 20 ? "6 + 7" : "5 + 3", dix: "10 + 4", passage: grand() ? "38 + 5" : "8 + 5", presque: "6 + 7", neuf: grand() ? "34 + 9" : "6 + 9", unites: "34 + 5", dizaines: "34 + 20", dixneuf: "34 + 19", trou: etat.palier === 10 ? "3 + ? = 8" : "4 + ? = 12", suivante: "34 + ? = 40", deux: "34 + 25", tout: "? + ?" }
           : { petits: "7 − 3", cinq: "8 − 5", dix: "14 − 10", passage: grand() ? "43 − 5" : "13 − 5", neuf: grand() ? "34 − 9" : "15 − 9", unites: "38 − 5", dizaines: "54 − 20", deux: "54 − 23", tout: "? − ?", melange: "? − ?" };
-        const face = (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, ecart: comparaison(0), fois: grandDessin(TABLES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
+        const face = SEULES.includes(base) ? grandDessin(etat.activite) : (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, ecart: comparaison(0), fois: grandDessin(TABLES), tout: grandDessin(PROBLEMES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
           plus: tete ? "7 &gt; 4" : comparaison(0), moins: tete ? "4 &lt; 7" : comparaison(1), billes: seulement(DOUBLES) ? (tete ? "3 + 3" : grandDessin(DOUBLES)) : tete ? "7 + ?" : grandDessin(seulement(MANUSCRIT) ? COMPTER : CACHEES),
           cinq: depart(5, sans), dix: depart(10, sans), dizaines: dizaines ? depart(dizaines, sans) : "10 20 ?",
           ecoute: `<span class="un30">1 2 3… 30</span>`, suite: "4 5 ?", rebours: "6 5 ?", deux: "2 4 ?",
           bille: `<svg style="width:17rem;height:9rem" viewBox="0 0 74 36" aria-hidden="true">${[6, 16, 26, 36, 46, 56, 66].map((x) => rond(x, 10) + (x < 40 ? rond(x, 26) : "")).join("")}<circle cx="36" cy="26" r="7.5" fill="none" stroke="#f58220" stroke-width="2.6"/></svg>`, gauche: file(1), droite: file(2), place: file(3), ajoute: mouvement(true), enleve: mouvement(false), partage: `<span style="display:flex;gap:2rem">${[0, 1].map(() => `<svg style="width:7rem;height:9rem" viewBox="0 0 24 30" aria-hidden="true">${rond(7, 8)}${rond(17, 8)}${rond(12, 18)}<path d="M2 26h20" stroke="#16304f" stroke-width="2.4" stroke-linecap="round"/></svg>`).join("")}</span>` }[base];
         image = `<span class="image ${{ oreille: "oreille", chiffres: "chiffre" }[p] || (typeof face === "string" && !face.includes("<") && face.length > 4 ? "long" : "")}">${face}</span>`;
         const [titre, detail] = nomDePorte(p);
-        nom = titre + (detail ? `<small>${detail}</small>` : "");
+        nom = lier(titre) + (detail ? `<small>${detail}</small>` : "");
       }
-      return choix ? `<button class="carte evaluation" data-faire="evaluer" data-valeur="${p}">${coche(porteValide(p))}${image}<b>${nom}<small>${T.enUnEssai(M.regleEvaluation(etat.activite).questions)}</small></b></button>`
-        : `<button class="carte" data-faire="porte" data-valeur="${p}">${image}<b>${nom}</b></button>`;
-    }).join("") + (!choix && M.evaluable(etat.activite) ? `<button class="carte evaluation" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image">${grandeFeuille}</span><b>${T.evaluation}</b></button>` : "");
-    const nombreDeCartes = montrees.length + (!choix && M.evaluable(etat.activite) ? 1 : 0);
+      if (!choix) return `<button class="carte" data-faire="porte" data-valeur="${p}">${image}<b>${nom}</b></button>`;
+      const e = evaluations()[i];
+      return `<button class="carte evaluation" data-faire="annoncer" data-valeur="${e.id}">${coche(E.valide(memoire.evaluations(), e))}${image}<b>${T.nomsEvaluation[e.id] ?? nom}</b></button>`;
+    }).join("") + (ouverte ? `<button class="carte evaluation" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image">${grandeFeuille}</span><b>${T.evaluation}</b></button>` : "");
+    const nombreDeCartes = montrees.length + (ouverte ? 1 : 0);
     return `<main class="ecran"><div class="titre"><h1>${choix ? T.evaluationDe : etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${nombreDeCartes > 4 ? " petites portes" : nombreDeCartes > 3 ? " quatre" : ""}">${cartes}</div></main>`;
   }
 
@@ -983,7 +976,7 @@
   // La file : les canards vont vers la mare, le premier est celui qui en est le plus près.
   function laFile() {
     const { serie } = etat;
-    const total = serie.nombres.length;
+    const total = Math.min(10, etat.palier);
     const aDroite = etat.porte === "droite";
     const montrer = etat.porte === "place";
     const rangs = Array.from({ length: total }, (_, i) => (aDroite ? total - i : i + 1));
@@ -1111,7 +1104,7 @@
   function panneau() {
     const a = action();
     const rangee = rangeeNombre();
-    return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${consigne()}</h1></div>
+    return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${lier(consigne())}</h1></div>
       ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [RANGER]: rangement, [DROITE]: ligne }[etat.activite]?.() ?? ""}${touches()}
       ${seCache() && !fini() && !etat.epreuve ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
       <div class="bas"><div aria-live="polite">${message()}</div>${etat.serie && defiPossible() ? `<button class="action defi" data-faire="essayerDefi">${T.defi(M.pousseesMini(etat.serie.nombre))}</button>` : ""}${a ? `<button class="action${a.suivant ? " suivant" : ""}" data-faire="action">${a.nom}${a.suivant && etat.serie ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>` : ""}</div>`;
@@ -1120,15 +1113,27 @@
   // « Changer d'activité » mène à la suivante du même menu ; après la dernière, on revient au menu.
   const activiteSuivante = () => activites()[activites().indexOf(etat.activite) + 1] ?? null;
 
-  // Dix bonnes réponses : l'enfant choisit de continuer ou d'aller vers l'activité suivante.
+  // Le gros bouton de la fin : huit bonnes sur les dix dernières mènent à l'évaluation, ou à la façon de jouer
+  // qu'elle demande encore ; déjà réussie, à la suite. Sinon, on continue.
+  function grosBouton() {
+    const suite = seulement(COMPTER) ? null : E.ensuite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m);
+    if (suite?.evaluer) return { nom: T.evaluation, faire: "annoncer", valeur: suite.evaluer.id };
+    if (suite?.porte) return { nom: seulement(FLASH) ? T.vitesses[portes().indexOf(suite.porte)] : suite.porte === `${etat.porte}-tete` ? T.tete : nomDit(suite.porte), faire: "versPorte", valeur: suite.porte };
+    if (suite?.apres && (E.porteApres(memoire.evaluations(), suite.apres) || activiteSuivante() !== null)) return { nom: T.suivant, faire: "versSuite" };
+    return { nom: T.continuer, faire: "continuer" };
+  }
+
+  // Dix bonnes réponses : la suite conseillée en gros ; l'enfant peut toujours continuer ou changer d'activité.
   function fete() {
     const suivante = activiteSuivante();
+    const gros = grosBouton();
     const boules = Array.from({ length: 10 }, (_, i) => `<i class="${i < 5 ? "r" : ""}"></i>`).join("");
     const phrase = seulement(COMPTER) ? T.jusquIci + etat.palier : etat.serie.bonnes + T.bonnes;
+    const changer = `<button class="action clair" data-faire="changer">${suivante === null ? trait(GRILLE, 34, 2.6) : dessin(suivante)}${T.changer}</button>`;
+    const principal = `<button class="action suivant principal" data-faire="${gros.faire}"${gros.valeur ? ` data-valeur="${gros.valeur}"` : ""}>${gros.faire === "annoncer" ? petiteFeuille : ""}${gros.nom}${trait(FLECHE_SUITE, 30, 3.5)}</button>`;
     return `<div class="fete" role="dialog" aria-modal="true" aria-label="${T.bravo}"><div class="carton">
       <div class="titre"><h1>${T.bravo}</h1>${boutonVoix("direFete")}</div><div class="boules">${boules}</div><p>${phrase}</p>
-      <div class="choix"><button class="action clair" data-faire="changer">${suivante === null ? trait(GRILLE, 34, 2.6) : dessin(suivante)}${T.changer}</button>
-      <button class="action suivant" data-faire="continuer">${T.continuer}${trait(FLECHE_SUITE, 30, 3.5)}</button></div></div></div>`;
+      ${gros.faire === "continuer" ? `<div class="choix">${changer}${principal}</div>` : `<div class="choix">${principal}</div><div class="choix">${changer}<button class="action clair" data-faire="continuer">${T.continuer}</button></div>`}</div></div>`;
   }
 
   // ---- Le bilan ----
@@ -1136,7 +1141,8 @@
   const MARQUES = { connu: COCHE, revoir: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/>', encours: "" };
 
   function evaluationsReussies() {
-    const faites = memoire.evaluations().filter((e) => M.activiteValide(memoire.evaluations(), e.c, e.p, e.a));
+    const toutes = memoire.evaluations();
+    const faites = toutes.map((x) => ({ a: E.activiteDe(x), c: x.c, p: x.p })).filter((x) => E.activiteValide(toutes, x.c, x.p, x.a));
     const uniques = [...new Map(faites.map((e) => [`${e.a}|${e.p}`, e])).values()];
     return uniques.length ? `<div class="reussies"><b>${T.reussies}</b>${uniques.map((e) => `<span>${dessin(e.a)}${trait(COCHE, 26, 4.5)}<small>${T.jusqua}${e.p}</small></span>`).join("")}</div>` : "";
   }
@@ -1179,9 +1185,16 @@
       ${b.aides.length ? `<h2>${T.avecAide}</h2><p>${b.aides.map(([c, fois]) => `<b>${c}</b>${fois > 1 ? ` (${fois})` : ""}`).join(", ")}</p>` : ""}
       <h2>${T.nombresConnus}</h2><p>${parEtat("connu").map((x) => x.n).join(", ") || T.aucun}</p></section>
       <section><h2>${T.confusions}</h2>${liste(b.confusions.slice(0, 40).map((c) => T.confusion(c, c.activites.map((a) => T.activites[a]).join(", "))))}</section></div>`;
-    const dites = (e, x) => (e.a === M.SIGNES ? ["<", "=", ">"][x] : e.a === M.PARITE ? T.pair[x] : x);
-    const evaluations = memoire.evaluations().filter((e) => e.t >= depuis(etat.periode)).reverse();
-    const tableEvaluations = evaluations.length ? `<section><h2>${T.evaluations}</h2><table class="table-evaluations"><thead><tr>${T.colonnesEvaluation.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${evaluations.map((e) => `<tr><td>${new Date(e.t).toLocaleDateString(etat.langue)}</td><th>${T.activites[e.a]}${nomPorte(e.m, e.a) ? ` <small>${nomPorte(e.m, e.a)}</small>` : ""}</th><td>${T.jusqua}${e.p}</td><td>${M.note(e)} / ${e.q.length}</td><td>${e.q.filter((x) => x.r !== null).map((x) => `${x.o ? `${x.o} : ` : ""}<b>${dites(e, x.n)}</b> → ${dites(e, x.r)}`).join(", ")}</td></tr>`).join("")}</tbody></table></section>` : "";
+    const dites = (a, x) => (a === SIGNES ? ["<", "=", ">"][x] : a === PARITE ? T.pair[x] : x);
+    const toutes = memoire.evaluations();
+    const uneErreur = (x, q) => {
+      const a = E.activiteDe(x);
+      const quoi = E.ecrite(x, q) || (a === PARITE ? q.k : E.EVALUATIONS.find((e) => e.id === x.e).portes.length > 1 || a === PROBLEMES ? nomPorte(q.m, a) : "");
+      return `${quoi ? `${quoi} : ` : ""}<b>${dites(a, q.n)}</b> → ${dites(a, q.r)}`;
+    };
+    const nomDe = (x) => { const a = E.activiteDe(x); const plusieurs = E.pour(x.c, x.p, a).length > 1; return `${T.activites[a]}${plusieurs ? ` <small>${(T.nomsEvaluation[x.e] ?? nomPorte(x.q[0].m, a)).toLowerCase()}</small>` : ""}`; };
+    const recentes = toutes.filter((x) => x.t >= depuis(etat.periode)).reverse();
+    const tableEvaluations = recentes.length ? `<section><h2>${T.evaluations}</h2><table class="table-evaluations"><thead><tr>${T.colonnesEvaluation.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${recentes.map((x) => `<tr class="${E.reussie(x) ? "reussie" : ""}"><td>${new Date(x.t).toLocaleDateString(etat.langue)}</td><th>${nomDe(x)}</th><td>${T.jusqua}${x.p}</td><td>${E.essai(toutes, x)}</td><td>${E.note(x)} / ${x.q.length}</td><td>${x.q.filter((q) => q.r !== null).map((q) => uneErreur(x, q)).join(", ")}</td></tr>`).join("")}</tbody></table></section>` : "";
     const vider = etat.effacement
       ? `<button class="danger" data-faire="viderSur">${T.viderSur}</button><button class="lien" data-faire="annuler">${T.annuler}</button>`
       : `<button class="lien" data-faire="vider">${T.vider}</button>`;
@@ -1199,7 +1212,7 @@
       racine.querySelector(".haut").outerHTML = haut();
       racine.querySelector(".panneau").innerHTML = panneau();
     } else {
-      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, portes: ecranPortes, evaluations: ecranPortes, resultat: ecranResultat, bilan: ecranBilan, detail: ecranDetail }[etat.ecran];
+      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, portes: ecranPortes, evaluations: ecranPortes, annonce: ecranAnnonce, resultat: ecranResultat, bilan: ecranBilan, detail: ecranDetail }[etat.ecran];
       racine.innerHTML = haut() + (corps ? corps() : `<main class="jeu${grand() ? " grand" : ""}">${avecBoulier() ? boulier() : ""}<div class="panneau">${panneau()}</div></main>`);
       racine.dataset.signature = signature;
       window.scrollTo(0, 0);
@@ -1209,7 +1222,7 @@
     racine.querySelector(".fete")?.remove();
     if (etat.fete) {
       racine.insertAdjacentHTML("beforeend", fete());
-      racine.querySelector('[data-faire="continuer"]').focus({ preventScroll: true });
+      racine.querySelector(".fete .principal").focus({ preventScroll: true });
     }
     if (focus && !etat.fete) racine.querySelector(focus)?.focus({ preventScroll: true });
   }
@@ -1218,10 +1231,11 @@
 
   const FAIRE = {
     retour: () => {
-      if (etat.ecran === "jeu" && etat.epreuve && !evalue()) { etat.epreuve.vue = null; aller("resultat"); }
-      else if (etat.ecran === "jeu" && etat.epreuve) aller(portesEvaluees().length > 1 ? "evaluations" : "portes");
+      const choix = evaluations().length > 1 ? "evaluations" : "portes";
+      if (etat.ecran === "jeu" && etat.epreuve && !evalue()) quitterRevoir();
+      else if (etat.ecran === "jeu" && etat.epreuve) aller(choix);
       else if (etat.ecran === "jeu") aller(choixAFaire() ? "portes" : "groupe");
-      else aller({ resultat: portesEvaluees().length > 1 ? "evaluations" : "portes", evaluations: "portes", portes: "groupe", groupe: "activites", detail: "bilan" }[etat.ecran] || "classe");
+      else aller({ resultat: choix, annonce: choix, evaluations: "portes", portes: "groupe", groupe: "activites", detail: "bilan" }[etat.ecran] || "classe");
     },
     langue: () => { etat.langue = etat.langue === "fr" ? "en" : "fr"; garder(); dessiner(); },
     billes: (v) => { etat.bleu = v === "bleu"; garder(); dessiner(); },
@@ -1237,10 +1251,15 @@
     dansBande: (v) => dire(...Array.from({ length: ecoute() ? 31 - Number(v) : 1 }, (_, i) => [mot(Number(v) + i), cible("dansBande", Number(v) + i)])),
     activite: (v) => { etat.sansBoulier = false; ouvrir(Number(v)); },
     porte: (v) => commencer(v),
-    evaluations: choisirEvaluation, evaluer, erreurs: () => revoir(0),
+    evaluations: choisirEvaluation, annoncer, poserQuestion, revoirErreurs, erreurs: () => revoir(0),
+    apresEvaluation: () => suivreEvaluation(etat.epreuve.e),
+    versSuite: () => suivreEvaluation(E.ensuite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m).apres),
+    // « -tete » : pour les calculs, la même façon de jouer, boulier caché.
+    versPorte: (v) => { etat.sansBoulier = seCache() && v.endsWith("-tete"); commencer(etat.sansBoulier ? v.replace("-tete", "") : v); },
+    direAnnonce: () => dire(...lectureAnnonce()),
     direResultat: () => dire(...lectureResultat()),
     continuer: () => { if (seulement(COMPTER)) { preparer(); direSeul(consigne()); } else questionSuivante(); },
-    changer: () => { const a = activiteSuivante(); if (a === null) aller("activites"); else ouvrir(a); },
+    changer: () => { etat.sansBoulier = false; const a = activiteSuivante(); if (a === null) aller("activites"); else ouvrir(a); },
     maison: () => aller("activites"),
     bilan: () => aller("bilan"),
     detail: () => aller("detail"),
