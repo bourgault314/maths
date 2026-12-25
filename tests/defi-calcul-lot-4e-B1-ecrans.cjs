@@ -272,7 +272,7 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    await cas(`${format} « On te montre » de « Encadrer une racine »`, async () => {
+    await cas(`${format} « On te montre » de « Encadrer une racine carrée »`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT, parcours: avantGagnees("X3-2")});
       await toucherEtoile(s.p, "X3-2");
       await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => /J’apprends|J'apprends/.test(b.textContent)).click());

@@ -23,7 +23,8 @@ test("les phrases validées, avec les nombres de chaque calcul", () => {
   for (const [cle, calcul, onglet, attendue] of [
     ["A1-3", "14 − □ = 6", "Perles", "J’ai 14 perles. J’enlève des perles jusqu’à 6."],
     ["A1-3", "13 = □ + 4", "Droite", "De 4 à 10, puis de 10 à 13."],
-    ["A2-6", "566 + □ = 570", "Tableau", "6 unités : combien pour faire 10 ?"],
+    ["A2-1", "56 + □ = 60", "Tableau", "6 unités : combien pour faire 10 ?"],
+    ["A2-6", "566 + □ = 570", "Jetons", "Touche la boîte pour la remplir. Combien de jetons as-tu posés ?"],
     ["C3-2", "173 + 5 = 170 + □", "Barres", "De 173 à 170, combien de moins ? L’autre part a cela de plus."],
     ["C3-2", "886 + 8 = 889 + □", "Barres", "De 886 à 889, combien de plus ? L’autre part a cela de moins."],
     ["D14-3", "19,1 − 6,6 = □", "Carrés", "Je soustrais rang par rang."],

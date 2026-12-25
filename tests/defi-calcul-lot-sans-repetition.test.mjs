@@ -59,7 +59,7 @@ test("« Fractions égales : multiplier », douze questions : jamais une des deu
   }
 });
 
-test("« × 25 seul », seize questions : elles reviennent, jamais la même série", () => {
+test("« Multiplier par 25 », seize questions : elles reviennent, jamais la même série", () => {
   for (let no = 1; no <= 12; no += 1) {
     const s = eleve("M10-3", no, 8).map(x => x.map(CORE.empreinteDeQuestion));
     assert.equal(new Set([...s[0], ...s[1]]).size, 12, `élève ${no}`);
@@ -69,7 +69,7 @@ test("« × 25 seul », seize questions : elles reviennent, jamais la même sér
   }
 });
 
-test("la longueur ne bouge pas, même avec six paires (« Revenir au départ »)", () => {
+test("la longueur ne bouge pas, même avec six paires (« Évolution réciproque »)", () => {
   ["P6-2", "M15-1", "T1-2", "M1-9", "A2-2", "G1-3"].forEach(cle => {
     for (let no = 1; no <= 12; no += 1) {
       const avec = eleve(cle, no, 5).map(s => s.length);

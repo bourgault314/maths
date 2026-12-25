@@ -343,7 +343,7 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     const DELAI_ACCES_MS = ${delai};
     ${constante("SANS_VERIFICATION")}
     ${constante("ZONES_PAR_VUE")}
-    ${constante("PALIERS_CALCUL")}
+    ${["PALIERS_CALCUL", "PALIER_CALCUL_DEFAUT", "PALIERS_CONV", "CEINTURES_REGLEES"].map(constante).join("\n")}
     let reglage = null, reglageEnCours = false;
     let {classe, eleves} = lireServeur();
     let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart, pageSeries = false;

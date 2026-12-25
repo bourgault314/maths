@@ -205,8 +205,8 @@ const ecartListe = page => page.evaluate(() => {
     await cas(`${f} : la carte (lot K1) — au CM1 (M11), au CM2 (A9, C4) et en 6e (M9)`, async () => {
       for (const [nom, etage, motifs] of [
         ["cm1", 4, [/Quotient et reste/]],
-        ["cm2", 5, [/^Regrouper : des entiers/, /^Remonter un calcul/]],
-        ["6e", 6, [/je retire/]]]) {
+        ["cm2", 5, [/^Additionner en regroupant/, /^Égalités à trou/]],
+        ["6e", 6, [/^Multiplier par 9, par 19/]]]) {
         const s = await ouvrir(nav, base, {largeur, hauteur, parcours: parcoursJusqua(etage)});
         // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
         await pause(s.page, 800);

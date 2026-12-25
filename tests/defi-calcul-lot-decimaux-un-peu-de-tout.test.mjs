@@ -18,7 +18,7 @@ const decimales = x => (String(x).split(".")[1] || "").length;
 
 test("D14-3 : en 6e, au bout de « Décimaux : × et ÷ », dans la place réservée", () => {
   const t = CORE.niveauDe("D14-3");
-  assert.equal(espaces(t.niveau.nom), "Décimaux : un peu de tout");
+  assert.equal(espaces(t.niveau.nom), "Décimaux : +, − et × mélangés");
   assert.equal(t.niveau.palier, 6);
   const ligne = CORE.LIGNES[6].find(([n]) => espaces(n) === "Décimaux : × et ÷")[1];
   assert.deepEqual([...ligne], ["D11-1", "D14-1", "D12-1", "D16-1", "D14-3"]);

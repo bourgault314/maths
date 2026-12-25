@@ -1,5 +1,5 @@
 // Recette des écrans du lot 4e-B2 de Défi calcul (06/12/2026) : les lignes
-// « Pourcentages » et « La lettre et les équations » de « La 4e » (cachée) —
+// « Pourcentages et proportionnalité » et « Calcul littéral et équations » de « La 4e » (cachée) —
 // la 4e est finie, 31 étoiles en six lignes.
 // La vraie page, servie en local ; le serveur de suivi simulé.
 //
@@ -10,7 +10,7 @@
 //
 // Au téléphone (390 × 844) et à l'ordinateur (1366 × 657) :
 //   carte     un élève réglé « jusqu'à la 4e » : « La 4e · 0 étoile sur 33 »,
-//             les six lignes, « Pourcentages » et « La lettre et les
+//             les six lignes, « Pourcentages et proportionnalité » et « La lettre et les
 //             équations », onze étoiles ;
 //   tente     un « Je tente » de chaque étoile, joué jusqu'au bout : la
 //             virgule (« × 1,15 », « 25,5 »), la touche « − » dans
@@ -167,9 +167,9 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
-  console.log(`Recette du lot 4e-B2 « Pourcentages », « La lettre et les équations »${AVANT ? " (avant)" : ""}`);
+  console.log(`Recette du lot 4e-B2 « Pourcentages et proportionnalité », « Calcul littéral et équations »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e », les lignes « Pourcentages » et « La lettre et les équations »`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e », les lignes « Pourcentages et proportionnalité » et « Calcul littéral et équations »`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
@@ -178,7 +178,7 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
         assert.ok(porteur.includes(ATTENDU.compte(CORE, 8)), porteur);
         const lignes = await texte(s.p, "#carte-lignes");
-        assert.match(lignes, /Relatifs : × et ÷[\s\S]*Fractions : × et ÷[\s\S]*Puissances[\s\S]*Puissances de 10 et racines[\s\S]*Pourcentages[\s\S]*La lettre et les équations/, lignes);
+        assert.match(lignes, /Relatifs : × et ÷[\s\S]*Fractions : × et ÷[\s\S]*Puissances[\s\S]*Puissances de 10 et racines[\s\S]*Pourcentages et proportionnalité[\s\S]*Calcul littéral et équations/, lignes);
         assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), ATTENDU.etoiles(CORE, 8)); // (lot « compléter le cycle 4 » : deux de plus)
         for (const cle of ETOILES) assert.ok(await s.p.evaluate(c => Boolean(document.querySelector(`#carte-lignes [data-cle="${c}"]`)), cle), cle);
       }
@@ -287,7 +287,7 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    for (const [cle, nom] of [["P4-2", "Augmenter"], ["L2-5", "Développer avec un signe −"]]) {
+    for (const [cle, nom] of [["P4-2", "Augmenter d’un pourcentage"], ["L2-5", "Développer avec un signe −"]]) {
       await cas(`${format} « On te montre » de « ${nom} »`, async () => {
         const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT, parcours: avantGagnees(cle)});
         await toucherEtoile(s.p, cle);

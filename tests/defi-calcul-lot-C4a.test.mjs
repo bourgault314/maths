@@ -259,13 +259,13 @@ test("A4, A7 : deux sauts, la dizaine passée en repère qui garde sa place ; le
   assert.deepEqual(CORE.niveauDe("A7-2").niveau.apprends.manipule.gestes.slice(), [-10, -10, -3, -4]);
   // Les bilans de la leçon.
   assert.equal(espaces(CORE.niveauDe("A4-2").niveau.apprends.bilan), "J’ajoute les dizaines, puis les unités : 47 + 28 = 47 + 20 + 8 = 75.");
-  assert.equal(espaces(CORE.niveauDe("A7-2").niveau.apprends.bilan), "Je retire les dizaines, puis les unités : 63 − 27 = 63 − 20 − 7 = 36.");
+  assert.equal(espaces(CORE.niveauDe("A7-2").niveau.apprends.bilan), "Je soustrais les dizaines, puis les unités : 63 − 27 = 63 − 20 − 7 = 36.");
   // Les erreurs : « la dizaine pas changée » cite la dizaine passée, son saut en gras.
   const c = CORE.niveauDe("A7-2").niveau.apprends.calculs.montre;
   assert.equal(espaces(c.texte), "63 − 27 = □");
   assert.equal(CORE.diagnostiquer(c, 44).image.sauts.length, 2);
   const dizaine = CORE.diagnostiquer(c, 46);
-  assert.equal(espaces(dizaine.texte), "46 : la dizaine n’a pas changé. En retirant 7 de 43, on passe sous 40.");
+  assert.equal(espaces(dizaine.texte), "46 : la dizaine n’a pas changé. En soustrayant 7 à 43, on passe sous 40.");
   assert.equal(dizaine.image.gras, 2);
   assert.equal(dizaine.image.repere, 40);
 });
@@ -290,6 +290,6 @@ test("les données ne changent pas : progression, compétences, clés des calcul
   // La copie du moteur pour la page prof, octet pour octet.
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261225-2/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261225-2/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261225-4/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261225-4/);
 });

@@ -601,6 +601,21 @@ body.challenge-playing .question { touch-action: manipulation; }
 .actions .lien-ne-sais-pas.aide-suivante { justify-self: stretch; height: var(--touche-h); border: 2px solid #c86a12; border-radius: 12px; background: #fff4e6; color: #8a4a0c; text-decoration: none; font-size: .9rem; line-height: 1.1; }
 .actions .lien-ne-sais-pas.aide-suivante:hover { background: #ffe8cc; color: #6b3908; }
 
+/* « On fait ensemble », au-dessus de « Je ne sais pas » : les deux petits
+   liens se partagent la hauteur de Valider. */
+.actions:has(#ensemble:not([hidden])) { grid-template-rows: 1fr 1fr; row-gap: 0; grid-template-columns: minmax(max-content, 1fr) 2fr; }
+.actions:has(#ensemble:not([hidden])) #validate { grid-area: 1 / 2 / 3 / 3; }
+.actions:has(#ensemble:not([hidden])) .lien-ne-sais-pas { min-height: 0; height: auto; white-space: nowrap; padding: 3px 2px; font-size: .8rem; }
+.actions #ensemble { grid-area: 1 / 1; visibility: visible; color: #0755b8; }
+.actions:has(#ensemble:not([hidden])) #skip { grid-area: 2 / 1; }
+.actions #ensemble[hidden], .question.suivant-seul #ensemble { display: none; }
+.question.suivant-seul .actions:has(#ensemble) { grid-template-columns: 1fr; grid-template-rows: auto; }
+.question.suivant-seul .actions:has(#ensemble) #validate { grid-area: auto; }
+/* La boîte de dix que l'élève remplit. */
+[data-boite] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dc-jeton-pose { visibility: hidden; }
+.est-pose > .dc-jeton-pose { visibility: visible; }
+
 /* Les corrections viennent APRÈS les boutons : les erreurs seules, en
    lignes courtes (le calcul avec sa bonne réponse, la réponse donnée barrée
    à droite) ; les réponses justes sont repliées derrière un titre
@@ -1270,7 +1285,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
   .expression.dc-lignes .lg > span.avec-frac .cel.dc-op { font-size: .66em; }
 }
 .correction-expression .dc-frac, .answer-feedback .dc-frac, .consigne .dc-frac, .dc-trace .dc-frac,
-.dc-retenir .phrase .dc-frac, .annonce .dc-frac { font-size: .8em; }
+.jap-phrase .dc-frac, .dc-retenir .phrase .dc-frac, .annonce .dc-frac { font-size: .8em; }
 .expression.dc-lignes .lg .cel .dc-frac .inline-answer { display: inline-grid; }
 /* Dans les étapes de J'écris, une fraction ne fait pas grandir la ligne.
    Modules lot 6b (05/11/2026, choix de Gwenaël, planche avant/après) :
@@ -2522,10 +2537,18 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-fl-bout { opacity: 0; animation: dc-fin-neuve .3s 1s ease-out forwards; }
 .dc-fl-trace.dc-fl-vite { animation-duration: .35s; animation-delay: 0s; }
 .dc-fl-bout.dc-fl-vite { animation-delay: .35s; }
+/* (« On fait ensemble » : un nombre arrive à son tour.) */
+.dc-vient { opacity: 0; animation: dc-vient .4s .15s ease-out forwards; }
+@keyframes dc-vient { to { opacity: 1; } }
+/* Une rangée, une couche du cube : elle descend à sa place. */
+.dc-tombe { animation: dc-tombe .45s cubic-bezier(.3,.7,.3,1) backwards; }
+@keyframes dc-tombe { from { opacity: 0; transform: translateY(-26px); } }
 @keyframes dc-fl-trace { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .dc-fl-trace { animation: none; stroke-dashoffset: 0; }
   .dc-fl-bout { animation: none; opacity: 1; }
+  .dc-vient { animation: none; opacity: 1; }
+  .dc-tombe { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dc-chaine .dc-barre-neuve { animation: none; stroke-dashoffset: 0; }
@@ -2925,7 +2948,7 @@ dialog.dcp-tableau:focus { outline: none; }
    touches d'au moins 30 px. */
 @media (orientation: landscape) and (max-height: 365px) and (pointer: coarse) {
   body.challenge-playing .panel { padding-top: 2px; }
-  body.en-tete-cadre.ligne-sous-titre.challenge-playing #fil-seance { min-height: 34px; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #fil-seance { min-height: 34px; margin-top: 8px; }
   body.challenge-playing #play .status { min-height: 22px; }
   body.challenge-playing #game-menu { min-height: 32px; height: 32px; }
   body.challenge-playing #question-card { --couche-haut: 76px; }
@@ -3089,6 +3112,21 @@ body.jap-jeu #play.livre-nomme .jap-tete { margin-left: clamp(0px, 100vw - 310px
 .jap-exemple .dc-aide { display: block; width: 100%; }
 /* Le vrai boulier d'« On te montre » : il joue seul, sans consigne. */
 .jap-boulier { width: 100%; }
+/* Les jetons, ensemble : rien ne change de place, du premier au dernier geste. */
+.jap-outil { width: 100%; }
+.jap-outil .consigne { min-height: 2.6em; margin: 0; text-align: center; text-wrap: balance; }
+.jap-outil .dc-jetons.est-finie .dc-reserve { display: flex; visibility: hidden; }
+.jap-outil .dc-jetons-col, .jap-outil .dc-jetons.est-finie .dc-jetons-col { min-height: calc((var(--pion) * 6 + 62px) * var(--part, 1)); }
+.jap-outil .dc-trace, body.jap-jeu .jap-outil .dc-trace:empty { display: flex; min-height: 50px; margin-top: 8px; }
+/* (Le petit téléphone : les deux boutons côte à côte, tout tient à l'écran.) */
+@media (max-width: 620px) and (max-height: 640px) {
+  #jap:has(.jap-outil) .jap-bas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #jap:has(.jap-outil) .jap-exemple { gap: 6px; padding-top: 4px; }
+  .jap-outil .dc-trace, body.jap-jeu .jap-outil .dc-trace:empty { min-height: 44px; margin-top: 4px; }
+}
+.jap-outil .dc-pion-reserve.dc-montre { border-radius: 50%; }
+.jap-outil .dc-reserve .dc-pion:hover:not(.dc-montre, :focus-visible) { background: #fff; box-shadow: none; }
+.jap-outil .dc-carre-scene { width: calc(100% * var(--part, 1)); margin-left: auto; margin-right: auto; }
 .jap-boulier .perles-consigne { display: none; }
 .jap-boulier .perles-scene { height: calc(min(44dvh, 460px, max(180px, 100dvh - 400px)) * var(--part, 1)); }
 .jap-boulier .perles-interieur { cursor: default; }
@@ -3099,11 +3137,19 @@ body.jap-jeu #play.livre-nomme .jap-tete { margin-left: clamp(0px, 100vw - 310px
 /* « On te montre » qui bouge : toutes les phrases à la même place, une seule
    visible ; la réponse attend dans sa case. */
 .jap-phrases { display: grid; width: 100%; }
+.jap-cours .est-serre svg { max-height: var(--haut-dessin) !important; } /* (l’emporte sur la hauteur des petits écrans) */
+.jap-cours > .jap-phrases { margin-top: .6rem; text-align: center; }
+.jap-cours > .jap-phrases .jap-phrase { margin: 0; }
 .jap-phrases > .jap-phrase { grid-area: 1 / 1; visibility: hidden; }
 .jap-phrases > .jap-phrase.est-la { visibility: visible; }
 .jap-phrases .jap-phrase > span { display: block; text-wrap: balance; }
 .jap-calcul .expected-answer.a-venir { color: transparent; background: #eaf3ff; border-radius: 6px; box-shadow: inset 0 0 0 2px #0755b8; }
 .jap-exemple.en-etapes .dc-aide svg { overflow: visible; }
+[data-touche] { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.dc-appel { animation: dc-appel .7s ease-in-out infinite alternate; }
+[data-touche]:focus-visible .dc-appel { stroke-width: 7; }
+@keyframes dc-appel { to { stroke-opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .dc-appel { animation: none; } }
 .dc-face { transform-box: fill-box; transform-origin: center; }
 .jap-cours .dc-retenir { margin: 0 auto; }
 .jap:has(> .jap-cours .dc-retenir.a-cote) { max-width: 800px; }
@@ -3198,7 +3244,7 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-exemple > .jap-calcul { grid-area: 1 / 1; align-self: end; }
   .jap-exemple > .jap-phrase, .jap-exemple > .jap-phrases { grid-area: 2 / 1; align-self: start; }
   .jap-exemple:not(:has(> .jap-phrase, > .jap-phrases)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
-  .jap-exemple > .dc-aide, .jap-exemple > .jap-boulier { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
+  .jap-exemple > .dc-aide, .jap-exemple > .jap-boulier, .jap-exemple > .jap-outil { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
   .jap-boulier .perles-scene { flex: 0 0 auto; height: calc(max(212px, 52dvh) * var(--part, 1)); }
   .jap-exemple > .dc-aide svg { max-height: 62dvh; }
   .jap-boulier .perles-scene { flex: 0 0 auto; height: calc((100dvh - 172px) * var(--part, 1)); }

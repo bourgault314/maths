@@ -131,7 +131,7 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
   Object.entries(vus).forEach(([s, v]) => assert.ok(v > 0, `la sorte « ${s} » est tirée`));
 });
 
-test("« Compléments à la dizaine » : le tableau en unités, 4 + □ = 10 puis 74 + □ = 80", () => {
+test("« Compléter : de 73 à 80 » : le tableau en unités, 4 + □ = 10 puis 74 + □ = 80", () => {
   TIRAGES["A2-1"].forEach(c => {
     const {a, cible} = c.donnees;
     const u = a % 10;
@@ -207,7 +207,7 @@ test("les phrases d'erreur : le tableau, les barres, la dizaine cassée", () => 
   assert.equal(espaces(CORE.diagnostiquer(somme, somme.reponse + 1).texte), `C’est à 1 près. En bas, ${somme.donnees.n} et ${somme.donnees.d} : ensemble, ils font la barre du haut.`);
   const diff = premier("A1-3", c => c.forme === "difference" && c.donnees.n <= 10 && c.donnees.d < -1);
   assert.equal(espaces(CORE.diagnostiquer(diff, diff.reponse + 1).texte), `C’est à 1 près. En bas, ${-diff.donnees.d} et ce qui reste font ${diff.donnees.n}.`);
-  assert.equal(espaces(CORE.diagnostiquer(diff, diff.donnees.n - diff.donnees.d).texte), `${diff.donnees.n - diff.donnees.d}, c’est ${diff.donnees.n} + ${-diff.donnees.d}. Ici, on retire : ${diff.donnees.n}, c’est ${-diff.donnees.d} et ce qui reste.`);
+  assert.equal(espaces(CORE.diagnostiquer(diff, diff.donnees.n - diff.donnees.d).texte), `${diff.donnees.n - diff.donnees.d}, c’est ${diff.donnees.n} + ${-diff.donnees.d}. Ici, on soustrait : ${diff.donnees.n}, c’est ${-diff.donnees.d} et ce qui reste.`);
   // Toutes les phrases restent sans « NaN », sans « undefined », sans saut de 0.
   NIVEAUX.forEach(cle => TIRAGES[cle].forEach(c => [c.reponse + 1, c.reponse - 1, c.reponse + 10].forEach(r => {
     const dg = CORE.diagnostiquer(c, r);
@@ -291,8 +291,8 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   Object.entries(CLES).forEach(([cle, cles]) => assert.deepEqual(CORE.niveauDe(cle).niveau.imposes.map(x => x.cle), cles, cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261225-2/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261225-2/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
+  assert.match(html, /defi_calcul_core\.js\?v=20261225-4/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261225-4/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
   assert.match(await lire("../_serveur/public/VERSION"), /^lot \S+$/m);
 });
 

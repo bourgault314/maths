@@ -244,7 +244,7 @@ test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit 
 
 test("les noms viennent du noyau : compétence, module, palier, cause ; « ouvrir en classe » mène au niveau en mode professeur", () => {
   const o = outils([]);
-  assert.equal(o.nomCompetenceCalcul("A2", 3), "Compléments à 100");
+  assert.equal(o.nomCompetenceCalcul("A2", 3), "Compléter\u00a0: de 38 à 100");
   assert.equal(o.nomCompetenceCalcul("A5", 1), "Ajouter 9", "avec la majuscule, comme sur la carte de l'élève");
   assert.equal(o.nomModuleCalcul("M2"), "× 10, × 100, × 1 000 (entiers)");
   // (Lot K1b : six étages, un par classe — plus de « Les bases (CP · CE1 · CE2) ».)

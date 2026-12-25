@@ -33,7 +33,7 @@ const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const espaces = t => String(t).replace(/[\u00a0\u202f]/g, " ");
 const TIRAGES = 600;
 const ETOILES = ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1"];
-const NOMS = ["Simplifier par une table", "Fraction × fraction", "Simplifier avant, fraction d’une fraction", "L’inverse", "Combien de … dans … ?", "Diviser par une fraction", "Deux opérations sur les fractions"];
+const NOMS = ["Simplifier une fraction", "Fraction × fraction", "Multiplier des fractions en simplifiant", "L’inverse", "Diviser par un demi, un quart…", "Diviser des fractions", "Deux opérations sur les fractions"];
 const LONGUEURS = {"F7-1": 6, "F12-1": 6, "F12-2": 6, "F13-1": 8, "F13-2": 6, "F13-3": 6, "F15-1": 8};
 const SIGNEES = ["F12-1", "F13-3", "F15-1"];
 const IRREDUCTIBLES = ["F7-1", "F12-2"];
@@ -58,7 +58,7 @@ const negative = c => Boolean(c.donnees && c.donnees.signe);
 // ------------------------------------------------------------- la ligne
 
 test("« La 4e » : la ligne « Fractions : × et ÷ » après « Relatifs : × et ÷ », sept étoiles, palier 8 ; F7-2 et F15-2 en réserve", () => {
-  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations", "Mots et problèmes"]); // (lot 4e-B1 : deux lignes après ; lot 4e-B2 : deux de plus)
+  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages et proportionnalité", "Calcul littéral et équations", "Mots et problèmes"]); // (lot 4e-B1 : deux lignes après ; lot 4e-B2 : deux de plus)
   assert.deepEqual([...CORE.LIGNES[8][1][1]], [...ETOILES, "F15-2", "N1-4"]); // (lot « les manques du collège » : « Comparer des rationnels » au bout) // (lot « compléter le cycle 4 » : « Les quatre opérations sur les fractions » au bout)
   assert.deepEqual(sansManques(CORE.ORDRE).slice(-99, -92) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première », B : huit de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 4e-B1 : huit de plus après ; lot 4e-B2 : onze de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach((cle, i) => {
@@ -90,8 +90,8 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261225-7/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261225-8/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });
@@ -167,7 +167,7 @@ test("règles 38 et 39 : aucun calcul ne revient dans plus d'un « Je tente » s
   });
 });
 
-test("règle 26 : jamais 0, jamais une réponse égale à une fraction de l'énoncé (« Simplifier par une table » : la fraction écrite change)", () => {
+test("règle 26 : jamais 0, jamais une réponse égale à une fraction de l'énoncé (« Simplifier une fraction » : la fraction écrite change)", () => {
   ETOILES.forEach(cle => tous(cle).forEach(c => {
     assert.notEqual(c.reponse, 0, c.texte);
     const fractions = (espaces(c.texte).match(/\d+\/\d+/g) || []);

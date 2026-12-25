@@ -31,8 +31,8 @@ test("la carte : 169 compétences en six étages depuis le lot V2 (20, 26, 23, 3
   assert.equal(construits.length, 364) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [21, 32, 32, 44, 49, 35] /* (lot « Décimaux : un peu de tout » : D14-3 en 6e) */  /* (lot « les manques du collège » : N2-1 au CM2 ; N1-1, N2-2, P7-1, F11-4, M15-1 en 6e) */ /* (lot CP « Jusqu’à 20 » : A1-9) */);
   // (Lot K1b : les étages ont changé de numéro — 3 le CE2, 4 le CM1, 5 le CM2.)
-  assert.deepEqual(CORE.moduleDe("F9").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Dénominateurs multiples : dans l’unité"], [4, "Dénominateurs multiples : jusqu’à 20"], [5, "Dénominateurs multiples : au-delà de 20"]]);
-  assert.deepEqual(CORE.moduleDe("F6").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Fractions égales : multiplier"], [4, "Fractions égales : jusqu’à 20"], [5, "Fractions égales : diviser"], [5, "Fractions égales : le dénominateur"]]);
+  assert.deepEqual(CORE.moduleDe("F9").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Fractions + et − : dénominateur multiple de l’autre"], [4, "Fractions + et − : multiples jusqu’à 20"], [5, "Fractions + et − : multiples, plus difficiles"]]);
+  assert.deepEqual(CORE.moduleDe("F6").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Fractions égales : multiplier"], [4, "Fractions égales : dénominateurs jusqu’à 20"], [5, "Fractions égales : diviser"], [5, "Fractions égales : le dénominateur"]]);
   assert.deepEqual([P.NIVEAUX.F6, P.NIVEAUX.F9], [4, 3]);
   const o = [...CORE.ORDRE];
   assert.ok(o.indexOf("F6-1") < o.indexOf("F9-1") && o.indexOf("F9-1") < o.indexOf("F9-2"), "F9-1 après F6-1 (les fractions égales des bases)");
@@ -212,7 +212,7 @@ test("Remonter un calcul : l'égalité dans les deux sens, aux deux niveaux", ()
 
 test("les nombres à 4 et 5 chiffres : 1 462 + 300 au CM1, 47 530 + 6 000 au CM2", () => {
   assert.deepEqual(CORE.sortesDe("A3-3").map(s => espaces(s.nom)), ["sans changer de millier", "+ en passant le millier", "− en passant le millier"]);
-  assert.equal(espaces(CORE.nomCompetence("A3", 3)), "Dizaines, centaines : nombres à 4 chiffres");
+  assert.equal(espaces(CORE.nomCompetence("A3", 3)), "Jusqu’à 10 000 : ajouter, soustraire 90, 500…");
   const a33 = tous("A3-3");
   const garde = a33.filter(c => Math.floor(c.donnees.n / 1000) === Math.floor(c.reponse / 1000));
   [[1, 100], [-1, 100], [1, 10], [-1, 10]].forEach(([s, u]) => assert.ok(garde.some(c => Math.sign(c.donnees.d) === s && (u === 100) === (Math.abs(c.donnees.d) >= 100)), `${s} ${u}`));
@@ -248,8 +248,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261225-2/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261225-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261225-4/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261225-4/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

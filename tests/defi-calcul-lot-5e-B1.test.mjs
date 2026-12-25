@@ -52,13 +52,13 @@ test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne c
 
 test("les deux lignes « Priorités » et « Tables, carrés et cubes », dans l'ordre de la carte v3", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations", "Mots et problèmes"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
+  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions, pourcentages, proportionnalité", "Calcul littéral et équations", "Mots et problèmes"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[1][1]], PRIORITES);
   assert.deepEqual([...lignes[2][1]], [...CARRES, "M4-9"]); // (lot 5e-B2 : « Décomposer avec les tables » au bout)
   assert.deepEqual(sansManques(CORE.ORDRE).slice(-120, -112) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première », B : huit de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */ /* (lot 3e-B : treize de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */, ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle (lot 5e-C2a : une étoile de plus après ; lot 4e-A2 : sept)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach(cle => assert.ok(CORE.niveauDe(cle).niveau.apprends, `${cle} : une leçon`));
   assert.equal(espaces(CORE.niveauDe("X1-1").niveau.nom), "Carrés : de 0 à 6");
-  assert.equal(CORE.niveauDe("C2-1").niveau.nom, "De gauche à droite");
+  assert.equal(CORE.niveauDe("C2-1").niveau.nom, "Calculer de gauche à droite");
 });
 
 test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses quatorze étoiles ; pas de touche « − »", () => {
@@ -186,7 +186,7 @@ test("aucune écriture dont la réponse ne change jamais (sauf 10³, un calcul a
   });
 });
 
-test("deux étoiles d'une même ligne n'ont aucun calcul commun ; « Parenthèses et produit » n'a aucun calcul du CM1", () => {
+test("deux étoiles d'une même ligne n'ont aucun calcul commun ; « Les parenthèses d’abord » n'a aucun calcul du CM1", () => {
   [PRIORITES, CARRES].forEach(ligne => {
     const textes = new Map();
     ligne.forEach(cle => {

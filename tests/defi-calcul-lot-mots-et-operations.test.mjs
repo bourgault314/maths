@@ -21,7 +21,7 @@ const net = t => String(t).replace(/[\s\u00a0\u202f]+/g, " ").trim();
 const nombre = t => Number(String(t).replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
 const SIGNES = ["", "+", "−", "×", "÷"];
 const NOMS = {
-  "O1-1": ["Somme, différence, produit", 3, 6], "O1-2": ["Quotient, et les quatre mots", 4, 8], "O1-3": ["Le nom d’un calcul", 7, 8], "O1-4": ["Calculer une phrase", 8, 6],
+  "O1-1": ["Somme, différence, produit", 3, 6], "O1-2": ["Quotient, et les quatre mots", 4, 8], "O1-3": ["Le nom d’un calcul", 7, 8], "O1-4": ["Traduire une phrase en calcul", 8, 6],
   "O2-1": ["Choisir l’opération", 3, 8], "O2-2": ["Fois plus, fois moins", 4, 8], "O2-3": ["Choisir l’opération avec des décimaux", 7, 8]
 };
 const ETOILES = Object.keys(NOMS);

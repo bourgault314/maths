@@ -1765,7 +1765,7 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .ce-porteur .txt b { font-size: 1.25rem; font-weight: 900; }
 .ce-porteur .txt span { font-size: .875rem; font-weight: 800; color: var(--muted); }
 .ce-aide { flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: .125rem solid #c9dbe7; background: #fff; color: var(--blue); font-weight: 900; font-size: 1.125rem; cursor: pointer; }
-.ce-lignes { flex: 1 1 auto; min-height: 4.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: .4375rem; margin: 0 -.25rem; padding: .125rem .25rem .25rem; }
+.ce-lignes { flex: 1 1 auto; min-height: 4.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: .4375rem; margin: 0 -.375rem -.125rem; padding: .125rem .375rem .375rem; }
 .ce-ligne h3 { margin: 0 0 .1875rem; font-size: .9375rem; font-weight: 900; line-height: 1.2; }
 /* Balayer les ceintures (24/12/2026) : le haut-bas reste au navigateur. */
 .ce-porteur, .ce-lignes, .ce-lignes * { touch-action: pan-y; }
@@ -1790,7 +1790,9 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .ce-point { position: absolute; top: -.25rem; right: -.25rem; width: .625rem; height: .625rem; border-radius: 50%; background: #0755b8; border: .125rem solid #fff; pointer-events: none; }
 .ce-legende { grid-column: 1 / -1; display: flex; align-items: center; gap: .375rem; margin: 0 0 .25rem; font-size: .8125rem; font-weight: 700; color: var(--muted); }
 .ce-legende .ce-revient { position: static; flex: none; }
-.ce-case.suivante { box-shadow: 0 0 0 .1875rem #fff, 0 0 0 .34375rem var(--blue); }
+/* Le contour tient dans la marge de .ce-lignes (qui rogne ce qui dépasse) et
+   ne touche ni la case voisine ni le titre de la ligne (25/12/2026). */
+.ce-case.suivante { box-shadow: 0 0 0 .125rem #fff, 0 0 0 .25rem var(--blue); }
 .ce-case:focus-visible, .ce-onglet:focus-visible, .ce-aide:focus-visible, .ce-fermer:focus-visible, .ce-jour:focus-visible { outline: .1875rem solid #f2c94c; outline-offset: .125rem; }
 .ce-bas { flex: 0 0 auto; display: flex; flex-direction: column; gap: .375rem; border-top: .09375rem solid #e3edf4; padding-top: .5rem; }
 .ce-bas:empty { display: none; }

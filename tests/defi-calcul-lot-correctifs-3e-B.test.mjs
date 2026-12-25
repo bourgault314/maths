@@ -23,7 +23,7 @@ const tous = cle => {
   return [...vus.values()];
 };
 
-test("« Simplifier un quotient littéral » : l'aide écrit tous les 𝑥, aucun « … »", () => {
+test("« Simplifier un quotient avec 𝑥 » : l'aide écrit tous les 𝑥, aucun « … »", () => {
   const calculs = tous("L2-10");
   assert.ok(calculs.length >= 100, `${calculs.length} calculs`);
   let sept = 0;
@@ -40,7 +40,7 @@ test("« Simplifier un quotient littéral » : l'aide écrit tous les 𝑥, aucu
   assert.ok(sept > 0, "un 𝑥⁷ est bien tiré (le plus long)");
 });
 
-test("« Équations : 𝑥² = a » : plus de 𝑥² = 4 ; la moitié n'est jamais la racine", () => {
+test("« Équations : 𝑥² = 49 » : plus de 𝑥² = 4 ; la moitié n'est jamais la racine", () => {
   const calculs = tous("E1-5");
   calculs.forEach(c => {
     assert.ok(c.attendus.every(x => Math.abs(x) >= 3), espaces(c.texte));
