@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-conversions-suivi-classe
+lot defi-calcul-lot-incoherences-applis
 genere_le 2026-12-25
 fichiers 170
-manifeste 6ab45777509a0c29d7395510b6529e235ab7ef7abd3aa4888252bab85434b592
+manifeste 717e51f3a9936b8004953b5a0ddeff8e1a5c987b3e8086a95491a4d22327152f
 210b17577d814c2830522825676e37807db8716b3edb7cfe2a2dfcae3a69b9b9  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -103,7 +103,7 @@ be757f4f892c030b85d27d119c9b45dfc692be1f1160ee9a3b33f9c3f155ff07  images/menu/de
 548adf4fc7d415c9177dd2ee4033788e910c72511833c5faab2080818cdb87c1  images/menu/jour-vide.webp
 ed64594a26c0111ecd24b828867d812177c966895519a0b88bbbb3ec0e2149b5  images/menu/soley.webp
 9937132c16e686c0c82f0e136d02f26ff11a4b0d9305acb597a77a26ddc408fb  images/menu/splat.webp
-d6f5d6ba907ef8591d5f759b18abf69dc501a0e27e8996755ce71876d9d0f029  index.php
+c90726d734eb60a52a56f04fb88b1d07fb6c1bc0e0748bc553159ead50c551ca  index.php
 e640718db6258cb4b37927254659a5029cc77600adf3bc60e9c0df86631770b4  infos.php
 fa28d421a28ed9b6f4b997d5119c2b8adbacff6e2dd119a179b71230f9664934  lib/.htaccess
 22a48f3d2f2e0a9209c6f41fa8e1572428468ca7167f26e1aa0b4a17cda4aab8  lib/applis.php
@@ -119,7 +119,7 @@ e2b1886c6b03e7dcf9eceeff21375b5637a2634f07cd4eea82e63cd058101e35  lib/archives.p
 b5b9dee489cd8c4983443b5a950694abe9c25fe9ebce3693c4502b6e181502e5  lib/evaluation.php
 fafb380b5a6c285875f0a901bdab430041608a39da34ac94ee19979f0abc1da1  lib/evaluation_calcul.php
 df1580afd335c8762f7d28a8f77c19c28300a79bc81615cbc7ab74ed62ec614d  lib/journal.php
-f21a1d0d1cd9057e8f6a6e223760594c40606cc7e9fdbacc3da1ee3babd3ef70  lib/lancement.php
+61a5348dc01b078cb52899c24ef180fb84d746364a383fc73b0ad0e385ecd19a  lib/lancement.php
 fcd10f20eed01c8351d45f1c3be8874fd14658124e1d86a850b2bb36743d3d9f  lib/limite.php
 7e7678b3736214925bedff3b2a616431078ecfe79fb9d5d0cb9de3089cd3c53c  lib/progression.php
 8b267fddb3db4a751f5c56968d8a804e669c5a98ef93f548e0deb8972b35fe65  lib/records.php
