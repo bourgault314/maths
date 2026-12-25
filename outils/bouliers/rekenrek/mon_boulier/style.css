@@ -295,6 +295,8 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="haute"] .point { width: 1.7rem; height: 1.7rem; }
 [data-forme="haute"] .milieu { gap: .5rem; }
 [data-forme="haute"] .petites { max-width: 76rem; }
+[data-forme="haute"] .grille:not(.cent) { grid-template-columns: repeat(10, 6.8rem); gap: .8rem; }
+[data-forme="haute"] .grille:not(.cent) button { height: 6.8rem; }
 [data-forme="haute"] .quatre { flex-wrap: wrap; }
 [data-forme="haute"] .quatre .carte { flex: 0 0 34rem; }
 [data-forme="haute"] .ecran { padding: 2.4rem 2.4rem; }
