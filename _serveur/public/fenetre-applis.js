@@ -55,6 +55,11 @@
   if (!parIcone) return;
   // (iPhone et iPad seulement : index.php y descend le titre sous le flou.)
   if (window.navigator.standalone === true) document.documentElement.classList.add("par-icone-iphone");
+  // Un iPhone sans bouton rond (écran plus de deux fois plus haut que large) :
+  // le trait du bas passe sur la page, et env(safe-area-inset-bottom) y vaut 0.
+  // Le cadre de l'appli s'arrête au-dessus (index.php, .trait-du-bas).
+  const {width: large, height: haut} = window.screen;
+  if (window.navigator.standalone === true && Math.max(large, haut) > 2 * Math.min(large, haut)) document.documentElement.classList.add("trait-du-bas");
 
   // La teinte pâle du haut de chaque appli : sur iPhone, la bande de l'heure
   // prend la couleur unie de la boîte (.fenetre-appli).

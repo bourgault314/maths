@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-clarte-des-aides
+lot defi-calcul-lot-bas-de-l-ecran
 genere_le 2026-12-25
 fichiers 171
-manifeste 6479a6ca34602891f161b07030825ad6fa406baea214060338047372fb6a29d5
+manifeste c2b29ef8d8a08d3e6c326e1657fa17083090643e8cbf953641680cd02022ac44
 210b17577d814c2830522825676e37807db8716b3edb7cfe2a2dfcae3a69b9b9  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -21,7 +21,7 @@ e2adb8c970878427f1e282bb20d598aeda9868d265da0af2dc3a1959ba2fd67c  app.webmanifes
 df015c613df736321d80cfd8962fc9457106e6b7ac55eeb9def6ffa24684d6c4  direct.php
 06f40ba890221711f67ace2b865b215ddc16949cae3ef4625c45b64035bc0f11  favicon.ico
 14642a70aa84c634445f28cee468f21097cc41b39de9268fdbd0c1d1052688e9  favicon.svg
-2c960ac0a63831f512a14343c38ff5a1df6c19fd492d8544aadbcf6ce519965b  fenetre-applis.js
+34d3f937649159eb0d5cab932bd1f70a49ad69e196ae069e061d5e71338543d9  fenetre-applis.js
 820aef664af3d9498ffbd8f4ef984c5b413dff9f4d874371ab948080cb3651df  icone-192.png
 cbbb3a086f83d31f395f7c5f6ecac5e2131c1f9a5964169e31440312379dc822  icone-512.png
 d0147baa9f2b3d0e18b2b9b9422ac19363cece0971bba7f4c958200a0b0e8169  icone-masquable-512.png
@@ -103,7 +103,7 @@ be757f4f892c030b85d27d119c9b45dfc692be1f1160ee9a3b33f9c3f155ff07  images/menu/de
 548adf4fc7d415c9177dd2ee4033788e910c72511833c5faab2080818cdb87c1  images/menu/jour-vide.webp
 ed64594a26c0111ecd24b828867d812177c966895519a0b88bbbb3ec0e2149b5  images/menu/soley.webp
 9937132c16e686c0c82f0e136d02f26ff11a4b0d9305acb597a77a26ddc408fb  images/menu/splat.webp
-a151d90d8f483e14f1ee1e45f60301323dece5d50635a6da711a5bacebd2563e  index.php
+e18a52c4a0f8347b954e366918cd311fde0377d8ab6ca02f23dbad627b1758c3  index.php
 e640718db6258cb4b37927254659a5029cc77600adf3bc60e9c0df86631770b4  infos.php
 fa28d421a28ed9b6f4b997d5119c2b8adbacff6e2dd119a179b71230f9664934  lib/.htaccess
 dad4bc75c3cc969e8f76a6cc82be371aaa09e5adead7e3cf4c6813e2c6aabdee  lib/applis.php

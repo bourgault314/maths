@@ -15,8 +15,8 @@ const COURS = [{id: "3e-LIT", niveau: "3e", chapitre: "Calcul littéral", titre:
 const ELEVES = {ABC234: "Lina", DEF567: "Tom"};
 const BILLETS = {ABC234: "a".repeat(32), DEF567: "b".repeat(32)};
 
-async function ouvrirPage(nav, {icone = true, panne = false} = {}) {
-  const c = await nav.newContext({viewport: {width: 393, height: 793}, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: "fr-FR", serviceWorkers: "block"});
+async function ouvrirPage(nav, {icone = true, panne = false, ecran = null} = {}) {
+  const c = await nav.newContext({viewport: ecran ? {width: ecran.width, height: ecran.height - 62} : {width: 393, height: 793}, ...(ecran ? {screen: ecran} : {}), hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: "fr-FR", serviceWorkers: "block"});
   if (icone) await c.addInitScript(() => Object.defineProperty(navigator, "standalone", {get: () => true}));
   const appels = [], reseau = {mode: ""}; // "coupé" : tout échoue ; "lent" : Mon espace ne répond pas ; "sortie" : ?sortie=1 ne répond pas
   let billet = "";
@@ -87,7 +87,7 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       const fleche = cadre.locator('a[href*="suivi.mathsgo.re/?retour=1"]:visible').first();
       await fleche.waitFor({timeout: 25000});
       await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
-      ok(await cadre.evaluate(() => innerWidth === 393 && innerHeight === 793), `${appli.cle} : tout l'écran`);
+      ok(await cadre.evaluate(h => innerWidth === 393 && innerHeight === h, appli.cle === "defi-calcul" ? 771 : 793), `${appli.cle} : tout l’écran`);
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
       // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli ; Solèy, le violet de son ciel.
       const fond = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -114,6 +114,23 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await p.waitForTimeout(800);
       ok(p.appels.slice(avant).some(([a]) => a.includes("eleve.php")), `${appli.cle} : l'accueil est relu`);
       ok(!p.erreurs.length, `${appli.cle} : ${p.erreurs.join()}`);
+      await p.context().close();
+    });
+    // Le trait du bas de l'iPhone (Gwenaël, 25/12/2026) : l'appli s'arrête 22 px plus haut, le bouton n'est plus coupé.
+    // Sur un écran moins allongé (iPhone à bouton rond), rien ne change.
+    for (const [nom, ecran, reste] of [["iPhone récent", {width: 402, height: 874}, 22], ["iPhone à bouton rond", {width: 375, height: 667}, 0]]) cas.push(async () => {
+      const p = await ouvrirPage(nav, {ecran});
+      await entrer(p);
+      await p.click(".porte[data-cle='defi-calcul']");
+      const cadre = await appliDe(p);
+      ok(await cadre.evaluate(() => innerHeight) === ecran.height - 62 - reste, `${nom} : ${reste} px laissés au trait du bas`);
+      await cadre.click(".ck-case:visible");
+      await cadre.click("button:visible >> text=J’apprends");
+      const bouton = cadre.locator("#jap .jap-bas .primary");
+      await bouton.waitFor({timeout: 20000});
+      const place = await bouton.evaluate(b => { const o = Number((getComputedStyle(b).boxShadow.match(/0px (\d+)px/) || [])[1]) || 0; return document.querySelector("#jap").getBoundingClientRect().bottom - b.getBoundingClientRect().bottom - o; });
+      ok(place >= 0, `${nom} : l'ombre du bouton n'est pas coupée (${place})`);
+      if (images) await p.screenshot({path: path.join(images, `trait-du-bas-${ecran.width}.png`)});
       await p.context().close();
     });
     // La couleur du haut : sur l'accueil de l'appli seulement ; un écran de travail est blanc, l'heure aussi ; de retour, elle revient.

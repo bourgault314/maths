@@ -361,6 +361,8 @@ try {
   /* (La couleur ne sert qu'à l'heure, en haut : le bas de l'écran reste blanc.) */
   .fenetre-appli.coloree { background: #fff linear-gradient(#fff, #fff) 0 100% / 100% 50% no-repeat; }
   .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; opacity: 0; pointer-events: none; }
+  /* iPhone tenu debout : le trait du bas touchait les boutons de Défi calcul (Gwenaël, 25/12/2026). */
+  @media (orientation: portrait) { .trait-du-bas .fenetre-appli[data-cle="defi-calcul"] iframe { height: calc(100% - max(22px, env(safe-area-inset-bottom))); } }
   .fenetre-appli.prete iframe { opacity: 1; pointer-events: auto; }
   /* L'attente : le fond de l'appli ouverte, et l'image de sa porte. */
   .fenetre-attente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100%; }
