@@ -74,7 +74,7 @@
           (a, b) => `Tu achètes ${a} paquets de ${b} gâteaux. Combien de gâteaux as-tu ?`,
           (a, b) => `On plante ${a} rangées de ${b} fleurs. Combien de fleurs en tout ?`],
       },
-      combien: "Combien de billes ?", regarde: "Regarde bien…", montrer: "Montrer", revoir: "Revoir",
+      combien: "Combien de billes ?", montrer: "Montrer", revoir: "Revoir",
       verifier: "Vérifier", suivant: "Suivant",
       oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", changer: "Changer d’activité",
@@ -150,7 +150,7 @@
           (a, b) => `You buy ${a} packs of ${b} cakes. How many cakes do you have?`,
           (a, b) => `We plant ${a} rows of ${b} flowers. How many flowers in all?`],
       },
-      combien: "How many beads?", regarde: "Look carefully…", montrer: "Show me", revoir: "See again",
+      combien: "How many beads?", montrer: "Show me", revoir: "See again",
       verifier: "Check", suivant: "Next",
       oui: "Yes!", encore: "Try again", montre: "Look: it is ", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", changer: "Change activity",
@@ -497,7 +497,7 @@
   }
   function montrerFlash() {
     window.clearTimeout(minuterie);
-    // Un court rideau d'abord : l'enfant se prépare, et les billes finissent de glisser sans qu'on les voie.
+    // Le rideau reste juste le temps que les billes finissent de glisser derrière lui (0,22 s).
     etat.flash = "attente";
     etat.tape = "";
     dessiner();
@@ -505,7 +505,7 @@
       etat.flash = "montre";
       dessiner();
       minuterie = window.setTimeout(() => { etat.flash = "cache"; dessiner(); }, M.secondesFlash(etat.porte) * 1000);
-    }, 700);
+    }, 280);
   }
   // Le bravo laisse d'abord voir la réponse sur le boulier.
   function feter() {
@@ -790,7 +790,7 @@
     const cache = (etat.flash !== "" && etat.flash !== "montre") || (deTete() && !fini());
     rideau.hidden = !cache;
     rideau.classList.toggle("clair", deTete());
-    rideau.textContent = !cache ? "" : etat.flash === "attente" ? T.regarde : deTete() ? "?" : T.combien;
+    rideau.textContent = !cache ? "" : deTete() ? "?" : T.combien;
   }
 
   // Quatre dizaines qui se suivent, dont la bonne.
