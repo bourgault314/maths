@@ -176,16 +176,19 @@ test("comparer : une seule erreur, puis la réponse ; le bilan des nombres n'en 
 
 test("une mémoire abîmée ne casse rien", () => {
   for (const texte of [null, "", "{", "[]", "3", '{"classe":9,"palier":4,"langue":"es"}']) assert.equal(M.relire(texte).classe, null);
-  assert.deepEqual(M.relire('{"classe":1,"palier":5,"langue":"en","bleu":true}'), { langue: "en", classe: 1, palier: 10, bleu: true });
+  assert.deepEqual(M.relire('{"classe":1,"palier":5,"langue":"en","bleu":true}'), { langue: "en", classe: 1, palier: 10, bleu: true, voix: null });
+  assert.equal(M.relire('{"voix":false}').voix, false);
+  assert.equal(M.relire('{"voix":"oui"}').voix, null);
   for (const texte of [null, "{}", "[null,3,{}]", '[[1,0,2,10,"<b>",3,[]]]', '[[1,0,2,10,"chiffres",3,["x"]]]']) assert.deepEqual(M.relireJournal(texte), []);
 });
 
-test("la page d'essai reste hors catalogue et n'appelle aucun autre site", () => {
+test("la page est au plan du site et n'appelle aucun autre site", () => {
   const dossier = new URL("../outils/bouliers/rekenrek/", import.meta.url);
   const page = readFileSync(new URL("mon_boulier.html", dossier), "utf8");
-  assert.match(page, /noindex/);
-  for (const f of ["mon_boulier.html", "mon_boulier/core.js", "mon_boulier/memoire.js", "mon_boulier/appli.js", "mon_boulier/style.css"]) {
+  assert.match(page, /rel="canonical" href="https:\/\/mathsgo\.re\/outils\/bouliers\/rekenrek\/mon_boulier\.html"/);
+  assert.doesNotMatch(page, /noindex/);
+  for (const f of ["mon_boulier/core.js", "mon_boulier/memoire.js", "mon_boulier/appli.js", "mon_boulier/style.css"]) {
     assert.doesNotMatch(readFileSync(new URL(f, dossier), "utf8"), /https?:\/\//, f);
   }
-  assert.doesNotMatch(readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8"), /mon_boulier/);
+  assert.match(readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8"), /mon_boulier/);
 });

@@ -297,6 +297,7 @@ test("Rekenrek garde l’ordre choisi dans le menu actuel", () => {
     "Le Challenge Calcul",
     "Le Grignoteur",
     "Le Pont de la Dizaine",
+    "Mon boulier",
     "Rekenrek - Le Voisin (Suivant/Précédent)",
     "Rekenrek — comparer et ranger",
     "Rekenrek — construire un nombre",

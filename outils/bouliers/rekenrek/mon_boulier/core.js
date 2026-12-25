@@ -16,10 +16,11 @@
   };
 
   // Une classe → ses paliers, et ses vitesses de flash (en secondes, de la plus lente à la plus rapide).
+  // voix : l'appli lit d'elle-même les consignes tant que l'enfant n'a pas appris à lire (GS, CP).
   const CLASSES = [
-    { id: "gs", paliers: [5, 10], flash: [5, 3], lettres: false, tete: false },
-    { id: "cp", paliers: [10, 20, 59, 100], flash: [4, 2, 1], lettres: true, tete: true },
-    { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true },
+    { id: "gs", paliers: [5, 10], flash: [5, 3], lettres: false, tete: false, voix: true },
+    { id: "cp", paliers: [10, 20, 59, 100], flash: [4, 2, 1], lettres: true, tete: true, voix: true },
+    { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true, voix: false },
   ];
 
   const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7;
@@ -256,10 +257,11 @@
     };
   }
 
-  // Les réglages gardés sur l'appareil : la langue, la classe, le palier et la couleur des billes.
+  // Les réglages gardés sur l'appareil : la langue, la classe, le palier, la couleur des billes, et la voix
+  // (true : lit d'elle-même ; false : au haut-parleur ; null : selon la classe).
   // Ce qui est relu peut être abîmé : on ne garde que ce qui a la bonne forme.
   function relire(texte) {
-    const propre = { langue: null, classe: null, palier: null, bleu: false };
+    const propre = { langue: null, classe: null, palier: null, bleu: false, voix: null };
     let lu = null;
     try { lu = JSON.parse(texte); } catch { return propre; }
     if (!lu || typeof lu !== "object") return propre;
@@ -269,6 +271,7 @@
       propre.palier = CLASSES[lu.classe].paliers.includes(lu.palier) ? lu.palier : CLASSES[lu.classe].paliers[0];
     }
     propre.bleu = lu.bleu === true;
+    if (typeof lu.voix === "boolean") propre.voix = lu.voix;
     return propre;
   }
 

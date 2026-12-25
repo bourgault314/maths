@@ -14,12 +14,12 @@
     fr: {
       appli: "Mon boulier", retour: "Retour", maison: "Menu", ecouter: "Écouter", langue: "Changer de langue",
       classe: "Tu es en quelle classe ?", classes: ["Grande section", "CP", "CE1 et plus"], jusqua: "jusqu’à ",
-      billes: "Couleur des billes", bille: "Bille ", comment: "Comment veux-tu jouer ?", vitesse: "À quelle vitesse ?",
+      billes: "Couleur des billes", blanc: "Blanc", bleu: "Bleu", voix: "Lire les consignes", toujours: "Toujours", auBouton: "Au haut-parleur", quoi: "Que veux-tu faire ?", classesDites: ["Grande section", "Cé pé", "Cé euh un, et plus"], bille: "Bille ", comment: "Comment veux-tu jouer ?", vitesse: "À quelle vitesse ?",
       activites: ["Je compte", "Je construis", "Je lis", "J’écris", "Flash", "Le voisin", "Je compare", "Billes cachées"],
       portes: { oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", apres: "Juste après", avant: "Juste avant", plus: "Le plus", moins: "Le moins", billes: "Avec le boulier" }, tete: "Sans le boulier", vitesses: ["Doucement", "Vite", "Très vite"],
       seconde: (s) => `${String(s).replace(".", ",")} s`,
-      compter: "Pousse les billes une par une", compterDix: "Compte de dix en dix",
-      consignes: [null, "Mets ce nombre sur le boulier", "Quel est le nombre ?", "Écris ce nombre", "Combien de billes as-tu vues ?"],
+      compter: "Pousse les billes une par une", compterDix: "Pousse les rangées de dix",
+      consignes: [null, "Pousse le bon nombre de billes", "Quel est le nombre ?", "Écris ce nombre", "Combien de billes as-tu vues ?"],
       apres: "Quel nombre vient juste après ?", avant: "Quel nombre vient juste avant ?", plus: "Où y en a-t-il le plus ?", moins: "Où y en a-t-il le moins ?",
       cachees: (p) => `Il y a ${p} billes en tout. Combien sont cachées ?`, complete: (p) => `Complète pour faire ${p}`, plusGrand: "Quel est le plus grand nombre ?", plusPetit: "Quel est le plus petit nombre ?",
       font: (a, b, p) => `${a} et ${b}, ça fait ${p}`,
@@ -41,12 +41,12 @@
     en: {
       appli: "My rekenrek", retour: "Back", maison: "Menu", ecouter: "Listen", langue: "Change language",
       classe: "Which class are you in?", classes: ["Reception", "Year 1", "Year 2 and up"], jusqua: "up to ",
-      billes: "Bead colour", bille: "Bead ", comment: "How do you want to play?", vitesse: "How fast?",
+      billes: "Bead colour", blanc: "White", bleu: "Blue", voix: "Read instructions aloud", toujours: "Always", auBouton: "With the speaker", quoi: "What do you want to do?", classesDites: ["Reception", "Year 1", "Year 2 and up"], bille: "Bead ", comment: "How do you want to play?", vitesse: "How fast?",
       activites: ["I count", "I build", "I read", "I write", "Flash", "Neighbours", "I compare", "Hidden beads"],
       portes: { oreille: "I listen", chiffres: "In digits", lettres: "In words", apres: "Just after", avant: "Just before", plus: "The most", moins: "The fewest", billes: "With the rekenrek" }, tete: "Without the rekenrek", vitesses: ["Slowly", "Fast", "Very fast"],
       seconde: (s) => `${s} s`,
-      compter: "Push the beads one by one", compterDix: "Count in tens",
-      consignes: [null, "Show this number on the rekenrek", "What is the number?", "Write this number", "How many beads did you see?"],
+      compter: "Push the beads one by one", compterDix: "Push the rows of ten",
+      consignes: [null, "Push the right number of beads", "What is the number?", "Write this number", "How many beads did you see?"],
       apres: "Which number comes just after?", avant: "Which number comes just before?", plus: "Which has the most?", moins: "Which has the fewest?",
       cachees: (p) => `There are ${p} beads in all. How many are hidden?`, complete: (p) => `Make it up to ${p}`, plusGrand: "Which number is greater?", plusPetit: "Which number is smaller?",
       font: (a, b, p) => `${a} and ${b} make ${p}`,
@@ -94,7 +94,7 @@
   const etat = {
     ecran: garde.classe === null ? "classe" : "activites",
     langue: garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr"),
-    classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu,
+    classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix,
     activite: COMPTER, porte: "seul",
     serie: null, rangees: [], tape: "", ratees: [], flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     fete: false, periode: 2, effacement: false,
@@ -104,29 +104,56 @@
   let T = TEXTES[etat.langue];
 
   function garder() {
-    const { langue, classe, palier, bleu } = etat;
-    memoire.garderReglages({ langue, classe, palier, bleu });
+    const { langue, classe, palier, bleu, voix } = etat;
+    memoire.garderReglages({ langue, classe, palier, bleu, voix });
   }
 
   // ---- La voix ----
 
   const synthese = window.speechSynthesis;
-  function dire(...phrases) {
+  let paroles = []; // gardées ici : sans référence, certains navigateurs s'arrêtent après la première
+
+  function voixDe(langue) {
+    const voix = synthese.getVoices().filter((v) => v.lang.toLowerCase().startsWith(langue));
+    const pays = (v) => /^(fr[-_]fr|en[-_]gb)$/i.test(v.lang);
+    // Une voix installée sur l'appareil d'abord : les voix en ligne sautent parfois des phrases.
+    return voix.find((v) => v.localService && pays(v)) || voix.find((v) => v.localService) || voix.find(pays) || voix[0];
+  }
+  function taire() {
+    paroles = [];
+    if (synthese) synthese.cancel();
+    racine.querySelectorAll(".lu").forEach((e) => e.classList.remove("lu"));
+  }
+  // Chaque phrase est un texte, ou [texte, sélecteur] : le bouton désigné se soulève pendant qu'on le lit.
+  function ajouterParoles(...phrases) {
     if (!synthese) return;
     try {
-      synthese.cancel();
       const langue = etat.langue === "fr" ? "fr" : "en";
-      const voix = synthese.getVoices().filter((v) => v.lang.toLowerCase().startsWith(langue));
-      const choisie = voix.find((v) => /^(fr[-_]fr|en[-_]gb)$/i.test(v.lang)) || voix[0];
+      const choisie = voixDe(langue);
       for (const phrase of phrases) {
-        const parole = new SpeechSynthesisUtterance(String(phrase));
+        const [texte, bouton] = Array.isArray(phrase) ? phrase : [phrase, ""];
+        const parole = new SpeechSynthesisUtterance(String(texte));
         parole.lang = langue === "fr" ? "fr-FR" : "en-GB";
         if (choisie) parole.voice = choisie;
         parole.rate = 0.85;
+        if (bouton) {
+          const lever = (oui) => { if (paroles.includes(parole)) racine.querySelector(bouton)?.classList.toggle("lu", oui); };
+          parole.onstart = () => lever(true);
+          parole.onend = () => lever(false);
+          parole.onerror = () => lever(false);
+        }
+        paroles.push(parole);
         synthese.speak(parole);
       }
     } catch { /* pas de voix : le jeu continue à l'écran */ }
   }
+  function dire(...phrases) {
+    taire();
+    ajouterParoles(...phrases);
+  }
+  // Ce que l'appli dit d'elle-même. Le haut-parleur, les nombres à écouter et « Je compte » parlent toujours.
+  const voixSeule = () => etat.voix ?? M.CLASSES[etat.classe].voix;
+  const direSeul = (...phrases) => { if (voixSeule()) dire(...phrases); else taire(); };
   const mot = (n) => M.enLettres(n, etat.langue);
 
   // ---- Ce que demande l'activité en cours ----
@@ -154,6 +181,22 @@
     return T.consignes[etat.activite];
   }
 
+  // ---- Les écrans de choix, lus bouton après bouton ----
+
+  const cible = (faire, valeur) => `[data-faire="${faire}"]${valeur === undefined ? "" : `[data-valeur="${valeur}"]`}`;
+  const lectureClasse = () => [T.classe, ...T.classesDites.map((nom, c) => [nom, cible("classe", c)])];
+  const lectureActivites = () => [T.quoi, ...M.activites(etat.palier).map((a) => [T.activites[a], cible("activite", a)])];
+  function lecturePortes() {
+    const portes = M.portes(etat.classe, etat.activite);
+    if (etat.activite === FLASH) return [T.vitesse, ...portes.map((p, i) => [T.vitesses[i], cible("porte", p)])];
+    return [T.comment, ...portes.map((p) => {
+      const sans = p.endsWith("-tete");
+      const nom = T.portes[p.replace("-tete", "")];
+      return [p === "billes-tete" ? T.tete : sans ? `${nom}, ${T.tete.toLowerCase()}` : nom, cible("porte", p)];
+    })];
+  }
+  const lectureFete = () => [[T.changer, cible("changer")], [T.continuer, cible("continuer")]];
+
   // ---- Les changements d'écran ----
 
   function aller(ecran) {
@@ -162,7 +205,7 @@
     etat.serie = null;
     etat.fete = false;
     etat.effacement = false;
-    if (synthese) synthese.cancel();
+    taire();
     dessiner();
   }
   function ouvrir(activite) {
@@ -170,7 +213,7 @@
     const portes = M.portes(etat.classe, activite);
     if (portes.length === 1) { commencer(portes[0]); return; }
     aller("portes");
-    dire(activite === FLASH ? T.vitesse : T.comment);
+    direSeul(...lecturePortes());
   }
   function commencer(porte) {
     window.clearTimeout(minuterie);
@@ -178,7 +221,8 @@
     etat.porte = porte;
     etat.serie = seulement(COMPTER) ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte });
     preparer();
-    dire(consigne(), ...enonce());
+    if (porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
+    else direSeul(consigne(), ...enonce());
   }
   // Ce qui se dit à chaque question, en plus de la consigne du début.
   function enonce() {
@@ -198,7 +242,8 @@
   function questionSuivante() {
     M.questionSuivante(etat.serie);
     preparer();
-    if (enonce().length) dire(...enonce());
+    if (etat.porte === "oreille") dire(...enonce());
+    else direSeul(...enonce());
     if (seulement(FLASH)) montrerFlash();
   }
   function montrerFlash() {
@@ -215,7 +260,7 @@
   }
   // Le bravo laisse d'abord voir la réponse sur le boulier.
   function feter() {
-    minuterie = window.setTimeout(() => { etat.fete = true; dessiner(); }, 1300);
+    minuterie = window.setTimeout(() => { etat.fete = true; dessiner(); if (voixSeule()) ajouterParoles(...lectureFete()); }, 1300);
   }
   function repondre(valeur) {
     if (!etat.serie || fini() || (etat.flash && etat.flash !== "cache")) return;
@@ -225,15 +270,15 @@
     etat.tape = "";
     if (resultat === "encore") {
       etat.ratees.push(valeur);
-      dire(T.encore);
+      direSeul(T.encore);
     } else {
       // Les billes cachées restent où elles sont : c'est le rideau qui s'ouvre.
       if (!seulement(CACHEES)) etat.rangees = M.ranger(serie.attendu, etat.palier);
       etat.flash = "";
       const phrase = seulement(CACHEES) ? T.font(mot(serie.montre), mot(serie.attendu), mot(etat.palier)) : mot(serie.attendu);
-      if (resultat === "montre") dire(seulement(CACHEES) ? phrase : T.montre + phrase);
-      else if (M.estBravo(serie)) dire(phrase, T.bravo, mot(serie.bonnes) + T.bonnes);
-      else dire(phrase);
+      if (resultat === "montre") direSeul(seulement(CACHEES) ? phrase : T.montre + phrase);
+      else if (M.estBravo(serie)) direSeul(phrase, T.bravo, mot(serie.bonnes) + T.bonnes);
+      else direSeul(phrase);
     }
     dessiner();
     if (M.estBravo(serie)) feter();
@@ -284,22 +329,25 @@
   // Cinq billes d'une couleur, cinq de l'autre ; les couleurs s'échangent après cinq rangées.
   const estRouge = (r, i) => (r < 5 ? i < 5 : i >= 5);
 
+  const reglage = (nom, faire, choix) => `<div class="reglage" role="group" aria-label="${nom}"><span>${nom}</span>${choix.map(([valeur, texte, choisi]) => `<button data-faire="${faire}" data-valeur="${valeur}" aria-pressed="${choisi}">${texte}</button>`).join("")}</div>`;
+
   function ecranClasse() {
-    const minis = [[[5], 3.4], [[10, 10], 2.2], [Array(10).fill(10), 1.2]];
+    const minis = [[[10], 2.2], [[10, 10], 2.2], [Array(10).fill(10), 1.2]];
     const cartes = T.classes.map((nom, c) => {
       const [rangees, taille] = minis[c];
       const mini = rangees.map((n, r) => `<div>${Array.from({ length: n }, (_, i) => `<i class="${estRouge(r, i) ? "r" : ""}" style="width:${taille}rem;height:${taille}rem"></i>`).join("")}</div>`).join("");
       return `<button class="carte" data-faire="classe" data-valeur="${c}"><span class="mini">${mini}</span><b>${nom}</b><small>${T.jusqua}${M.CLASSES[c].paliers.at(-1)}</small></button>`;
     }).join("");
     return `<main class="ecran"><div class="titre"><h1>${T.classe}</h1>${boutonVoix("direClasse")}</div><div class="cartes">${cartes}</div>
-      <button class="billes" data-faire="billes"><i></i><i></i>${T.billes}</button></main>`;
+      <div class="reglages">${reglage(T.billes, "billes", [["blanc", `<i class="r"></i><i></i>${T.blanc}`, !etat.bleu], ["bleu", `<i class="r"></i><i class="b"></i>${T.bleu}`, etat.bleu]])}
+      ${reglage(T.voix, "voix", [["toujours", T.toujours, voixSeule()], ["bouton", T.auBouton, !voixSeule()]])}</div></main>`;
   }
 
   function ecranActivites() {
     const onglets = M.CLASSES[etat.classe].paliers.map((p) => `<button data-faire="palier" data-valeur="${p}" aria-pressed="${p === etat.palier}">${T.jusqua}${p}</button>`).join("");
     const cartes = M.activites(etat.palier).map((a, i) => `<button class="carte" data-faire="activite" data-valeur="${a}"><span class="numero">${i + 1}</span>
       ${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
-    return `<main class="ecran"><div class="onglets">${onglets}</div><div class="cartes petites">${cartes}</div></main>`;
+    return `<main class="ecran"><div class="onglets">${boutonVoix("direActivites")}${onglets}</div><div class="cartes petites">${cartes}</div></main>`;
   }
 
   const SEPT = `<svg style="width:17rem;height:3rem" viewBox="0 0 74 12" aria-hidden="true">${[6, 16, 26, 36, 46, 56, 66].map((x, i) => (i < 5 ? rond(x, 6) : `<circle cx="${x}" cy="6" r="5" fill="#fff" stroke="#7d8c9b" stroke-width="1.2"/>`)).join("")}</svg>`;
@@ -328,13 +376,14 @@
     return `<main class="ecran"><div class="titre"><h1>${etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${portes.length > 3 ? " quatre" : ""}">${cartes}</div></main>`;
   }
 
-  // La taille du boulier selon l'écran, en rem.
+  // La taille du boulier selon l'écran, en rem. Les proportions sont celles des outils du site
+  // (bille 38, rangée 56, tige 820, montants 30) : une rangée fait environ une bille et demie, et la
+  // tige laisse un grand vide au milieu. Le vide se resserre un peu quand la place manque.
   function mesures() {
     const forme = document.documentElement.dataset.forme;
-    if (seulement(COMPARER)) return { petite: { bille: 3, pas: 4.6, large: 35 }, haute: { bille: 5.6, pas: 7.6, large: 62 }, large: { bille: 6.2, pas: 8, large: 90 } }[forme];
-    if (forme === "petite") return grand() ? { bille: 3.4, pas: 4, large: 42 } : { bille: 3.7, pas: 5.4, large: 43 };
-    if (grand()) return { bille: 4.5, pas: 5.5, large: 64 };
-    return forme === "haute" ? { bille: 6.2, pas: 8.4, large: 72 } : { bille: 6.6, pas: 8.6, large: 100 };
+    if (seulement(COMPARER)) return { petite: { bille: 2.7, pas: 4, large: 35 }, haute: { bille: 4, pas: 5.9, large: 60 }, large: { bille: 4.7, pas: 6.9, large: 88 } }[forme];
+    if (grand()) return { petite: { bille: 2.9, pas: 4, large: 43 }, haute: { bille: 4, pas: 5.6, large: 73 }, large: { bille: 3.9, pas: 5.6, large: 70 } }[forme];
+    return { petite: { bille: 3, pas: 4.6, large: 43 }, haute: { bille: 4.4, pas: 6.5, large: 73 }, large: { bille: 5, pas: 7.4, large: 104 } }[forme];
   }
   // Billes cachées jusqu'à 5 : une tige de cinq billes, sinon les cinq autres feraient douter du total.
   const parTige = () => (seulement(CACHEES) && etat.palier === 5 ? 5 : 10);
@@ -457,7 +506,7 @@
     const boules = Array.from({ length: 10 }, (_, i) => `<i class="${i < 5 ? "r" : ""}"></i>`).join("");
     const phrase = seulement(COMPTER) ? T.jusquIci + etat.palier : etat.serie.bonnes + T.bonnes;
     return `<div class="fete" role="dialog" aria-modal="true" aria-label="${T.bravo}"><div class="carton">
-      <h1>${T.bravo}</h1><div class="boules">${boules}</div><p>${phrase}</p>
+      <div class="titre"><h1>${T.bravo}</h1>${boutonVoix("direFete")}</div><div class="boules">${boules}</div><p>${phrase}</p>
       <div class="choix"><button class="action clair" data-faire="changer">${suivante === null ? trait(GRILLE, 34, 2.6) : dessin(suivante)}${T.changer}</button>
       <button class="action suivant" data-faire="continuer">${T.continuer}${trait(FLECHE_SUITE, 30, 3.5)}</button></div></div></div>`;
   }
@@ -542,12 +591,13 @@
       else aller(etat.ecran === "detail" ? "bilan" : "classe");
     },
     langue: () => { etat.langue = etat.langue === "fr" ? "en" : "fr"; garder(); dessiner(); },
-    billes: () => { etat.bleu = !etat.bleu; garder(); dessiner(); },
+    billes: (v) => { etat.bleu = v === "bleu"; garder(); dessiner(); },
+    voix: (v) => { etat.voix = v === "toujours"; garder(); dessiner(); },
     classe: (v) => { classeChoisie = true; etat.classe = Number(v); etat.palier = M.CLASSES[etat.classe].paliers[0]; garder(); aller("activites"); },
     palier: (v) => { etat.palier = Number(v); garder(); dessiner(); },
     activite: (v) => ouvrir(Number(v)),
     porte: (v) => commencer(v),
-    continuer: () => { if (seulement(COMPTER)) { preparer(); dire(consigne()); } else questionSuivante(); },
+    continuer: () => { if (seulement(COMPTER)) { preparer(); direSeul(consigne()); } else questionSuivante(); },
     changer: () => { const a = activiteSuivante(); if (a === null) aller("activites"); else ouvrir(a); },
     maison: () => aller("activites"),
     bilan: () => aller("bilan"),
@@ -562,9 +612,11 @@
     repondre: (v) => repondre(Number(v)),
     chiffre: (v) => taper(v),
     effacer, valider: validerTape,
-    direClasse: () => dire(T.classe, ...T.classes),
-    direPortes: () => (etat.activite === FLASH ? dire(T.vitesse) : dire(T.comment, ...M.portes(etat.classe, etat.activite).map((p) => (p === "billes-tete" ? T.tete : T.portes[p.replace("-tete", "")] + (p.endsWith("-tete") ? `, ${T.tete}` : ""))))),
-    direConsigne: () => dire(consigne()),
+    direClasse: () => dire(...lectureClasse()),
+    direActivites: () => dire(...lectureActivites()),
+    direPortes: () => dire(...lecturePortes()),
+    direFete: () => dire(T.bravo, ...lectureFete()),
+    direConsigne: () => dire(consigne(), ...enonce()),
     direNombre: () => dire(mot(etat.serie.nombre)),
   };
   racine.addEventListener("click", (e) => {
