@@ -127,7 +127,7 @@ svg { display: block; flex: none; }
 .reussite b { font-size: 3rem; }
 .boulier.reussi { box-shadow: 0 0 0 .8rem #2fa79f; }
 .but { display: flex; align-items: center; gap: .4rem; font-size: 4rem; font-weight: 700; color: var(--gris); }
-.action { min-width: 20rem; height: 8rem; padding: 0 3.8rem; border-radius: 4rem; background: var(--bleu); color: #fff; font-size: 3.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
+.action { flex: none; min-width: 20rem; height: 8rem; padding: 0 3.8rem; border-radius: 4rem; background: var(--bleu); color: #fff; font-size: 3.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
 .action.defi { min-width: 0; }
 .action.defi.lu { outline: .6rem solid var(--orange); }
 .action.suivant { background: var(--orange); color: var(--encre); }
@@ -204,6 +204,27 @@ svg { display: block; flex: none; }
 .mains small { min-height: 4.4rem; font-size: 3.4rem; font-weight: 700; }
 .petite-main { width: 12rem; }
 .petite-main svg { display: block; width: 100%; height: auto; }
+
+/* Je décompose */
+.facons { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem; }
+.facons span { min-width: 13rem; height: 7rem; padding: 0 1.4rem; border: .4rem solid #fff; border-radius: 1.8rem; background: #fff; display: grid; place-items: center; font-size: 3.4rem; font-weight: 700; }
+.facons .neuve { border-color: #0a8f8a; }
+.facons .vide { border-style: dashed; border-color: #8ba0b5; color: #5d7389; }
+.rond-partage { position: relative; width: 46rem; height: 29rem; }
+.rond-partage svg { position: absolute; inset: 0; }
+.rond-partage b { position: absolute; display: grid; place-items: center; border-radius: 50%; background: #fff; font-size: 6rem; }
+.rond-partage .tout { left: 16rem; top: 0; width: 14rem; height: 14rem; border: .6rem solid var(--bleu); }
+.rond-partage .partie { left: 2rem; top: 16rem; width: 12.6rem; height: 12.6rem; border: .6rem solid #d63a3a; }
+.rond-partage .cherchee { left: auto; right: 2rem; border: .6rem dashed #8ba0b5; color: #5d7389; }
+.rond-partage .cherchee.juste { border: .6rem solid #0a8f8a; color: var(--vert); }
+.aide-rond { width: 62rem; height: auto; }
+
+/* La table */
+.mise { width: 78rem; height: auto; max-height: 40rem; }
+.tiroir { display: grid; gap: 1rem 1.4rem; padding: 1.6rem 2rem; border: .6rem solid #a9814e; border-radius: 2rem; background: #f3dcb8; }
+.tiroir button { width: 9.6rem; height: 15rem; display: grid; place-items: center; border: .4rem solid transparent; border-radius: 1.8rem; }
+.tiroir svg { height: 13rem; width: auto; }
+.tiroir .prise { border-color: var(--bleu); background: #fff; }
 
 /* La file */
 .bille.choisie { box-shadow: 0 0 0 .6rem var(--orange); z-index: 1; }
@@ -530,3 +551,13 @@ button.point-ligne:active { background: #cfe2f1; }
 .claps.bat .deux-mains svg:last-child { animation: clap-droite .3s ease-out; }
 @keyframes clap-gauche { 30% { translate: 1.4rem 0; } }
 @keyframes clap-droite { 30% { translate: -1.4rem 0; } }
+
+/* Je décompose et la table, au téléphone */
+[data-forme="petite"] .facons { gap: .8rem; }
+[data-forme="petite"] .facons span { min-width: 10rem; height: 5.6rem; padding: 0 .8rem; font-size: 2.6rem; }
+[data-forme="petite"] .aide-rond { width: 42rem; }
+[data-forme="petite"] .mise { width: 45rem; }
+[data-forme="petite"] .tiroir { gap: .6rem; padding: 1rem; }
+[data-forme="petite"] .tiroir button { width: 6.4rem; height: 11rem; }
+[data-forme="petite"] .tiroir svg { height: 9.6rem; }
+[data-forme="large"] .mise.trop { max-height: 34rem; }

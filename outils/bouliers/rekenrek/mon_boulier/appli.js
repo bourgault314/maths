@@ -9,7 +9,7 @@
   const M = window.MonBoulier;
   const E = window.MonBoulierEvaluations;
   const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS } = M;
   const { de: unDe, main: uneMain } = window.MonBoulierMains;
   const memoire = window.MonBoulierMemoire;
 
@@ -20,12 +20,14 @@
       billes: "Couleur des billes", blanc: "Blanc", bleu: "Bleu", voix: "Lire les consignes", toujours: "Automatique", son: "Son de réussite", avecSon: "Oui", sansSon: "Non", aToi: "À toi !", avecAide: "Avec l’aide",
       defi: (c) => (c === 1 ? "En une seule poussée ?" : `En ${c} poussées ?`), defiDit: (c) => `Tu peux le faire en ${c === 1 ? "une seule poussée" : `${c} poussées`} ?`, defiFais: (n, c) => `Pousse ${n} en ${c === 1 ? "une seule fois" : `${c} fois`}`, defiRate: "Presque ! Essaie encore", defiGagne: (c) => (c === 1 ? "En une seule poussée" : `En ${c} poussées`),
       auBouton: "À la demande", quoi: "Que veux-tu faire ?", classesDites: ["Grande section", "Cé pé", "Cé euh un, et plus"], bille: "Bille ", comment: "Comment veux-tu jouer ?", vitesse: "À quelle vitesse ?",
-      activites: ["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition", "Je pose la soustraction"],
+      activites: ["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition", "Je pose la soustraction", "Je décompose", "La table"],
+      decompose: (n, k) => `Fais ${n} sur ${k === 3 ? "trois" : "deux"} rangées`, autreFacon: (n) => `Fais ${n} d’une autre façon`, dejaTrouvee: "Tu l’as déjà trouvée", rangeeVide: "Mets des billes sur chaque rangée", toutesTrouvees: "Tu as toutes les façons !", rond: (n, a) => `${n}, c’est ${a} et combien ?`, sontTrois: (a, b, c, n) => `${a}, ${b} et ${c}, ça fait ${n}`,
+      couverts: { assiettes: "Regarde bien les assiettes", manque: "Il manque des cuillères. Regarde bien combien", chercher: "Prends juste assez de cuillères", chercherManque: "Prends juste celles qui manquent", rapporter: "Prends ce nombre de cuillères", yAller: "Je vais au tiroir", revenir: "Je reviens", refaire: "Je recommence", cuillere: "Cuillère ", peu: "Il en manque", trop: "Il y en a trop", juste: (n, un) => (un ? `${n} assiette, ${n} cuillère : juste assez` : `${n} assiettes, ${n} cuillères : juste assez`) },
       pose: (c) => `Pose ${c}`, colonne: { u: "Calcule les unités", d: "Calcule les dizaines" }, aidePose: { place: "Les unités vont sous les unités", retenue: "10 unités, c’est 1 dizaine", retenues: "20 unités, c’est 2 dizaines", d: "N’oublie pas la retenue" }, uneRangee: (n) => (n === 1 ? "1 dizaine" : `${n} dizaines`), cases: { u: "Unités du résultat", r: "Retenue", d: "Dizaines du résultat" }, caseDe: (i, u) => `Nombre ${i}, ${u ? "unités" : "dizaines"}`,
       retrait: { u: "Calcule les unités. Tu casses une dizaine ?", d: "Calcule les dizaines", place: "Le premier nombre en haut, les unités sous les unités", casse: (n) => (n ? `Tu n’as que ${n} unité${n === 1 ? "" : "s"} : casse une dizaine` : "Tu n’as pas d’unités : casse une dizaine"), entiere: "Il y a assez d’unités : ne casse rien", dEnleve: "Une dizaine est cassée : ne la compte plus", dixUnites: "10 unités", cassee: "Dizaines qui restent", casser: "Casser une dizaine" },
       menus: { compte: "Je compte", ecrit: "Je lis et j’écris", compare: "Je compare", cherche: "Je cherche", calcule: "Je calcule" },
       ecouteClaps: { pousse: "Écoute les claquements, puis pousse autant de billes", touche: "Écoute les claquements, puis touche le bon nombre" }, reecouter: "Réécouter",
-      portes: { claps: "Les claquements", posee: "Déjà posée", aposer: "Je la pose", trois: "Trois nombres", cinq: "À partir de 5", dix: "À partir de 10", dizaines: "De dix en dix", ecoute: "J’écoute la comptine", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux", gauche: "Je touche le canard", droite: "Dans l’autre sens", place: "Quelle est sa place ?", bille: "Jusqu’à vingtième", ajoute: "On ajoute", enleve: "On enlève", partage: "On partage", cherche: "Qu’est-ce qui a changé ?", ecart: "Combien de plus ?", fois: "Plusieurs fois", deplus: "De plus, de moins", piste: "Avance, recule", nombre: "Quel est ce nombre ?", dedans: "Combien dedans ?", croissant: "Du plus petit au plus grand", decroissant: "Du plus grand au plus petit", lire: "Quel nombre ?", placer: "Je le place", entre: "Entre deux dizaines", petits: "Jusqu’à 10", passage: "Je passe la dizaine", presque: "Presque doubles", unites: "Des unités", desDizaines: "Des dizaines", suivante: "Jusqu’à la dizaine", tout: "Tout mélangé", melange: "Tout mélangé", toutes: "Toutes les tables", trou: "Le nombre caché", de: "Les dés", doigts: "Les doigts", oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", apres: "Juste après", avant: "Juste avant", plus: "Le plus", moins: "Le moins", autant: "Autant", etapes: "En deux étapes", billes: "Avec le boulier" }, tete: "Sans le boulier", vitesses: ["Doucement", "Vite", "Très vite"],
+      portes: { claps: "Les claquements", posee: "Déjà posée", aposer: "Je la pose", trois: "Trois nombres", cinq: "À partir de 5", dix: "À partir de 10", dizaines: "De dix en dix", ecoute: "J’écoute la comptine", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux", gauche: "Je touche le canard", droite: "Dans l’autre sens", place: "Quelle est sa place ?", bille: "Jusqu’à vingtième", ajoute: "On ajoute", enleve: "On enlève", partage: "On partage", cherche: "Qu’est-ce qui a changé ?", ecart: "Combien de plus ?", fois: "Plusieurs fois", deplus: "De plus, de moins", piste: "Avance, recule", nombre: "Quel est ce nombre ?", dedans: "Combien dedans ?", croissant: "Du plus petit au plus grand", decroissant: "Du plus grand au plus petit", lire: "Quel nombre ?", placer: "Je le place", entre: "Entre deux dizaines", petits: "Jusqu’à 10", passage: "Je passe la dizaine", presque: "Presque doubles", unites: "Des unités", desDizaines: "Des dizaines", suivante: "Jusqu’à la dizaine", tout: "Tout mélangé", melange: "Tout mélangé", toutes: "Toutes les tables", trou: "Le nombre caché", de: "Les dés", doigts: "Les doigts", oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", apres: "Juste après", avant: "Juste avant", plus: "Le plus", moins: "Le moins", autant: "Autant", etapes: "En deux étapes", facons: "Sur deux rangées", rond: "Le rond partagé", troisRangees: "Sur trois rangées", assiettes: "Je vois les assiettes", manque: "Combien en manque-t-il ?", billes: "Avec le boulier" }, tete: "Sans le boulier", vitesses: ["Doucement", "Vite", "Très vite"],
       seconde: (s) => `${String(s).replace(".", ",")} s`,
       compter: (n) => `Pousse les billes une par une, jusqu’à ${n}`, compterDix: (n) => `Pousse les rangées de dix, ${n % 10 ? "puis les billes une par une, " : ""}jusqu’à ${n}`,
       consignes: [null, "Pousse le bon nombre de billes", "Quel est le nombre ?", "Trouve ce nombre", "Combien de billes as-tu vues ?"],
@@ -67,12 +69,14 @@
       billes: "Bead colour", blanc: "White", bleu: "Blue", voix: "Read instructions aloud", toujours: "Automatically", son: "Success sound", avecSon: "On", sansSon: "Off", aToi: "Your turn!", avecAide: "With help",
       defi: (c) => (c === 1 ? "In just one push?" : `In ${c} pushes?`), defiDit: (c) => `Can you do it in ${c === 1 ? "just one push" : `${c} pushes`}?`, defiFais: (n, c) => `Push ${n} in ${c === 1 ? "one go" : `${c} goes`}`, defiRate: "Nearly! Try again", defiGagne: (c) => (c === 1 ? "In just one push" : `In ${c} pushes`),
       auBouton: "On demand", quoi: "What do you want to do?", classesDites: ["Reception", "Year 1", "Year 2 and up"], bille: "Bead ", comment: "How do you want to play?", vitesse: "How fast?",
-      activites: ["I count", "I build", "I read", "I find the number", "Flash", "Neighbours", "I compare", "Hidden beads", "I count on", "Counting song", "In the line", "Little problems", "I trace", "Doubles", "Tens and ones", "Less or more", "I put in order", "The number line", "I add", "I take away", "Halves", "Times tables", "Even or odd", "I write", "Fingers and dice", "I add in columns", "I subtract in columns"],
+      activites: ["I count", "I build", "I read", "I find the number", "Flash", "Neighbours", "I compare", "Hidden beads", "I count on", "Counting song", "In the line", "Little problems", "I trace", "Doubles", "Tens and ones", "Less or more", "I put in order", "The number line", "I add", "I take away", "Halves", "Times tables", "Even or odd", "I write", "Fingers and dice", "I add in columns", "I subtract in columns", "I split numbers", "The table"],
+      decompose: (n, k) => `Make ${n} on ${k === 3 ? "three" : "two"} rows`, autreFacon: (n) => `Make ${n} another way`, dejaTrouvee: "You already found that one", rangeeVide: "Put some beads on every row", toutesTrouvees: "You found every way!", rond: (n, a) => `${n} is ${a} and how many?`, sontTrois: (a, b, c, n) => `${a}, ${b} and ${c} make ${n}`,
+      couverts: { assiettes: "Look carefully at the plates", manque: "Some spoons are missing. Look carefully how many", chercher: "Take just enough spoons", chercherManque: "Take just the missing ones", rapporter: "Take this number of spoons", yAller: "I go to the drawer", revenir: "I come back", refaire: "I start again", cuillere: "Spoon ", peu: "Some are missing", trop: "That’s too many", juste: (n, un) => (un ? `${n} plate, ${n} spoon: just enough` : `${n} plates, ${n} spoons: just enough`) },
       pose: (c) => `Set out ${c}`, colonne: { u: "Add the ones", d: "Add the tens" }, aidePose: { place: "Ones go under ones", retenue: "10 ones make 1 ten", retenues: "20 ones make 2 tens", d: "Don’t forget what you carried" }, uneRangee: (n) => (n === 1 ? "1 ten" : `${n} tens`), cases: { u: "Ones of the answer", r: "Carried", d: "Tens of the answer" }, caseDe: (i, u) => `Number ${i}, ${u ? "ones" : "tens"}`,
       retrait: { u: "Take away the ones. Will you break a ten?", d: "Take away the tens", place: "First number on top, ones under ones", casse: (n) => (n ? `You only have ${n} one${n === 1 ? "" : "s"}: break a ten` : "You have no ones: break a ten"), entiere: "There are enough ones: don’t break a ten", dEnleve: "One ten is broken: don’t count it any more", dixUnites: "10 ones", cassee: "Tens left", casser: "Break a ten" },
       menus: { compte: "I count", ecrit: "I read and write", compare: "I compare", cherche: "I work it out", calcule: "I calculate" },
       ecouteClaps: { pousse: "Listen to the claps, then push that many beads", touche: "Listen to the claps, then touch the right number" }, reecouter: "Listen again",
-      portes: { claps: "Claps", posee: "Already set out", aposer: "I set it out", trois: "Three numbers", cinq: "Starting from 5", dix: "Starting from 10", dizaines: "In tens", ecoute: "I listen to the counting", suite: "What comes next?", rebours: "Backwards", deux: "In twos", gauche: "I touch the duck", droite: "From the other side", place: "Which place is it in?", bille: "Up to twentieth", ajoute: "Adding", enleve: "Taking away", partage: "Sharing", cherche: "What changed?", ecart: "How many more?", fois: "Several times", deplus: "More than, less than", piste: "Forwards, backwards", nombre: "What is this number?", dedans: "How many inside?", croissant: "Smallest to greatest", decroissant: "Greatest to smallest", lire: "Which number?", placer: "I place it", entre: "Between two tens", petits: "Up to 10", passage: "Crossing ten", presque: "Near doubles", unites: "Ones", desDizaines: "Tens", suivante: "Up to the next ten", tout: "All mixed", melange: "All mixed", toutes: "All the tables", trou: "The hidden number", de: "Dice", doigts: "Fingers", oreille: "I listen", chiffres: "In digits", lettres: "In words", apres: "Just after", avant: "Just before", plus: "The most", moins: "The fewest", autant: "As many", etapes: "In two steps", billes: "With the rekenrek" }, tete: "Without the rekenrek", vitesses: ["Slowly", "Fast", "Very fast"],
+      portes: { claps: "Claps", posee: "Already set out", aposer: "I set it out", trois: "Three numbers", cinq: "Starting from 5", dix: "Starting from 10", dizaines: "In tens", ecoute: "I listen to the counting", suite: "What comes next?", rebours: "Backwards", deux: "In twos", gauche: "I touch the duck", droite: "From the other side", place: "Which place is it in?", bille: "Up to twentieth", ajoute: "Adding", enleve: "Taking away", partage: "Sharing", cherche: "What changed?", ecart: "How many more?", fois: "Several times", deplus: "More than, less than", piste: "Forwards, backwards", nombre: "What is this number?", dedans: "How many inside?", croissant: "Smallest to greatest", decroissant: "Greatest to smallest", lire: "Which number?", placer: "I place it", entre: "Between two tens", petits: "Up to 10", passage: "Crossing ten", presque: "Near doubles", unites: "Ones", desDizaines: "Tens", suivante: "Up to the next ten", tout: "All mixed", melange: "All mixed", toutes: "All the tables", trou: "The hidden number", de: "Dice", doigts: "Fingers", oreille: "I listen", chiffres: "In digits", lettres: "In words", apres: "Just after", avant: "Just before", plus: "The most", moins: "The fewest", autant: "As many", etapes: "In two steps", facons: "On two rows", rond: "The split circle", troisRangees: "On three rows", assiettes: "I see the plates", manque: "How many are missing?", billes: "With the rekenrek" }, tete: "Without the rekenrek", vitesses: ["Slowly", "Fast", "Very fast"],
       seconde: (s) => `${s} s`,
       compter: (n) => `Push the beads one by one, up to ${n}`, compterDix: (n) => `Push the rows of ten, ${n % 10 ? "then the beads one by one, " : ""}up to ${n}`,
       consignes: [null, "Push the right number of beads", "What is the number?", "Find this number", "How many beads did you see?"],
@@ -122,6 +126,8 @@
   const rond = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d63a3a" stroke="#9c1f1f" stroke-width="1.2"/>`;
   // Les canards ont les couleurs du boulier : cinq rouges, puis cinq de l'autre couleur.
   const CANARD = (couleur) => `<path d="M9 27c0 9 8 13 18 13 11 0 16-7 16-18-4 3-9 4-13 3-4-2-6-3-7-6z" fill="${couleur}" stroke="#16304f" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="15" r="10" fill="${couleur}" stroke="#16304f" stroke-width="2"/><path d="M10 21c2 4 9 6 14 4l-2-5z" fill="${couleur}"/><path d="M7 13c-3 0-6 2-7 4 2 2 6 2 8 1z" fill="#f58220" stroke="#16304f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14" cy="12.5" r="2" fill="#16304f"/><path d="M22 30c3 4 10 4 13-1" fill="none" stroke="#16304f" stroke-width="2" stroke-linecap="round"/>`;
+  // Une cuillère debout, dans une case de 10 sur 40.
+  const CUILLERE = (couleur) => `<path d="M5 1c3.200 0 4.500 3.400 4.500 6.600 0 3.300-1.500 5.700-3.200 6.500l.9 21.900a2.200 2.200 0 0 1-4.400 0l.9-21.900C2 13.300.5 10.900.5 7.600.5 4.400 1.800 1 5 1z" fill="${couleur}" stroke="#16304f" stroke-width="1.300" stroke-linejoin="round"/>`;
   // Une vraie tige : dix billes, n à gauche, les autres à droite.
   const vraieRangee = (n, y, pas, large) => `<path d="M0 ${y}h${large}" stroke="#7d8c9b" stroke-width="${pas / 7}"/>${Array.from({ length: 10 }, (_, k) => `<circle cx="${k < n ? (k + 0.5) * pas : large - (9.5 - k) * pas}" cy="${y}" r="${pas / 2 - 0.2}" fill="${k < 5 ? "#d63a3a" : "#fff"}" stroke="${k < 5 ? "#9c1f1f" : "#7d8c9b"}" stroke-width=".7"/>`).join("")}`;
   // Une tige a toujours dix billes ; quand un dessin n'en montre que quelques-unes, elles n'ont pas de tige.
@@ -153,6 +159,8 @@
     `<svg x="0" y="1" width="27" height="33" stroke="none">${uneMain({ doigts: [1, 2] }).replace("<svg", '<svg width="27" height="33"')}</svg><svg x="25" y="24" width="22" height="22" stroke="none">${unDe({ points: 5 }).replace("<svg", '<svg width="22" height="22"')}</svg>`,
     '<g font-size="17" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="24" y="17">2</text><text x="37" y="17">8</text><text x="24" y="32">3</text><text x="37" y="32">5</text><text x="9" y="32">+</text></g><path d="M5 37h38"/><path d="M20 43h8M33 43h8" stroke="#f58220" stroke-width="3.4"/>',
     '<g font-size="17" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="24" y="17">4</text><text x="37" y="17">3</text><text x="24" y="32">1</text><text x="37" y="32">7</text><text x="9" y="32">−</text></g><path d="M18 17l12-12" stroke="#7a3db0"/><path d="M5 37h38"/><path d="M20 43h8M33 43h8" stroke="#f58220" stroke-width="3.4"/>',
+    '<path d="M20 20l-7 9M28 20l7 9"/><circle cx="24" cy="13" r="9.500" fill="#fff"/><circle cx="11" cy="36" r="8" fill="#d63a3a" stroke="#9c1f1f"/><circle cx="37" cy="36" r="8" fill="#fff" stroke-dasharray="4 4.400"/>',
+    `<circle cx="18" cy="24" r="15" fill="#fff"/><circle cx="18" cy="24" r="8.500" stroke="#a9c6dc"/><g transform="translate(35.500 5) scale(.95)" stroke="none">${CUILLERE("#f9c23c")}</g>`,
   ];
 
   const dessin = (a) => `<svg viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DESSINS[a]}</svg>`;
@@ -179,6 +187,7 @@
     classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix, son: garde.son,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
     serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", epreuve: null, defi: null, pose: null, flash: "", // flash : « pret » → « attente » → « montre » → « cache »
+    trajet: "", prises: [], // la table : où l'on en est, et les cuillères prises
     fete: false, periode: 2, effacement: false,
   };
   let minuterie = 0;
@@ -324,6 +333,7 @@
   // Un boulier dessiné existe en vrai : dix billes par tige. Jusqu'à 5, les billes cachées sont donc sur une table.
   const surTable = () => seulement(CACHEES) && etat.palier === 5;
   // Les opérations posées. Pour la soustraction, « r » est ce qui reste des dizaines quand on en casse une.
+  const enFacons = () => seulement(DECOMPOSER) && etat.porte !== "rond";
   const enColonnes = () => seulement(COLONNES) || seulement(RETRAIT);
   const signePose = () => (seulement(RETRAIT) ? "−" : "+");
   const aCasser = () => seulement(RETRAIT) && M.casse(etat.serie.termes);
@@ -333,7 +343,7 @@
   const poseVide = () => ({ lignes: etat.serie.termes.map((n) => (etat.serie.etape === "place" ? ["", ""] : [n > 9 ? String(Math.floor(n / 10)) : "", String(n % 10)])), u: "", r: "", d: "", ici: etat.serie.etape === "place" ? "" : "u" });
   const calculPose = (nombre, signe = signePose()) => etat.serie.termes.map(nombre).join(` ${signe} `);
   const retenueDe = () => Math.floor(etat.serie.termes.reduce((s, n) => s + (n % 10), 0) / 10);
-  const avecBoulier = () => rangBille() || (!surTable() && (seulement(MANUSCRIT) ? etat.porte === "billes" : (seulement(PARITE) ? etat.palier <= 20 : ![COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER].includes(etat.activite))));
+  const avecBoulier = () => rangBille() || enFacons() || (!surTable() && (seulement(MANUSCRIT) ? etat.porte === "billes" : (seulement(PARITE) ? etat.palier <= 20 : ![COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER, DECOMPOSER, COUVERTS].includes(etat.activite))));
   const operation = () => [AJOUTER, ENLEVER, TABLES].includes(etat.activite);
   // « Cacher le boulier » : le même calcul, de tête. Le détail pour l'adulte garde la différence.
   const seCache = () => M.SANS_BOULIER.includes(etat.activite);
@@ -344,7 +354,7 @@
   const coche = (fait) => (fait ? `<i class="valide" role="img" aria-label="${T.valide}">${trait(COCHE, 26, 4.5)}</i>` : "");
   const cacheBase = () => seulement(CONTINUER) && etat.porte.endsWith("-cache") && !fini();
   const parDix = () => seulement(COMPTER) && grand();
-  const pousse = () => etat.defi?.etat === "cherche" || (seulement(COMPTER) && M.somme(etat.rangees) < etat.palier) || (([CONSTRUIRE, CONTINUER, PROBLEMES, AJOUTER, ENLEVER, MOITIES, COLONNES, RETRAIT].includes(etat.activite) || (seulement(DIZAINES) && etat.porte === "nombre")) && !fini() && !deTete());
+  const pousse = () => etat.defi?.etat === "cherche" || (enFacons() && !fini()) || (seulement(COMPTER) && M.somme(etat.rangees) < etat.palier) || (([CONSTRUIRE, CONTINUER, PROBLEMES, AJOUTER, ENLEVER, MOITIES, COLONNES, RETRAIT].includes(etat.activite) || (seulement(DIZAINES) && etat.porte === "nombre")) && !fini() && !deTete());
   // Une touche par nombre pour les petits ; dès qu'il faut deux chiffres pour écrire, un clavier.
   function clavier() {
     if (enColonnes()) return "chiffres";
@@ -352,7 +362,7 @@
     if (seulement(ECRIRE)) return etat.palier <= 10 ? "nombres" : "chiffres";
     if (seulement(SUITE)) return ecoute() ? "" : "choix";
     if (seulement(RANG)) return etat.porte === "place" ? "nombres" : "";
-    if (seulement(MONTRER)) return "nombres";
+    if (seulement(MONTRER) || (seulement(DECOMPOSER) && !enFacons())) return "nombres";
     if (seulement(DROITE)) return { lire: "choix", entre: "choix" }[etat.porte] || "";
     if ([SIGNES, RANGER, PARITE].includes(etat.activite)) return "";
     if (seulement(DIZAINES)) return etat.porte === "dedans" ? "dix" : "chiffres";
@@ -383,12 +393,15 @@
   }
 
   // Ici la consigne change à chaque question : elle se lit donc en entier à chaque fois.
-  const enonceSeul = () => [COLONNES, RETRAIT, CONTINUER, RANG, PROBLEMES, MOITIES, PARITE].includes(etat.activite) || (seulement(DROITE) && etat.porte !== "lire") || (seulement(DIZAINES) && etat.porte === "dedans");
+  const enonceSeul = () => [DECOMPOSER, COUVERTS, COLONNES, RETRAIT, CONTINUER, RANG, PROBLEMES, MOITIES, PARITE].includes(etat.activite) || (seulement(DROITE) && etat.porte !== "lire") || (seulement(DIZAINES) && etat.porte === "dedans");
   // La réponse était dans la consigne : inutile de la répéter quand c'est bon.
   const dejaEntendu = () => etat.porte === "oreille" || [CONTINUER, RANGER].includes(etat.activite) || (seulement(RANG) && etat.porte !== "place") || (seulement(DROITE) && etat.porte === "placer");
   function phraseEnonce(nombre, rang) {
     const { serie } = etat;
     if (seulement(CONTINUER)) return T.continuerJusqua(nombre(serie.montre), nombre(serie.nombre));
+    if (enFacons()) return serie.trouvees.length > (fini() ? 1 : 0) ? T.autreFacon(nombre(serie.nombre)) : T.decompose(nombre(serie.nombre), etat.rangees.length);
+    if (seulement(DECOMPOSER)) return T.rond(nombre(serie.nombre), nombre(serie.montre));
+    if (seulement(COUVERTS)) return T.couverts[etat.porte === "chiffres" ? "rapporter" : etat.trajet === "regarde" && !fini() ? etat.porte : etat.porte === "manque" ? "chercherManque" : "chercher"];
     if (rangBille()) return T.billeRang(rang(serie.nombre));
     if (seulement(RANG)) return etat.porte === "place" ? T.canardDe : T.canard(rang(serie.nombre));
     if (seulement(MOITIES)) return T.moitie(nombre(serie.nombre));
@@ -412,6 +425,14 @@
   // La phrase qui conclut, en chiffres à l'écran et en lettres pour la voix ; vide quand le nombre suffit.
   function conclusion(nombre, rang) {
     const { nombre: n, montre, attendu, termes } = etat.serie;
+    if (enFacons()) {
+      const facon = etat.serie.trouvees.at(-1).map(nombre);
+      const somme = (facon.length > 2 ? T.sontTrois : T.font)(...facon, nombre(n));
+      if (M.aTrouver(etat.serie).length || !reussi()) return somme;
+      return nombre === mot ? `${somme}. ${T.toutesTrouvees}` : T.toutesTrouvees; // la dernière façon est déjà écrite au-dessus
+    }
+    if (seulement(DECOMPOSER) || etat.porte === "manque") return T.font(nombre(montre), nombre(attendu), nombre(n));
+    if (seulement(COUVERTS)) return T.couverts.juste(nombre === mot && n === 1 && etat.langue === "fr" ? "une" : nombre(n), n === 1);
     if (seulement(CACHEES)) return T.font(nombre(montre), nombre(attendu), nombre(etat.palier));
     if (seulement(MONTRER)) return etat.serie.parts.length > 1 ? T.font(...etat.serie.parts.map(nombre), nombre(attendu)) : "";
     if (seulement(DOUBLES)) return T.font(nombre(n), nombre(n), nombre(attendu));
@@ -445,6 +466,7 @@
   const groupes = () => M.groupes(etat.palier, etat.classe);
   function titreDePorte(base, activite) {
     if (activite === CONTINUER && base === "dizaines") return T.parTas;
+    if (activite === DECOMPOSER && base === "trois") return T.portes.troisRangees;
     if (activite === AJOUTER || activite === ENLEVER) return T.avec(base === "neuf" && grand() ? "neufSeul" : base, activite === AJOUTER) || T.portes[base === "dizaines" ? "desDizaines" : base];
     return T.portes[base] ?? "";
   }
@@ -620,7 +642,7 @@
     const { faites, bilan } = etat.epreuve;
     const reussi = E.reussie(bilan);
     // Un nombre raté se montre ; un calcul aussi. Pour comparer ou ranger, la case reste vide : tout est dans « Voir mes erreurs ».
-    const rate = ({ ligne }) => (E.ecrite(bilan, ligne) ? ([AJOUTER, ENLEVER, TABLES, MOITIES, DOUBLES, COLONNES, RETRAIT].includes(etat.activite) ? `<small>${E.ecrite(bilan, ligne)}</small>` : "") : seulement(PARITE) ? ligne.k : seulement(PROBLEMES) ? "" : ligne.n);
+    const rate = ({ ligne }) => ([DECOMPOSER, COUVERTS].includes(etat.activite) ? ligne.n : E.ecrite(bilan, ligne) ? ([AJOUTER, ENLEVER, TABLES, MOITIES, DOUBLES, COLONNES, RETRAIT].includes(etat.activite) ? `<small>${E.ecrite(bilan, ligne)}</small>` : "") : seulement(PARITE) ? ligne.k : seulement(PROBLEMES) ? "" : ligne.n);
     return `<main class="ecran resultat"><div class="titre">${reussi ? `<span class="grande-coche">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${reussi ? T.valide : T.pasEncore}</h1>${boutonVoix("direResultat")}</div>
       <div class="notes">${faites.map((f) => (f.ligne.r === null ? `<i class="oui">${trait(COCHE, 34, 4.5)}</i>` : `<i class="non${String(rate(f)).startsWith("<small>") ? " calcul" : ""}">${rate(f)}</i>`)).join("")}</div><p class="note-sur">${T.sur(`<b>${E.note(bilan)}</b>`, faites.length)}</p>
       <div class="choix">${boutonsResultat().map((b, i) => `<button class="action ${i ? "clair" : "suivant"}" data-faire="${b.faire}">${b.nom}${b.fleche && !i ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>`).join("")}</div></main>`;
@@ -653,8 +675,42 @@
     etat.defi = null;
     etat.fete = false;
     etat.flash = seulement(FLASH) ? "pret" : "";
+    partir();
     etat.rangees = etat.serie ? M.plateau(etat.serie) : M.ranger(0, etat.palier);
     dessiner();
+  }
+  // La table : on regarde (« regarde »), on va au tiroir (« tiroir »), et après une erreur on voit ce qu'on a rapporté (« retour »).
+  function partir() {
+    etat.trajet = !seulement(COUVERTS) ? "" : etat.porte === "chiffres" ? "tiroir" : "regarde";
+    etat.prises = [];
+  }
+  function allerAuTiroir() {
+    etat.trajet = "tiroir";
+    direSeul(consigne());
+    dessiner();
+  }
+  function recommencer() {
+    partir();
+    etat.serie.etat = "cherche";
+    direSeul(consigne());
+    dessiner();
+  }
+  // On prend une cuillère, ou on la repose : on peut se corriger avant de revenir.
+  function prendre(i) {
+    if (etat.trajet !== "tiroir" || fini()) return;
+    etat.prises = etat.prises.includes(i) ? etat.prises.filter((x) => x !== i) : [...etat.prises, i];
+    dessiner();
+  }
+  // Je décompose : une façon déjà trouvée, ou une rangée vide, se refait sans compter d'erreur.
+  function essayerFacon() {
+    const { serie } = etat;
+    const facon = [...etat.rangees];
+    const resultat = M.essayerFacon(serie, facon);
+    if (resultat !== "vide" && resultat !== "deja") return resultat;
+    etat.avis = resultat === "vide" ? T.rangeeVide : T.dejaTrouvee;
+    direSeul(etat.avis);
+    dessiner();
+    return null;
   }
   function questionSuivante() {
     M.questionSuivante(etat.serie);
@@ -686,7 +742,8 @@
     if (evalue()) { repondreEvaluation(valeur); return; }
     if (Date.now() - etat.rate < 600) return; // un double toucher ne prend pas les deux essais
     const { serie } = etat;
-    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : enColonnes() ? M.verifierColonne(serie, etat.pose) : M.repondre(serie, valeur);
+    const resultat = enFacons() ? essayerFacon() : seulement(RANGER) ? M.toucherCarte(serie, valeur) : enColonnes() ? M.verifierColonne(serie, etat.pose) : M.repondre(serie, valeur);
+    if (resultat === null) return;
     if (resultat === "suite" && enColonnes()) { colonneSuivante(); return; }
     if (resultat === "encore" && serie.essais === 0) { effacerColonne(); direSeul(T.encore, aidePose()); dessiner(); return; } // mal recopié
     if (resultat === "suite") { etat.ratees = []; direSeul(mot(valeur)); dessiner(); return; }
@@ -696,6 +753,7 @@
     if (resultat === "encore") {
       etat.rate = Date.now();
       etat.ratees.push(valeur);
+      if (seulement(COUVERTS)) etat.trajet = "retour";
       // Ce que l'appli a lu s'entend toujours : l'enfant qui écrit ne lit pas forcément.
       if (enColonnes()) {
         // Le boulier montre le regroupement : dix unités remplissent une rangée.
@@ -822,7 +880,7 @@
     const calcul = [nombre(depart), signe(gestes[i] === "+" ? "+" : "−"), nombre(termes[i + 1]), signe("="), nombre(arrivee)];
     return calcul.join(nombre === mot ? " " : "\u00a0"); // un calcul ne se coupe pas en fin de ligne
   }
-  const coupDePouce = (nombre) => (etat.serie.facon === "etapes" ? etape(nombre, 0) : aidePose());
+  const coupDePouce = (nombre) => (etat.trajet === "retour" ? T.couverts[etat.prises.length < etat.serie.attendu ? "peu" : "trop"] : etat.serie.facon === "etapes" ? etape(nombre, 0) : aidePose());
   function aidePose() {
     if (!enColonnes()) return "";
     const { etape, termes } = etat.serie;
@@ -900,19 +958,27 @@
   function effacer() { if (enColonnes()) { ecrireChiffre(""); dessiner(); return; } etat.tape = etat.tape.slice(0, -1); dessiner(); }
   function validerTape() { if (enColonnes()) validerColonne(); else if (etat.tape !== "") repondre(Number(etat.tape)); }
 
+  function trajetSuivant() {
+    if (etat.trajet === "regarde") return { nom: T.couverts.yAller, faire: allerAuTiroir };
+    if (etat.trajet === "retour") return { nom: T.couverts.refaire, faire: recommencer };
+    return etat.prises.length ? { nom: T.couverts.revenir, faire: () => repondre(etat.prises.length) } : null;
+  }
+
   // Le gros bouton du bas : un seul à la fois.
   function action() {
     if (etat.epreuve?.vue >= 0 && etat.epreuve.vue !== null) return { nom: T.suivant, faire: revoirSuivante, suivant: true };
     if (evalue()) {
       const posees = M.somme(etat.rangees);
       if ([CONSTRUIRE, CONTINUER].includes(etat.activite) && posees > M.somme(M.plateau(etat.serie))) return { nom: T.suivant, faire: () => repondre(posees), suivant: true };
+      if (seulement(COUVERTS)) return trajetSuivant();
       return seulement(FLASH) && etat.flash === "pret" ? { nom: T.montrer, faire: montrerFlash } : null;
     }
     if (!etat.serie || M.estBravo(etat.serie)) return null;
     if (etat.serie.aide && etat.serie.etat === "montre") return { nom: T.aToi, faire: refaire };
     if (defiAFaire()) return null;
     if (fini()) return { nom: T.suivant, faire: questionSuivante, suivant: true };
-    if (seulement(CONSTRUIRE) || seulement(CONTINUER)) return { nom: T.verifier, faire: () => repondre(M.somme(etat.rangees)) };
+    if (seulement(COUVERTS)) return trajetSuivant();
+    if (seulement(CONSTRUIRE) || seulement(CONTINUER) || enFacons()) return { nom: T.verifier, faire: () => repondre(M.somme(etat.rangees)) };
     if (seulement(MANUSCRIT) && etat.encre.every((traits) => traits.length)) return { nom: T.verifier, faire: lireEncre };
     if (seulement(FLASH) && (etat.flash === "pret" || etat.flash === "cache")) return { nom: etat.flash === "pret" ? T.montrer : T.revoir, faire: montrerFlash };
     return null;
@@ -988,6 +1054,9 @@
   // Mina en a deux de plus ; un pion saute sur sa piste.
   const AUTANT = `<svg style="width:15rem;height:11rem" viewBox="0 0 60 44" aria-hidden="true">${[5, 23, 41].map((x) => `<g transform="translate(${x} 1) scale(.42)">${CANARD("#f9c23c")}</g>`).join("")}${[14, 32, 50].map((x) => rond(x, 33)).join("")}</svg>`;
   const PLUS_QUE = `<svg style="width:15rem;height:11rem" viewBox="0 0 60 44" fill="none" stroke="#f58220" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">${[8, 19].map((x) => rond(x, 12) + rond(x, 32)).join("")}${[34, 45].map((x) => rond(x, 32)).join("")}<path d="M39.5 8v12M33.5 14h12"/></svg>`;
+  // De vraies tiges de dix billes : une façon de couper un nombre.
+  const TIGES = (rangees) => `<svg style="width:18rem;height:${rangees.length * 4}rem" viewBox="0 0 90 ${rangees.length * 20}" aria-hidden="true">${rangees.map((n, r) => vraieRangee(n, 10 + 20 * r, 7.500, 90)).join("")}</svg>`;
+  const IL_EN_MANQUE = `<svg style="width:16rem;height:10rem" viewBox="0 0 64 40" aria-hidden="true"><g transform="translate(6 0)">${CUILLERE("#dfe6ec")}</g><g transform="translate(20 0)">${CUILLERE("#dfe6ec")}</g><text x="48" y="31" text-anchor="middle" font-size="30" font-weight="700" fill="#f58220">?</text></svg>`;
   const PISTE = '<svg style="width:17rem;height:10rem" viewBox="0 0 68 40" fill="none" stroke="#16304f" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 24h60v12H4zM16 24v12M28 24v12M40 24v12M52 24v12" fill="#fff"/><circle cx="10" cy="30" r="4" fill="#d63a3a" stroke="none"/><path d="M10 20C16 4 40 4 46 18M40 14l6 5 4-7" stroke="#f58220" stroke-width="3" stroke-linecap="round"/></svg>';
   // Un départ déjà fait (caché sous son nombre, ou visible), et trois billes de plus : au-delà de dix, sur la rangée du dessous.
   function depart(n, cache) {
@@ -1023,7 +1092,7 @@
           : { petits: "7 − 3", cinq: "8 − 5", dix: "14 − 10", passage: grand() ? "43 − 5" : "13 − 5", neuf: grand() ? "34 − 9" : "15 − 9", unites: "38 − 5", dizaines: "54 − 20", deux: "54 − 23", tout: "? − ?", melange: "? − ?" };
         const mini = (haut, bas, vides = "", signe = "+") => `<svg style="width:15rem;height:11rem" viewBox="0 0 60 44" aria-hidden="true"><g font-size="14" font-weight="700" text-anchor="middle">${haut.map((n, i) => [...String(n).padStart(2)].map((x, k) => `<text x="${30 + 13 * k}" y="${(bas ? 12 : 16) + 13 * i}" fill="${["#0b5c8f", "#08706c", "#a94c00"][i]}">${x}</text>`).join("")).join("")}<text x="15" y="${(bas ? 12 : 16) + 13 * (haut.length - 1)}" fill="#16304f">${signe}</text></g><path d="M10 ${bas ? 42 : 34}h42" stroke="#16304f" stroke-width="2.4" stroke-linecap="round"/>${vides}</svg>`;
         const facePose = seulement(RETRAIT) ? { posee: mini([43, 17], false, "", "−"), aposer: "43 − 17" } : { posee: mini([28, 35]), aposer: "28 + 6", trois: mini([28, 8, 56], true) };
-        const face = seulement(MONTRER) ? `<span class="petite-main">${p === "de" ? unDe({ points: 5 }) : uneMain({ doigts: [1, 2, 3] })}</span>` : enColonnes() ? facePose[base] : SEULES.includes(base) ? grandDessin(etat.activite) : (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, etapes: `<span class="un30">+ 3 &nbsp;− 2</span>`, autant: AUTANT, ecart: comparaison(0), fois: grandDessin(TABLES), tout: grandDessin(PROBLEMES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", claps: MAINS_QUI_CLAQUENT, oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
+        const face = seulement(DECOMPOSER) && p === "trois" ? TIGES([3, 2, 2]) : seulement(COUVERTS) && p === "manque" ? IL_EN_MANQUE : seulement(MONTRER) ? `<span class="petite-main">${p === "de" ? unDe({ points: 5 }) : uneMain({ doigts: [1, 2, 3] })}</span>` : enColonnes() ? facePose[base] : SEULES.includes(base) ? grandDessin(etat.activite) : (ajoute || seulement(ENLEVER)) ? exemples[base] : p.startsWith("table-") ? `× ${sans}` : { cherche: etat.classe === 0 ? mouvement(true, true) : "3 + ? = 8", deplus: PLUS_QUE, piste: PISTE, assiettes: grandDessin(COUVERTS), rond: grandDessin(DECOMPOSER), facons: TIGES([5, 3]), etapes: `<span class="un30">+ 3 &nbsp;− 2</span>`, autant: AUTANT, ecart: comparaison(0), fois: grandDessin(TABLES), tout: grandDessin(PROBLEMES), nombre: grandDessin(DIZAINES), dedans: "34", croissant: "1 2 3", decroissant: "3 2 1", lire: grandDessin(DROITE), placer: '7 <span class="fleche-porte">↓</span>', entre: "30 ? 40", toutes: "? × ?", trou: "3 × ? = 12", claps: MAINS_QUI_CLAQUENT, oreille: trait(HAUT_PARLEUR, 110, 2.4), chiffres: "7", lettres: mot(7), apres: `${tete ? "" : SEPT}7 ?`, avant: `${tete ? "" : SEPT}? 7`,
           plus: tete ? "7 &gt; 4" : comparaison(0), moins: tete ? "4 &lt; 7" : comparaison(1), billes: seulement(DOUBLES) ? (tete ? "3 + 3" : grandDessin(DOUBLES)) : tete ? "7 + ?" : grandDessin(seulement(MANUSCRIT) ? COMPTER : CACHEES),
           cinq: depart(5, sans), dix: depart(10, sans), dizaines: dizaines ? depart(dizaines, sans) : "10 20 ?",
           ecoute: `<span class="un30">1 2 3… 30</span>`, suite: "4 5 ?", rebours: "6 5 ?", deux: "2 4 ?",
@@ -1151,7 +1220,7 @@
 
   function rangeeNombre() {
     if (seulement(COMPTER)) return `<div class="nombre" aria-live="polite">${M.somme(etat.rangees)}</div><span class="but" aria-hidden="true">${trait(DRAPEAU, 44, 2.4)}${etat.palier}</span>`;
-    if ([COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER, COLONNES, RETRAIT].includes(etat.activite)) return "";
+    if ([COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS].includes(etat.activite)) return "";
     if (seulement(PROBLEMES)) return grand() ? `<div class="nombre${fini() ? " juste" : " trou"}" aria-live="polite">${fini() ? etat.serie.attendu : etat.tape || "?"}</div>` : "";
     if (operation()) {
       return calcul().map((x) => (x === null ? `<div class="nombre${fini() ? " juste" : " trou"}" aria-live="polite">${fini() ? etat.serie.attendu : etat.tape || "?"}</div>` : `<span class="signe">${x}</span>`)).join("");
@@ -1229,6 +1298,47 @@
 
   // Doigts et dés : une ou deux images ; après la réponse, chaque partie dit combien elle en a.
   const lesMains = () => `<div class="mains ${etat.porte}">${etat.serie.images.map((x, i) => `<span>${etat.porte === "de" ? unDe(x) : uneMain(x)}<small>${fini() && etat.serie.parts.length > 1 ? etat.serie.parts[i] : ""}</small></span>`).join("")}</div>`;
+
+  // Je décompose : les façons déjà trouvées, et une case vide pour chacune de celles qui restent.
+  function lesFacons() {
+    const { serie } = etat;
+    const signe = etat.classe === 0 ? T.etEntre : " + ";
+    const total = M.faconsDe(serie).length;
+    return `<div class="facons">${Array.from({ length: total }, (_, i) => { const f = serie.trouvees[i]; return `<span class="${!f ? "vide" : fini() && i === serie.trouvees.length - 1 ? "neuve" : ""}">${f ? f.join(signe) : "?"}</span>`; }).join("")}</div>`;
+  }
+  // Le rond partagé : le tout en haut, ses deux parties en bas. Après une erreur, les billes du tout, la partie connue soulignée.
+  function leRond() {
+    const { nombre, montre, attendu, etat: ou } = etat.serie;
+    const pas = 10;
+    const aide = ou === "encore" || (fini() && !reussi()) || (etat.serie.essais > 0 && !evalue()) ? `<svg class="aide-rond" viewBox="-1 0 122 17" aria-hidden="true">${vraieRangee(nombre, 6, pas, 120)}<path d="M1 14.500h${montre * pas - 2}" stroke="#d63a3a" stroke-width="2.400" stroke-linecap="round"/><path d="M${montre * pas + 1} 14.500h${attendu * pas - 2}" stroke="#0a8f8a" stroke-width="2.400" stroke-linecap="round" stroke-dasharray=".1 4"/></svg>` : "";
+    return `<div class="rond-partage"><svg viewBox="0 0 46 29" aria-hidden="true"><path d="M19 11L9 21M27 11L37 21" stroke="#16304f" stroke-width=".6"/></svg><b class="tout">${nombre}</b><b class="partie">${montre}</b><b class="partie cherchee${fini() ? " juste" : ""}" aria-live="polite">${fini() ? attendu : etat.tape || "?"}</b></div>${aide}`;
+  }
+
+  // La table : une assiette par personne, cinq par côté au plus ; les cuillères rapportées sont jaunes, celles en trop restent dessous.
+  function tableMise(rapportees) {
+    const { nombre, montre } = etat.serie;
+    const cuilleres = montreDeja() + rapportees;
+    const enTrop = Math.max(0, cuilleres - nombre);
+    const cote = (n) => Math.min(5, n);
+    const [haut, bas] = [cote(nombre), nombre - cote(nombre)];
+    const large = 26 * 5 + 10;
+    const y = (i) => (i < 5 ? 4 : 32);
+    const x = (i) => { const n = i < 5 ? haut : bas; return (large - 26 * n) / 2 + 26 * (i % 5); };
+    const hauteur = (bas ? 60 : 32) + (enTrop ? 30 : 0);
+    const cuillere = (k, cx, cy, entoure = "") => `<g transform="translate(${cx} ${cy}) scale(.6)">${CUILLERE(k < montreDeja() ? "#dfe6ec" : "#f9c23c")}</g>${entoure}`;
+    const assiettes = Array.from({ length: nombre }, (_, i) => `<circle cx="${x(i) + 10}" cy="${y(i) + 12}" r="9" fill="#fff" stroke="#16304f" stroke-width="1"/><circle cx="${x(i) + 10}" cy="${y(i) + 12}" r="5.500" fill="none" stroke="#a9c6dc" stroke-width=".9"/>${i < cuilleres ? cuillere(i, x(i) + 20, y(i)) : etat.trajet === "retour" && !fini() ? `<rect x="${x(i) + 19.500}" y="${y(i) - 0.500}" width="7" height="25" rx="3.500" fill="none" stroke="#f58220" stroke-width="1.200" stroke-dasharray="2.400 2"/>` : ""}`).join("");
+    const reste = Array.from({ length: enTrop }, (_, i) => cuillere(nombre + i, (large - 11 * enTrop) / 2 + 11 * i + 2.500, hauteur - 27)).join("");
+    return `<svg class="mise${enTrop ? " trop" : ""}" viewBox="0 0 ${large} ${hauteur + 2}" role="img" aria-label="${T.activites[COUVERTS]}"><rect x="1" y="1" width="${large - 2}" height="${(bas ? 60 : 32)}" rx="7" fill="#f3dcb8" stroke="#a9814e" stroke-width="1.400"/>${assiettes}${reste}</svg>`;
+  }
+  const montreDeja = () => (etat.porte === "manque" ? etat.serie.montre : 0);
+  function couvert() {
+    const { serie, trajet, prises } = etat;
+    if (fini()) return tableMise(serie.attendu);
+    if (trajet === "regarde") return tableMise(0);
+    if (trajet === "retour") return tableMise(prises.length);
+    const total = etat.palier === 5 ? 8 : 12;
+    return `${etat.porte === "chiffres" ? `<div class="nombre">${serie.nombre}</div>` : ""}<div class="tiroir" style="grid-template-columns:repeat(${total / 2},auto)">${Array.from({ length: total }, (_, i) => `<button class="${prises.includes(i) ? "prise" : ""}" data-faire="prendre" data-valeur="${i}" aria-pressed="${prises.includes(i)}" aria-label="${T.couverts.cuillere}${i + 1}"><svg viewBox="-1 0 12 40" aria-hidden="true">${CUILLERE("#f9c23c")}</svg></button>`).join("")}</div>`;
+  }
 
   // Plus petit, plus grand : la pointe va vers le plus petit nombre.
   function lesSignes() {
@@ -1332,7 +1442,7 @@
     const chemin = M.chemin(serie) || (serie.etat === "encore" ? coupDePouce((n) => n) : "");
     if (etat.avis) return `<div class="message encore">${etat.avis}${serie.etat === "encore" ? `. ${T.encore}` : ""}</div>`;
     if (etat.defi) return messageDefi();
-    if (serie.etat === "encore") return `<div class="message encore">${enColonnes() && chemin ? chemin : `${T.encore}${chemin ? ` : ${chemin}` : ""}`}</div>`;
+    if (serie.etat === "encore") return `<div class="message encore">${(enColonnes() || seulement(COUVERTS)) && chemin ? chemin : `${T.encore}${chemin ? ` : ${chemin}` : ""}`}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
     if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
@@ -1349,7 +1459,7 @@
     // Sur un écran en hauteur, le clavier de l'addition posée se met à côté : tout tient sans faire défiler.
     const cote = enColonnes() && document.documentElement.dataset.forme !== "large";
     return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${lier(consigne())}</h1></div>
-      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${enColonnes() && sorte() === "aposer" && etat.serie.etape !== "place" ? `<div class="en-ligne">${calculPose((n) => n)}</div>` : ""}${cote ? '<div class="cote">' : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne, [COLONNES]: posee, [RETRAIT]: posee }[etat.activite]?.() ?? ""}${touches()}${cote ? "</div>" : ""}
+      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${enColonnes() && sorte() === "aposer" && etat.serie.etape !== "place" ? `<div class="en-ligne">${calculPose((n) => n)}</div>` : ""}${cote ? '<div class="cote">' : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [DECOMPOSER]: enFacons() ? lesFacons : leRond, [COUVERTS]: couvert, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne, [COLONNES]: posee, [RETRAIT]: posee }[etat.activite]?.() ?? ""}${touches()}${cote ? "</div>" : ""}
       ${seCache() && !fini() && !etat.epreuve ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
       <div class="bas"><div aria-live="polite">${message()}</div>${etat.serie && defiPossible() ? `<button class="action defi" data-faire="essayerDefi">${T.defi(M.pousseesMini(etat.serie.nombre))}</button>` : ""}${a ? `<button class="action${a.suivant ? " suivant" : ""}" data-faire="action">${a.nom}${a.suivant && etat.serie ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>` : ""}</div>`;
   }
@@ -1515,6 +1625,7 @@
     direCase: (v) => dire(mot(Number(v))),
     action: () => action()?.faire(),
     repondre: (v) => repondre(Number(v)),
+    prendre: (v) => prendre(Number(v)),
     chiffre: (v) => taper(v),
     gommer: (v) => { etat.encre[v] = []; etat.avis = ""; dessiner(); },
     effacer, valider: validerTape, viser,
@@ -1547,6 +1658,7 @@
     if (!g) return;
     etat.rangees[r] = g.reste;
     if (etat.serie?.etat === "encore") etat.serie.etat = "cherche";
+    etat.avis = "";
     if (etat.defi) suivreDefi();
     else if (seulement(CONSTRUIRE) && etat.porte !== "claps") etat.serie.poussees += 1; // une bille par claquement : c'est permis
     if (seulement(COMPTER)) {
