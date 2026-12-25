@@ -70,7 +70,7 @@ test("chaque écriture jamais montrée a son exemple résolu, avec une phrase fa
         // (Lot « petits problèmes » : ses calculs finissent sur la réponse, « 13 h 40 + 1 h 35 = 15 h 15 » ou « … = 1/3 » ; l'énoncé n'est jamais recopié.)
         else if (/^O[3-9]-/.test(cle) && CORE.enPlusieursCases(c)) {
           const [a, b] = c.attendus;
-          const fin = /□ h □ min/.test(espaces(c.texte)) ? `${a} h${b ? ` ${String(b).padStart(2, "0")}` : ""}`
+          const fin = /□ h □/.test(espaces(c.texte)) ? `${a} h${b ? ` ${String(b).padStart(2, "0")}` : ""}`
             : /□ min □ s/.test(espaces(c.texte)) ? `${a} min${b ? ` ${b} s` : ""}` : c.ecrite || a + "/" + b;
           assert.ok(fin && [`= ${fin}.`, `soit ${fin}.`].some(f => espaces(phrase).endsWith(f)), `${cle} ${c.texte} : ${phrase}`);
           assert.doesNotMatch(phrase, /\?/, `${cle} : l'énoncé recopié`);

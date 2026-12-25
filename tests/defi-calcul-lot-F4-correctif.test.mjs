@@ -166,7 +166,7 @@ test("13. le compteur dit « N justes sur M » des M derniers calculs sans aide 
 test("13. « Comment ça marche ? » dit ce que fait J'apprends (lot « parcours d'une étoile » : chaque cas, puis « Je tente » ; avant : 5 justes sur les 6 derniers)", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   const notice = page.slice(page.indexOf("<b>J’apprends.</b>"), page.indexOf("</p>", page.indexOf("<b>J’apprends.</b>")));
-  assert.match(notice, /j’essaie chaque cas seul/);
+  assert.match(notice, /On fait un exemple ensemble, puis c’est à moi, avec des aides/);
   assert.match(notice, /l’étoile se gagne à «&nbsp;Je tente&nbsp;»/);
   assert.doesNotMatch(notice, /de suite/);
 });

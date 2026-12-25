@@ -160,6 +160,6 @@ test("la page : J'apprends réussi — « ✓ Réussi ! » et À retenir sur un 
   assert.match(CSS, /\.dc-coeur \{[^}]*border: 2px solid var\(--ink\);/);
   // « Comment ça marche ? » (sans mot genré). (Lot K1 : la carte de séance
   // et sa ligne « on me montre, puis à moi » sont parties avec l'ancien accueil.)
-  assert.match(PAGE, /Quand j’ai vu tous les cas, l’étoile se gagne à «&nbsp;Je tente&nbsp;»\./); // (lot « parcours d'une étoile » ; avant, correctif F4 : 5 justes sur les 6 derniers)
+  assert.match(PAGE, /Quand c’est réussi, le type a son ✓\. Ensuite, l’étoile se gagne à «&nbsp;Je tente&nbsp;»\./); // (lot « parcours d'une étoile » ; avant, correctif F4 : 5 justes sur les 6 derniers)
   assert.ok(!/justes de suite, seul\./.test(PAGE));
 });
