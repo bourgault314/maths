@@ -1501,10 +1501,9 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // (25/12, « du concret vers l'abstrait » : des jetons et des places
         // vides, puis la droite, à la place du tableau des rangs.)
         assert.equal(aide.outil, "t3-pile");
-        const textes = textesSvg(AIDES.dessinerImage(aide));
         // (Les jetons portent « 1 » : la réponse se cherche dans la phrase.)
-        const phrase = textes.slice(-3).join("");
-        assert.match(phrase, /^\d \+ \? = 10$/, `${cle} : ${c.texte} — ${phrase}`);
+        const phrase = AIDES.dessinerImage(aide).replace(/<[^>]*>/g, "").slice(-10);
+        assert.match(phrase, /\d\s\+\s\?\s=\s10$/, `${cle} : ${c.texte} — ${phrase}`);
       } else {
         assert.equal(aide.outil, "tableau-fleches");
         const texte = AIDES.decrireTableau(aide);
