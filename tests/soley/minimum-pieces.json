@@ -100,6 +100,16 @@
     "essais": 979
    }
   },
+  "lagon:Le détour du corail": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "0d92527c3a57"
+  },
+  "lagon:Le cœur": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "ddb4a674ba27"
+  },
   "canne:Premier coup de sabre": {
    "min": 5,
    "prouve": true,
@@ -244,7 +254,7 @@
   "pitons:La crête des passes": {
    "min": 7,
    "prouve": true,
-   "empreinte": "ec94a4a71761",
+   "empreinte": "b52d49ff215e",
    "court": {
     "pieces": 4,
     "essais": 1255
@@ -262,7 +272,7 @@
   "pitons:Le piton des Neiges": {
    "min": 6,
    "prouve": true,
-   "empreinte": "a826b1a21480"
+   "empreinte": "535dba2adb9f"
   },
   "pitons:Tout en douzièmes": {
    "min": 7,
@@ -297,12 +307,12 @@
    }
   },
   "foret:La passe étroite": {
-   "min": 8,
+   "min": 7,
    "prouve": true,
-   "empreinte": "794dc873608d",
+   "empreinte": "3f292786a8d4",
    "court": {
-    "pieces": 4,
-    "essais": 1630
+    "pieces": 5,
+    "essais": 15006
    }
   },
   "foret:Trois quarts": {
@@ -347,9 +357,9 @@
    "empreinte": "23dd8eeef49f"
   },
   "foret:Cinq sixièmes": {
-   "min": 10,
+   "min": 7,
    "prouve": true,
-   "empreinte": "538dc805a903"
+   "empreinte": "a5ccf7381b26"
   },
   "foret:Les douzièmes": {
    "min": 10,
@@ -459,12 +469,12 @@
    }
   },
   "soleils:Un et demi": {
-   "min": 6,
+   "min": 5,
    "prouve": true,
-   "empreinte": "50ef6c5ce626",
+   "empreinte": "144d41f7d324",
    "court": {
-    "pieces": 6,
-    "essais": 1426
+    "pieces": 5,
+    "essais": 8438
    }
   },
   "soleils:Trois petits soleils": {
@@ -525,10 +535,10 @@
   "marche:Écritures décimales": {
    "min": 5,
    "prouve": true,
-   "empreinte": "0d4396ee435a",
+   "empreinte": "c52bf96fb1c0",
    "court": {
-    "pieces": 2,
-    "essais": 322
+    "pieces": 4,
+    "essais": 1476
    }
   },
   "marche:Les pourcentages": {
@@ -540,13 +550,13 @@
     "essais": 857
    }
   },
-  "marche:L'étiquette 0,75": {
-   "min": 6,
+  "marche:Rendre la monnaie": {
+   "min": 8,
    "prouve": true,
-   "empreinte": "76a288380b63",
+   "empreinte": "0f1e7904ce23",
    "court": {
-    "pieces": 5,
-    "essais": 412
+    "pieces": 6,
+    "essais": 321032
    }
   },
   "marche:Remise de 25 %": {
@@ -577,12 +587,12 @@
    }
   },
   "marche:La balance": {
-   "min": 7,
+   "min": 6,
    "prouve": true,
-   "empreinte": "3f2d09aef146",
+   "empreinte": "693c3a160904",
    "court": {
     "pieces": 5,
-    "essais": 9970
+    "essais": 6694
    }
   },
   "marche:Le marché rusé": {
@@ -605,12 +615,12 @@
    "empreinte": "44f03b258a87"
   },
   "tunnels:Le tiers et le sixième": {
-   "min": 8,
+   "min": 6,
    "prouve": true,
-   "empreinte": "a59685e3f482",
+   "empreinte": "21baea9e0fb1",
    "court": {
     "pieces": 5,
-    "essais": 3366
+    "essais": 3949
    }
   },
   "tunnels:Le tiers oublié": {
@@ -622,13 +632,22 @@
     "essais": 2438
    }
   },
-  "tunnels:Trop gros pour passer": {
+  "tunnels:Droit au but": {
    "min": 6,
    "prouve": true,
-   "empreinte": "2a46839c5210",
+   "empreinte": "33c2c5d4b451",
    "court": {
     "pieces": 4,
-    "essais": 1530
+    "essais": 548
+   }
+  },
+  "tunnels:Trop gros pour passer": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "e98d0c9cabcb",
+   "court": {
+    "pieces": 6,
+    "essais": 68349
    }
   },
   "tunnels:Deux façons de faire 2/3": {
@@ -650,31 +669,41 @@
    }
   },
   "tunnels:À chacun son soleil": {
-   "min": 8,
+   "min": 6,
    "prouve": true,
-   "empreinte": "04d3ea1e0199",
+   "empreinte": "2dff372c167c",
    "court": {
-    "pieces": 4,
-    "essais": 23482
+    "pieces": 5,
+    "essais": 26077
    }
   },
   "tunnels:La virgule sous la roche": {
-   "min": 8,
+   "min": 6,
    "prouve": true,
-   "empreinte": "d34f9b36d5c9",
+   "empreinte": "5c2207105656",
    "court": {
     "pieces": 5,
-    "essais": 2213
+    "essais": 1405
    }
   },
   "tunnels:La galerie des sixièmes": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "440cbaf1ae24",
+   "court": {
+    "pieces": 5,
+    "essais": 18313
+   }
+  },
+  "tunnels:L'escargot": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "59121ed967ba"
+  },
+  "tunnels:Le chat": {
    "min": 7,
    "prouve": true,
-   "empreinte": "165bb27f54b5",
-   "court": {
-    "pieces": 4,
-    "essais": 7891
-   }
+   "empreinte": "1700e9075df4"
   },
   "tunnels:Le prisme pris dans la lave": {
    "min": 10,
@@ -707,9 +736,9 @@
    "empreinte": "d68f2cf7fd6c"
   },
   "mafate:Les seizièmes": {
-   "min": 8,
-   "prouve": false,
-   "empreinte": "e38c80af1dcf"
+   "min": 7,
+   "prouve": true,
+   "empreinte": "8ad89fd7385c"
   },
   "mafate:Roche Plate": {
    "min": 9,
@@ -725,6 +754,71 @@
    "min": 12,
    "prouve": false,
    "empreinte": "91b160cd4e42"
+  },
+  "usine:Allume l'usine": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "41739f2324bd",
+   "court": {
+    "pieces": 3,
+    "essais": 398
+   }
+  },
+  "usine:La première panne": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "0dd2e47993fd",
+   "court": {
+    "pieces": 3,
+    "essais": 4147
+   }
+  },
+  "usine:La case du fond": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "bf90929f2722",
+   "court": {
+    "pieces": 3,
+    "essais": 16152
+   }
+  },
+  "usine:Les fils croisés": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "62f821916e5d",
+   "court": {
+    "pieces": 4,
+    "essais": 14200
+   }
+  },
+  "usine:Le court-circuit": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "5ec51bc8aadf",
+   "court": {
+    "pieces": 3,
+    "essais": 17268
+   }
+  },
+  "usine:Les quatre coins": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "03ccaf9f128f"
+  },
+  "usine:Deux pannes": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "b0ae33ee73f6"
+  },
+  "usine:Le peigne": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "d075430adffe"
+  },
+  "usine:La grande cheminée": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "4ab2295386db"
   }
  }
 }

@@ -93,8 +93,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-3">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-11">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-7">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -424,18 +424,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261224-11"></script>
-  <script src="./defi_calcul_problemes.js?v=20261224-11"></script>
-  <script src="./defi_calcul_core.js?v=20261224-11"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261224-11"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261224-11"></script>
-  <script src="./defi_calcul_aides.js?v=20261224-11"></script>
-  <script src="./defi_calcul_retenir.js?v=20261224-11"></script>
-  <script src="./defi_calcul_rappels.js?v=20261224-11"></script>
-  <script src="./defi_calcul_fiche.js?v=20261224-11"></script>
-  <script src="./defi_calcul_types.js?v=20261224-11"></script>
-  <script src="./defi_calcul_animations.js?v=20261224-11"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261224-11"></script>
+  <script src="./defi_calcul_enonces.js?v=20261225-2"></script>
+  <script src="./defi_calcul_problemes.js?v=20261225-2"></script>
+  <script src="./defi_calcul_core.js?v=20261225-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261225-2"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261225-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261225-2"></script>
+  <script src="./defi_calcul_retenir.js?v=20261225-2"></script>
+  <script src="./defi_calcul_rappels.js?v=20261225-2"></script>
+  <script src="./defi_calcul_fiche.js?v=20261225-2"></script>
+  <script src="./defi_calcul_types.js?v=20261225-2"></script>
+  <script src="./defi_calcul_animations.js?v=20261225-2"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261225-2"></script>
   <script>
     (() => {
       "use strict";
@@ -2850,6 +2850,7 @@
       function soude(texte) {
         return String(texte)
           .replace(/(\d) (min|s|sur|calculs?|justes?|erreurs?|étapes?|modules?|fois|temps|jours?|niveaux?)\b/g, "$1 $2")
+          .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0")
           .replace(/\bsur (\d)/g, "sur $1")
           .replace(/\bfaut (\d)/g, "faut $1")
           .replace(/\bniveau (\d)/gi, m => m.replace(" ", " "))
@@ -6756,7 +6757,11 @@
         // boutons ; la ligne de la virgule, vide derrière eux, prenait la
         // place du schéma.)
         const enCours = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
-        const parChoix = Boolean(enCours && enCours.calcul && enCours.calcul.choix);
+        // (Seule la dernière étape se choisit : « 0,43 est proche de □ », puis
+        // « −3 = □/7 », se tapent, avec la virgule ou le signe.)
+        const lesEtapes = enCours && enCours.dessinEtapes ? enCours.dessinEtapes.etapes : [];
+        const etapeTapee = lesEtapes.some(e => e.texte === texte && !e.choix && e.texte !== enCours.calcul.texte);
+        const parChoix = Boolean(enCours && enCours.calcul && enCours.calcul.choix) && !etapeTapee;
         const virgule = !parChoix && CORE.virguleDuTexte(id, texte, niveau);
         const signe = !parChoix && CORE.signeDuTexte(id, texte, niveau);
         const touches = $("touches");
@@ -7056,7 +7061,31 @@
           bouton.setAttribute("aria-label", `${lu}${etat === "est-juste" ? ", juste" : etat === "est-faux" ? ", pas juste" : ""}`);
           bouton.disabled = fini || state.waitingForContinue;
         });
+        ajusterChoix();
       }
+      // Un nombre long (« 0,00377 ») sortait de son bouton : les cases
+      // prennent ensemble la plus grande écriture qui tient dans la plus serrée
+      // (vu par Gwenaël dans D16-1, 25/12/2026).
+      function ajusterChoix() {
+        const boite = $("choix");
+        if (boite.hidden || !boite.childElementCount) return;
+        const cases = [...boite.children];
+        cases.forEach(c => { c.style.fontSize = ""; });
+        const place = document.createRange();
+        const serre = Math.min(1, ...cases.map(c => {
+          place.selectNodeContents(c);
+          const large = place.getBoundingClientRect().width;
+          // (La carte peut être réduite d'un bloc : les deux largeurs se lisent pareil.)
+          return large ? (c.getBoundingClientRect().width * (c.clientWidth - 14)) / c.offsetWidth / large : 1;
+        }));
+        if (serre >= 1 || serre <= 0) return;
+        const taille = Math.floor(parseFloat(getComputedStyle(cases[0]).fontSize) * serre * 10) / 10;
+        cases.forEach(c => { c.style.fontSize = `${taille}px`; });
+      }
+      // (Le pavé se règle après l'écriture des cases : on remesure quand il a pris sa taille.)
+      if (typeof ResizeObserver === "function") new ResizeObserver(ajusterChoix).observe($("choix"));
+      else window.addEventListener("resize", ajusterChoix);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterChoix);
       function choisirValeur(valeur) {
         if (!state.running || state.waitingForContinue || !choixDuMoment()) return;
         state.effacerAuProchain = false;
@@ -7183,7 +7212,9 @@
         const seul = calculDesCases();
         const vuSeul = seul && CORE.caseACode(seul.texte, 0) ? CORE.ecritureDeCase(seul.texte, 0, state.answer)
           : slot.dataset.signe ? state.answer.replace(slot.dataset.signe, "") : state.answer;
-        slot.textContent = vuSeul || " ";
+        // (Corrigée, la réponse s'écrit comme partout ailleurs : « 1 500 ».)
+        const milliers = status && status !== "is-invalid" && /^[−-]?\d{4,}(?:[.,]\d+)?$/.test(vuSeul);
+        slot.textContent = (milliers ? vuSeul.replace(/\d(?=(?:\d{3})+(?!\d))(?<![.,]\d*)/g, "$&\u00a0") : vuSeul) || "\u00a0";
         // (Lot 5e-D, idée d'un élève du 04/12 : la case où l'on tape a le
         // même bord bleu partout, aussi quand elle est seule — avant, une
         // case seule gardait le bord gris-bleu d'une case pas encore choisie.)
@@ -7241,7 +7272,7 @@
           caches.forEach(x => { x.style.display = ""; });
           return l;
         };
-        if (largeur() <= place) return;
+        if (largeur() <= place) { serrerTroisLignes(expression); return; }
         let taille = parseFloat(style.fontSize);
         while (taille > 18 && largeur() > place) {
           taille -= 2;
@@ -7299,6 +7330,7 @@
           taille -= 1;
           expression.style.fontSize = `${taille}px`;
         }
+        serrerTroisLignes(expression);
         if (petit && taille < uneLigne + 4) {
           // (La coupure avait mangé l'espace : « 2𝑥²= □ » — il revient.)
           expression.querySelectorAll(".dc-ligne").forEach((l, i, lignes) => l.replaceWith(...l.childNodes, ...(i < lignes.length - 1 && !/[ \u00a0\u202f]$/.test(l.textContent) ? ["\u00a0"] : [])));
@@ -7306,6 +7338,11 @@
           expression.className = classes;
           expression.style.fontSize = `${uneLigne}px`;
         }
+      }
+      // Trois lignes (V1-1) sortaient du cadre, jusque sous « Bravo ! ».
+      function serrerTroisLignes(expression) {
+        if (expression.querySelectorAll(":scope > .dc-ligne").length < 3) return;
+        for (let taille = parseFloat(window.getComputedStyle(expression).fontSize); taille > 17 && expression.scrollHeight > expression.clientHeight + 1; taille -= 1) expression.style.fontSize = `${taille - 1}px`;
       }
       // L'endroit où couper un long calcul en deux lignes ; false s'il n'y
       // en a pas (ou s'il est déjà coupé). Les deux lignes restent dans la
@@ -8811,8 +8848,9 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          // (Un problème : « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
-          AIDES.ecrireTexte(phrase, estHistoire(calcul.texte) ? lier(dit).replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0") : lier(dit));
+          // (Un problème : « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne ;
+          // ni le petit calcul qui finit une phrase, « 10 − 6. »)
+          AIDES.ecrireTexte(phrase, estHistoire(calcul.texte) ? lier(dit).replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0") : lier(dit).replace(/(\d) ([+−×÷]) (\d+\.)$/, "$1\u00a0$2\u00a0$3"));
           zone.append(phrase);
         }
         const jouerBoulier = () => {
@@ -8910,16 +8948,23 @@
         if (revient) $("game-menu").setAttribute("aria-label", "Revenir");
         // (Une carte un peu trop haute ou trop large se serre, jusqu'aux
         // quatre cinquièmes ; au-delà, elle défile.)
-        // Un calcul trop long passe d'abord à la ligne, devant « = » ou après « , ».
+        // Un calcul trop long passe d'abord à la ligne, après « , » ou « ; » ;
+        // s'il le faut encore, devant « = » (« double de 30 = 60 » reste entier).
         zone.querySelectorAll(".dc-retenir-calcul").forEach(ligne => {
           if (ligne.scrollWidth <= ligne.clientWidth + 1) return;
           const noeuds = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT);
           while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data
-            .replace(/[ \u202f]/g, "\u00a0").replace(/\u00a0(?==)/g, " ").replace(/([;,:])\u00a0/g, "$1 ");
+            .replace(/[ \u202f]/g, "\u00a0").replace(/([;,:])\u00a0/g, "$1 ");
           ligne.style.whiteSpace = "normal";
+          if (ligne.scrollWidth <= ligne.clientWidth + 1 && /[;,:] /.test(ligne.textContent)) return;
+          const morceaux = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT);
+          while (morceaux.nextNode()) morceaux.currentNode.data = morceaux.currentNode.data.replace(/\u00a0(?==)/g, " ");
         });
         const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
         for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
+        // (Le bouton restait sous l'écran, L2-4 : le dessin se serre à son tour.)
+        const grand = [...zone.querySelectorAll(".dc-aide > svg")].sort((a, b) => b.clientHeight - a.clientHeight)[0];
+        if (grand && deborde()) for (let h = grand.clientHeight, mini = h * 0.6; h > mini && deborde(); h -= 12) grand.style.maxHeight = `${h - 12}px`;
         agrandirDessinDuCours(zone, deborde);
       }
 
@@ -10316,10 +10361,11 @@
         if (enLignes) {
           // (Un signe seul ne part pas seul à la ligne — « + et −. », « ×
           // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
-          const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
+          const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/([𝑥𝑎𝑦𝑛²]) (?=[+−×÷=] )/gu, "$1\u00a0").replace(/([+−×÷=]) (?=[𝑥𝑎𝑦𝑛])/gu, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
           souderRacines(zone.phrase);
-          if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
+          if (enLignes.sansDessin) zone.image.replaceChildren();
+          else if (enLignes.image) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
           else if (enLignes.dessinSeul && !coeur) {
             const image = serie.apprends.image;
             zone.image.innerHTML = AIDES.dessinerImage({...image, blocs: image.blocs.filter(bloc => !bloc.ligne)});
@@ -11346,6 +11392,9 @@
       // au boulier de A1-4 : le 2 s'écrit dans la barre). Plusieurs « ? »,
       // ou des miroirs déjà prévus : rien ne change.
       function marquerPointUnique(aide) {
+        // (Deux cases dans le calcul, 𝑥 = □/□ : le dessin écrivait « 12 ÷ 7 = 12 »,
+        // le numérateur seul. Le « ? » reste.)
+        if (saisieFraction()) return;
         if (!aide.querySelector("svg[data-un-point]") || aide.querySelector(".dc-miroir, .dc-tf-a-remplir, [data-point-unique]")) return;
         const points = [...aide.querySelectorAll("svg text, svg tspan")].filter(t => !t.children.length && t.textContent.trim() === "?");
         if (points.length !== 1) return;
@@ -11519,10 +11568,22 @@
         const derniere = question.etape === etapes.etapes.length - 1;
         const facon = question.faconMontree;
         return AIDES.dessinQuiSeRemplit(dessin, etapes.dessins[question.etape + 1] || (facon ? CORE.imageDeFacon(question.calcul, facon) : CORE.imageDe(question.calcul)),
-          derniere ? {texte: question.calcul.texte, reponse: question.calcul.reponse, ecrite: question.calcul.ecrite} : etape, CORE.miroirsDEtape, etapes.etapes.slice(0, question.etape).map(e => e.reponse));
+          derniere ? {texte: question.calcul.texte, reponse: question.calcul.reponse, ecrite: question.calcul.ecrite, cases: question.calcul.cases} : etape, CORE.miroirsDEtape, etapes.etapes.slice(0, question.etape).map(e => e.reponse));
       }
       const avecTapes = (question, dessin, fin = null) => (dessin && question.dessinEtapes && question.dessinEtapes.garderTapes
         ? Object.assign({}, dessin, {tapes: [...(question.tapes || []), ...(fin !== null ? [fin] : [])]}) : dessin);
+      // (Audit du 25/12/2026 : la réponse juste, des « ? » ou des cases vides
+      // restaient dans le dessin. S'il en reste, le dessin tout rempli.)
+      function finirDessin(question) {
+        const dessin = $("aide").hidden ? null : $("aide").querySelector(":scope > svg");
+        if (!dessin) return;
+        const reste = [...dessin.querySelectorAll("text, tspan")].some(t => !t.children.length && (/^[^\p{L}]*[?□▢][^\p{L}]*$/u.test(t.textContent)
+          || (t.classList.contains("dc-miroir") && !t.classList.contains("a-texte"))));
+        if (!reste) return;
+        const facon = question.faconMontree;
+        const rempli = question.dessinEtapes ? question.dessinEtapes.revele : facon ? CORE.imageDeFacon(question.calcul, facon) : CORE.imageDe(question.calcul);
+        if (rempli) majDessinQuestion(rempli);
+      }
       function majDessinQuestion(image) {
         const ancien = $("aide").querySelector(":scope > svg");
         if (!ancien) return;
@@ -12506,6 +12567,7 @@
           // Lot 7-0 : le dessin à étapes se remplit jusqu'au bout.
           if (question.dessinEtapes) majDessinQuestion(question.directe ? question.dessinEtapes.revele : avecGestes(question, avecTapes(question, question.dessinEtapes.dessins[question.dessinEtapes.etapes.length], state.answer)));
           if (question.exposantDabord) majDessinQuestion(question.exposantDabord.revele);
+          finirDessin(question);
           if (auTest || texteJuste) feedback.textContent = soude(auTest ? "✓ Juste" : texteJuste);
           else bravo(feedback, "Bravo !", question.calcul, state.answer);
         } else if (auTest) {
@@ -13263,19 +13325,16 @@
         // (une ligne au téléphone), le score est suivi de « Il te reste
         // 7 minutes : gagne une étoile ! », et « Gagner une étoile » (le
         // « Continuer » d'avant) monte juste sous le cadre, avant la liste.
-        // Rien n'est ajouté : le cadre garde sa hauteur, le bouton change
-        // de place.
+        // Lot « l'écran Calculs du jour : faits » (25/12/2026, maquette
+        // validée par Gwenaël : « j'aime ce qu'il dit, je le trouve pas
+        // réussi ») : le titre sans cadre ; UN bloc de couleur, l'étoile à
+        // gagner (les minutes qui restent, son dessin, son nom, le bouton) ;
+        // la liste sans cadre, l'étoile partie dedans ; le reste en bas.
         const versEtoile = !pause && !fin && !MODE_PROF ? etoileApresLeJour() : false;
         const resteMin = versEtoile ? minutesRestantesDeSeance() : 0;
         poserVerdict({classe: serie.perdues.length ? "is-neutre" : "is-fete", icone: "",
           titre: pause ? "La moitié de ta séance est passée." : resteMin ? "Calculs du jour : faits !" : "Tes calculs du jour sont faits.",
           score: `${justes} juste${justes > 1 ? "s" : ""} sur ${serie.reponses.length}`});
-        if (resteMin) {
-          const invite = document.createElement("b");
-          invite.className = "ck-reste-temps";
-          invite.textContent = soude(`Il te reste ${resteMin} minute${resteMin > 1 ? "s" : ""} : gagne une étoile !`);
-          $("result-score").append(invite);
-        }
         const choix = pause ? [phraseDeLaPause(serie.pause)] : [];
         const lignes = serie.perdues.map(({module: id, niveau: n}) => {
           const ligne = document.createElement("div");
@@ -13292,7 +13351,10 @@
           // restent quand le paquet a fini la séance — planche K1-4, § 12.8 —,
           // la phrase dit « quand tu veux ». Ils ouvrent alors une séance
           // neuve : lancerTentative et lancerDepuisCarte s'en chargent.)
-          ligne.append(dessinEtoile("perdue", 40), nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
+          const petiteCase = document.createElement("span");
+          petiteCase.className = "ck-petite-case partie";
+          petiteCase.append(dessinEtoile("perdue", 22));
+          ligne.append(petiteCase, nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
           return ligne;
         });
         const encore = pause && !MODE_PROF ? [boutonFinirDuJour(serie)] : reste && !MODE_PROF ? [boutonEncoreDuJour()] : [];
@@ -13304,15 +13366,42 @@
         if (resteMin) {
           const gagner = bas.find(b => b.classList && b.classList.contains("ck-continuer"));
           if (gagner) {
-            gagner.firstChild.textContent = soude("Gagner une étoile");
-            const petit = gagner.querySelector("small");
-            if (petit) ecrireAvecFractions(petit, petit.textContent.replace(/^(Ensuite|D’abord)\s*:\s*/, ""));
-            gagner.classList.add("ck-gagner-etoile");
-            haut.push(gagner);
+            haut.push(blocEtoileAGagner(gagner, resteMin));
             bas.splice(bas.indexOf(gagner), 1);
           }
         }
-        $("result-suite").replaceChildren(...choix, ...haut, ...lignes, ...blocEtoilesDuJour(serie), ...encore, ...bas);
+        const enBas = document.createElement("div");
+        enBas.className = "ck-bas-du-jour";
+        enBas.append(...encore, ...bas);
+        $("result-suite").replaceChildren(...choix, ...haut, ...blocEtoilesDuJour(serie, lignes), enBas);
+      }
+      // L'étoile à gagner après les calculs du jour : celle que l'élève a
+      // touchée sur la carte avant ses calculs (« L'étoile que tu as
+      // choisie »), sinon celle du moteur. `bouton` : le « Continuer »
+      // d'avant, avec ce qu'il lance.
+      function blocEtoileAGagner(bouton, minutes) {
+        const choisie = etoileVoulueAJouer();
+        const cible = choisie || etatDuJour().continuer;
+        const bloc = document.createElement("div");
+        bloc.className = "ck-a-gagner";
+        const temps = document.createElement("p");
+        temps.className = "ck-reste-temps";
+        temps.textContent = soude(`Il te reste ${minutes} minute${minutes > 1 ? "s" : ""}`);
+        const etoile = document.createElement("span");
+        const partie = !choisie && cible.raison === "aRegagner";
+        etoile.className = `ck-grande-case${partie ? " partie" : ""}`;
+        etoile.append(dessinEtoile(partie ? "perdue" : "aGagner", 28));
+        const texte = document.createElement("p");
+        texte.className = "ck-a-gagner-nom";
+        const petit = document.createElement("small");
+        petit.textContent = soude(choisie ? "L’étoile que tu as choisie" : partie ? "Une étoile à regagner" : "Ta prochaine étoile");
+        const nom = document.createElement("b");
+        ecrireAvecFractions(nom, nomCompetence(cible.module, cible.niveau));
+        texte.append(petit, nom);
+        bouton.replaceChildren(document.createTextNode(soude("Gagner cette étoile")));
+        bouton.classList.add("ck-gagner-etoile");
+        bloc.append(temps, etoile, texte, bouton);
+        return bloc;
       }
       // Après le paquet, « Continuer » mène-t-il à une étoile (l'étoile
       // choisie avant les calculs, ou celle du moteur, qui tient encore dans
@@ -13396,9 +13485,9 @@
         if (jours % 7 === 0) return `dans ${jours / 7} semaine${jours > 7 ? "s" : ""}`;
         return `dans ${jours} jours`;
       }
-      function blocEtoilesDuJour(serie) {
+      function blocEtoilesDuJour(serie, parties = []) {
         const reglees = serie.reglees || [];
-        if (!reglees.length) return [];
+        if (!reglees.length) return parties;
         const gardees = reglees.filter(e => !e.perdue);
         const bloc = document.createElement("div");
         bloc.className = "ck-etoiles-jour";
@@ -13407,7 +13496,7 @@
         const fort = document.createElement("b");
         fort.textContent = soude("Tes étoiles du jour");
         const combien = document.createElement("span");
-        combien.textContent = soude(` · ${gardees.length} ${gardees.length > 1 ? "gardées" : "gardée"} sur ${reglees.length}`);
+        combien.textContent = soude(`${gardees.length} ${gardees.length > 1 ? "gardées" : "gardée"} sur ${reglees.length}`);
         tete.append(fort, combien);
         bloc.append(tete);
         // Lot « l'étoile qui a tenu » (planche T-1) : « 7 ont tenu une
@@ -13420,9 +13509,11 @@
           joie.textContent = soude(`${tenues} ${tenues > 1 ? "ont" : "a"} tenu une semaine ou plus\u00a0!`);
           bloc.append(joie);
         }
-        // D'abord celles qui reviennent demain, puis celles qui tiennent.
+        // L'étoile partie d'abord, avec Je tente et J'apprends.
+        bloc.append(...parties);
+        // Puis celles qui reviennent demain, puis celles qui tiennent.
         // (Lot « les retours », planche R-3 : « un calcul raté : il revient
-        // demain » — l'étoile garde sa place ; « tient » aussi pour une
+        // demain » — l'étoile garde sa place ; elle « tient » aussi pour une
         // étoile qui reprend sa place sans monter.)
         const tient = e => !e.rate && (e.monte || e.tient);
         const demain = e => !tient(e) || e.jours <= 1;
@@ -13435,14 +13526,14 @@
           if (e.tenu > 0 && !e.rate) {
             quand.className = "tenu";
             const duree = document.createElement("b");
-            duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;
-            quand.append(duree, soude(`revient ${dansCombien(e.jours)}`));
+            duree.textContent = `A tenu ${dureeTenue(e.tenu)}`;
+            quand.append(duree, soude(`, revient ${dansCombien(e.jours)}`));
             ligne.append(etoileEnCase(22, e.tenu), nom, quand);
             bloc.append(ligne);
             return;
           }
-          const debut = e.rate ? "un calcul raté" : tient(e) ? "tient" : "juste, mais lent";
-          quand.append(soude(`${debut} :`), document.createElement("br"), soude(e.rate ? "il revient demain" : `revient ${tient(e) ? dansCombien(e.jours) : "demain"}`));
+          // (« tient » n'est plus écrit : « 3 gardées sur 3 » le dit.)
+          quand.textContent = soude(e.rate ? "Un calcul raté : il revient demain" : tient(e) ? `Revient ${dansCombien(e.jours)}` : "Juste, mais lent : revient demain");
           // (Revenue par une autre sorte, elle garde la case qu'elle a sur la carte.)
           const placee = e.rate ? null : etatEtoile(e.module, e.niveau);
           ligne.append(etoileEnCase(22, placee ? placee.aTenu : 0), nom, quand);
@@ -13735,7 +13826,10 @@
             const b = document.createElement("b");
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
-            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) || CORE.caseOperation(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
+            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) || CORE.caseOperation(reponse.calcul.texte, 0)
+              // (« 𝑥² □𝑥 + 10 », une seule case signée : « 𝑥² + 7𝑥 + 10 ».)
+              // (« 𝑥 □ −4 », le sens seul : « 𝑥 < −4 ».)
+              || CORE.caseDeSens(reponse.calcul.texte, 0) || (CORE.caseSignee(reponse.calcul.texte, 0) && !String(ecrite).includes("/")) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
             // (« 11 h 05 min » : les minutes à deux chiffres.)
             if (i === 1 && /□[ \u00a0]h[ \u00a0]□/.test(reponse.calcul.texte)) b.textContent = b.textContent.padStart(2, "0");
             // (« 𝑥² + 7𝑥 − 8 » : une case signée s'écrit comme une opération.)
