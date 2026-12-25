@@ -152,6 +152,7 @@ svg { display: block; flex: none; }
 .notes .oui { background: var(--vert); border-color: var(--vert); color: #fff; }
 .notes .fait { background: var(--bleu); border-color: var(--bleu); }
 .notes small { font-size: 2rem; }
+.notes .calcul { width: auto; min-width: 6.4rem; padding: 0 1.2rem; border-radius: 3.2rem; white-space: nowrap; }
 .portes .evaluation .image svg { max-width: 100%; max-height: 100%; }
 .annonce { gap: 2.6rem; }
 .annonce p { margin: 0; font-size: 2.8rem; text-align: center; }
@@ -168,6 +169,12 @@ svg { display: block; flex: none; }
 .choix-boulier.juste { border-color: #0a8f8a; }
 .choix-boulier.autre { opacity: .55; }
 .choix-boulier .bille { cursor: pointer; }
+.paire.autant { gap: 1.1rem; }
+.troupe { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
+.troupe svg { width: 54rem; max-width: 100%; height: auto; }
+[data-forme="large"] .troupe svg { width: 34rem; }
+[data-forme="large"] .paire.autant { gap: .6rem; }
+[data-forme="petite"] .troupe svg { width: 38rem; }
 .etiquette { width: 9rem; font-size: 5.6rem; font-weight: 700; line-height: 1; }
 .signe { font-size: 5.6rem; font-weight: 700; }
 .trou { border-style: dashed; border-color: #8ba0b5; }
@@ -329,6 +336,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="large"] .jeu.grand .ecouter { padding: 0 1.8rem; gap: 1rem; }
 [data-forme="large"] .jeu.grand .ecouter + .nombre { min-width: 12rem; padding: .4rem 1rem; }
 [data-forme="large"] .jeu.grand .consigne h1.longue { font-size: 2.4rem; }
+[data-forme="petite"] .jeu.grand .consigne h1.longue { font-size: 2.1rem; }
 [data-forme="large"] .jeu.grand .rangee:has(.mot + .nombre) { flex-wrap: wrap; justify-content: center; }
 .jeu.grand .nombre.mot { font-size: 3rem; min-width: 0; padding: .4rem 1.6rem; }
 
@@ -414,6 +422,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .valide { right: .8rem; top: .8rem; width: 3.6rem; height: 3.6rem; }
 [data-forme="petite"] .notes { max-width: 31rem; gap: .8rem; }
 [data-forme="petite"] .notes i { width: 5rem; height: 5rem; }
+[data-forme="petite"] .notes .calcul { width: auto; }
 [data-forme="petite"] .ecran { padding: 2rem 1.6rem; gap: 2rem; }
 [data-forme="petite"] .ecran h1 { font-size: 2.8rem; }
 [data-forme="petite"] .cartes { flex-wrap: wrap; gap: 1.4rem; }
@@ -486,6 +495,9 @@ button.point-ligne:active { background: #cfe2f1; }
 .posee .chiffre.ouvert.retenue { border-color: #b79bd3; }
 .posee .chiffre.ouvert.ici { border: .5rem solid var(--orange); background: #fff8f1; }
 .posee .chiffre.ouvert.retenue.ici { border-color: #7a3db0; background: #f8f1fd; }
+.posee .chiffre.terme.barre-dizaine { background-image: linear-gradient(to top right, transparent 47%, #7a3db0 47% 53%, transparent 53%); background-repeat: no-repeat; background-position: center; background-size: 58% 76%; }
+.posee .avec-dix { grid-auto-flow: column; justify-content: center; }
+.posee .avec-dix::before { content: "1"; font-size: .72em; color: #7a3db0; }
 .posee .resultat-pose.juste { color: var(--vert); }
 .en-ligne { text-align: center; line-height: 1; font-size: 3rem; font-weight: 700; color: var(--gris); }
 .zone, .gagnee { position: absolute; left: -.5rem; right: -.5rem; border: .5rem solid #efb73a; border-radius: 1.4rem; pointer-events: none; transition: top .25s, height .25s; }
@@ -506,7 +518,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .colonnes .touches { gap: .7rem; }
 [data-forme="petite"] .colonnes .touches button { min-height: 6rem; }
 [data-forme="petite"] .posee .chiffre.retenue, [data-forme="petite"] .posee.trois .chiffre.retenue { width: 4.6rem; height: 4.4rem; font-size: 3.2rem; }
-[data-forme="petite"] .gagnee span { left: 72%; font-size: 1.9rem; }
+[data-forme="petite"] .gagnee span { left: 85%; font-size: 1.9rem; }
 
 /* Les claquements de mains */
 .deux-mains { display: flex; }
