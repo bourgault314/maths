@@ -403,6 +403,37 @@ def principal():
             section(f"E29 serveur {'à jour' if fmt else 'ancien'} : grand niveau {'proposé' if fmt else 'retenu, et expliqué'}", e29 == attendu, str(e29))
             ctx.close()
 
+        # ------------------------------------- E33 : les univers inventés (24/12/2026)
+        ctx = navig.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_init_script(init(sauvegarde(LAGON)).replace("mathsgo-suivi-code", "sans-code").replace("ABC234", "x"))
+        page = nouvelle_page(ctx)
+        page.goto(url, wait_until="networkidle")
+        page.evaluate("n => ATELIER_ELEVE.charger(n)", niv20)
+        page.click("#elvoletplateau")
+        vus = page.evaluate("""() => Array.from(document.querySelectorAll('#elunivers button')).map(b => b.dataset.monde).map(m => {
+            document.querySelector('#elunivers [data-monde="' + m + '"]').click();
+            const w = ATELIER_ELEVE.niveau().w, lien = PartageNiveau.decoder(PartageNiveau.encoder({ ...ATELIER_ELEVE.niveau(), sol: [[0, 3, 3]] }, { titre: 'La cascade endormie', dessin: 0, difficulte: 0, estimation: 0 }));
+            return [w, !!UNIVERS[w], lien.ok && lien.niveau.w === w, document.documentElement.scrollWidth <= innerWidth]; })""")
+        section("E33 huit univers inventés : chacun se choisit et voyage dans le lien",
+                len({v[0] for v in vus}) == 8 and all(all(v[1:]) for v in vus), str(vus))
+        ctx.close()
+        for fmt, attendu in ((2, [True, True]), (3, [False, False])):
+            ctx = navig.new_context(viewport={"width": 390, "height": 844})
+            ctx.add_init_script(init(sauvegarde(LAGON)).replace("mathsgo-suivi-code", "sans-code").replace("ABC234", "x"))
+            ctx.route("https://suivi.mathsgo.re/**", lambda r: r.fulfill(status=200, content_type="application/json",
+                      headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"},
+                      body=json.dumps({"ok": True, "format": fmt})))
+            page = nouvelle_page(ctx)
+            page.goto(url, wait_until="networkidle")
+            page.evaluate("n => ATELIER_ELEVE.charger(n)", {**niv20, "w": "dragons"})
+            page.evaluate("() => { ATELIER_ELEVE.jouer(); state.placed = {}; poserPiece(3, 3, 0); redraw(); ATELIER_ELEVE.partager(); }")
+            page.wait_for_function("() => !!ATELIER_ELEVE.mesure() && !document.getElementById('elproposer').hidden", timeout=20000)
+            page.click("#elestim button[data-estim='1']")
+            page.select_option("#elnom", "0"); page.select_option("#eladj", "0")
+            e33 = page.evaluate("() => [document.getElementById('elproposer').disabled, document.getElementById('elproposeraide').textContent.includes('Partage-le avec un lien')]")
+            section(f"E33 serveur au format {fmt} : un niveau d'univers {'retenu, et expliqué' if fmt == 2 else 'proposé'}", e33 == attendu, str(e33))
+            ctx.close()
+
         # ------------------------------------------------- E30, E31 : tous les sens, aide lisible
         ctx = navig.new_context(viewport={"width": 390, "height": 760})
         ctx.add_init_script(init(None))

@@ -76,6 +76,7 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
     await new Promise(r => setTimeout(r, 700));
     nav = await chromium.launch();
     const cas = [];
+    const HAUTS = {"defi-calcul": "rgb(255, 244, 208)", "defi-tables": "rgb(211, 228, 255)", "flash-anzan": "rgb(255, 224, 222)", coffres: "rgb(228, 218, 255)", "defi-conversions": "rgb(255, 255, 255)"};
     // Chaque appli : s'ouvre au nom de l'élève, la flèche la referme, l'accueil est relu.
     for (const appli of APPLIS) cas.push(async () => {
       const p = await ouvrirPage(nav);
@@ -90,7 +91,12 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
       // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli ; Solèy, le violet de son ciel.
       const fond = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => getComputedStyle(document.body).backgroundColor)];
+      const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => {
+        // (L'écran d'accueil teinté pose --haut-menu ; les autres applis, le fond de leur page.)
+        const teinte = getComputedStyle(document.documentElement).getPropertyValue("--haut-menu").trim();
+        return teinte ? `rgb(${[1, 3, 5].map(i => parseInt(teinte.slice(i, i + 2), 16)).join(", ")})` : getComputedStyle(document.body).backgroundColor;
+      })];
+      ok((HAUTS[appli.cle] || boite) === boite, `${appli.cle} : la couleur de son icône (${boite})`);
       ok(appli.cle === "soley" ? boite === "rgb(36, 27, 77)" : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
       const couleurDite = () => p.evaluate(() => (document.querySelector('meta[name="theme-color"]') || {}).content || "");
       ok(await couleurDite() === (appli.cle === "soley" ? "rgb(36, 27, 77)" : ""), `${appli.cle} : la couleur dite au téléphone`);
@@ -108,6 +114,77 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await p.waitForTimeout(800);
       ok(p.appels.slice(avant).some(([a]) => a.includes("eleve.php")), `${appli.cle} : l'accueil est relu`);
       ok(!p.erreurs.length, `${appli.cle} : ${p.erreurs.join()}`);
+      await p.context().close();
+    });
+    // La couleur du haut : sur l'accueil de l'appli seulement ; un écran de travail est blanc, l'heure aussi ; de retour, elle revient.
+    for (const [cle, partir, revenir] of [
+      ["defi-calcul", ["button:visible >> text=Commencer"], "#game-menu"],
+      ["defi-tables", ["button:visible >> text=Non, je commence", "button:visible >> text=conseillée", "button:visible >> text=Ma séance du jour"], ""],
+      ["flash-anzan", ["#partir"], "#retour"],
+      ["coffres", ["button:visible >> text=Gagner le coffre"], ".retour-cadre:visible"]
+    ]) cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(`.porte[data-cle='${cle}']`);
+      const cadre = await appliDe(p);
+      const heure = () => p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor);
+      const devient = (couleur, quoi) => p.waitForFunction(c => { const b = document.querySelector(".fenetre-appli"); return getComputedStyle(b).backgroundColor === c && getComputedStyle(document.body).backgroundColor === c; }, couleur, {timeout: 20000})
+        .then(() => ok(true, quoi), async () => ok(false, `${cle} : ${quoi} (${await heure()})`));
+      await devient(HAUTS[cle], "l'accueil de l'appli a sa couleur");
+      ok(await p.evaluate(() => /linear-gradient/.test(getComputedStyle(document.querySelector(".fenetre-appli")).backgroundImage)), `${cle} : le bas de l'écran reste blanc`);
+      // Lisible : les petits textes du haut, sur la couleur.
+      const petits = await cadre.evaluate(() => {
+        const L = a => { const f = a.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+        const t = getComputedStyle(document.documentElement).getPropertyValue("--haut-menu").trim(), h = L([1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16)));
+        return [...document.querySelectorAll(".suivi-repere, .suivi-repere .sortie, .eyebrow")].filter(e => e.offsetParent && e.getBoundingClientRect().top < 100).map(e => (h + .05) / (L(getComputedStyle(e).color.match(/[0-9]+/g).slice(0, 3).map(Number)) + .05));
+      });
+      ok(petits.length >= 2 && Math.min(...petits) >= 4.5, `${cle} : petits textes lisibles sur la couleur (${petits})`);
+      if (cle === "flash-anzan") {
+        // Ce qui n'est pas une couleur est ignoré.
+        await cadre.evaluate(() => window.parent.postMessage({type: "mathsgo-fenetre-couleur", couleur: "url(x)"}, "*"));
+        await devient("rgb(255, 255, 255)", "une fausse couleur : blanc");
+      }
+      for (const b of partir) await cadre.locator(b).first().click();
+      await devient("rgb(255, 255, 255)", "un écran de travail est blanc jusqu'en haut");
+      ok(await cadre.evaluate(() => getComputedStyle(document.body, "::before").position !== "fixed"), `${cle} : plus de couleur dans la page non plus`);
+      if (images) await p.screenshot({path: path.join(images, `travail-${cle}.png`)});
+      if (revenir) {
+        await cadre.locator(revenir).first().click();
+        const oui = cadre.locator("button:visible", {hasText: /^(Oui|Arrêter|J.arrête)/}).first();
+        await p.waitForTimeout(500);
+        if (!(await cadre.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--haut-menu").trim())) && await oui.count()) await oui.click();
+        await devient(HAUTS[cle], "de retour à l'accueil de l'appli, la couleur revient");
+      }
+      ok(!p.erreurs.length, `${cle} : ${p.erreurs.join()}`);
+      await p.context().close();
+    });
+    // Défi calcul : le haut suit la ceinture montrée, et l'heure avec lui ; les petits textes se lisent sur chacune.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(".porte[data-cle='defi-calcul']");
+      const cadre = await appliDe(p), onglets = cadre.locator(".ck-etages .ck-onglet"), vues = [];
+      await onglets.first().waitFor({timeout: 25000});
+      for (let k = 0; k < await onglets.count(); k += 1) {
+        await onglets.nth(k).click();
+        await p.waitForTimeout(350);
+        const heure = await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor);
+        const lu = await cadre.evaluate(() => {
+          const L = a => { const f = a.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+          const t = getComputedStyle(document.documentElement).getPropertyValue("--haut-menu").trim(), rvb = [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16));
+          return {haut: `rgb(${rvb.join(", ")})`, lisible: Math.min(...[...document.querySelectorAll(".suivi-repere, .ec-titre .eyebrow")].map(e => (L(rvb) + .05) / (L(getComputedStyle(e).color.match(/[0-9]+/g).slice(0, 3).map(Number)) + .05)))};
+        });
+        ok(heure === lu.haut && lu.lisible >= 4.5, `ceinture ${k + 1} : ${heure}, ${JSON.stringify(lu)}`);
+        vues.push(heure);
+      }
+      ok(new Set(vues).size === Math.min(9, vues.length), `une couleur par ceinture, les noires ensemble (${vues})`);
+      await p.context().close();
+    });
+    // La page du code : le bleu de l'accueil, jusqu'en haut.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      const c = await p.evaluate(() => { const s = getComputedStyle(document.body); return [s.backgroundColor, s.backgroundImage.includes("rgb(211, 234, 255)"), document.querySelector(".logo-accueil").getBoundingClientRect().width, document.documentElement.scrollHeight - innerHeight]; });
+      ok(c[0] === "rgb(211, 234, 255)" && c[1] && c[2] === 216 && c[3] <= 1, `page du code : bleue, logo plus grand, tient sur l'écran (${c})`);
       await p.context().close();
     });
     // Un seul écran d'attente, aux couleurs de l'appli ouverte (24/12/2026) ; plus de bande bleue ; le titre sous le flou de l'iPhone.
