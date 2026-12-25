@@ -204,19 +204,18 @@
     if (etape === "u") return 10 * (sommeDe(termes, dizainesDe) + Number(retenue)) + Number(unite);
     return 10 * Number(dizaine) + Number(unite);
   }
-  // Les nombres posés sont ceux de l'opération. Pour une addition, l'ordre est libre ; pour une soustraction, non.
+  // Les nombres posés sont ceux de l'opération, zéro des unités compris. Pour une addition, l'ordre est libre ; pour une soustraction, non.
   function bienPlace({ activite, termes }, { lignes }) {
     const range = (l) => (activite === RETRAIT ? l : [...l].sort((a, b) => a - b)).join();
-    return range(lignes.map(([x, y]) => 10 * Number(x) + Number(y))) === range(termes);
+    return lignes.every((l) => l[1] !== "") && range(lignes.map(([x, y]) => 10 * Number(x) + Number(y))) === range(termes);
   }
   // Pendant l'évaluation, tout se juge à la fin : le résultat, puis les nombres recopiés et la retenue. Un résultat juste
-  // ne suffit pas s'ils sont faux ; une retenue gardée en tête, sans l'écrire, est permise.
-  function valeurJugee(serie, ecrit) {
+  // ne suffit pas s'ils sont faux ; une retenue gardée en tête, sans l'écrire, est permise. « valeur » reste ce que
+  // l'enfant a écrit : une réponse fausse égale à la réponse attendue dit « bon résultat, opération mal posée ».
+  function jugerPose(serie, ecrit) {
     const valeur = valeurPosee({ ...serie, etape: "d" }, ecrit);
-    if (valeur !== serie.attendu) return valeur;
-    const copie = valeurPosee({ ...serie, etape: "place" }, ecrit);
-    if (serie.porte.startsWith("aposer") && copie !== serie.attendu) return copie;
-    return ecrit.r === "" ? valeur : valeurPosee({ ...serie, etape: "u" }, ecrit);
+    const bienEcrite = (!serie.porte.startsWith("aposer") || bienPlace(serie, ecrit)) && (ecrit.r === "" || valeurPosee({ ...serie, etape: "u" }, ecrit) === serie.attendu);
+    return { valeur, juste: valeur === serie.attendu && bienEcrite };
   }
   // Une colonne après l'autre. « suite » : elle est juste, il en reste.
   function verifierColonne(serie, ecrit) {
@@ -265,6 +264,26 @@
     }
     deuxEtapes[max] = range;
     return range;
+  }
+  // Les deux gestes, retrouvés à partir des trois nombres et de la réponse : un seul couple va avec.
+  const GESTES = [...new Set(ETAPES)];
+  const gestesEnDeux = ([a, b, c], n) => GESTES.find((g) => faire(faire(a, g[0], b), g[1], c) === n);
+  // Pour reprendre un problème raté avec les mêmes nombres : les gestes, puis les trois nombres, en un seul nombre.
+  const codeEtapes = ([a, b, c], n) => 1e6 * (1 + GESTES.indexOf(gestesEnDeux([a, b, c], n))) + 1e4 * a + 100 * b + c;
+  function lireEtapes(code) {
+    const gestes = GESTES[Math.floor(code / 1e6) - 1];
+    if (!gestes) return null;
+    const termes = [Math.floor(code / 1e4) % 100, Math.floor(code / 100) % 100, code % 100];
+    return { gestes, termes, nombre: faire(faire(termes[0], gestes[0], termes[1]), gestes[1], termes[2]) };
+  }
+  // Un problème repris et la réponse seule désignent le même nombre : jamais l'un juste après l'autre.
+  const nombreTire = (tire) => (tire >= 1e6 ? lireEtapes(tire)?.nombre ?? tire : tire);
+  function repriseEtapes(code, palier) {
+    const lu = lireEtapes(code);
+    if (!lu) return null;
+    const { gestes, termes, nombre } = lu;
+    const connus = calculsEnDeux(palier)[gestes].get(nombre) || [];
+    return connus.some((t) => t.join() === termes.join()) ? { gestes, termes, nombre } : null;
   }
 
   function portes(classe, activite, palier = CLASSES[classe].paliers.at(-1)) {
@@ -391,7 +410,7 @@
   // « dabord » : les nombres par lesquels commencer (ceux d'une évaluation ratée).
   function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "", avant = null, pieges = [], dabord = [], classe = 0 } = {}) {
     const nombres = tirables(activite, palier, porte, classe);
-    return questionSuivante({ palier, activite, porte, nombres, pieges, paquet: (avant ? avant.paquet : battre(nombres, pieges, hasard)).concat(dabord.filter((n) => nombres.includes(n)).reverse()), tire: avant ? avant.tire : null, recents: avant ? avant.recents : [], rates: avant ? avant.rates : [], bonnes: 0, erreurs: 0 }, hasard);
+    return questionSuivante({ palier, activite, porte, nombres, pieges, paquet: (avant ? avant.paquet : battre(nombres, pieges, hasard)).concat(dabord.filter((n) => nombres.includes(n) || (activite === PROBLEMES && porte === "etapes" && repriseEtapes(n, palier))).reverse()), tire: avant ? avant.tire : null, recents: avant ? avant.recents : [], rates: avant ? avant.rates : [], bonnes: 0, erreurs: 0 }, hasard);
   }
 
   // Doigts levés pour montrer n avec une main : les façons qu'on voit vraiment (0 : le pouce, 4 : l'auriculaire).
@@ -465,6 +484,8 @@
       porte = HISTOIRES_MELEES[Math.floor(serie.tire / MELE)];
       serie.nombre = serie.tire % MELE;
     }
+    const reprise = activite === PROBLEMES && porte === "etapes" ? repriseEtapes(serie.tire, palier) : null;
+    if (reprise) serie.nombre = reprise.nombre;
     serie.facon = porte; // la façon de jouer de cette question-là : « tout mélangé » en change à chaque fois
     const { nombre } = serie;
     serie.montre = nombre;
@@ -546,7 +567,7 @@
       const taille = porte === "partage" ? 2 * nombre : nombre;
       // Jamais la même histoire deux fois de suite.
       const histoires = de(0, (taille > 20 && porte !== "fois" ? grandes : toutes) - 1)
-        .filter((h) => `${porte} ${h}` !== serie.derniereHistoire && (porte !== "etapes" || calculsEnDeux(palier)[ETAPES[h]].has(nombre)));
+        .filter((h) => `${porte} ${h}` !== serie.derniereHistoire && (porte !== "etapes" || (reprise ? ETAPES[h] === reprise.gestes : calculsEnDeux(palier)[ETAPES[h]].has(nombre))));
       serie.histoire = histoires[Math.floor(hasard() * histoires.length)];
       serie.derniereHistoire = `${porte} ${serie.histoire}`;
       serie.inverse = (porte === "deplus" || porte === "piste") && serie.histoire % 2 === 1;
@@ -563,7 +584,7 @@
       if (porte === "enleve") { serie.termes = [nombre, b]; serie.attendu = nombre - b; }
       if (porte === "etapes") {
         serie.gestes = ETAPES[serie.histoire];
-        const possibles = calculsEnDeux(palier)[serie.gestes].get(nombre);
+        const possibles = reprise ? [reprise.termes] : calculsEnDeux(palier)[serie.gestes].get(nombre);
         serie.termes = possibles[Math.floor(hasard() * possibles.length)];
         serie.milieu = faire(serie.termes[0], serie.gestes[0], serie.termes[1]);
       }
@@ -656,18 +677,19 @@
     // Jamais deux fois de suite le même nombre.
     // Quand il y a de quoi varier, un nombre attend aussi trois questions, sauf s'il a été raté.
     const { paquet, rates, recents } = serie;
-    const attend = (n) => n === serie.tire || (serie.nombres.length > 8 && recents.includes(n) && !rates.includes(n));
+    const [dernier, vus] = [nombreTire(serie.tire), recents.map(nombreTire)];
+    const attend = (n) => nombreTire(n) === dernier || (serie.nombres.length > 8 && vus.includes(nombreTire(n)) && !rates.includes(n));
     let i = paquet.length - 1;
     while (i > 0 && attend(paquet[i])) i -= 1;
-    if (attend(paquet[i])) i = Math.max(0, paquet.findLastIndex((n) => n !== serie.tire));
+    if (attend(paquet[i])) i = Math.max(0, paquet.findLastIndex((n) => nombreTire(n) !== dernier));
     serie.tire = paquet.splice(i, 1)[0];
     serie.recents = [...recents, serie.tire].slice(-3);
     serie.rates = rates.filter((n) => n !== serie.tire);
     if (enFacons(serie)) serie.trouvees = [];
     return poser(vierge(serie), hasard);
   }
-  // « poussees » : compté par l'écran pendant « Je construis ».
-  const vierge = (serie) => Object.assign(serie, { aide: false, essais: 0, poussees: 0, etat: "cherche" });
+  // « poussees » : compté par l'écran pendant « Je construis » ; « miroir », pendant « J'écris » : 1, les unités à l'envers ; 2, les dizaines.
+  const vierge = (serie) => Object.assign(serie, { aide: false, essais: 0, poussees: 0, miroir: 0, etat: "cherche" });
 
   // Une question toute prête, sur ce nombre-là.
   const question = (palier, activite, porte, k, hasard = Math.random) => poser({ palier, activite, porte, nombres: [], paquet: [], tire: k, recents: [], rates: [], bonnes: 0, erreurs: 0, aide: false, essais: 0, poussees: 0, etat: "cherche" }, hasard);
@@ -677,8 +699,9 @@
     if (serie.trouvees && serie.rates.includes(serie.tire)) return; // une seule fois par nombre, pas une par façon
     // Une petite série presque finie : on la complète d'abord, sinon il reviendrait tout de suite.
     if (serie.paquet.length < REGLES.ecartApresErreur) serie.paquet = battre(serie.nombres, serie.pieges || [], Math.random).concat(serie.paquet);
-    serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.tire);
-    serie.rates.push(serie.tire);
+    const tire = serie.facon === "etapes" ? codeEtapes(serie.termes, serie.attendu) : serie.tire; // les mêmes nombres, pas seulement la même réponse
+    serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, tire);
+    serie.rates.push(tire);
   }
 
   // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».
@@ -792,13 +815,14 @@
 
   // ---- Le journal : une ligne par question posée, sur l'appareil seulement ----
   // { t: instant, c: classe, a: activité, p: palier, m: porte, n: nombre attendu, e: réponses fausses, o: calcul écrit }
-  // et, quand il y a lieu, g : poussées pour construire le nombre ; h : 1 si l'enfant a demandé l'aide.
+  // et, quand il y a lieu, g : poussées pour construire le nombre ; h : 1 si l'enfant a demandé l'aide ;
+  // v : dans « J'écris », les chiffres faits à l'envers (1 : les unités ; 2 : les dizaines ; 3 : les deux), sans compter d'erreur.
   // Une question est réussie du premier coup quand « e » est vide et qu'il n'y a pas eu d'aide.
   const reussie = (l) => l.e.length === 0 && !l.h;
 
   function ligneDe(serie, contexte, instant, e) {
     const o = ecriture(serie);
-    return { t: instant, ...contexte, p: serie.palier, n: serie.attendu, e, ...(o ? { o } : {}) };
+    return { t: instant, ...contexte, p: serie.palier, n: serie.attendu, e, ...(o ? { o } : {}), ...(serie.miroir ? { v: serie.miroir } : {}) };
   }
 
   function noter(journal, serie, contexte, valeur, instant) {
@@ -806,6 +830,7 @@
     if (serie.etat === "juste" && serie.essais === 0) journal.push({ ...ligne([]), ...(serie.poussees ? { g: Math.min(999, serie.poussees) } : {}) });
     else if (serie.etat !== "juste" && serie.essais === 1) journal.push(ligne([valeur]));
     else if (serie.etat !== "juste") journal[journal.length - 1].e.push(valeur);
+    if (serie.miroir) journal.at(-1).v = serie.miroir;
     if (journal.length > REGLES.journalMax) journal.splice(0, journal.length - REGLES.journalMax);
     return journal;
   }
@@ -814,6 +839,7 @@
   function noterAide(journal, serie, contexte, instant) {
     if (serie.essais === 0) journal.push(ligneDe(serie, contexte, instant, []));
     journal.at(-1).h = 1;
+    if (serie.miroir) journal.at(-1).v = serie.miroir;
     return journal;
   }
 
@@ -825,8 +851,8 @@
 
   // Rangé court (des listes, l'instant en secondes) : une réponse tient en une quarantaine de caractères.
   function ecrireJournal(journal) {
-    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e, o = null, g = null, h = null }) => {
-      const ligne = [Math.floor(t / 1000), c, a, p, m, n, e, o, g, h];
+    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e, o = null, g = null, h = null, v = null }) => {
+      const ligne = [Math.floor(t / 1000), c, a, p, m, n, e, o, g, h, v];
       while (ligne.at(-1) === null) ligne.pop();
       return ligne;
     }));
@@ -839,11 +865,11 @@
     let lu = null;
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
-    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o = null, g = null, h = null]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === null ? {} : { o }), ...(g === null ? {} : { g }), ...(h === null ? {} : { h }) }))
+    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o = null, g = null, h = null, v = null]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === null ? {} : { o }), ...(g === null ? {} : { g }), ...(h === null ? {} : { h }), ...(v === null ? {} : { v }) }))
       .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, COUVERTS)
         && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && PORTE.test(l.m)
         && (l.o === undefined || /^[\d+−×÷=?]{3,12}$/.test(l.o))
-        && (l.g === undefined || entier(l.g, 1, 999)) && (l.h === undefined || l.h === 1)
+        && (l.g === undefined || entier(l.g, 1, 999)) && (l.h === undefined || l.h === 1) && (l.v === undefined || entier(l.v, 1, 3))
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
       .slice(-REGLES.journalMax);
   }
@@ -890,6 +916,7 @@
         nombres.get(l.n).push(l);
       }
       for (const reponse of l.e) {
+        if (reponse === l.n) continue; // bon résultat, opération mal posée : pas une confusion de nombres
         const c = `${l.o || ""}|${l.n}|${reponse}`;
         if (!confusions.has(c)) confusions.set(c, { ...(l.o ? { o: l.o } : {}), n: l.n, reponse, fois: 0, activites: [] });
         const conf = confusions.get(c);
@@ -929,7 +956,7 @@
     CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS, CADRE,
     MENUS, TABLE, facons, faconsDe, aTrouver, enFacons, essayerFacon, casse, plateauPose, valeurPosee, verifierColonne, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
-    choixVoisins, choixDizaines, valeurJugee, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
+    choixVoisins, choixDizaines, gestesEnDeux, codeEtapes, jugerPose, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
     tirables, question, reussie, entier, PORTE, HISTOIRES,
   };
   if (typeof module === "object" && module.exports) module.exports = api;

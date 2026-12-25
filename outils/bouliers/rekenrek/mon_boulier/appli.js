@@ -1,7 +1,7 @@
 /*
  * Mon boulier — les écrans. Choisir sa classe → choisir une activité → (écouter, chiffres
  * ou lettres) → jouer ; à dix bonnes réponses, continuer ou changer d'activité. Les réponses
- * restent sur l'appareil, pour « Mon bilan » (l'enfant) et son détail (l'adulte).
+ * vont à memoire.js, pour « Mon bilan » (l'enfant) et son détail (l'adulte).
  */
 (function () {
   "use strict";
@@ -55,7 +55,7 @@
       evaluation: "Évaluation", enUnEssai: (n) => `${n} questions, un seul essai`, ilFaut: (n) => `Il faut ${n} bonnes réponses`, commencer: "Commencer", moitieFaite: (n) => `Encore ${n} questions`, evaluationDe: "Évaluation : que veux-tu montrer ?", nomsEvaluation: { compare: "Le plus, le moins", problemes: "En une étape", ligne: "Je lis et je place", tables: "Toutes les tables" }, entrainer: "Je m’entraîne",
       valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Essai", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
       verifier: "Vérifier", suivant: "Suivant",
-      oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
+      oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", malPosee: "Le résultat est bon, mais regarde comme on la pose.", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", changer: "Changer d’activité",
       bilan: "Mon bilan", bilanVide: "Joue un peu, et reviens voir ici !", connus: "Je connais bien", revoirs: "À revoir", encours: "J’apprends",
       trouve: (n) => (n > 1 ? `Tu as trouvé ${n} nombres du premier coup !` : n === 1 ? "Tu as trouvé 1 nombre du premier coup !" : "Continue, tu vas y arriver !"),
@@ -64,7 +64,8 @@
       resume: (b) => `${b.total} question${b.total > 1 ? "s" : ""} : ${b.justes} juste${b.justes > 1 ? "s" : ""} du premier coup, ${b.fausses} fausse${b.fausses > 1 ? "s" : ""}, ${b.aidees} avec l’aide.`,
       parActivite: "Par activité", nombresARevoir: "Les nombres à revoir", nombresConnus: "Les nombres bien connus", aucun: "Aucun pour l’instant.", surFois: (n, f, t) => `${n} : pas trouvé du premier coup ${f} fois sur ${t}`,
       confusions: "Ses erreurs", confusion: (c, ou) => `${c.o ? `${c.o} : ` : ""}<b>${c.n}</b> attendu, <b>${c.reponse}</b> répondu${c.fois > 1 ? `, ${c.fois} fois` : ""} <small>(${ou})</small>`,
-      note: "Une réponse est comptée juste quand elle est bonne du premier coup. Un nombre est bien connu quand ses dernières réponses sont justes, là où l’enfant le construit, le lit ou l’écrit. Le bilan reste sur cet appareil, dans ce navigateur : il n’est envoyé nulle part.",
+      note: "Une réponse est comptée juste quand elle est bonne du premier coup. Un nombre est bien connu quand ses dernières réponses sont justes, là où l’enfant le construit, le lit ou l’écrit.",
+      noteAppareil: "Le bilan reste sur cet appareil, dans ce navigateur : il n’est envoyé nulle part.", noteSuivi: "Le bilan est gardé dans le suivi : le professeur le voit aussi.", espace: "Mon espace",
       vider: "Effacer le bilan", viderSur: "Oui, tout effacer", annuler: "Annuler",
     },
     en: {
@@ -107,7 +108,7 @@
       evaluation: "Test", enUnEssai: (n) => `${n} questions, one try each`, ilFaut: (n) => `You need ${n} correct answers`, commencer: "Start", moitieFaite: (n) => `${n} more questions`, evaluationDe: "Test: what do you want to show?", nomsEvaluation: { compare: "The most, the fewest", problemes: "In one step", ligne: "I read and I place", tables: "All the tables" }, entrainer: "I practise",
       valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Attempt", "Score", "Mistakes"], reussies: "Tests passed",
       verifier: "Check", suivant: "Next",
-      oui: "Yes!", encore: "Try again", montre: "Look: it is ", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
+      oui: "Yes!", encore: "Try again", montre: "Look: it is ", malPosee: "The answer is right, but look how to set it out.", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", changer: "Change activity",
       bilan: "My progress", bilanVide: "Play a little, then come back here!", connus: "I know these well", revoirs: "To practise", encours: "I’m learning",
       trouve: (n) => (n > 1 ? `You got ${n} numbers right first time!` : n === 1 ? "You got 1 number right first time!" : "Keep going, you’ll get there!"),
@@ -116,7 +117,8 @@
       resume: (b) => `${b.total} question${b.total === 1 ? "" : "s"}: ${b.justes} right first time, ${b.fausses} wrong, ${b.aidees} with help.`,
       parActivite: "By activity", nombresARevoir: "Numbers to practise", nombresConnus: "Numbers known well", aucun: "None yet.", surFois: (n, f, t) => `${n}: not found first time ${f} time${f === 1 ? "" : "s"} out of ${t}`,
       confusions: "Mistakes", confusion: (c, ou) => `${c.o ? `${c.o}: ` : ""}expected <b>${c.n}</b>, answered <b>${c.reponse}</b>${c.fois > 1 ? `, ${c.fois} times` : ""} <small>(${ou})</small>`,
-      note: "An answer counts as right when it is correct first time. A number is known well when its latest answers are right when building, reading or writing it. This stays on this device, in this browser: it is not sent anywhere.",
+      note: "An answer counts as right when it is correct first time. A number is known well when its latest answers are right when building, reading or writing it.",
+      noteAppareil: "This stays on this device, in this browser: it is not sent anywhere.", noteSuivi: "This is kept with the pupil’s account: the teacher sees it too.", espace: "My space",
       vider: "Delete all progress", viderSur: "Yes, delete everything", annuler: "Cancel",
     },
   };
@@ -187,11 +189,8 @@
   const MAISON = '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5h4v5"/>';
 
   const racine = document.getElementById("appli");
-  const garde = memoire.reglages();
   const etat = {
-    ecran: garde.classe === null ? "classe" : "activites",
-    langue: garde.langue || "fr", // en français, tant que l'enfant n'a pas touché « EN »
-    classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix, son: garde.son,
+    ecran: "classe", langue: "fr", classe: 0, palier: M.CLASSES[0].paliers[0], bleu: false, voix: null, son: true,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
     serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", epreuve: null, defi: null, pose: null, flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     jour: null, // la carte du nombre du jour, tant qu'on est dedans
@@ -200,8 +199,20 @@
   };
   let minuterie = 0;
   const dernieres = {}; // la dernière série jouée à chaque endroit, pour continuer son paquet
-  let classeChoisie = garde.classe !== null;
+  let classeChoisie = false;
   let T = TEXTES[etat.langue];
+  const TITRE_DE_LA_PAGE = document.title; // pour Google (scripts/lib/seo-textes.mjs), gardé tant que l'anglais n'est pas choisi
+  // Les réglages gardés, une fois qu'on sait qui joue.
+  function reprendreReglages() {
+    const garde = memoire.reglages();
+    classeChoisie = garde.classe !== null;
+    etat.ecran = classeChoisie ? "activites" : "classe";
+    etat.langue = garde.langue || "fr"; // en français, tant que l’enfant n’a pas touché « EN »
+    if (classeChoisie) Object.assign(etat, { classe: garde.classe, palier: garde.palier });
+    etat.bleu = garde.bleu;
+    etat.voix = garde.voix;
+    etat.son = garde.son;
+  }
 
   function garder() {
     const { langue, classe, palier, bleu, voix, son } = etat;
@@ -737,7 +748,7 @@
     etat.ecran = "jeu";
     etat.serie = questions[faites.length];
     etat.porte = etat.serie.porte;
-    if (seulement(COLONNES)) etat.serie.etape = sorte() === "aposer" ? "place" : "u"; // quittée en route, elle se reprend du début
+    if (enColonnes()) etat.serie.etape = sorte() === "aposer" ? "place" : "u"; // quittée en route, elle se reprend du début
     etat.sansBoulier = seCache();
     etat.epreuve.depuis = Date.now();
     preparer();
@@ -746,10 +757,10 @@
     else if (etat.porte === "oreille") dire(...enonce());
     else { direSeul(...enonce()); lancerClaps(); }
   }
-  function repondreEvaluation(valeur) {
+  function repondreEvaluation(valeur, juste = true) {
     const { serie, epreuve } = etat;
     if (Date.now() - epreuve.depuis < 500) return; // un double toucher ne répond pas à la question d'après
-    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, valeur);
+    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, juste ? valeur : -1);
     if (resultat === "suite") { direSeul(mot(valeur)); dessiner(); return; }
     epreuve.faites.push({ serie, ligne: E.ligne(serie, resultat === "juste" ? null : valeur) });
     const { e, faites, questions } = epreuve;
@@ -911,15 +922,16 @@
     minuterie = window.setTimeout(() => { etat.fete = true; dessiner(); if (voixSeule()) ajouterParoles(...lectureFete()); }, 1300);
   }
   const contexte = () => ({ c: etat.classe, a: etat.activite, m: etat.porte + (seCache() && etat.sansBoulier ? "-tete" : "") });
-  function repondre(valeur) {
+  function repondre(valeur, juste) {
     if (!etat.serie || fini() || (etat.flash && etat.flash !== "cache")) return;
-    if (evalue()) { repondreEvaluation(valeur); return; }
+    if (evalue()) { repondreEvaluation(valeur, juste); return; }
     if (Date.now() - etat.rate < 600) return; // un double toucher ne prend pas les deux essais
     const { serie } = etat;
+    const { essais } = serie;
     const resultat = enFacons() ? essayerFacon() : seulement(RANGER) ? M.toucherCarte(serie, valeur) : enColonnes() ? M.verifierColonne(serie, etat.pose) : M.repondre(serie, valeur);
     if (resultat === null) return;
     if (resultat === "suite" && enColonnes()) { colonneSuivante(); return; }
-    if (resultat === "encore" && serie.essais === 0) { effacerColonne(); direSeul(T.encore, aidePose()); dessiner(); return; } // mal recopié
+    if (enColonnes() && resultat === "encore" && serie.essais === essais && !serie.aide) { effacerColonne(); direSeul(T.encore, aidePose()); dessiner(); return; } // mal recopié
     if (resultat === "suite") { etat.ratees = []; direSeul(mot(valeur)); dessiner(); return; }
     if (!serie.aide && !etat.jour) memoire.noterReponse(serie, contexte(), valeur);
     etat.tape = "";
@@ -1040,7 +1052,8 @@
   }
   function colonneSuivante() {
     const { serie, pose } = etat;
-    if (pose.r === "0" || (seulement(RETRAIT) && !cassee())) pose.r = "";
+    // Pendant l'évaluation, ce qui est écrit reste : jugerPose le regarde à la fin.
+    if (!evalue() && (pose.r === "0" || (seulement(RETRAIT) && !cassee()))) pose.r = "";
     pose.ici = serie.etape;
     etat.rangees = M.plateauPose(serie);
     direSeul(colonneDite());
@@ -1068,9 +1081,9 @@
   function validerColonne() {
     const { serie, pose } = etat;
     if (fini() || (serie.etape === "place" ? pose.lignes.some((l) => l.join("") === "") : pose[serie.etape] === "")) return;
-    if (!evalue()) { repondre(M.valeurPosee(serie, pose)); return; }
+    if (!evalue()) { repondre(serie.etape === "place" ? serie.attendu : M.valeurPosee(serie, pose)); return; } // des nombres mal posés : comme jugerPose
     // Pendant l'évaluation, rien n'est dit juste ou faux : on passe à la colonne d'après, et seul le résultat compte.
-    if (serie.etape === "d") { if (pose.u !== "") repondre(M.valeurJugee(serie, pose)); else viser("u"); return; }
+    if (serie.etape === "d") { if (pose.u !== "") { const { valeur, juste } = M.jugerPose(serie, pose); repondre(valeur, juste); } else viser("u"); return; }
     serie.etape = serie.etape === "place" ? "u" : "d";
     colonneSuivante();
   }
@@ -1167,6 +1180,8 @@
     const accueil = etat.ecran === "classe";
     const maison = !accueil && etat.ecran !== "activites" && !(etat.ecran === "bilan" && !classeChoisie);
     const retour = !accueil && !(etat.ecran === "bilan" && maison);
+    // Avant le choix de la classe, il n'y a plus d'écran : la flèche rend l'élève suivi à Mon espace.
+    const espace = accueil && memoire.deMonEspace() ? `<a class="rond" href="${memoire.adresseEspace()}" aria-label="${T.espace}">${trait(FLECHE_RETOUR)}</a>` : "";
     const titre = accueil ? T.appli : etat.ecran === "activites" ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : etat.epreuve || etat.ecran === "evaluations" ? T.evaluation : etat.jour ? T.jour.nom : T.activites[etat.activite];
     let milieu = "";
     if (etat.ecran === "jeu" && etat.epreuve) {
@@ -1183,7 +1198,7 @@
     }
     const apres = etat.ecran === "classe" || etat.ecran === "activites" ? `<button class="apres" data-faire="bilan" aria-label="${T.bilan}">${BARRES}<span>${T.bilan}</span></button>` : "";
     return `<header class="haut">
-      ${retour ? `<button class="rond" data-faire="retour" aria-label="${T.retour}">${trait(FLECHE_RETOUR)}</button>` : ""}${maison && etat.ecran !== "groupe" ? `<button class="rond" data-faire="maison" aria-label="${T.maison}">${trait(MAISON, 32, 2.6)}</button>` : ""}
+      ${espace}${retour ? `<button class="rond" data-faire="retour" aria-label="${T.retour}">${trait(FLECHE_RETOUR)}</button>` : ""}${maison && etat.ecran !== "groupe" ? `<button class="rond" data-faire="maison" aria-label="${T.maison}">${trait(MAISON, 32, 2.6)}</button>` : ""}
       <h2>${titre}</h2><div class="milieu">${milieu}</div>${apres}
       ${etat.ecran === "jeu" ? "" : `<button class="langues" data-faire="langue" aria-label="${T.langue}"><span class="${etat.langue === "fr" ? "choisi" : ""}">FR</span><span class="${etat.langue === "en" ? "choisi" : ""}">EN</span></button>`}
     </header>`;
@@ -1609,6 +1624,7 @@
     }
     // Déjà vu avec le modèle : on ne bloque pas un enfant dont l'écriture ne se lit pas.
     if (etat.serie.aide) { repondre(etat.serie.nombre); return; }
+    lus.forEach((x, i) => { if (x === "envers") etat.serie.miroir |= i === lus.length - 1 ? 1 : 2; });
     etat.doutes += 1;
     if (etat.doutes === 3) { aider(); return; }
     etat.avis = lus[douteux] === "envers" ? T.envers(chiffres[douteux]) : T.illisible;
@@ -1629,6 +1645,7 @@
     if (serie.etat === "encore") return `<div class="message encore">${(enColonnes() || seulement(COUVERTS)) && chemin ? chemin : `${T.encore}${chemin ? ` : ${chemin}` : ""}`}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
+    if (etat.epreuve && enColonnes() && serie.etat === "montre" && etat.ratees[0] === serie.attendu) return `<div class="message encore">${T.malPosee}</div>`;
     if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
     if (fin) return `<div class="message encore">${conclut}</div>`;
     // Une erreur d'évaluation : ce que l'enfant avait répondu, barré, puis la bonne réponse.
@@ -1736,13 +1753,22 @@
     const vider = etat.effacement
       ? `<button class="danger" data-faire="viderSur">${T.viderSur}</button><button class="lien" data-faire="annuler">${T.annuler}</button>`
       : `<button class="lien" data-faire="vider">${T.vider}</button>`;
-    return `<main class="detail">${onglets}${tableEvaluations}${corps}<p class="note">${T.note}</p>${memoire.reponses().length + memoire.evaluations().length ? `<div class="titre">${vider}</div>` : ""}</main>`;
+    return `<main class="detail">${onglets}${tableEvaluations}${corps}<p class="note">${T.note} ${memoire.suivie() ? T.noteSuivi : T.noteAppareil}</p>${memoire.reponses().length + memoire.evaluations().length && !memoire.suivie() ? `<div class="titre">${vider}</div>` : ""}</main>`;
+  }
+
+  // « ● Suivi · Léa · CP · Se déconnecter », sous le titre des deux premiers écrans : toujours le même élément.
+  const repere = Object.assign(document.createElement("div"), { id: "suivi-repere", className: "suivi-repere" });
+  function placerRepere() {
+    if (!memoire.deMonEspace()) { repere.remove(); return; }
+    memoire.dessinerRepere(repere);
+    if (etat.ecran === "classe" || etat.ecran === "activites") racine.querySelector(".haut").after(repere);
+    else repere.remove();
   }
 
   function dessiner() {
     T = TEXTES[etat.langue];
     document.documentElement.lang = etat.langue;
-    document.title = `${T.appli} | maths&go`;
+    document.title = etat.langue === "fr" || !memoire.reglages().langue ? TITRE_DE_LA_PAGE : `${T.appli} | maths&go`;
     document.body.classList.toggle("bleu", etat.bleu);
     const focus = document.activeElement?.dataset?.faire && `[data-faire="${document.activeElement.dataset.faire}"]${document.activeElement.dataset.valeur ? `[data-valeur="${document.activeElement.dataset.valeur}"]` : ""}`;
     const signature = [etat.ecran, etat.activite, etat.porte, etat.palier, etat.langue, document.documentElement.dataset.forme].join();
@@ -1755,6 +1781,7 @@
       racine.dataset.signature = signature;
       window.scrollTo(0, 0);
     }
+    placerRepere();
     if (etat.ecran === "jeu" && avecBoulier()) placerBilles();
     if (etat.ecran === "jeu" && seulement(TRACER)) reprendreTrait();
     racine.querySelector(".fete")?.remove();
@@ -1794,7 +1821,7 @@
     apresEvaluation: () => suivreEvaluation(etat.epreuve.e),
     versSuite: () => suivreEvaluation(E.ensuite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m).apres),
     // « -tete » : pour les calculs, la même façon de jouer, boulier caché.
-    versPorte: (v) => { etat.sansBoulier = seCache() && v.endsWith("-tete"); commencer(etat.sansBoulier ? v.replace("-tete", "") : v); },
+    versPorte: (v, dabord) => { etat.sansBoulier = seCache() && v.endsWith("-tete"); commencer(etat.sansBoulier ? v.replace("-tete", "") : v, dabord); },
     direAnnonce: () => dire(...lectureAnnonce()),
     direResultat: () => dire(...lectureResultat()),
     continuer: () => { if (seulement(COMPTER)) { preparer(); direSeul(consigne()); } else questionSuivante(); },
@@ -1997,6 +2024,8 @@
 
   // Un vrai clavier marche aussi pour répondre.
   document.addEventListener("keydown", (e) => {
+    // Le code retapé dans « C'est toujours toi ? » n'est pas une réponse.
+    if (e.target.closest?.("[data-suivi-garde]")) return;
     if (etat.ecran !== "jeu" || etat.fete || !etat.serie || e.ctrlKey || e.metaKey || e.altKey) return;
     const genre = clavier();
     if (/^\d$/.test(e.key) && ["chiffres", "nombres", "dix"].includes(genre)) { taper(e.key); e.preventDefault(); }
@@ -2020,5 +2049,23 @@
   }
   window.addEventListener("resize", ajuster);
   ajuster();
-  dessiner();
+  // Le professeur arrive de Ma classe sur un exercice précis ; une adresse qui ne dit rien de connu laisse l'appli au début.
+  function allerVoir() {
+    const { c, p, a, m = "", d = "" } = memoire.voir();
+    if (!/^\d$/.test(c) || !M.CLASSES[c]?.paliers.includes(Number(p))) return;
+    classeChoisie = true;
+    Object.assign(etat, { classe: Number(c), palier: Number(p), ecran: "activites" });
+    const activite = Number(a);
+    const menu = a ? groupes().find((g) => M.activites(etat.palier, g, etat.classe).includes(activite)) : null;
+    if (!menu) return;
+    Object.assign(etat, { menu, activite, ecran: "portes" });
+    const cachee = seCache() && m.endsWith("-tete");
+    if (portes().includes(cachee ? m.replace("-tete", "") : m)) FAIRE.versPorte(m, d.split(".").filter((x) => /^\d+$/.test(x)).map(Number));
+  }
+
+  memoire.demarrer(() => { reprendreReglages(); if (memoire.voir()) allerVoir(); dessiner(); }, (quoi) => {
+    if (quoi === "repere") placerRepere();
+    // Des réponses arrivent d'un autre appareil : le bilan les montre ; un jeu en cours ne bouge pas.
+    else if (etat.ecran === "bilan" || etat.ecran === "detail") dessiner();
+  });
 })();

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mon boulier | maths&amp;go</title>
-  <meta name="description" content="S’entraîner seul à compter, lire, écrire les nombres et calculer jusqu’à 100, avec la voix qui lit les consignes.">
+<title>Mon boulier : rekenrek en ligne pour la GS, le CP et le CE1 | maths&amp;go</title>
+  <meta name="description" content="Rekenrek (boulier) en ligne pour les élèves de GS, CP et CE1 : compter, lire et écrire les nombres, calculer jusqu’à 100. L’appli lit les consignes à voix haute.">
   <link rel="canonical" href="https://mathsgo.re/outils/bouliers/rekenrek/mon_boulier.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -13,18 +13,46 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
 <link rel="apple-touch-icon" href="/assets/img/mon-boulier-180.png">
 <meta name="apple-mobile-web-app-title" content="Mon boulier">
-<link rel="stylesheet" href="mon_boulier/style.css?v=20261226-5">
+<link rel="stylesheet" href="mon_boulier/style.css?v=20261226-6">
+<script>
+  // L'élève venu de Mon espace arrive avec un billet (#b=…, une fois, deux minutes), jamais son code :
+  // il sort de la barre d'adresse avant tout, puis parcours.js l'échange.
+  // Le professeur venu de Ma classe arrive sur un exercice (#voir=1&c=…&p=…&a=…&m=…&d=…) : rien n'est lu ni gardé.
+  (function () {
+    var entree = { billet: "" }, voir = {};
+    try {
+      var reste = [], morceaux = String(location.hash || "").replace(/^#/, "").split("&"), aEffacer = false;
+      for (var i = 0; i < morceaux.length; i++) {
+        var egal = morceaux[i].indexOf("="), cle = morceaux[i].slice(0, Math.max(egal, 0)), valeur = morceaux[i].slice(egal + 1);
+        try { valeur = decodeURIComponent(valeur); } catch (e) { valeur = ""; }
+        if (cle === "b") entree.billet = valeur;
+        if (/^(voir|[cpamd])$/.test(cle)) voir[cle] = valeur;
+        if (cle === "b" || cle === "code" || cle === "fiche") aEffacer = true;
+        else if (morceaux[i]) reste.push(morceaux[i]);
+      }
+      if (aEffacer) history.replaceState(null, "", location.pathname + location.search + (reste.length ? "#" + reste.join("&") : ""));
+    } catch (e) {}
+    window.MATHSGO_ENTREE = entree;
+    window.MON_BOULIER_VOIR = voir.voir === "1" ? voir : null;
+    // L'appli ne change jamais ce qui suit « # » : si l'adresse change dans l'onglet, la page repart de zéro.
+    window.addEventListener("hashchange", function () { location.reload(); });
+  })();
+</script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
 <div id="appli"></div>
-<script src="mon_boulier/core.js?v=20261226-5"></script>
-<script src="mon_boulier/histoires.js?v=20261226-5"></script>
-<script src="mon_boulier/evaluations.js?v=20261226-5"></script>
-<script src="mon_boulier/jour.js?v=20261226-5"></script>
-<script src="mon_boulier/memoire.js?v=20261226-5"></script>
-<script src="mon_boulier/mains.js?v=20261226-5"></script>
-<script src="mon_boulier/ecriture.js?v=20261226-5"></script>
-<script src="mon_boulier/appli.js?v=20261226-5"></script>
+<script src="mon_boulier/core.js?v=20261226-6"></script>
+<script src="mon_boulier/histoires.js?v=20261226-6"></script>
+<script src="mon_boulier/evaluations.js?v=20261226-6"></script>
+<script src="mon_boulier/jour.js?v=20261226-6"></script>
+<script src="mon_boulier/parcours.js?v=20261226-6"></script>
+<script src="/assets/js/code-en-cases.js?v=20261111-2"></script>
+<script src="mon_boulier/suivi.js?v=20261226-6"></script>
+<script src="mon_boulier/memoire.js?v=20261226-6"></script>
+<script src="mon_boulier/mains.js?v=20261226-6"></script>
+<script src="mon_boulier/ecriture.js?v=20261226-6"></script>
+<script src="mon_boulier/appli.js?v=20261226-6"></script>
 </body>
 </html>

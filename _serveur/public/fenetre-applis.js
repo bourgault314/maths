@@ -62,7 +62,7 @@
   // l'iPhone écrit alors l'heure en blanc (vu sur un simulateur d'iOS 26.5, à
   // confirmer sur le sien). Retour en arrière : mettre "var(--haut)" ici et
   // vider SOMBRES.
-  const TEINTES = {soley: "#241b4d", cours: "#fff", "defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec"};
+  const TEINTES = {soley: "#241b4d", cours: "#fff", "defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec", "mon-boulier": "#eef4fb"};
   // (Au téléphone, ces cinq-là sont blanches jusqu'en haut : voir
   // « dans-mon-espace » dans leur style.)
   const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan", "coffres", "defi-conversions"];
@@ -84,7 +84,7 @@
   // calcul est la même que dans sa page, au même endroit : on ne voit pas le
   // passage de l'une à l'autre.)
   const ONT_LEUR_ATTENTE = ["defi-calcul", "soley"];
-  const IMAGES = ["cours", "defi-calcul", "defi-tables", "coffres", "defi-conversions", "splat"];
+  const IMAGES = ["cours", "defi-calcul", "defi-tables", "coffres", "defi-conversions", "splat", "mon-boulier"];
   // « ← Mon espace » n'apparaît que si l'attente dure vraiment.
   const LONGUE_ATTENTE_MS = 6000;
 
