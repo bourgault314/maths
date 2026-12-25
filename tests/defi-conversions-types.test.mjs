@@ -94,6 +94,9 @@ test("« Continuer » propose le premier type pas réussi, un autre que celui qu
 
 test("la page : la liste s'ouvre, rien n'est obligatoire, les marques sont notées", () => {
   assert.ok(html.indexOf("conversions_types.js") > html.indexOf("conversions_generateurs.js"));
+  const liste = html.slice(html.indexOf("function ouvrirTypes("), html.indexOf("Mes conversions du jour", html.indexOf("function ouvrirTypes(")));
+  assert.ok(liste.indexOf("if (suivant)") < liste.indexOf('"Je tente →"'), "« Je tente » seulement quand tous les types sont réussis");
+  assert.equal(liste.split('"Je tente').length, 2);
   assert.match(html, /passer: liste\}\)/, "la première leçon se passe");
   assert.match(html, /noterMarques\(code, parType\)/, "« Je tente » met les marques à jour");
   assert.equal((html.match(/finTente\(code, resultats, erreurs, total, questions\)/g) || []).length, 2, "à la fin, et à « J'arrête »");

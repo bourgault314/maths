@@ -3567,11 +3567,11 @@
       ajouter(liste, espace());
       const suivant = enCours || TYPES.typeAProposer(marques, types.length, reussi ? null : fini);
       const tenue = !PROF && P.estTenue(etat.parcours, code);
-      const seul = [tenue ? "Je m'entraîne" : "Je tente", suiteOuFin(() => (tenue ? jeMEntraine(code) : jeTente(code)))];
-      if (!suivant) { ajouter(bouton(`${seul[0]} →`, "", seul[1])); return; }
-      const duo = el("div", "duo");
-      duo.append(bouton(seul[0], "cl", seul[1]), bouton(marques.some(Boolean) || enCours ? "Continuer →" : "Commencer →", "", () => jouer(suivant)));
-      ajouter(duo);
+      // (25/12/2026, choix de Gwenaël, comme Défi calcul : « Je tente » ne
+      // vient ici que quand tous les types sont réussis. Avant, il reste
+      // ouvert depuis la carte, en touchant l'étoile.)
+      if (suivant) { ajouter(bouton(marques.some(Boolean) || enCours ? "Continuer →" : "Commencer →", "", () => jouer(suivant))); return; }
+      ajouter(bouton(tenue ? "Je m'entraîne →" : "Je tente →", "", suiteOuFin(() => (tenue ? jeMEntraine(code) : jeTente(code)))));
     }
 
     // ---------------------------------------------- Mes conversions du jour
