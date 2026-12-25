@@ -239,6 +239,11 @@
     if (activite === PROBLEMES && porte === "fois") return de(2, 5).flatMap((a) => de(2, 10).filter((b) => a * b <= palier).map((b) => 1000 * a + b));
     if (activite === PARITE) return de(1, Math.min(palier, 99));
     if (activite === PROBLEMES) return de(2, palier);
+    if (activite === ENLEVER && porte === "dix") {
+      // « 14 − 10 » sort deux fois plus que « 14 − 4 », qui répond toujours 10.
+      const liste = calculs(activite, palier, porte);
+      return liste.concat(liste.filter((n) => n % 1000 === 10));
+    }
     if (activite === AJOUTER || activite === ENLEVER) return calculs(activite, palier, porte);
     if (activite === TABLES) {
       const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
@@ -451,11 +456,13 @@
   // Une question toute prête, sur ce nombre-là.
   const question = (palier, activite, porte, k, hasard = Math.random) => poser({ palier, activite, porte, nombres: [], paquet: [], tire: k, recents: [], rates: [], bonnes: 0, erreurs: 0, aide: false, essais: 0, poussees: 0, etat: "cherche" }, hasard);
 
-  // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».
+  // Un nombre raté, ou montré, revient deux questions plus tard.
   function revenir(serie) {
     serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.tire);
     serie.rates.push(serie.tire);
   }
+
+  // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».
   const estFinie = (serie) => ["juste", "montre", "refait"].includes(serie.etat);
   function repondre(serie, valeur) {
     if (estFinie(serie)) return serie.etat;

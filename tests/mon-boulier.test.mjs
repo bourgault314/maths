@@ -591,6 +591,9 @@ test("l'entraînement au-delà de 10 : trois questions sur dix au moins dans les
 });
 
 test("l'entraînement, à toutes les classes : tous les nombres à égalité, aucun ne revient trop vite, jamais deux fois la même histoire", () => {
+  assert.ok(!M.portes(0, M.SUITE, 5).includes("rebours"), "jusqu'à 5, la comptine à l'envers n'aurait que deux questions");
+  const dix = M.nouvelleSerie(20, hasard(3), { activite: M.ENLEVER, porte: "dix", classe: 1 });
+  assert.ok(dix.nombres.filter((n) => Math.floor(n / 1000) - (n % 1000) === 10).length < 0.4 * dix.nombres.length, "« J'enlève avec 10 » : 10 n'est pas la réponse une fois sur deux");
   for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const menu of Object.keys(M.MENUS)) for (const a of M.activites(p, menu, c)) {
     if (a === COMPTER) continue;
     for (const porte of M.portes(c, a, p).filter((x) => x !== "ecoute")) {
