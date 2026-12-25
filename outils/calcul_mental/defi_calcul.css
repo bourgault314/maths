@@ -3320,3 +3320,20 @@ body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none
   .ck-panneau .ck-choix .petit { font-size: .95rem; }
   .ck-panneau .arreter.lien-retenir { font-size: 1.05rem; }
 }
+
+/* « À retenir » des étoiles par cœur : tous les faits, sous la règle
+   (Gwenaël, 25/12/2026). */
+.dc-retenir .dc-faits { margin: .7em 0 0; padding: .6em 0 0; border: 0; border-top: 2px dashed #9fd3cb; border-radius: 0; background: none; color: var(--ink); font-size: clamp(.92rem, 4.1vw, 1.25rem); font-weight: 850; font-variant-numeric: tabular-nums; }
+.dc-faits-titre { margin: 0 0 .45em; color: var(--teal); font-size: .95em; font-weight: 950; }
+.dc-faits-groupes { display: flex; justify-content: center; gap: .8em; }
+.dc-faits-groupes > div { display: flex; flex-direction: column; gap: .55em; }
+.dc-faits-groupe { display: grid; grid-template-columns: auto auto; justify-content: center; gap: .2em 1.4em; text-align: right; }
+.dc-faits-groupe.sans-envers { grid-template-columns: auto; }
+.dc-faits-groupe > span { white-space: nowrap; }
+.dc-faits-groupes.plusieurs { font-size: .92em; }
+.dc-faits-groupes.plusieurs .dc-faits-groupe { gap: .2em .6em; padding: .35em .5em; border: 1.5px solid #cfe3e8; border-radius: 10px; background: #fff; }
+.dc-faits table { background: #fff; }
+.dc-faits .dc-coeur-liste { gap: .35em 1.3em; }
+.dc-faits .dc-frac { font-size: .9em; }
+.dc-faits th, .dc-faits td { min-width: 1.6em; padding: .16em .2em; }
+@media (max-width: 374px) { .dc-faits-groupes { gap: .4em; } .dc-faits-groupes.plusieurs { font-size: .8em; } .dc-faits-groupes.plusieurs .dc-faits-groupe { gap: .2em .4em; padding: .3em .35em; } }

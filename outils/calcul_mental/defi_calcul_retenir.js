@@ -398,7 +398,47 @@
     "W1-3": {phrase: "(𝑥 − a)² + (𝑦 − b)² = r² : le centre (a ; b), le rayon r.", lignes: ["(𝑥 − 1)² + (𝑦 + 5)² = 9 : centre (1 ; −5), rayon 3", petit("𝑦 + 5, c’est 𝑦 − (−5).")]},
     "P9-1": {phrase: "D’abord, où est la case : au départ, au taux, à l’arrivée ?", lignes: ["+20 % : × 1,2 ; −20 % : × 0,8", "□ × 1,2 = 48 : □ = 48 ÷ 1,2 = 40", petit("Le taux : l’écart divisé par le départ.")]}
   };
+  // Les étoiles à savoir par cœur (Gwenaël, 25/12/2026 : « tu n'as pas mis
+  // toutes les sommes […] c'est comme ça, tout est à retenir », puis « il va
+  // falloir que tu le fasses pour toute l'appli ») : la carte dit la règle en
+  // une ligne, jamais « je les sais par cœur », et montre TOUS les faits.
+  Object.assign(CARTES, {
+    "A1-1": {phrase: "Je peux changer l’ordre.", lignes: ["3 + 2 = 5 et 2 + 3 = 5"]},
+    "A1-4": {phrase: "Je peux changer l’ordre.", lignes: ["4 + 3 = 7 et 3 + 4 = 7"]},
+    "A1-5": {phrase: "Je peux changer l’ordre.", lignes: ["6 + 3 = 9 et 3 + 6 = 9"]},
+    "A1-6": {phrase: "Je peux changer l’ordre.", lignes: ["3 + 7 = 10 et 7 + 3 = 10"]},
+    "A1-7": {phrase: "Deux nombres qui se suivent : je passe par le double.", lignes: ["7 + 8 = 7 + 7 + 1 = 15"]},
+    "M1-5": {phrase: "Le double, c’est 2 fois le nombre.", lignes: ["double de 75 = 75 + 75 = 150"]},
+    "M1-6": {phrase: "La moitié, c’est une des deux parts égales.", lignes: ["moitié de 1 200 = 600"]},
+    "M1-12": {phrase: "Le double, c’est 2 fois le nombre.", lignes: ["double de 150 = 300"]},
+    "M1-13": {phrase: "La moitié, c’est une des deux parts égales.", lignes: ["moitié de 150 = 75"]},
+    "M1-14": {sansDessin: true, phrase: "La moitié défait le double.", lignes: ["double de 15 = 30", "moitié de 30 = 15"]}
+  });
   Object.values(CARTES).forEach(c => { Object.freeze(c.lignes); Object.freeze(c); });
+  // Tous les faits. `groupes` : des colonnes de paires, chaque somme dans les
+  // deux sens. `coeur` : les tableaux et les listes de « Ma carte à
+  // apprendre » (CORE.carteParCoeur). Les autres étoiles par cœur gardent leur
+  // carte : la règle suffit (10 + 6, 7/10 = 0,7), ou elle écrit déjà tout (les
+  // tables, 60 et 100, les durées).
+  const paires = (s, plus = 1) => Array.from({length: Math.floor(s / 2) - plus + 1}, (_, i) => [s - plus - i, plus + i]);
+  const presque = (...grands) => grands.map(n => [n, n - 1]);
+  const FAITS = {
+    "A1-1": {groupes: [[paires(2), paires(4)], [paires(3), paires(5)]]},
+    "A1-4": {groupes: [[paires(5), paires(6)], [paires(7)]]},
+    "A1-5": {groupes: [[paires(6), paires(8)], [paires(7), paires(9)]]},
+    "A1-6": {groupes: [[paires(10, 0)]]},
+    "A1-7": {groupes: [[[[6, 6], [7, 7], [8, 8], [9, 9]]], [presque(6, 7, 8, 9)]]}
+  };
+  ["A1-8", "A1-9", "M1-1", "M1-2", "M1-5", "M1-6", "M1-7", "M1-8", "M1-10", "M1-11", "M1-12", "M1-13", "M5-2", "D8-1", "P1-4", "X1-1", "X1-2", "X3-1"]
+    .forEach(cle => { FAITS[cle] = {coeur: true}; });
+  // (Le premier bloc de la carte seulement : le reste se retrouve, ou se lit
+  // déjà au-dessus. Trop de fractions, elles deviendraient illisibles.)
+  ["M4-7", "F2-1", "F2-2", "D10-2"].forEach(cle => { FAITS[cle] = {coeur: true, blocs: 1}; });
+  FAITS["M1-14"] = {coeur: true, blocs: 6};
+  FAITS["H1-1"] = {liste: ["trois quarts d’heure = 45 min", "1 h = 2 demi-heures", "1 h = 4 quarts d’heure", "1 jour = 24 h"], colonnes: 1};
+  FAITS["F1-2"] = {liste: ["1/2 = 0,5", "1/4 = 0,25", "3/4 = 0,75", "3/2 = 1,5", "4/2 = 2", "5/2 = 2,5", "7/2 = 3,5", "9/2 = 4,5", "1/1\u202f000 = 0,001"], colonnes: 3};
+  FAITS["F1-3"] = {liste: ["1/5 = 0,2", "2/5 = 0,4", "3/5 = 0,6", "4/5 = 0,8", "6/5 = 1,2", "7/5 = 1,4", "8/5 = 1,6", "9/5 = 1,8"], colonnes: 2};
+  const faits = cle => FAITS[cle] || null;
 
   // (Lot « les étoiles qui manquent » : dans ces étoiles, un calcul sur quatre
   // s'écrit avec 𝑎, 𝑦 ou 𝑛 ; le cours garde 𝑥 et le dit. La même liste que
@@ -407,5 +447,5 @@
   const A_LETTRE = new Set(["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5", "L5-2", "L5-3", "E1-4", "E3-1", "E4-3", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "L2-8", "L2-10",
     "E2-1", "E2-2", "E2-3", "E2-5", "L3-1", "L3-2", "L3-3"]);
   const carte = cle => (A_LETTRE.has(cle) && CARTES[cle] ? Object.assign({}, CARTES[cle], {lignes: [...CARTES[cle].lignes, UNE_AUTRE_LETTRE]}) : CARTES[cle] || null);
-  return Object.freeze({CARTES: Object.freeze(CARTES), carte, murSvg});
+  return Object.freeze({CARTES: Object.freeze(CARTES), FAITS: Object.freeze(FAITS), carte, faits, murSvg});
 });
