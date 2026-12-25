@@ -3978,10 +3978,15 @@
 
   // Une fraction en SVG, écrite comme sur le cahier : le numérateur, la
   // barre, le dénominateur. `num` peut être « ? » (la case à trouver).
-  function fractionSvg(x, y, num, den, {taille = 20, encre = "#143451", cherche = false} = {}) {
+  // `dans` : la largeur de la part où elle est écrite. Sa barre garde un vrai
+  // espace de chaque côté (Gwenaël, 25/12/2026 : celles des douzièmes se
+  // touchaient et coupaient tout le rectangle en deux).
+  const barreDansLaPart = (w, chiffres, taille, dans) => (dans ? Math.min(w, Math.max(chiffres * taille * .6, dans * .68 - 2)) : w);
+  function fractionSvg(x, y, num, den, {taille = 20, encre = "#143451", cherche = false, dans = 0} = {}) {
     const n = String(num);
     const d = String(den);
-    const w = Math.max(n.length, d.length) * taille * .62 + 6;
+    const long = Math.max(n.length, d.length);
+    const w = barreDansLaPart(long * taille * .62 + 6, long, taille, dans);
     return `<text x="${x}" y="${y - 5}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${cherche && n === "?" ? "#0755b8" : encre}">${n}</text>`
       + `<line x1="${x - w / 2}" y1="${y}" x2="${x + w / 2}" y2="${y}" stroke="${encre}" stroke-width="2.2" stroke-linecap="round"/>`
       + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${cherche && d === "?" ? "#0755b8" : encre}">${d}</text>`;
@@ -5054,14 +5059,15 @@
     : `<text class="dc-miroir" data-case="${numero}"${contenu ? "" : ' data-vide=""'} ${attributs}>${contenu}</text>`)));
   // (Lot « des cases, plus de ? » : `cases` — un « ? » devient une petite
   // case vide, à la place du nombre.)
-  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre, cases = false} = {}) {
+  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre, cases = false, dans = 0} = {}) {
     const t = String(texte);
     const m = /^(\?|\d+)\/(\?|\d+)$/.exec(t);
     const couleur = valeur => (valeur === "?" ? FRACTIONS.cherche : encre);
     const montre = valeur => (cases && valeur === "?" ? "" : valeur);
     const petiteCase = (cy, valeur) => (cases && valeur === "?" ? `<rect data-cherche="" x="${x - taille * .7}" y="${(cy - taille * .88).toFixed(2)}" width="${(taille * 1.4).toFixed(2)}" height="${(taille * 1.08).toFixed(2)}" rx="4" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2"/>` : "");
     if (!m) return petiteCase(y + taille * .36, t) + `<text x="${x}" y="${y + taille * .36}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(t)}">${montre(t)}</text>`;
-    const w = Math.max(m[1].length, m[2].length, cases ? 2 : 0) * taille * .62 + 6;
+    const long = Math.max(m[1].length, m[2].length, cases ? 2 : 0);
+    const w = barreDansLaPart(long * taille * .62 + 6, long, taille, dans);
     return petiteCase(y - 3, m[1]) + `<text x="${x}" y="${y - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[1])}">${montre(m[1])}</text>`
       + `<line x1="${x - w / 2}" y1="${y + 1}" x2="${x + w / 2}" y2="${y + 1}" stroke="${encre}" stroke-width="2"/>`
       + petiteCase(y + taille + 1, m[2]) + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[2])}">${montre(m[2])}</text>`;
@@ -5485,7 +5491,7 @@
       const {x, w} = places[i];
       const fond = p.enleve ? "#fff" : couleurBande(p.d === 1 ? p.de : p.d);
       s += `<rect data-piece="${i}" x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${fond}" stroke="${p.enleve ? FRACTIONS.enleve : "#111827"}" stroke-width="${p.enleve ? 2 : 1.4}"${p.enleve ? ' stroke-dasharray="6 4"' : ""}/>`;
-      if (w >= 16) s += `<g pointer-events="none">${etiquetteSvg(x + w / 2, y + h / 2, p.d === 1 ? "1" : `1/${p.d}`, {taille: w < 26 ? 11 : w < 34 ? 13 : 16, encre: p.enleve ? FRACTIONS.enleve : encreBande(p.d === 1 ? p.de : p.d)})}</g>`;
+      if (w >= 16) s += `<g pointer-events="none">${etiquetteSvg(x + w / 2, y + h / 2, p.d === 1 ? "1" : `1/${p.d}`, {taille: w < 26 ? 11 : w < 34 ? 13 : 16, dans: w, encre: p.enleve ? FRACTIONS.enleve : encreBande(p.d === 1 ? p.de : p.d)})}</g>`;
       // Les bandes qui viennent d'arriver : un éclair vert qui s'efface
       // (lot « bandes et croix ») — jamais quand c'est fini, et l'outil
       // l'oublie aussitôt dessiné (un nouveau dessin ne le remontre pas).
@@ -5523,7 +5529,7 @@
         if (reserveVide) { x += largeurs[k] + 14; return; }
         if (montre && montre.geste === "poser" && montre.d === d) s += `<rect class="dc-montre" x="${(x - 5).toFixed(2)}" y="${yr - 5}" width="${(largeurs[k] + 10).toFixed(2)}" height="${h + 6}" rx="8" fill="none" stroke="#f58220" stroke-width="5" pointer-events="none"/>`;
         s += `<g data-reserve="${d}" class="dc-bande-reserve"><rect x="${x.toFixed(2)}" y="${yr}" width="${largeurs[k].toFixed(2)}" height="${h - 4}" fill="${couleurBande(d)}" stroke="#111827" stroke-width="1.4"/>`
-          + `<g pointer-events="none">${etiquetteSvg(x + largeurs[k] / 2, yr + (h - 4) / 2, `1/${d}`, {taille: largeurs[k] < 34 ? 12 : 16, encre: encreBande(d)})}</g></g>`;
+          + `<g pointer-events="none">${etiquetteSvg(x + largeurs[k] / 2, yr + (h - 4) / 2, `1/${d}`, {taille: largeurs[k] < 34 ? 12 : 16, dans: largeurs[k], encre: encreBande(d)})}</g></g>`;
         x += largeurs[k] + 14;
       });
       H = yr + h;
@@ -5729,7 +5735,7 @@
     if (frac) {
       const t = Math.min(grand ? 20 : 15, (h - 10) / 2.2, (w - 6) / (Math.max(frac[1].length, frac[2].length) * .62 + .4));
       return `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${PARTS.clair}"/>`
-        + etiquetteSvg(x + w / 2, y + h / 2 - 2, texte, {taille: Number(t.toFixed(1)), encre: couleur});
+        + etiquetteSvg(x + w / 2, y + h / 2 - 2, texte, {taille: Number(t.toFixed(1)), encre: couleur, dans: w});
     }
     const taille = Math.min(24, (w - 8) / (Math.max(1, String(texte).length) * .6));
     return `<rect x="${x.toFixed(2)}" y="${y}" width="${w.toFixed(2)}" height="${h}" fill="${PARTS.clair}"/>`
@@ -6591,7 +6597,7 @@
       for (let k = 0; k < p.c; k += 1) {
         const x = 40 + k * w;
         s += `<rect x="${x.toFixed(1)}" y="${yy}" width="${w.toFixed(1)}" height="${h}" fill="${FQ.clair}" stroke="${FQ.encre}" stroke-width="1.6"/>`;
-        if (w >= 30) s += fractionSvg(x + w / 2, yy + 14, 1, p.d, {taille: 11});
+        if (w >= 30) s += fractionSvg(x + w / 2, yy + 14, 1, p.d, {taille: 11, dans: w});
       }
     }
     const H = p.n * (h + 6) + 8;
@@ -6608,7 +6614,7 @@
     for (let k = 1; k < u.n; k += 1) s += `<line x1="${(g + k * pw).toFixed(1)}" y1="${y0}" x2="${(g + k * pw).toFixed(1)}" y2="${y0 + h}" stroke="${FQ.encre}" stroke-width="1.6"/>`;
     // (`part` : l'inverse d'un entier — la part, 1/6, est ce qu'on cherche.)
     const partCachee = u.part !== undefined && chaineEtat(o, u.part) === "cherche";
-    if (pw >= 26 && !partCachee) for (let k = 0; k < u.n; k += 1) s += fractionSvg(g + (k + .5) * pw, y0 + 19, 1, u.n, {taille: pw >= 40 ? 14 : 11});
+    if (pw >= 26 && !partCachee) for (let k = 0; k < u.n; k += 1) s += fractionSvg(g + (k + .5) * pw, y0 + 19, 1, u.n, {taille: pw >= 40 ? 14 : 11, dans: pw});
     s += `<rect x="${g}" y="${y0}" width="${L}" height="${h}" fill="none" stroke="${FQ.encre}" stroke-width="2.6"/>`;
     s += `<text x="${g}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">0</text><text x="${g + L}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">1</text>`;
     const etat = chaineEtat(o, u.cache);
@@ -8431,7 +8437,7 @@
         // (Le geste : toucher les parts communes sous la fraction ; les
         // autres parts répondent « pas celle-là ».)
         g += r.commun && o.geste ? `<g ${touche ? "data-geste-fait" : i < cibleGeste ? "data-geste" : "data-geste-faux"}="c${i}">${rect}</g>` : rect;
-        if (r.etiquettes && w >= 22) g += etiquetteSvg(x + w / 2, y + h / 2 - 3, `1/${r.d}`, {taille: w < 30 ? 12 : 14, encre: i < r.pris ? encreBande(r.d) : encre});
+        if (r.etiquettes && w >= 22) g += etiquetteSvg(x + w / 2, y + h / 2 - 3, `1/${r.d}`, {taille: w < 30 ? 12 : 14, dans: w, encre: i < r.pris ? encreBande(r.d) : encre});
       }
       // (Deux unités : le trait de l'unité, plus épais.)
       for (let u = 1; u < a; u += 1) g += `<line x1="${(x0 + u * L / a).toFixed(2)}" y1="${y}" x2="${(x0 + u * L / a).toFixed(2)}" y2="${y + h}" stroke="${encre}" stroke-width="3.2"/>`;
@@ -9546,7 +9552,7 @@
           s += `<rect x="${(x0 + i * cr).toFixed(1)}" y="${yr}" width="${cr.toFixed(1)}" height="${b.haute || 40}" fill="${hachure ? `url(#${id})` : orange ? T3D.fond : "#fff"}" stroke="${orange || hachure ? T3D.orange : T3D.encre}" stroke-width="2"/>`;
           // (Comparer des fractions, Gwenaël, 23/12/2026 : « 1/4 » dans chaque part.)
           if (r.part) s += r.part[1] === 1 ? t3Texte(x0 + i * cr + cr / 2, yr + b.haute / 2 + 8, "1", {taille: 21, encre: orange ? T3D.orange : T3D.encre})
-            : fractionSvg(x0 + i * cr + cr / 2, yr + b.haute / 2, r.part[0], r.part[1], {taille: cr < 34 ? 14 : 17, encre: orange ? "#8a3a05" : T3D.encre});
+            : fractionSvg(x0 + i * cr + cr / 2, yr + b.haute / 2, r.part[0], r.part[1], {taille: cr < 28 ? 13 : cr < 34 ? 14 : 17, dans: cr, encre: orange ? "#8a3a05" : T3D.encre});
           if (r.valeur && cr >= 40) s += auPas(o, pas.valeur, t3Morceaux(o, r.valeur, x0 + i * cr + cr / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s);
         }
       });

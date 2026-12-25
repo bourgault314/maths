@@ -121,3 +121,21 @@ test("4³ : la première couche rangée par rangée, puis chaque couche, aussi d
   assert.equal(fini, image);
   assert.equal(etapes.at(-1).phrase, "16 × 4 = 64.");
 });
+
+// Gwenaël, 25/12/2026 : dans 5/12 et 5/9, les barres des douzièmes se
+// touchaient, « on n'a pas l'impression que c'est des fractions ».
+test("la barre d'une fraction écrite dans une part ne touche pas les bords", () => {
+  const nombre = (attributs, nom) => Number((attributs.match(new RegExp(`(?:^| )${nom}="([-\\d.]+)"`)) || [])[1]);
+  let vues = 0;
+  ["N1-5", "N1-6", "F11-2", "F13-1"].forEach(cle => (CORE.casDApprendre(cle, {graine: 2}) || []).flatMap(cas => cas.calculs).forEach(calcul => {
+    const svg = AIDES.dessinerImage(CORE.imageDe(calcul));
+    const parts = [...svg.matchAll(/<rect ([^>]*stroke=[^>]*)>/g)].map(m => ["x", "y", "width", "height"].map(nom => nombre(m[1], nom))).filter(r => r[2] > 8 && r[3] > 14);
+    [...svg.matchAll(/<line ([^>]*)>/g)].map(m => ["x1", "x2", "y1", "y2"].map(nom => nombre(m[1], nom))).filter(l => l[2] === l[3] && l[1] - l[0] < 45).forEach(([x1, x2, y]) => {
+      const part = parts.filter(r => r[0] < (x1 + x2) / 2 && r[0] + r[2] > (x1 + x2) / 2 && r[1] < y - 5 && r[1] + r[3] > y + 5).sort((a, b) => a[2] - b[2])[0];
+      if (!part) return;
+      vues += 1;
+      assert.ok(Math.min(x1 - part[0], part[0] + part[2] - x2) >= 4, `${calcul.texte} : la barre touche le bord de la part`);
+    });
+  }));
+  assert.ok(vues > 100);
+});
