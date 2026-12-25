@@ -68,18 +68,20 @@ svg { display: block; flex: none; }
 .reglage .r { background: #d63a3a; border-color: #9c1f1f; }
 .reglage .b { background: #2f7fc4; border-color: #1b5488; }
 
-/* Le menu : deux familles d'activités */
-.menu { gap: 2rem; padding: 2rem 2.4rem; }
-.menu .petites { max-width: 113rem; }
-.menu .petites .carte { flex-basis: 17rem; min-height: 20.6rem; padding: 1.2rem .6rem 1.4rem; }
-.menu .petites .carte b { font-size: 2.4rem; }
-.menu .petites svg { width: 8.4rem; height: 8.4rem; }
-.menu .numero { width: 4rem; height: 4rem; font-size: 2.2rem; }
+/* Le menu : quatre ou cinq grandes cases, une couleur chacune */
+.menu { gap: 3rem; padding: 2rem 2.4rem; }
+.groupes { max-width: 116rem; }
+.groupes .carte { min-height: 34rem; padding: 2rem 1.2rem 2.6rem; justify-content: flex-start; gap: 2.4rem; }
+.groupes .image { width: 100%; height: 19rem; }
+.groupes svg { width: 86%; height: 82%; }
+.g-ecrit { background: #fdf0d2; }
+.g-compare { background: #dff3e6; }
+.g-cherche { background: #ece5f8; }
+.g-calcule { background: #fde4df; }
+.groupe { max-width: 84rem; }
+.groupe:has(> :nth-child(4):last-child) { max-width: 110rem; }
+.petites.groupe .carte { flex-basis: 25rem; }
 .menu .onglets [aria-pressed] { min-width: 13rem; height: 5.8rem; font-size: 2.3rem; }
-.menu .menus [aria-pressed] { display: flex; align-items: center; justify-content: center; gap: 1.2rem; min-width: 26rem; height: 6.8rem; font-size: 2.8rem; border: .4rem solid transparent; }
-.menu .menus button[aria-pressed="true"] { background: #fff; color: var(--encre); border-color: var(--orange); }
-.menu .menus svg { width: 4.8rem; height: 4.8rem; }
-.menus .lu { outline: .6rem solid var(--orange); transform: translateY(-.8rem); }
 
 /* Le jeu */
 .jeu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; padding: 1.4rem 2rem 1.8rem; }
@@ -192,9 +194,6 @@ button.point-ligne:active { background: #cfe2f1; }
 .portes:has(> :nth-child(9)) .carte b { font-size: 2.3rem; }
 .portes:has(> :nth-child(9)) .image { width: 13rem; }
 .portes:has(> :nth-child(9)) .image.long { font-size: 2.5rem; }
-.serrees { gap: 1.4rem; }
-.menu .serrees.petites .carte { flex-basis: 14.6rem; }
-.menu .serrees .carte b { font-size: 2.1rem; line-height: 1.1; }
 .cacher { height: 5.2rem; padding: 0 2.4rem; border-radius: 2.6rem; background: #fff; color: var(--bleu); font-size: 2.2rem; font-weight: 700; }
 
 /* Je trace */
@@ -274,12 +273,9 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="haute"] .quatre .carte { flex: 0 0 34rem; }
 [data-forme="haute"] .ecran { padding: 2.4rem 2.4rem; }
 [data-forme="haute"] .cartes b { font-size: 3rem; }
-[data-forme="haute"] .menu .petites { max-width: 78rem; }
 [data-forme="haute"] .consigne h1 { max-width: 62rem; }
 [data-forme="haute"] .trente { grid-template-columns: repeat(6, 10rem); }
 [data-forme="haute"] .trente .case { height: 10rem; }
-[data-forme="haute"] .menu .serrees.petites .carte { flex-basis: 14.4rem; min-height: 15rem; }
-[data-forme="haute"] .menu .serrees.petites .carte svg { width: 6rem; height: 6rem; }
 [data-forme="haute"] .portes.petites .carte { flex: 0 0 24rem; }
 [data-forme="haute"] .portes.petites:has(> :nth-child(9)) .carte { flex-basis: 17rem; }
 [data-forme="haute"] .point-ligne { width: 6.8rem; }
@@ -287,22 +283,18 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="haute"] .canard { width: 6.5rem; border-width: .3rem; }
 [data-forme="haute"] .mare { width: 9rem; height: 10rem; }
 [data-forme="petite"] .menu { gap: 1.2rem; padding: 1.4rem 1rem; justify-content: flex-start; }
-[data-forme="petite"] .menu .petites { gap: 1rem; }
-[data-forme="petite"] .menu .petites .carte { flex-basis: 14rem; min-height: 13.6rem; padding: .8rem .4rem; }
-[data-forme="petite"] .menu .petites .carte b { font-size: 1.9rem; }
-[data-forme="petite"] .menu .petites .carte svg { width: 6.6rem; height: 6.6rem; }
-[data-forme="petite"] .menu .numero { left: .5rem; top: .5rem; width: 2.8rem; height: 2.8rem; font-size: 1.7rem; }
+[data-forme="haute"] .groupes { flex-wrap: wrap; }
+[data-forme="haute"] .groupes .carte { flex: 0 0 35rem; min-height: 27rem; gap: 1.4rem; padding: 1.6rem 1.6rem 2rem; }
+[data-forme="haute"] .groupes .image { height: 16rem; }
+[data-forme="haute"] .groupe:has(> :nth-child(4):last-child) { max-width: 60rem; }
+[data-forme="petite"] .petites.groupe .carte { flex-basis: 21.5rem; }
+[data-forme="petite"] .groupes .carte { flex: 0 0 100%; min-height: 0; padding: 1rem 1.4rem; gap: 2rem; justify-content: flex-start; }
+[data-forme="petite"] .groupes .carte .image { width: 13rem; height: 10rem; }
 [data-forme="petite"] .menu .onglets [aria-pressed] { min-width: 0; height: 4.8rem; font-size: 1.9rem; padding: 0 1.3rem; }
-[data-forme="petite"] .menu .menus [aria-pressed] { height: 5.6rem; font-size: 2.2rem; }
-[data-forme="petite"] .menu .menus svg { width: 3.6rem; height: 3.6rem; }
 [data-forme="petite"] .consigne h1 { max-width: 36rem; }
 [data-forme="petite"] .case { min-width: 9.4rem; height: 9.4rem; font-size: 4.4rem; padding: 0 .4rem; }
 [data-forme="petite"] .trente { grid-template-columns: repeat(5, 8.4rem); gap: .7rem; }
 [data-forme="petite"] .trente .case { min-width: 0; height: 7.4rem; font-size: 3.4rem; }
-[data-forme="petite"] .menu .serrees.petites .carte { flex-basis: 14rem; min-height: 9.6rem; padding-block: .8rem; }
-[data-forme="petite"] .menu .serrees { gap: 1rem; }
-[data-forme="petite"] .menu .serrees .carte b { font-size: 1.8rem; }
-[data-forme="petite"] .menu .serrees.petites .carte svg { width: 4.4rem; height: 4.4rem; }
 [data-forme="petite"] .portes.petites .carte { flex: 0 0 21.5rem; min-height: 11rem; }
 [data-forme="petite"] .portes.petites:has(> :nth-child(9)) .carte { flex-basis: 14rem; }
 [data-forme="petite"] .portes.petites .carte b { font-size: 1.9rem; }
