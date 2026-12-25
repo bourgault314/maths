@@ -336,7 +336,7 @@ test("la page : la saisie à plusieurs cases, la correction case par case, la li
   assert.match(page, /AIDES\.ecrireTexte\(donnee, lue, \{signes: true\}\)/);
   assert.match(css, /\.inline-answer\[data-partie\]\.is-wrong \{ border-style: dashed; \}/);
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
-  assert.match(page, /defi_calcul\.css\?v=20261225-6/);
+  assert.match(page, /defi_calcul\.css\?v=20261225-7/);
   // La page prof : les exemples d'erreur à la française, « 3 et 3 », jamais « 3/3 ».
   assert.doesNotMatch(prof, /exemple\.texte\.replace\(\/□\/g, "\?"\)/);
   assert.match(prof, /CALCUL_CORE\.reponseLisible\(calcul, ecrite\)/);
