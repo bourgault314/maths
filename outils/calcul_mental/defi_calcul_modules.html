@@ -93,7 +93,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-6">
   <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
@@ -2290,9 +2290,19 @@
         // l'ancienne échelle : l'étage affiché changeait l'échelle trouvée.
         // L'échelle se cherche maintenant avec l'étage le plus haut à l'écran,
         // quel que soit l'étage choisi : la même pour tous.
-        const remettre = carteLaPlusHaute();
-        ajusterEchelleSeule();
-        if (remettre) remettre();
+        // (Lot « le haut ne bouge plus » : le cadre garde sa largeur, les
+        // lignes se coupent donc autrement selon l'échelle, et l'étage le
+        // plus haut peut changer. On recommence avec lui, jusqu'à ce que ce
+        // soit le même : une seule échelle, d'où qu'on vienne.)
+        for (let tour = 0; tour < 4; tour += 1) {
+          const remettre = carteLaPlusHaute();
+          ajusterEchelleSeule();
+          if (!remettre) break;
+          remettre();
+          const cherche = lignesPosees.plusHaut.etage;
+          remesurerCarte();
+          if (!lignesPosees.plusHaut || lignesPosees.plusHaut.etage === cherche) break;
+        }
         // Lot P1 : la carte mesure ses étages à l'échelle où elle est
         // dessinée (au pixel près, le texte ne prend pas la même hauteur à
         // toutes les échelles) ; à la nouvelle échelle, elle les remesure, et
@@ -2317,6 +2327,15 @@
         const bornes = telephone ? {min: ECHELLE.minTelephone, max: 1, longue: ECHELLE.minTelephone}
           : tablette ? {min: ECHELLE.min, max: 1, longue: 1} : bornesEchelle(window.innerWidth, pleinEcran);
         racine.style.setProperty("--bas-cadre", bornes.max === bornes.min || telephone || tablette ? "0px" : `${ECHELLE.basCadre}px`);
+        // Lot « le haut ne bouge plus » (25/12/2026, Gwenaël : « c'est pas
+        // agréable que les boutons bougent ») : sur la carte, la flèche, les
+        // onglets et le cadre ont une taille qui ne dépend que de la fenêtre ;
+        // seul le contenu du cadre (Mon parcours, Séries) se réduit s'il le
+        // faut. Sur les autres écrans, tout le cadre suit --echelle. (Une
+        // fenêtre basse, moins de 720 px : le haut un peu plus petit, le même
+        // dans les deux onglets, pour que « Commencer » reste à l'écran.)
+        if (!$("ecran-carte").hidden) racine.style.setProperty("--echelle-cadre", (pleinEcran ? bornes.longue : Math.max(.85, Math.min(1, window.innerHeight / 720))).toFixed(3));
+        else racine.style.removeProperty("--echelle-cadre");
         if (telephone) {
           racine.style.setProperty("--echelle", "1");
           ajusterGlisseTelephone();
@@ -3501,8 +3520,8 @@
         });
       }
       function ouvrirGlisse() {
-        const cadre = $("ecran-carte").closest(".panel");
-        const g = {cadre, zones: zonesDeLaPage(), largeur: cadre.clientWidth, zoom: zoomDe(cadre), x: 0, voisines: new Map(), animations: [], valide: null};
+        const cadre = $("ecran-carte").closest(".panel"), zoom = zoomDe($("ecran-carte"));
+        const g = {cadre, zones: zonesDeLaPage(), largeur: cadre.clientWidth * zoomDuCadre() / zoom, zoom, x: 0, voisines: new Map(), animations: [], valide: null};
         cadre.classList.add("ck-glisse");
         return g;
       }
@@ -3923,8 +3942,8 @@
       // à 1366 × 657, le cadre allait de 706 à 808 px d'un onglet à l'autre,
       // et « Continuer » sautait de 154 px). Hors téléphone, la hauteur des
       // lignes est celle de l'étage qui en a le plus : chaque étage est posé
-      // une fois pour être mesuré (la colonne a toujours 850 px de large ;
-      // l'échelle du cadre ne change pas la mesure), puis l'étage affiché
+      // une fois pour être mesuré à l'échelle du moment (elle change la
+      // largeur des lignes : voir ajusterEchelle), puis l'étage affiché
       // garde cette hauteur. Le cadre se met alors à la même échelle sur
       // tous les onglets.
       let lignesPosees = null;
@@ -3942,8 +3961,11 @@
         const zone = $("carte-lignes");
         const {lignesDe, plusHaut, etage} = lignesPosees;
         zone.style.minHeight = "";
+        // (La hauteur gardée est arrondie au-dessus : ce pixel est compté.)
+        zone.style.marginBottom = "1px";
         zone.replaceChildren(...lignesDe(plusHaut));
         return () => {
+          zone.style.marginBottom = "";
           zone.style.minHeight = `${Math.max(0, Math.ceil(zone.getBoundingClientRect().height / (zoomDe(zone) || 1) - placeDeLEvaluation(zone)))}px`;
           zone.replaceChildren(...lignesDe(etage));
         };
@@ -3953,6 +3975,11 @@
       function zoomDe(el) {
         const z = Number(getComputedStyle(document.documentElement).getPropertyValue("--echelle"));
         return el.closest(".shell") && Number.isFinite(z) && z > 0 ? z : 1;
+      }
+      // Celui du cadre blanc et de la barre du haut, sur la carte.
+      function zoomDuCadre() {
+        const z = Number(document.documentElement.style.getPropertyValue("--echelle-cadre"));
+        return Number.isFinite(z) && z > 0 ? z : zoomDe($("ecran-carte"));
       }
       // Lot « évaluation personnalisée » : l'encadré de l'évaluation prend
       // sa place dans le vide que la carte garde sous ses lignes (la hauteur
@@ -4425,8 +4452,15 @@
         $("ecran-carte").classList.toggle("vue-series", allumes && vueSeries);
         $("onglet-parcours").setAttribute("aria-pressed", String(!vueSeries));
         $("onglet-series").setAttribute("aria-pressed", String(vueSeries));
-        $("onglet-parcours").classList.toggle("on", !vueSeries);
-        $("onglet-series").classList.toggle("on", vueSeries);
+        const [quitte, choisi] = vueSeries ? [$("onglet-parcours"), $("onglet-series")] : [$("onglet-series"), $("onglet-parcours")];
+        const change = allumes && quitte.classList.contains("on");
+        quitte.classList.remove("on");
+        choisi.classList.add("on");
+        // Le fond bleu glisse d'un onglet à l'autre.
+        if (change && choisi.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          choisi.animate([{left: `${quitte.offsetLeft - choisi.offsetLeft}px`, width: `${quitte.offsetWidth}px`}, {left: "0px", width: `${choisi.offsetWidth}px`}],
+            {duration: 200, easing: "ease-out", pseudoElement: "::before"});
+        }
         const pastille = $("onglet-pastille");
         pastille.hidden = !(allumes && travail && PASTILLE);
         pastille.textContent = PASTILLE === "nombre" ? "1" : "";

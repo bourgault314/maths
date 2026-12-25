@@ -316,7 +316,9 @@ test("au chargement, la carte attend d'être dessinée (plus d'écran « Commenc
   assert.match(PAGE, /<div id="ecran-carte" class="ck-ecran en-attente">/);
   assert.match(PAGE, /ecran\.classList\.toggle\("en-attente", suiviAttendu\);/, "renderCarte la montre");
   const f = PAGE.slice(PAGE.indexOf("function ajusterEchelle() {"), PAGE.indexOf("function ajusterEchelleSeule() {"));
-  assert.match(f, /const remettre = carteLaPlusHaute\(\);\s*ajusterEchelleSeule\(\);\s*if \(remettre\) remettre\(\);/);
+  // (Lot « le haut ne bouge plus », 25/12/2026 : recommencé tant que l'étage le plus haut change ; mesuré par la recette haut-stable.)
+  assert.match(f, /const remettre = carteLaPlusHaute\(\);\s*ajusterEchelleSeule\(\);\s*if \(!remettre\) break;\s*remettre\(\);/);
+  assert.match(f, /if \(!lignesPosees\.plusHaut \|\| lignesPosees\.plusHaut\.etage === cherche\) break;/);
   assert.match(PAGE, /if \(h > haute \+ \.01\) \{ haute = h; lignesPosees\.plusHaut = e; \}/);
   assert.match(PAGE, /zone\.style\.minHeight = `\$\{Math\.max\(0, Math\.ceil\(haute - placeDeLEvaluation\(zone\)\)\)\}px`;/);
 });
