@@ -8698,6 +8698,7 @@
           const b = japBouton("", `jap-type ${marque}`, () => commencerType(id, n, type));
           const coche = document.createElement("i");
           coche.textContent = marque === "ok" ? "✓" : "";
+          coche.className = "rond";
           const nom = document.createElement("span");
           const dit = types.length > 1 ? type.nom : nomCompetence(id, n);
           const exemple = CORE.estProblemes(cle) ? "" : exempleEcrit(calculDExemple(cle, type));
