@@ -816,6 +816,9 @@ function propreSauvegarde(brut){
   out.pieces={};   /* tout niveau demande au moins une pièce */
   if(objetSimple(src.pieces))for(const id of Object.keys(src.pieces)){
     const ic=cleActuelle(id);if(!out.done[ic]||!objetSimple(src.done)||src.done[id]!==true)continue;
+    /* le moins de pièces AVEC tous les fruits (25/12/2026) : un compte gardé sans eux ne vaut rien */
+    const L=niveauDeId(ic),nf=objetSimple(src.fruits)?compteLu(src.fruits[id],0,1e6):null;
+    if(L&&(nf||0)<L.fruits.length)continue;
     const n=compteLu(src.pieces[id],1,999);if(n!==null)out.pieces[ic]=Math.min(out.pieces[ic]??Infinity,n);
   }
   return out;
@@ -932,9 +935,10 @@ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener(
 });
 
 /* ===== Progression : mondes verrouillés, étoiles, mode classe =====
-   1 petit soleil = niveau réussi · 2 = + tous les fruits · 3 = + défi de maîtrise (au plus
-   autant de pièces que la solution de référence). Étoiles calculées sur les
-   MEILLEURS scores enregistrés, pas sur une seule partie.
+   1 petit soleil = niveau réussi · 2 = + tous les fruits · 3 = tous les fruits ET au plus
+   autant de pièces que la solution de référence, DANS LA MÊME PARTIE (Gwenael, 25/12/2026 :
+   « on garde le minimum avec fruit »). save.pieces ne retient donc que les parties où tous
+   les fruits sont pris ; le 3e soleil peut toujours se gagner plus tard, en rejouant.
    Un monde s'ouvre quand on a réussi ⌈5/8 des niveaux du monde précédent⌉
    (jamais 100 %) ET ses niveaux-découverte (champ dec — chantier « Comprendre »,
    lot 1) : ils comptent aussi dans le seuil, et ils sont conçus triviaux.
@@ -1008,16 +1012,14 @@ function etoiles(i){
   if(LV[i].fruits.length&&(save.fruits[k]||0)<LV[i].fruits.length)return 1;
   return (save.pieces[k]||Infinity)<=parNiveau(i)?3:2;
 }
-/* CE QUI MANQUE POUR LE PETIT SOLEIL SUIVANT, dit à la victoire et en rejouant ('' : rien à dire).
-   Gwenael, 24/12/2026 : « réussis avec au plus 1 pièce » n'a pas de sens quand la boîte n'en
-   contient qu'une, et « 3 pièces » laissait croire qu'il fallait renoncer au fruit. La solution de
-   référence ramasse TOUS les fruits (test T3) : le nombre annoncé suffit donc aussi en les prenant. */
-function soleilSuivant(i){
-  const e=etoiles(i),par=parNiveau(i),nf=LV[i].fruits.length;
-  if(e===1&&nf)return nf>1?'Pour le 2e soleil, ramasse tous les fruits.':'Pour le 2e soleil, ramasse le fruit.';
-  /* sans solution de référence (brouillon d'atelier), pas de 3e soleil à viser (G3) */
-  if(e!==2||!par)return '';
-  return `3e soleil : ${par} pièce${par>1?'s':''} au plus${nf?`, avec ou sans ${nf>1?'les fruits':'le fruit'}`:''}.`;
+/* CE QUE DIT CHAQUE PETIT SOLEIL, écrit dessous à la victoire et nulle part ailleurs (Gwenael,
+   25/12/2026 : « le minimum de pièces, c'est quand on a utilisé le minimum de pièces ; c'est pas
+   clair »). Le mot « minimum » et les phrases « 2e / 3e soleil » ont disparu : on nomme ce qui est
+   demandé. Le nombre du 3e = la solution de référence, qui ramasse TOUS les fruits (test T3). */
+function nomsSoleils(i){
+  const par=parNiveau(i),nf=LV[i].fruits.length;
+  const fruits=nf>1?'Tous les fruits':'Le fruit',en=`en\u00a0${par}\u00a0pièce${par>1?'s':''}`;
+  return nf?['Fini',fruits,`${fruits} ${en}`]:['Fini','Pas de fruit',`Fini ${en}`];
 }
 
 /* ===== État ===== */
@@ -1129,7 +1131,8 @@ function startCelebration(sim){
      de cours, lui, se décide toujours à la fin. */
   save.done[lvId(cur)]=true;
   save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
-  save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
+  if(sim.fruits.size>=LV[cur].fruits.length)
+    save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
   if(typeof rangerTravail==='function')rangerTravail(true);   /* ce que la réussite a coûté, avant de la noter */
   persist();
   suiviNoter('victoire',lvId(cur),{fruits:sim.fruits.size,pieces:nbPieces});
@@ -1250,11 +1253,9 @@ function startCelebration(sim){
     const wSuiv=mondeSuivant(L.w);
     document.getElementById('splash').classList.remove('show');
     const e=etoiles(cur);
-    document.getElementById('winstars').innerHTML=soleilRang(e,3,26);
-    document.getElementById('winmsg').textContent=
-      (L.targets.length>1?'La lumière est bien partagée. ':'La case a sa lumière. ')+
-      (L.fruits.length?`Fruits ramassés : ${sim.fruits.size}/${L.fruits.length}. `:'')+
-      (e>=3?'Tu as les trois soleils !':soleilSuivant(cur));
+    document.getElementById('winstars').innerHTML=nomsSoleils(cur).map((nom,k)=>
+      `<span role="img" class="${k<e?'gagne':''}" aria-label="${nom} : ${k<e?'soleil gagné':'pas encore'}">${soleilIco(k<e,28)}<b>${nom}</b></span>`).join('');
+    document.getElementById('winmsg').textContent='';   /* « Lévé ! » et les trois soleils nommés disent tout */
     const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
     const ici=mondeDeverrouille(L.w);   /* arrivé par un lien dans un monde fermé : c'est la carte qui suit */
     /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode

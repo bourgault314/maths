@@ -699,6 +699,11 @@
   }
   /* ============ JEU ============ */
   #play{min-height:100vh;flex-direction:column;padding:8px;gap:8px;max-width:640px;margin:0 auto;}
+  /* tablette debout (Gwenael, 25/12/2026 : « y'a quand même un espace autour ») : le plateau prend
+     toute la largeur, tant que la boîte garde sa place dessous ; jamais plus petit qu'avant. */
+  @media (orientation:portrait) and (min-width:700px){
+    #play{max-width:max(640px,calc((100vh - 500px) * var(--board-ratio,3 / 2)));}
+  }
   #play.screen{display:none;}
   #play.screen.active{display:flex;}
   #topbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -841,7 +846,7 @@
   #toolbox.recoit{outline:3px dashed var(--gold);outline-offset:-3px;background:#ffc94d2e;}
   body.entirage{cursor:grabbing;}
   .chip svg{width:calc(var(--chip,58px) * .86);height:calc(var(--chip,58px) * .86);flex-shrink:0;}
-  .chip span{font-size:clamp(9.5px,calc(var(--chip,58px) * .16),13px);color:var(--dim);font-weight:700;text-align:center;}
+  .chip span{font-size:clamp(9px,calc(var(--chip,58px) * .17),13px);letter-spacing:-.03em;white-space:nowrap;color:var(--dim);font-weight:700;text-align:center;line-height:1.05;}
   .chip.sel{border-color:var(--gold);background:#33406e;transform:translateY(-3px);}
   .chip.used{opacity:.26;pointer-events:none;}
   /* fond sombre comme la consigne : sur le bas orangé du dégradé, le texte nu
@@ -931,9 +936,14 @@
     #winov .stay{padding:9px 6px !important;font-size:13px !important;min-height:40px;}
   }
   #winov h2{font-size:34px;margin:0;color:var(--gold);text-shadow:0 2px 18px #ffc94d88;}
-  #winstars{display:flex;justify-content:center;gap:9px;filter:drop-shadow(0 2px 10px #ffc94d88);}
+  #winstars{display:flex;justify-content:center;gap:6px;margin-bottom:6px;}
+  #winstars span{display:flex;flex-direction:column;align-items:center;gap:2px;width:88px;}
+  #winstars b{font-size:12.5px;line-height:1.2;color:#c9d8f2;}
+  #winstars .gagne b{color:var(--gold);}
+  #winstars .gagne .sunico{filter:drop-shadow(0 2px 8px #ffc94d88);}
   .sunico{vertical-align:-2px;}
   #winov p{margin:2px 0 10px;font-size:15px;}
+  #winov p:empty{display:none;}
   #winov button{background:var(--gold);color:#4a2b10;border:none;border-radius:12px;padding:12px 22px;font-size:16px;font-weight:800;cursor:pointer;}
   #winov .stay{background:transparent;color:#c9d8f2;font-size:13px;font-weight:600;padding:6px;}
   #splash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:5;}
@@ -1389,3 +1399,46 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
   font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 3px 0 #b8862a;}
 #homecreer[hidden]{display:none;}
 #homecreer:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+/* TAILLES SELON L'ÉCRAN (25/12/2026, Gwenael : « la taille du texte, des touches, faut optimiser pour
+   iPhone et iPad »). Une seule règle pour tous les niveaux, posée en dernier : jamais de retouche par
+   niveau. Le plateau ne perd rien ; la taille des pièces reste calculée par tailleBoite (ui.js).
+   Contrôle de tous les niveaux : tests/soley-tailles-ecrans.cjs. */
+/* écran trop juste pour tout montrer (tailleBoite pose `serre`) : les pièces d'abord,
+   les écarts et les textes se serrent. */
+#play.serre,#play.serre #playleft,#play.serre #playright{gap:4px;}
+#play.serre #toolbox{gap:5px;padding:5px;min-height:0;}
+#play.serre #introline{padding:4px 8px;line-height:1.3;}
+#play.serre #status{font-size:11px;line-height:1.35;padding:2px 8px;}
+/* iPhone debout, quand il y a la place dessous : ce qui était écrit trop petit */
+@media (orientation:portrait) and (max-width:699px) and (min-height:700px){
+  #topbar .name small,.suivi-pastille{font-size:11px;}
+  #introline{font-size:14.5px;}
+  #status{font-size:14px;}
+}
+/* tablette debout : tout grandit avec le plateau */
+@media (orientation:portrait) and (min-width:700px){
+  #topbar{gap:10px;}
+  #topbar .name{font-size:20px;}
+  #topbar .name small,.suivi-pastille{font-size:14.5px;}
+  #topbar .iconbtn,#topbar .backbtn{min-width:54px;min-height:54px;font-size:17px;}
+  #fruitctr{font-size:17px;}
+  #introline{font-size:18px;padding:10px 14px;}
+  #status{font-size:17px;padding:6px 14px;}
+  .chip span{font-size:clamp(11px,calc(var(--chip,58px) * .15),16px);}
+}
+/* tablette couchée : la colonne est étroite, les textes grandissent un peu moins */
+@media (orientation:landscape) and (pointer:coarse) and (min-height:600px){
+  #topbar .name{font-size:16px;}
+  #topbar .name small,.suivi-pastille{font-size:12.5px;}
+  #topbar .iconbtn,#topbar .backbtn{font-size:15px;}
+  #introline{font-size:14.5px;}
+  #status{font-size:14px;}
+}
+/* le numéro du niveau et les titres longs ne sont plus coupés : ils passent à la ligne */
+@media (orientation:portrait) and (max-width:699px){#topbar .name small{white-space:normal;}}
+@media (orientation:landscape) and (max-height:520px){#topbar .name,body.immersive #topbar .name{white-space:normal;}}
+@media (min-width:700px) and (min-height:600px){
+  #play.serre #introline{font-size:14.5px;}
+  #play.serre #status{font-size:14px;padding:3px 9px;}
+  #play.serre #topbar .iconbtn,#play.serre #topbar .backbtn{min-width:44px;min-height:44px;font-size:14px;}
+}
