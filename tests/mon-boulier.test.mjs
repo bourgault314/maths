@@ -464,3 +464,38 @@ test("le journal garde l'aide et les poussées", () => {
   assert.deepEqual([b.total, b.justes, b.fausses, b.aidees], [3, 1, 0, 2]);
   assert.deepEqual([1, 7, 10, 13, 36, 100].map(M.pousseesMini), [1, 1, 1, 2, 4, 10]);
 });
+
+test("l'évaluation : dix questions, un tirage neuf à chaque essai, les nombres ratés reviennent", () => {
+  for (const palier of [5, 10, 20, 100]) {
+    let avant = [];
+    for (let essai = 0; essai < 2000; essai += 1) {
+      const q = M.tirerEvaluation(CONSTRUIRE, palier, "oreille", avant);
+      assert.equal(q.length, M.REGLES.evaluation.questions);
+      if (palier === 5) assert.ok([1, 2, 3, 4, 5].every((n) => q.filter((k) => k === n).length === 2)); // chaque nombre deux fois
+      else assert.equal(new Set(q).size, 10); // jusqu'à 10 : chaque nombre une fois
+      assert.ok(q.every((k, i) => i === 0 || k !== q[i - 1]));
+      assert.ok(q.every((k) => k >= 1 && k <= palier));
+      const rates = avant.filter((x) => x.r !== null).map((x) => x.k);
+      assert.ok(rates.every((k) => q.includes(k)), "un nombre raté revient");
+      if (avant.length) assert.notEqual(q[0], avant[0].k); // jamais le même ordre
+      if (avant.length && palier > 20) assert.ok(avant.every((x) => x.r !== null || !q.includes(x.k)), "les autres sont nouveaux");
+      if (palier > 20 && rates.length === 0) assert.deepEqual(q.map((k) => Math.floor((k - 1) / 10)).sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); // toute l'étendue
+      avant = q.map((k, i) => ({ k, n: k, r: essai % 3 && i % 3 === 1 ? 0 : null }));
+    }
+  }
+});
+
+test("l'évaluation : gardée à part du journal, réussie à huit sur dix pour cette façon de jouer, cette classe et ce palier", () => {
+  const faire = (t, m, fautes, p = 10) => ({ t: t * 1000, c: 0, p, a: CONSTRUIRE, m, q: Array.from({ length: 10 }, (_, i) => ({ k: i + 1, n: i + 1, r: i < fautes ? 0 : null })) });
+  const liste = [faire(1, "oreille", 3), faire(2, "oreille", 2), faire(3, "oreille", 10)];
+  assert.deepEqual(M.relireEvaluations(M.ecrireEvaluations(liste)), liste);
+  assert.deepEqual(liste.map(M.note), [7, 8, 0]);
+  assert.ok(!M.porteValide([liste[0]], 0, 10, CONSTRUIRE, "oreille"));
+  assert.ok(M.porteValide(liste, 0, 10, CONSTRUIRE, "oreille")); // un échec ensuite n'enlève rien
+  assert.ok(!M.porteValide(liste, 0, 5, CONSTRUIRE, "oreille") && !M.porteValide(liste, 1, 10, CONSTRUIRE, "oreille"));
+  assert.ok(!M.activiteValide(liste, 0, 10, CONSTRUIRE));
+  liste.push(faire(4, "chiffres", 0));
+  assert.ok(M.activiteValide(liste, 0, 10, CONSTRUIRE));
+  assert.ok(!M.groupeValide(liste, 0, 10, "compte")); // il manque les autres activités du groupe
+  for (const abime of ["", "{}", "[1]", '[[1,0,10,1,"oreille",[["x"]]]]', '[[1,0,10,1,"oreille",null]]']) assert.deepEqual(M.relireEvaluations(abime), []);
+});

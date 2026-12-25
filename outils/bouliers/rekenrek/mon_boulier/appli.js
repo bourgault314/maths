@@ -75,6 +75,8 @@
           (a, b) => `On plante ${a} rangées de ${b} fleurs. Combien de fleurs en tout ?`],
       },
       combien: "Combien de billes ?", regarde: "Regarde bien…", montrer: "Montrer", revoir: "Revoir",
+      evaluation: "Évaluation", enUnEssai: (n) => `${n} questions, un seul essai`, evaluationDe: "Évaluation : que veux-tu montrer ?", entrainer: "Je m’entraîne",
+      valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", recommencer: "Recommencer", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
       verifier: "Vérifier", suivant: "Suivant",
       oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", changer: "Changer d’activité",
@@ -151,6 +153,8 @@
           (a, b) => `We plant ${a} rows of ${b} flowers. How many flowers in all?`],
       },
       combien: "How many beads?", regarde: "Look carefully…", montrer: "Show me", revoir: "See again",
+      evaluation: "Test", enUnEssai: (n) => `${n} questions, one try each`, evaluationDe: "Test: what do you want to show?", entrainer: "I practise",
+      valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", recommencer: "Start again", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Score", "Mistakes"], reussies: "Tests passed",
       verifier: "Check", suivant: "Next",
       oui: "Yes!", encore: "Try again", montre: "Look: it is ", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", changer: "Change activity",
@@ -217,6 +221,9 @@
     cherche: grandCadre(`${rond(9, 24)}${rond(20, 24)}<rect x="30" y="7" width="31" height="34" rx="6" fill="#16304f"/><text x="45.5" y="34" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" stroke="none">?</text>`),
     calcule: grandCadre('<path d="M17 10v24M5 22h24" stroke="#d63a3a" stroke-width="6.5"/><path d="M38 26h22" stroke="#0b5c8f" stroke-width="6.5"/>'),
   };
+  // L'évaluation : une feuille cochée, la même partout.
+  const FEUILLE = '<rect x="9" y="7" width="30" height="37" rx="4" fill="#fff"/><path d="M18 4h12v7H18z" fill="#f9c23c"/><path d="M15 20l3 3 5-6M15 33l3 3 5-6" stroke="#0a8f8a" stroke-width="3.4"/><path d="M28 21h6M28 34h6"/>';
+  const grandeFeuille = `<svg style="width:14rem;height:14rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FEUILLE}</svg>`;
   const MAISON = '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5h4v5"/>';
 
   const racine = document.getElementById("appli");
@@ -226,7 +233,7 @@
     langue: garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr"),
     classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix, son: garde.son,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
-    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", defi: null, defisVus: new Set(), flash: "", // flash : « pret » → « attente » → « montre » → « cache »
+    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", epreuve: null, defi: null, defisVus: new Set(), flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     fete: false, periode: 2, effacement: false,
   };
   let minuterie = 0;
@@ -320,6 +327,12 @@
   const operation = () => [AJOUTER, ENLEVER, TABLES].includes(etat.activite);
   // « Cacher le boulier » : le même calcul, de tête. Le détail pour l'adulte garde la différence.
   const seCache = () => M.SANS_BOULIER.includes(etat.activite);
+  // Pendant une évaluation, rien n'est dit juste ou faux ; à la fin, chaque erreur se revoit (« vue » : laquelle).
+  const evalue = () => etat.epreuve !== null && etat.epreuve.vue === null;
+  const valide = (a) => M.activiteValide(memoire.evaluations(), etat.classe, etat.palier, a);
+  const porteValide = (m) => M.porteValide(memoire.evaluations(), etat.classe, etat.palier, etat.activite, m);
+  const portesEvaluees = () => M.portesEvaluees(etat.classe, etat.activite, etat.palier);
+  const coche = (fait) => (fait ? `<i class="valide" role="img" aria-label="${T.valide}">${trait(COCHE, 26, 4.5)}</i>` : "");
   const cacheBase = () => seulement(CONTINUER) && etat.porte.endsWith("-cache") && !fini();
   const parDix = () => seulement(COMPTER) && grand();
   const pousse = () => etat.defi?.etat === "cherche" || (seulement(COMPTER) && M.somme(etat.rangees) < etat.palier) || (([CONSTRUIRE, CONTINUER, PROBLEMES, AJOUTER, ENLEVER, MOITIES].includes(etat.activite) || (seulement(DIZAINES) && etat.porte === "nombre")) && !fini() && !deTete());
@@ -426,10 +439,11 @@
   }
   function lecturePortes() {
     if (seulement(FLASH)) return [T.vitesse, ...portes().map((p, i) => [T.vitesses[i], cible("porte", p)])];
-    return [T.comment, ...portes().map((p) => {
+    const choix = etat.ecran === "evaluations";
+    return [choix ? T.evaluationDe : T.comment, ...(choix ? portesEvaluees() : portes()).map((p) => {
       const [nom, sans] = nomDePorte(p);
-      return [sans ? `${nom}, ${sans.toLowerCase()}` : nom, cible("porte", p)];
-    })];
+      return [sans ? `${nom}, ${sans.toLowerCase()}` : nom, cible(choix ? "evaluer" : "porte", p)];
+    }), ...(!choix && M.evaluable(etat.activite) ? [[T.evaluation, cible("evaluations")]] : [])];
   }
   const lectureFete = () => [[T.changer, cible("changer")], [T.continuer, cible("continuer")]];
 
@@ -439,28 +453,102 @@
     window.clearTimeout(minuterie);
     etat.ecran = ecran;
     etat.serie = null;
+    if (ecran !== "resultat") etat.epreuve = null;
     etat.fete = false;
     etat.effacement = false;
     taire();
     dessiner();
   }
+  const choixAFaire = () => portes().length > 1 || M.evaluable(etat.activite);
   function ouvrir(activite) {
     etat.activite = activite;
-    if (portes().length === 1) { commencer(portes()[0]); return; }
+    if (!choixAFaire()) { commencer(portes()[0]); return; }
     aller("portes");
     direSeul(...lecturePortes());
   }
   function commencer(porte) {
     window.clearTimeout(minuterie);
     etat.ecran = "jeu";
+    etat.epreuve = null;
     etat.porte = porte;
     const ici = [etat.activite, porte, etat.palier].join();
     etat.serie = seulement(COMPTER) || ecoute() ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte, avant: dernieres[ici] });
     if (etat.serie) dernieres[ici] = etat.serie;
     etat.defisVus = new Set();
     preparer();
-    if (porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
+    lireLaQuestion();
+  }
+  function lireLaQuestion() {
+    if (etat.porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
     else direSeul(...toutLEnonce());
+  }
+
+  // ---- L'évaluation ----
+
+  // Les mêmes choix qu'à l'entraînement, avec une coche sur ceux qui sont réussis.
+  function choisirEvaluation() {
+    if (portesEvaluees().length === 1) { evaluer(portesEvaluees()[0]); return; }
+    aller("evaluations");
+    direSeul(...lecturePortes());
+  }
+  function evaluer(porte) {
+    const { classe: c, palier: p, activite: a } = etat;
+    const avant = memoire.evaluations().filter((e) => e.c === c && e.p === p && e.a === a && e.m === porte).at(-1)?.q;
+    etat.porte = porte;
+    etat.epreuve = { questions: M.tirerEvaluation(a, p, porte, avant), faites: [], vue: null, depuis: 0 };
+    etat.sansBoulier = false;
+    poserQuestion();
+  }
+  function poserQuestion() {
+    const { questions, faites } = etat.epreuve;
+    etat.ecran = "jeu";
+    etat.serie = M.question(etat.palier, etat.activite, etat.porte, questions[faites.length]);
+    etat.epreuve.depuis = Date.now();
+    preparer();
+    lireLaQuestion();
+  }
+  function repondreEvaluation(valeur) {
+    const { serie, epreuve } = etat;
+    if (Date.now() - epreuve.depuis < 500) return; // un double toucher ne répond pas à la question d'après
+    const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, valeur);
+    if (resultat === "suite") { direSeul(mot(valeur)); dessiner(); return; }
+    epreuve.faites.push({ serie, ligne: M.ligneEvaluee(serie, resultat === "juste" ? null : valeur) });
+    if (epreuve.faites.length < epreuve.questions.length) { poserQuestion(); return; }
+    memoire.noterEvaluation({ t: Date.now(), c: etat.classe, p: etat.palier, a: etat.activite, m: etat.porte, q: epreuve.faites.map((f) => f.ligne) });
+    aller("resultat");
+    if (reussieEvaluation()) sonner();
+    direSeul(...lectureResultat());
+  }
+  const erreurs = () => etat.epreuve.faites.filter((f) => f.ligne.r !== null);
+  const bonnesEvaluation = () => etat.epreuve.faites.length - erreurs().length;
+  const reussieEvaluation = () => bonnesEvaluation() >= M.regleEvaluation(etat.activite).valide;
+  const lectureResultat = () => [reussieEvaluation() ? T.valide : T.pasEncore, T.sur(mot(bonnesEvaluation()), mot(etat.epreuve.faites.length)), ...(erreurs().length ? [[T.voirErreurs, cible("erreurs")]] : [])];
+  // Une erreur se revoit avec la bonne réponse sur le boulier, comme à l'entraînement.
+  function revoir(i) {
+    const { serie, ligne } = erreurs()[i];
+    etat.ecran = "jeu";
+    etat.epreuve.vue = i;
+    etat.serie = serie;
+    serie.etat = "montre";
+    if (seulement(RANGER)) serie.poses = serie.ordre.length;
+    preparer();
+    etat.flash = "";
+    etat.ratees = [ligne.r];
+    etat.rangees = M.plateau(serie, true);
+    dessiner();
+    direSeul(conclusion(mot, (n) => M.rang(n, etat.langue)) || T.montre + mot(serie.attendu));
+  }
+  function revoirSuivante() {
+    if (etat.epreuve.vue + 1 < erreurs().length) { revoir(etat.epreuve.vue + 1); return; }
+    etat.epreuve.vue = null;
+    aller("resultat");
+  }
+  function ecranResultat() {
+    const { faites } = etat.epreuve;
+    const reussi = reussieEvaluation();
+    return `<main class="ecran resultat"><div class="titre">${reussi ? `<span class="grande-coche">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${reussi ? T.valide : T.pasEncore}</h1>${boutonVoix("direResultat")}</div>
+      <div class="notes">${faites.map((f) => (f.ligne.r === null ? `<i class="oui">${trait(COCHE, 34, 4.5)}</i>` : `<i>${f.ligne.o || [SIGNES, PARITE].includes(etat.activite) ? "" : f.ligne.n}</i>`)).join("")}</div><p class="note-sur">${T.sur(`<b>${bonnesEvaluation()}</b>`, faites.length)}</p>
+      <div class="choix">${erreurs().length ? `<button class="action suivant" data-faire="erreurs">${T.voirErreurs}</button>` : ""}<button class="action clair" data-faire="evaluer" data-valeur="${etat.porte}">${T.recommencer}</button><button class="action clair" data-faire="${reussi ? "retour" : "porte"}" data-valeur="${etat.porte}">${reussi ? T.evaluations : T.entrainer}</button></div></main>`;
   }
   const toutLEnonce = () => [...(enonceSeul() ? [] : [consigne()]), ...enonce()];
   // Ce qui se dit à chaque question, en plus de la consigne du début.
@@ -515,6 +603,7 @@
   const contexte = () => ({ c: etat.classe, a: etat.activite, m: etat.porte + (seCache() && etat.sansBoulier ? "-tete" : "") });
   function repondre(valeur) {
     if (!etat.serie || fini() || (etat.flash && etat.flash !== "cache")) return;
+    if (evalue()) { repondreEvaluation(valeur); return; }
     const { serie } = etat;
     const resultat = seulement(RANGER) ? M.toucherCarte(serie, valeur) : M.repondre(serie, valeur);
     if (resultat === "suite") { etat.ratees = []; direSeul(mot(valeur)); dessiner(); return; }
@@ -606,6 +695,12 @@
 
   // Le gros bouton du bas : un seul à la fois.
   function action() {
+    if (etat.epreuve?.vue >= 0 && etat.epreuve.vue !== null) return { nom: T.suivant, faire: revoirSuivante, suivant: true };
+    if (evalue()) {
+      const posees = M.somme(etat.rangees);
+      if ([CONSTRUIRE, CONTINUER].includes(etat.activite) && posees > M.somme(M.plateau(etat.serie))) return { nom: T.suivant, faire: () => repondre(posees), suivant: true };
+      return seulement(FLASH) && etat.flash === "pret" ? { nom: T.montrer, faire: montrerFlash } : null;
+    }
     if (!etat.serie || M.estBravo(etat.serie)) return null;
     if (etat.serie.aide && etat.serie.etat === "montre") return { nom: T.aToi, faire: refaire };
     if (fini()) return { nom: T.suivant, faire: questionSuivante, suivant: true };
@@ -624,9 +719,12 @@
     const accueil = etat.ecran === "classe";
     const maison = !accueil && etat.ecran !== "activites" && !(etat.ecran === "bilan" && !classeChoisie);
     const retour = !accueil && !(etat.ecran === "bilan" && maison);
-    const titre = accueil ? T.appli : etat.ecran === "activites" ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : T.activites[etat.activite];
+    const titre = accueil ? T.appli : etat.ecran === "activites" ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : etat.epreuve || etat.ecran === "evaluations" ? T.evaluation : T.activites[etat.activite];
     let milieu = "";
-    if (etat.ecran === "jeu" && etat.serie) {
+    if (etat.ecran === "jeu" && etat.epreuve) {
+      const { faites, questions, vue } = etat.epreuve;
+      milieu = vue === null ? questions.map((_, i) => `<span class="point${i < faites.length ? " fait" : i === faites.length ? " ici" : ""}"></span>`).join("") + `<span class="compte neutre">${faites.length + 1} / ${questions.length}</span>` : "";
+    } else if (etat.ecran === "jeu" && etat.serie) {
       const { bonnes } = etat.serie;
       const pleins = M.estBravo(etat.serie) ? 10 : bonnes % 10;
       milieu = Array.from({ length: 10 }, (_, i) => `<span class="point${i < pleins ? " plein" : ""}"></span>`).join("")
@@ -660,13 +758,13 @@
 
   function ecranActivites() {
     const onglets = M.CLASSES[etat.classe].paliers.map((p) => `<button data-faire="palier" data-valeur="${p}" aria-pressed="${p === etat.palier}">${T.jusqua}${p}</button>`).join("");
-    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}"><span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
+    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}">${coche(M.groupeValide(memoire.evaluations(), etat.classe, etat.palier, m))}<span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
     return `<main class="ecran menu"><div class="onglets">${boutonVoix("direActivites")}${onglets}</div><div class="cartes groupes">${cartes}</div></main>`;
   }
 
   function ecranGroupe() {
     const cartes = activites().map((a, i) => `<button class="carte" data-faire="activite" data-valeur="${a}"><span class="numero">${i + 1}</span>
-      ${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
+      ${coche(valide(a))}${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
     return `<main class="ecran"><div class="titre"><h1>${T.menus[etat.menu]}</h1>${boutonVoix("direGroupe")}</div><div class="cartes petites groupe">${cartes}</div></main>`;
   }
 
@@ -695,7 +793,9 @@
   const file = (genre) => `<span class="petite-file">${genre === 2 ? "" : MARE}${[0, 1].map((i) => `<span class="${genre === 3 && i === 1 ? "entoure" : ""}">${canard(genre === 2)}</span>`).join("")}${genre === 2 ? MARE : ""}</span>`;
 
   function ecranPortes() {
-    const cartes = portes().map((p, i) => {
+    const choix = etat.ecran === "evaluations";
+    const montrees = choix ? portesEvaluees() : portes();
+    const cartes = montrees.map((p, i) => {
       let image, nom;
       if (etat.activite === FLASH) {
         const eclair = `<svg style="width:5.4rem;height:5.4rem" viewBox="0 0 48 48" fill="#f9c23c" stroke="#16304f" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M27 4L12 27h11l-3 17 16-24H25z"/></svg>`;
@@ -718,9 +818,11 @@
         const [titre, detail] = nomDePorte(p);
         nom = titre + (detail ? `<small>${detail}</small>` : "");
       }
-      return `<button class="carte" data-faire="porte" data-valeur="${p}">${image}<b>${nom}</b></button>`;
-    }).join("");
-    return `<main class="ecran"><div class="titre"><h1>${etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${portes().length > 4 ? " petites portes" : portes().length > 3 ? " quatre" : ""}">${cartes}</div></main>`;
+      return choix ? `<button class="carte evaluation" data-faire="evaluer" data-valeur="${p}">${coche(porteValide(p))}${image}<b>${nom}<small>${T.enUnEssai(M.regleEvaluation(etat.activite).questions)}</small></b></button>`
+        : `<button class="carte" data-faire="porte" data-valeur="${p}">${image}<b>${nom}</b></button>`;
+    }).join("") + (!choix && M.evaluable(etat.activite) ? `<button class="carte evaluation" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image">${grandeFeuille}</span><b>${T.evaluation}</b></button>` : "");
+    const nombreDeCartes = montrees.length + (!choix && M.evaluable(etat.activite) ? 1 : 0);
+    return `<main class="ecran"><div class="titre"><h1>${choix ? T.evaluationDe : etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${nombreDeCartes > 4 ? " petites portes" : nombreDeCartes > 3 ? " quatre" : ""}">${cartes}</div></main>`;
   }
 
   // La taille du boulier selon l'écran, en rem. Les proportions sont celles des outils du site
@@ -987,7 +1089,7 @@
 
   function message() {
     if (seulement(COMPTER)) return M.somme(etat.rangees) === etat.palier ? reussite("") : "";
-    if (ecoute()) return "";
+    if (ecoute() || evalue()) return "";
     const { serie } = etat;
     if (etat.flash === "montre" || etat.flash === "attente") return "";
     // Après une erreur, une façon de couper le calcul ; avec la réponse, la même, pour la retenir.
@@ -999,6 +1101,8 @@
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
     if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
     if (fin) return `<div class="message encore">${conclut}</div>`;
+    // Une erreur d'évaluation : ce que l'enfant avait répondu, barré, puis la bonne réponse.
+    if (serie.etat === "montre" && etat.epreuve) return `<div class="message encore"><s>${etat.ratees[0]}</s> ${T.montre}${serie.attendu}</div>`;
     if (serie.etat === "montre") return `<div class="message encore">${T.montre}${serie.attendu}</div>`;
     return reussi() ? reussite("") : "";
   }
@@ -1008,7 +1112,7 @@
     const rangee = rangeeNombre();
     return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${consigne()}</h1></div>
       ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [RANGER]: rangement, [DROITE]: ligne }[etat.activite]?.() ?? ""}${touches()}
-      ${seCache() && !fini() ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
+      ${seCache() && !fini() && !etat.epreuve ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
       <div class="bas"><div aria-live="polite">${message()}</div>${etat.serie && defiPossible() ? `<button class="action defi" data-faire="essayerDefi">${T.defi(M.pousseesMini(etat.serie.nombre))}</button>` : ""}${a ? `<button class="action${a.suivant ? " suivant" : ""}" data-faire="action">${a.nom}${a.suivant && etat.serie ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>` : ""}</div>`;
   }
 
@@ -1030,10 +1134,16 @@
 
   const MARQUES = { connu: COCHE, revoir: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/>', encours: "" };
 
+  function evaluationsReussies() {
+    const faites = memoire.evaluations().filter((e) => M.activiteValide(memoire.evaluations(), e.c, e.p, e.a));
+    const uniques = [...new Map(faites.map((e) => [`${e.a}|${e.p}`, e])).values()];
+    return uniques.length ? `<div class="reussies"><b>${T.reussies}</b>${uniques.map((e) => `<span>${dessin(e.a)}${trait(COCHE, 26, 4.5)}<small>${T.jusqua}${e.p}</small></span>`).join("")}</div>` : "";
+  }
+
   function ecranBilan() {
     const b = M.bilan(memoire.reponses());
     const detail = `<button class="lien" data-faire="detail">${T.detail}</button>`;
-    if (b.nombres.length === 0) return `<main class="ecran"><div class="titre"><h1>${T.bilanVide}</h1>${boutonVoix("direBilan")}</div>${detail}</main>`;
+    if (b.nombres.length === 0) return `<main class="ecran"><div class="titre"><h1>${T.bilanVide}</h1>${boutonVoix("direBilan")}</div>${evaluationsReussies()}${detail}</main>`;
     const plusGrand = Math.max(...memoire.reponses().filter((l) => l.a !== COMPTER && (l.a <= FLASH || l.a === MANUSCRIT)).map((l) => l.p));
     const jusque = plusGrand <= 10 ? 10 : plusGrand <= 20 ? 20 : Math.ceil(plusGrand / 10) * 10;
     const etats = new Map(b.nombres.map((x) => [x.n, x.etat]));
@@ -1043,7 +1153,7 @@
     }).join("");
     const legende = [["connu", T.connus], ["encours", T.encours], ["revoir", T.revoirs]].map(([e, nom]) => `<span><i class="${e}">${MARQUES[e] ? trait(MARQUES[e], 18, 4) : ""}</i>${nom}</span>`).join("");
     return `<main class="ecran bilan"><div class="titre"><h1>${T.trouve(b.justes)}</h1>${boutonVoix("direBilan")}</div>
-      <div class="grille${jusque > 20 ? " cent" : ""}">${cases}</div><div class="legende">${legende}</div>${detail}</main>`;
+      <div class="grille${jusque > 20 ? " cent" : ""}">${cases}</div><div class="legende">${legende}</div>${evaluationsReussies()}${detail}</main>`;
   }
 
   function depuis(periode) {
@@ -1068,10 +1178,13 @@
       ${b.aides.length ? `<h2>${T.avecAide}</h2><p>${b.aides.map(([c, fois]) => `<b>${c}</b>${fois > 1 ? ` (${fois})` : ""}`).join(", ")}</p>` : ""}
       <h2>${T.nombresConnus}</h2><p>${parEtat("connu").map((x) => x.n).join(", ") || T.aucun}</p></section>
       <section><h2>${T.confusions}</h2>${liste(b.confusions.slice(0, 40).map((c) => T.confusion(c, c.activites.map((a) => T.activites[a]).join(", "))))}</section></div>`;
+    const dites = (e, x) => (e.a === M.SIGNES ? ["<", "=", ">"][x] : e.a === M.PARITE ? T.pair[x] : x);
+    const evaluations = memoire.evaluations().filter((e) => e.t >= depuis(etat.periode)).reverse();
+    const tableEvaluations = evaluations.length ? `<section><h2>${T.evaluations}</h2><table class="table-evaluations"><thead><tr>${T.colonnesEvaluation.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${evaluations.map((e) => `<tr><td>${new Date(e.t).toLocaleDateString(etat.langue)}</td><th>${T.activites[e.a]}${nomPorte(e.m, e.a) ? ` <small>${nomPorte(e.m, e.a)}</small>` : ""}</th><td>${T.jusqua}${e.p}</td><td>${M.note(e)} / ${e.q.length}</td><td>${e.q.filter((x) => x.r !== null).map((x) => `${x.o ? `${x.o} : ` : ""}<b>${dites(e, x.n)}</b> → ${dites(e, x.r)}`).join(", ")}</td></tr>`).join("")}</tbody></table></section>` : "";
     const vider = etat.effacement
       ? `<button class="danger" data-faire="viderSur">${T.viderSur}</button><button class="lien" data-faire="annuler">${T.annuler}</button>`
       : `<button class="lien" data-faire="vider">${T.vider}</button>`;
-    return `<main class="detail">${onglets}${corps}<p class="note">${T.note}</p>${memoire.reponses().length ? `<div class="titre">${vider}</div>` : ""}</main>`;
+    return `<main class="detail">${onglets}${tableEvaluations}${corps}<p class="note">${T.note}</p>${memoire.reponses().length + memoire.evaluations().length ? `<div class="titre">${vider}</div>` : ""}</main>`;
   }
 
   function dessiner() {
@@ -1085,7 +1198,7 @@
       racine.querySelector(".haut").outerHTML = haut();
       racine.querySelector(".panneau").innerHTML = panneau();
     } else {
-      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, portes: ecranPortes, bilan: ecranBilan, detail: ecranDetail }[etat.ecran];
+      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, portes: ecranPortes, evaluations: ecranPortes, resultat: ecranResultat, bilan: ecranBilan, detail: ecranDetail }[etat.ecran];
       racine.innerHTML = haut() + (corps ? corps() : `<main class="jeu${grand() ? " grand" : ""}">${avecBoulier() ? boulier() : ""}<div class="panneau">${panneau()}</div></main>`);
       racine.dataset.signature = signature;
       window.scrollTo(0, 0);
@@ -1104,8 +1217,10 @@
 
   const FAIRE = {
     retour: () => {
-      if (etat.ecran === "jeu") aller(portes().length > 1 ? "portes" : "groupe");
-      else aller({ portes: "groupe", groupe: "activites", detail: "bilan" }[etat.ecran] || "classe");
+      if (etat.ecran === "jeu" && etat.epreuve && !evalue()) { etat.epreuve.vue = null; aller("resultat"); }
+      else if (etat.ecran === "jeu" && etat.epreuve) aller(portesEvaluees().length > 1 ? "evaluations" : "portes");
+      else if (etat.ecran === "jeu") aller(choixAFaire() ? "portes" : "groupe");
+      else aller({ resultat: portesEvaluees().length > 1 ? "evaluations" : "portes", evaluations: "portes", portes: "groupe", groupe: "activites", detail: "bilan" }[etat.ecran] || "classe");
     },
     langue: () => { etat.langue = etat.langue === "fr" ? "en" : "fr"; garder(); dessiner(); },
     billes: (v) => { etat.bleu = v === "bleu"; garder(); dessiner(); },
@@ -1121,6 +1236,8 @@
     dansBande: (v) => dire(...Array.from({ length: ecoute() ? 31 - Number(v) : 1 }, (_, i) => [mot(Number(v) + i), cible("dansBande", Number(v) + i)])),
     activite: (v) => { etat.sansBoulier = false; ouvrir(Number(v)); },
     porte: (v) => commencer(v),
+    evaluations: choisirEvaluation, evaluer, erreurs: () => revoir(0),
+    direResultat: () => dire(...lectureResultat()),
     continuer: () => { if (seulement(COMPTER)) { preparer(); direSeul(consigne()); } else questionSuivante(); },
     changer: () => { const a = activiteSuivante(); if (a === null) aller("activites"); else ouvrir(a); },
     maison: () => aller("activites"),

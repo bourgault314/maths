@@ -12,6 +12,8 @@
     bravoTousLes: 10,
     essais: 2, // après deux erreurs sur un nombre, le boulier montre la réponse (une seule pour comparer : il n'y a que deux choix)
     ecartApresErreur: 2, // un nombre raté revient après ce nombre d'autres questions
+    evaluation: { questions: 10, valide: 8, selon: {} }, // un seul essai par question ; « selon » : { activité: { questions, valide } } quand une activité en demande d'autres
+    evaluationsMax: 2000, // les plus récentes
     journalMax: 40000, // plus d'un an à cent réponses par jour ; ensuite les plus anciennes sortent
   };
 
@@ -385,6 +387,67 @@
     return poser(serie, hasard);
   }
 
+  // ---- L'évaluation : une par façon de jouer, dix questions tirées d'avance ----
+
+  const regleEvaluation = (activite) => REGLES.evaluation.selon[activite] || REGLES.evaluation;
+  // L'écran se montre d'abord sur « Je construis » (25/12/2026) ; les autres activités attendent l'avis de Gwenaël.
+  const EVALUEES = [CONSTRUIRE];
+  const SANS_EVALUATION = [COMPTER, TRACER, MANUSCRIT]; // pas de question, ou une écriture que l'appli peut mal lire
+  const evaluable = (activite) => EVALUEES.includes(activite);
+  // Toutes les façons de jouer, sauf écouter la comptine (pas de question) et celles qui remélangent les autres.
+  const portesEvaluees = (classe, activite, palier) => portes(classe, activite, palier).filter((p) => !["ecoute", "tout", "melange", "toutes"].includes(p));
+
+  // Tout est retiré à chaque essai. « avant » : les questions de l'essai précédent, { k, r }. Les nombres ratés
+  // reviennent toujours ; les autres changent autant que possible et couvrent toute l'étendue du palier.
+  function tirerEvaluation(activite, palier, porte, avant = [], hasard = Math.random) {
+    const total = regleEvaluation(activite).questions;
+    const nombres = tirables(activite, palier, porte);
+    const zone = (k) => Math.floor((nombres.indexOf(k) * total) / nombres.length);
+    const vus = new Set(avant.map((q) => q.k));
+    const pris = [...new Set(avant.filter((q) => q.r !== null).map((q) => q.k))].filter((k) => nombres.includes(k)).slice(0, total);
+    while (pris.length < total) {
+      const poids = (k) => 1e4 * pris.filter((x) => x === k).length + 100 * vus.has(k) + 10 * pris.filter((x) => zone(x) === zone(k)).length + hasard();
+      pris.push(nombres.map((k) => [poids(k), k]).reduce((a, x) => (x[0] < a[0] ? x : a))[1]);
+    }
+    // L'ordre : jamais deux fois de suite le même nombre, et pas celui de la fois d'avant.
+    const defaut = (l) => l.some((k, i) => i && k === l[i - 1]) || (avant.length > 0 && l[0] === avant[0].k);
+    let ordre = melanger(pris, hasard);
+    for (let essai = 0; essai < 200 && defaut(ordre); essai += 1) ordre = melanger(pris, hasard);
+    return ordre;
+  }
+  // Une question toute prête, sur ce nombre-là.
+  const question = (palier, activite, porte, k, hasard = Math.random) => poser({ palier, activite, porte, nombres: [], paquet: [], nombre: k, bonnes: 0, erreurs: 0, aide: false, essais: 0, poussees: 0, etat: "cherche" }, hasard);
+
+  // Une évaluation finie : { t, c, p, a, m: façon de jouer, q: [{ k: nombre tiré, n: réponse attendue, r: réponse donnée ou null si juste, o: calcul écrit }] }
+  const note = (evaluation) => evaluation.q.filter((x) => x.r === null).length;
+  const ligneEvaluee = (serie, r) => {
+    const o = serie.activite === SIGNES ? serie.termes.join("?") : serie.activite === RANGER ? serie.cartes.join("?") : ecriture(serie);
+    return { k: serie.nombre, n: serie.attendu, r, ...(o ? { o } : {}) };
+  };
+  const reussieEvaluation = (evaluation) => note(evaluation) >= regleEvaluation(evaluation.a).valide;
+  // Pour cette classe et ce palier. Une évaluation ratée ensuite n'enlève rien.
+  const porteValide = (evaluations, c, p, a, m) => evaluations.some((e) => e.c === c && e.p === p && e.a === a && e.m === m && reussieEvaluation(e));
+  const activiteValide = (evaluations, c, p, a) => evaluable(a) && portesEvaluees(c, a, p).every((m) => porteValide(evaluations, c, p, a, m));
+  function groupeValide(evaluations, c, p, menu) {
+    const aFaire = activites(p, menu, c).filter((a) => !SANS_EVALUATION.includes(a));
+    return aFaire.length > 0 && aFaire.every((a) => activiteValide(evaluations, c, p, a));
+  }
+  function ecrireEvaluations(evaluations) {
+    return JSON.stringify(evaluations.slice(-REGLES.evaluationsMax).map(({ t, c, p, a, m, q }) => [Math.floor(t / 1000), c, p, a, m, q.map(({ k, n, r, o }) => (o ? [k, n, r, o] : [k, n, r]))]));
+  }
+  function relireEvaluations(texte) {
+    let lu = null;
+    try { lu = JSON.parse(texte); } catch { return []; }
+    if (!Array.isArray(lu)) return [];
+    return lu.filter((e) => Array.isArray(e) && Array.isArray(e[5]) && e[5].every(Array.isArray))
+      .map(([t, c, p, a, m, q]) => ({ t: t * 1000, c, p, a, m, q: q.map(([k, n, r, o]) => ({ k, n, r, ...(o === undefined ? {} : { o }) })) }))
+      .filter((e) => Number.isFinite(e.t) && entier(e.c, 0, CLASSES.length - 1) && entier(e.p, 1, 100) && entier(e.a, CONSTRUIRE, MANUSCRIT)
+        && typeof e.m === "string" && PORTE.test(e.m) && entier(e.q.length, 1, 20)
+        && e.q.every((x) => entier(x.k, 0, 100100) && entier(x.n, 0, 100)
+          && (x.r === null || entier(x.r, 0, 999)) && (x.o === undefined || /^[\d+−×÷=?]{3,15}$/.test(x.o))))
+      .slice(-REGLES.evaluationsMax);
+  }
+
   // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».
   const estFinie = (serie) => ["juste", "montre", "refait"].includes(serie.etat);
   function repondre(serie, valeur) {
@@ -530,6 +593,7 @@
     }));
   }
 
+  const PORTE = /^[a-z]+(-[\d.]+)?(-(tete|cache))?$/;
   const entier = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 
   function relireJournal(texte) {
@@ -538,7 +602,7 @@
     if (!Array.isArray(lu)) return [];
     return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o = null, g = null, h = null]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === null ? {} : { o }), ...(g === null ? {} : { g }), ...(h === null ? {} : { h }) }))
       .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, MANUSCRIT)
-        && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-[\d.]+)?(-(tete|cache))?$/.test(l.m)
+        && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && PORTE.test(l.m)
         && (l.o === undefined || /^[\d+−×÷=?]{3,12}$/.test(l.o))
         && (l.g === undefined || entier(l.g, 1, 999)) && (l.h === undefined || l.h === 1)
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
@@ -627,6 +691,7 @@
     MENUS, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
+    evaluable, regleEvaluation, portesEvaluees, tirerEvaluation, question, note, ligneEvaluee, reussieEvaluation, porteValide, activiteValide, groupeValide, ecrireEvaluations, relireEvaluations,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulier = api;
