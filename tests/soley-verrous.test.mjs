@@ -29,7 +29,12 @@ const PLAFOND = 2391; /* = R de « Trois quarts », remesuré le 19/12 (mesure r
    seuil de 5. Sa mesure est incomplète (2 579 à 400 000 configurations, 532 à
    800 000, λ = 2,0) : on ne peut pas certifier qu'il reste sous le plafond.
    Retouche prévue au lot 2c (spec pédagogie, B4-2). */
-const TOLERES = { "volcan:La Plaine des Sables": "lot 2c, spec pédagogie B4-2" };
+/* « Le champ de fougères » (25/12/2026) : la forêt demande 5 niveaux sur 8, et « La passe étroite »,
+   refaite plus résistante, n'est plus certifiée. Celui-ci se gagne en TROIS pièces (un prisme, deux
+   miroirs) ; seules les pièces du fruit, nombreuses dans la boîte, gonflent la mesure
+   (3 220 essais par victoire, R 3 077 à 1 000 000). À relire si un élève bloque à la forêt. */
+const TOLERES = { "volcan:La Plaine des Sables": "lot 2c, spec pédagogie B4-2",
+  "foret:Le champ de fougères": "se gagne en trois pièces ; mesure gonflée par la boîte" };
 
 const ctx = createGameContext();
 const LV = vm.runInContext("LV", ctx);

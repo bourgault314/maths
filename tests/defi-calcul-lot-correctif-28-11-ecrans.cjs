@@ -200,7 +200,7 @@ async function cas(nom, f) {
     await s.ctx.close();
   });
 
-  await cas("boulier : « Ajouter un chiffre en passant la dizaine », jamais sur les touches (810 × 980, 1080 × 730, rotation)", async () => {
+  await cas("boulier : « Ajouter 2, 3… 9 en passant la dizaine », jamais sur les touches (810 × 980, 1080 × 730, rotation)", async () => {
     const s = await ouvrir(nav, base, {parcours: repris("A10-2")});
     await appel(s.p, "reprendre", "A10", 2, 0);
     await pause(s.p, 800);

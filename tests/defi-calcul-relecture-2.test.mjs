@@ -212,7 +212,7 @@ test("A2 : chaque « À retenir » écrit son calcul ; A2-2, les paires de dizai
 test("les titres des niveaux se lisent : chacun a au moins un mot", () => {
   NIVEAUX.forEach(({niveau, cle}) => assert.match(niveau.titre, /[a-zà-ÿ]{2,}/i, `${cle} : « ${niveau.titre} »`));
   assert.equal(CORE.niveauDe("A5-1").niveau.titre, "ajouter 9");
-  assert.equal(CORE.niveauDe("A6-4").niveau.titre, "retirer 48, 49… 98, 99");
+  assert.equal(CORE.niveauDe("A6-4").niveau.titre, "Soustraire 48, 49… 98, 99");
   assert.equal(CORE.niveauDe("M1-3").niveau.titre, "n’importe quel nombre (46, 136, 470…)");
   // Plus de « trou » dans un titre : « nombre manquant ».
   NIVEAUX.forEach(({niveau, cle}) => assert.doesNotMatch(niveau.titre, /\btrous?\b/, cle));
@@ -265,8 +265,8 @@ test("la bande « Mode professeur » : au téléphone, « Mode professeur · Qui
 test("les adresses des fichiers changés (cache) ; la copie du moteur pour la page prof", async () => {
   assert.match(PAGE, /defi_calcul\.css\?v=20261225-8/);
   // (Lot 3c « J'écris sur des calculs qui changent » : le cœur et les aides, 20261113-5.)
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261225-3/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261225-3/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261225-4/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261225-4/);
   const copie = await lire("../_serveur/public/prof/defi_calcul_core.js");
   assert.equal(copie, await lire("../outils/calcul_mental/defi_calcul_core.js"), "copie octet pour octet");
 });

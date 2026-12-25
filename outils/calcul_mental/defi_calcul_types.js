@@ -53,8 +53,8 @@
     // Lot « les étoiles qui manquent » (23/12/2026) : noms et phrases de la
     // page validée par Gwenaël.
     "A11-2": [
-      {n: 1, nom: "Enlever à des dizaines", axes: ["sorte 0","sorte 1"]},
-      {n: 2, nom: "Enlever 1 ou 2", axes: ["sorte 2"], exemple: "17 − 2 = □", graine: 1}
+      {n: 1, nom: "Soustraire à 20, 30… 90", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Soustraire 1 ou 2", axes: ["sorte 2"], exemple: "17 − 2 = □", graine: 1}
     ],
     "A5-6": [
       {n: 1, nom: "", axes: null}
@@ -65,8 +65,8 @@
     ],
     "N1-5": [
       {n: 1, nom: "Même dénominateur", axes: ["sorte 0"], phrase: "Les parts sont pareilles : je compare combien il y en a."},
-      {n: 2, nom: "Une seule part", axes: ["sorte 1"], exemple: "1/3 □ 1/5", graine: 1, phrase: "Plus on coupe, plus les parts sont petites."},
-      {n: 3, nom: "Avec 1", axes: ["sorte 2"], exemple: "4/4 □ 1", graine: 1, phrase: "4 quarts, c’est 1."}
+      {n: 2, nom: "Numérateur 1", axes: ["sorte 1"], exemple: "1/3 □ 1/5", graine: 1, phrase: "Plus on coupe, plus les parts sont petites."},
+      {n: 3, nom: "Comparer à 1", axes: ["sorte 2"], exemple: "4/4 □ 1", graine: 1, phrase: "4 quarts, c’est 1."}
     ],
     "N1-6": [
       {n: 1, nom: "Même numérateur", axes: ["sorte 0"], exemple: "5/12 □ 5/9", graine: 1, phrase: "Autant de parts, mais les neuvièmes sont plus grands que les douzièmes."},
@@ -97,7 +97,7 @@
     ],
     "E4-2": [
       {n: 1, nom: "Multiplier ou diviser", axes: ["sorte 0"], phrase: "Je n’ai pas besoin de trouver 𝑥 : je multiplie les deux côtés par 2."},
-      {n: 2, nom: "Ajouter ou enlever", axes: ["sorte 1"], exemple: "3𝑥 = 7, donc 3𝑥 + 2 = □", graine: 1, phrase: "J’ajoute 2 des deux côtés."},
+      {n: 2, nom: "Ajouter ou soustraire", axes: ["sorte 1"], exemple: "3𝑥 = 7, donc 3𝑥 + 2 = □", graine: 1, phrase: "J’ajoute 2 des deux côtés."},
       {n: 3, nom: "Les deux à la suite", axes: ["sorte 3"], exemple: "3𝑥 = 7, donc 6𝑥 − 1 = □", graine: 1, phrase: "D’abord × 2 des deux côtés, puis − 1."},
       {n: 4, nom: "Avec deux lettres", axes: ["sorte 2"], exemple: "𝑎 + 𝑏 = 10, donc 2𝑎 + 2𝑏 = □", graine: 1, phrase: "Je multiplie toute la somme par 2."}
     ],
@@ -112,7 +112,7 @@
       {n: 4, nom: "Dit avec des mots", axes: ["sorte 3"], exemple: "Le double de 𝑥 = □", graine: 1, phrase: "Le double, c’est 2 fois. Le carré, c’est le nombre multiplié par lui-même."}
     ],
     "L5-2": [
-      {n: 1, nom: "Que des 𝑥²", montre: "Tuiles", axes: ["sorte 0","sorte 1"], phrase: "J’ajoute des 𝑥² entre eux."},
+      {n: 1, nom: "Seulement des 𝑥²", montre: "Tuiles", axes: ["sorte 0","sorte 1"], phrase: "J’ajoute des 𝑥² entre eux."},
       {n: 2, nom: "Des 𝑥² et des 𝑥", montre: "Tuiles", axes: ["sorte 2","sorte 3"], exemple: "2𝑥² − 3𝑥 + 𝑥² = □𝑥² − 3𝑥", graine: 1, phrase: "Les 𝑥² ensemble. Les 𝑥 restent à part : ce ne sont pas les mêmes termes."}
     ],
     "L5-3": [
@@ -178,15 +178,15 @@
       {n: 2, nom: "Une proportion en pourcentage", axes: ["sorte 1"], exemple: "9 sur 10, c’est □ %.", graine: 1}
     ],
     "F11-4": [
-      {n: 1, nom: "Une seule part", axes: ["sorte 0","sorte 3"], exemple: "1/8 de □ = 4", graine: 1},
-      {n: 2, nom: "Plusieurs parts", axes: ["sorte 1","sorte 2"]}
+      {n: 1, nom: "On connaît une part", axes: ["sorte 0","sorte 3"], exemple: "1/8 de □ = 4", graine: 1},
+      {n: 2, nom: "On connaît plusieurs parts", axes: ["sorte 1","sorte 2"]}
     ],
     "D16-1": [
       {n: 1, nom: "Estimer", axes: ["sorte 0"]},
       {n: 2, nom: "Avec un produit connu", axes: ["sorte 1"], exemple: "34 × 43 = 1 462, donc 3,4 × 4,3 = □", graine: 1}
     ],
     "P2-1": [
-      {n: 1, nom: "Une seule part", axes: ["sorte 0","sorte 1"]},
+      {n: 1, nom: "50 %, 25 %, 20 %, 10 %", axes: ["sorte 0","sorte 1"]},
       {n: 2, nom: "75 %", axes: ["sorte 2"], exemple: "75 % de 24 = □", graine: 1}
     ],
     "D14-3": [
@@ -411,17 +411,17 @@
       {n: 3, nom: "L’écart", axes: ["sorte 1"], exemple: "En 3 : 7, la 2e part a 8 de plus. Le total vaut □.", graine: 3}
     ],
     "X8-2": [
-      {n: 1, nom: "Même nombre", axes: ["sorte 0","sorte 1"]},
+      {n: 1, nom: "Puissances d’un même nombre", axes: ["sorte 0","sorte 1"]},
       {n: 2, nom: "Une fraction à une puissance", axes: ["sorte 2"], exemple: "(5/2)⁻³ = □/□", graine: 1}
     ],
     "X9-1": [
       {n: 1, nom: "Multiplier", axes: ["sorte 0"]},
       {n: 2, nom: "Diviser", axes: ["sorte 1"], exemple: "√54 ÷ √6 = □", graine: 1},
-      {n: 3, nom: "Le carré d’une racine", axes: ["sorte 2","sorte 3"], exemple: "(4√2)² = □", graine: 1}
+      {n: 3, nom: "Le carré d’une racine carrée", axes: ["sorte 2","sorte 3"], exemple: "(4√2)² = □", graine: 1}
     ],
     "X9-2": [
-      {n: 1, nom: "Sortir de la racine", axes: ["sorte 0","sorte 1"]},
-      {n: 2, nom: "Rentrer dans la racine", axes: ["sorte 2"], exemple: "2√7 = √□", graine: 1},
+      {n: 1, nom: "De √50 à 5√2", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "De 5√2 à √50", axes: ["sorte 2"], exemple: "2√7 = √□", graine: 1},
       {n: 3, nom: "Ajouter", axes: ["sorte 3"], exemple: "√18 + √32 = □√□", graine: 1}
     ],
     "R7-1": [
@@ -437,7 +437,7 @@
       {n: 2, nom: "𝑥 ± b au dénominateur", axes: ["sorte 2"]}
     ],
     "E2-3": [
-      {n: 1, nom: "Le sens reste", axes: ["écriture iq-pos","cas iq-deux le sens reste"], exemple: "6𝑥 − 7 ⩽ −37 ⟺ 𝑥 □ □", graine: 1},
+      {n: 1, nom: "Le sens ne change pas", axes: ["écriture iq-pos","cas iq-deux le sens reste"], exemple: "6𝑥 − 7 ⩽ −37 ⟺ 𝑥 □ □", graine: 1},
       {n: 2, nom: "Le sens change", axes: ["écriture iq-neg","cas iq-deux le sens change"]}
     ],
     "L3-1": [
@@ -504,7 +504,7 @@
     "V1-2": [
       {n: 1, nom: "Puissances", axes: ["sorte 0","sorte 1"]},
       {n: 2, nom: "1/𝑥 et 1/𝑥²", axes: ["sorte 2"], exemple: "(4/𝑥)′ = □/𝑥²", graine: 1},
-      {n: 3, nom: "Racine", axes: ["sorte 3"], exemple: "(6√𝑥)′ = □/√𝑥", graine: 1}
+      {n: 3, nom: "Racine carrée", axes: ["sorte 3"], exemple: "(6√𝑥)′ = □/√𝑥", graine: 1}
     ],
     "V1-5": [
       {n: 1, nom: "Inverse", axes: ["sorte 0"]},

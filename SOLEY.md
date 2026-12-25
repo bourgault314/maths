@@ -61,7 +61,7 @@ fichiers modifiés → tests → reste à vérifier.
 
 | Monde | Palier | Contenu | Niveaux |
 |---|---|---|---|
-| Le lagon | 6e | découverte, partage égal — dont 5 niveaux-découverte (demi, tiers, quart, sixième, **recouper**) | 11 |
+| Le lagon | 6e | découverte, partage égal — dont 5 niveaux-découverte (demi, tiers, quart, sixième, **recouper**), 2 défis | 13 |
 | Les champs de canne | 6e | partage JOUÉ à fond : surplus, pièges, fruits à valeur, portes orientées (refonte 08/2026) — **aucune découverte** (le monde reste contournable), mais 2 points de cours `cours` (neuvième, douzième) et 1 explication d'entrée `intro` (les portes) | 9 |
 | Les pitons | 6e | équivalences, comparaisons — la 1re passe du jeu s'explique ici (« Quel rayon passe ? ») ; 3 points de cours `cours` : équivalence, écritures, comparaison ; étoffé au lot pitons-1 (« Le sentier des écritures ») ; **en monde 3 depuis le lot pitons-2** (17/08) ; **refonte du 23/12/2026** : 2 niveaux d'entraînement, 5-6-7 refaits, 2 défis | 11 (dont 2 défis) |
 | La forêt | 6e | additions (lentille), équivalences — dont 2 niveaux-découverte (somme, même dénominateur) ; depuis le lot pitons-2 elle accueille « La passe étroite » (le 1er niveau du jeu où la lentille est OBLIGATOIRE) et finit sur « Le tamis », son plus dur | 10 |
@@ -70,12 +70,29 @@ fichiers modifiés → tests → reste à vérifier.
 | Le marché | 6e | 0,5 ; 25 % ; 100 % (écritures) | 6 |
 | Les tunnels | Révisions | labyrinthes denses (41-64 % de roches), esprit de l'original | 8 (dont « Le prisme scellé » et « La galerie scellée ») |
 | Mafate | Expert | tout combiné, 2 soleils, grands plateaux | 7 (dont « Les verrous du cirque ») |
+| La vieille usine | En plus | **à côté du chemin** (25/12/2026, voir plus bas) : des machines scellées en panne | 9 (dont 4 défis) |
+
+**Repris le 25/12/2026** (audit « comme un grand studio », accord de Gwenael sur chaque point) :
+- douze plateaux refaits, même nom : La passe étroite, Cinq sixièmes, Un et demi, Écritures décimales, La balance,
+  Le tiers et le sixième, Trop gros pour passer, À chacun son soleil, La virgule sous la roche, La galerie des
+  sixièmes, Les seizièmes ; « L'étiquette 0,75 » laisse la place à « Rendre la monnaie » (identifiant retiré, jamais réutilisé) ;
+- cinq plateaux ajoutés : Le détour du corail, Le cœur (défis du lagon), Droit au but, L'escargot, Le chat (tunnels).
+  Lagon 13, tunnels 13 ;
+- `virgule:true` sur un niveau écrit ses rayons, son soleil et ses parts en nombres à virgule (`fdec`, levels.js) ;
+- les passes étroites sont deux mâchoires de pierre claire à bord doré (`gateSVG`) ; le fond des tunnels est une galerie
+  FROIDE (jamais de lave qui luit, règle du 18/12).
+
+**Un monde à côté du chemin** : `aCote:'canne'` dans WORLDS (toujours en dernier). `CHEMIN` = les neuf mondes du sentier ;
+le sentier, le monde en cours, « Monde suivant » et les conditions d'ouverture ne regardent que lui. L'usine s'ouvre quand
+la canne est réussie et n'ouvre rien : l'élève décide s'il y va. Sur la carte, un petit point (`A_COTE`, ui.js) près de son
+dessin (`vieilleUsine`) ; ses fenêtres s'allument quand le monde est réussi. Elle n'est pas proposée comme décor dans
+« Crée ton niveau » : la liste du serveur (`SOLEY_NIVEAU_MONDES`) ne la connaît pas.
 
 Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 du 17/04/2025 ;
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 91 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 105 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques

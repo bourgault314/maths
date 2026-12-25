@@ -254,7 +254,7 @@ const NOMOBJ = { sun: 'Soleil', target: 'Case créole', rock: 'Roche', fruit: 'F
    des patates de corail, à la canne des touffes de cannes, à la forêt des fougères (lot « décors » : un nom par monde), et la
    case y est un kiosque. Le nom suit le dessin, sinon l'editeur ment. */
 const NOMOBST = { lagon: 'Patate de corail', canne: 'Touffe de cannes', foret: 'Fougère', pitons: 'Aiguille de roche',
-                  volcan: 'Basalte', soleils: 'Nuage', marche: 'Caisse du marché', tunnels: 'Roche', mafate: 'Rempart' };
+                  volcan: 'Basalte', soleils: 'Nuage', marche: 'Caisse du marché', tunnels: 'Roche', mafate: 'Rempart', usine: 'Tonneau' };
 const NOMCASE = { foret: 'Kiosque' };
 const nomObjet = function(type){
   if (type === 'rock')   return NOMOBST[D.w] || 'Roche';
@@ -1086,6 +1086,7 @@ function normaliser(n){
     garde.coursSiAbsent = src.coursSiAbsent.slice();
   if (mot(src.coursFruits)) garde.coursFruits = src.coursFruits;
   if (src.defi === true) garde.defi = true;
+  if (src.virgule === true) garde.virgule = true;
   if (Object.keys(garde).length) v.garde = garde;
   return v;
 }
@@ -1267,7 +1268,8 @@ function blocExport(){
   L.push(' {w:\'' + D.w + '\',name:' + txtStr(D.name) + (D.dec ? ',dec:\'' + D.dec + '\'' : '') +
     (g.intro ? ',intro:\'' + g.intro + '\'' : '') + (g.cours ? ',cours:\'' + g.cours + '\'' : '') +
     (g.coursSiAbsent ? ',coursSiAbsent:[' + g.coursSiAbsent.map(function(c){ return '\'' + c + '\''; }).join(',') + ']' : '') +
-    (g.coursFruits ? ',coursFruits:\'' + g.coursFruits + '\'' : '') + (g.defi ? ',defi:true' : '') + ',');
+    (g.coursFruits ? ',coursFruits:\'' + g.coursFruits + '\'' : '') + (g.defi ? ',defi:true' : '') +
+    (g.virgule ? ',virgule:true' : '') + ',');
   L.push('  sub:' + txtStr(D.sub) + ',');
   if (D.hint && D.hint.trim()) L.push('  hint:' + txtStr(D.hint) + ',');
   L.push('  cols:' + D.cols + ',rows:' + D.rows + ',suns:[' + D.suns.map(function(s){

@@ -25,7 +25,7 @@ const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const espaces = t => String(t).replace(/[  ]/g, " ");
 const SERIES = 2000;
 const ETOILES = ["T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1"];
-const NOMS = ["Degrés et radians", "Cosinus et sinus remarquables", "Sur tout le cercle", "Produit scalaire en coordonnées", "Avec l’angle, la bilinéarité", "Cercles",
+const NOMS = ["Degrés et radians", "Cosinus et sinus : valeurs remarquables", "Cosinus et sinus sur le cercle trigonométrique", "Produit scalaire en coordonnées", "Produit scalaire : avec l’angle, les normes", "Équation d’un cercle",
   "Les quatre calculs d’évolution"];
 const LONGUEURS = {"T1-1": 7, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8};
 // (Les deux étoiles de la rangée : la réponse est un code, pas un nombre.)
@@ -93,7 +93,7 @@ test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, «
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-3`)));
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-4`)));
   assert.match(page, /defi_calcul\.css\?v=20261225-8/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));

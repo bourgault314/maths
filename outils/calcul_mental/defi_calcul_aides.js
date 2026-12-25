@@ -7470,7 +7470,7 @@
     if (o.oppose) return `Droite graduée, zéro au milieu : ${relatif(o.n)} et ${cache ? "un nombre à trouver" : relatif(-o.n)}, à ${nombre(Math.abs(o.n))} pas de 0, de chaque côté.`;
     const morceaux = (o.sauts || []).map(([a, b], k) => (k > 0 && o.dernierSaut === "cache" && cache && !o.fini ? "encore un saut" : `${sautTexte(b - a)}`)).join(", puis ");
     if (o.trouDepart) return `Droite graduée, zéro au milieu : on part d’un nombre ${cache ? "à trouver" : relatif(o.depart)}, ${morceaux}, et on arrive à ${relatif(o.arrivee)}.`;
-    if (o.trouSaut && o.retire) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ? Retirer le nombre cherché, c’est avancer d’autant." : ` : ${morceaux} ; retirer ${relatif(o.total)}, c’est avancer de ${nombre(Math.abs(o.total))}`}.`;
+    if (o.trouSaut && o.retire) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ? Soustraire le nombre cherché, c’est avancer d’autant." : ` : ${morceaux} ; soustraire ${relatif(o.total)}, c’est avancer de ${nombre(Math.abs(o.total))}`}.`;
     if (o.trouSaut) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ?" : ` : ${morceaux}`}.`;
     return `Droite graduée, zéro au milieu : on part de ${relatif(o.depart)}, ${morceaux} : on arrive à ${cache ? "un nombre à trouver" : relatif(o.arrivee)}.`;
   }
