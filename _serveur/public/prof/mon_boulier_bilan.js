@@ -249,14 +249,21 @@
       default: return null;
     }
   }
+  // Les cases qui ne sont pas tout à fait une façon de jouer : leur nom, et le geste à refaire.
+  const CASES_A_PART = {
+    cadre: { nom: "Le cadre à dix cases", conseil: "Remplir d’abord la rangée de 5, puis compléter. Le même travail se fait avec les billes." },
+    voisins: { nom: "Le voisin, juste avant et juste après", conseil: "Ajouter une seule bille pour le nombre d’après, en enlever une seule pour le nombre d’avant." },
+    dixautour: { nom: "Dix de plus, dix de moins", conseil: "Ajouter une rangée entière, puis en enlever une : seules les dizaines changent." },
+    ecrire: { conseil: "Refaire le geste dans « Je trace », puis écrire le nombre dicté." },
+  };
   function revoirDuJour(brut) {
     return P.aRevoirDuJour(brut).map(({ c, p: niveau, genre, jour }) => {
       const p = ["autrement", "partage"].includes(genre) ? 10 : niveau; // « Je décompose » s'arrête à 10
       const jeu = M.CLASSES[c]?.paliers.includes(p) && jeuDuJour(genre, c, p);
       if (!jeu) return null;
       const [a, m] = jeu;
-      const nom = joindre(genre === "voisins" ? P.ACTIVITES[a] : genre === "dixautour" ? "J’ajoute et j’enlève, des dizaines" : nomDuJeu(a, m), jusqua(p));
-      return { nom, jour, conseil: conseiller(a, m, p, null), lien: P.lienDe({ c, p, a, m }) };
+      const { nom = nomDuJeu(a, m), conseil = conseiller(a, m, p, null) } = CASES_A_PART[genre] || {};
+      return { nom: joindre(nom, jusqua(p)), jour, conseil, lien: P.lienDe({ c, p, a, m }) };
     }).filter(Boolean);
   }
 
@@ -391,7 +398,7 @@
   }
 
   // Un jour et une façon de jouer : une séance. Une évaluation : une séance à elle seule. La plus récente d'abord.
-  function lesSeances(journal, evaluations) {
+  function lesSeances(journal, evaluations, cartes) {
     const seances = new Map();
     journal.forEach((l) => {
       const jour = P.jourDe(l.t);
@@ -402,7 +409,8 @@
       s.t = l.t;
       seances.set(cle, s);
     });
-    return [...seances.values()].concat(evaluations.map((x) => {
+    const duJour = cartes.map((x) => ({ jour: x.jour, nom: "Le nombre du jour", questions: x.faites, reussies: x.justes, t: x.t }));
+    return [...seances.values(), ...duJour].concat(evaluations.map((x) => {
       const e = evaluationsDe(x.c, x.p, E.activiteDe(x)).find((y) => y.id === x.e);
       return { jour: P.jourDe(x.t), nom: e ? nomDeLEvaluation(e) : P.ACTIVITES[E.activiteDe(x)], evaluation: true, justes: E.note(x), sur: x.q.length, reussie: E.reussie(x), t: x.t };
     })).sort((x, y) => y.t - x.t);
@@ -424,7 +432,7 @@
 
     const rangees = niveaux.flatMap((n) => n.groupes.flatMap((g) => g.rangees)).sort((x, y) => y.dernier - x.dernier);
     const bloquees = rangees.filter((r) => r.bloque);
-    const seances = lesSeances(journal, evaluations);
+    const seances = lesSeances(journal, evaluations, P.cartesCommencees(brut));
     return {
       derniere: seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
       reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length, revoir: revoirDuJour(brut),

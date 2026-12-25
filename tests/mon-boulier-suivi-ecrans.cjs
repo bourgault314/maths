@@ -272,6 +272,20 @@ async function eleve(nav, s, format, vp) {
   await page.locator(".haut a.rond").click();
   await page.waitForURL(`${ESPACE}**`);
   await page.locator("#applis li", { hasText: "Mon boulier" }).waitFor();
+
+  // « Non, ce n'est pas moi » avec sa carte ouverte : l'écran qu'un retour en arrière rouvrirait n'a plus rien d'elle.
+  await page.locator("#applis li", { hasText: "Mon boulier" }).locator("a, button").first().click();
+  await page.locator('main [data-faire="menu"], main [data-faire="classe"]').first().waitFor();
+  if (await page.locator('main [data-faire="classe"]').count()) await page.locator('main [data-faire="classe"]').first().click();
+  await page.locator(".bandeau-jour").click();
+  await page.locator(".carte-jour").waitFor();
+  await ctx.route(`${ESPACE}?*`, (route) => route.fulfill({ status: 204 })); // la page reste, comme au retour en arrière
+  await page.evaluate(() => { const vrai = Date.now; Date.now = () => vrai() + 11 * 60000; document.dispatchEvent(new Event("visibilitychange")); });
+  await page.locator("#suivi-garde-non").click();
+  await page.waitForFunction(() => !document.querySelector(".carte-jour") && document.querySelector('main [data-faire="classe"]'));
+  await page.locator('main [data-faire="classe"]').first().click();
+  assert.equal(await page.locator(".bandeau-jour").count(), 0, `${format} : le visiteur n'a pas la carte de l'élève`);
+  assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-mon-boulier-jour")), null, `${format} : ni sur l'appareil`);
   assert.deepEqual(ctx.erreurs, [], `${format} : aucune erreur de page`);
   await ctx.close();
   return { format, defile };

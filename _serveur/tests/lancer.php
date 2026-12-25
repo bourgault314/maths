@@ -14792,8 +14792,13 @@ verifier("mon-boulier — d'un bout à l'autre : la classe, l'envoi, la lecture,
     egal(200, ecrire($code, $reference, 0, 'mon-boulier')['code']);
     egal($reference, lire($code, 'mon-boulier')['json']['parcours'], 'relu tel qu’envoyé');
     egal(400, ecrire($code, ['version' => 2] + $reference, 1, 'mon-boulier')['code'], 'une version à venir : refusée');
+    // Un onglet ouvert avant « Le nombre du jour » réécrit le parcours sans les cartes : le serveur les garde.
+    $avant = array_diff_key($reference, ['cartes' => 1, 'boites' => 1, 'vus' => 1]);
+    vrai(count($avant) === count($reference) - 3, 'la référence a une carte');
+    egal(200, ecrire($code, $avant, 1, 'mon-boulier')['code'], 'un ancien onglet écrit encore');
+    egal($reference, lire($code, 'mon-boulier')['json']['parcours'], 'sa carte et ses boîtes sont toujours là');
     $pire = json_decode((string)file_get_contents(__DIR__ . '/parcours-pire-mon-boulier.json'), true);
-    egal(200, ecrire($code, $pire, 1, 'mon-boulier')['code'], 'le plus gros parcours passe en entier');
+    egal(200, ecrire($code, $pire, 2, 'mon-boulier')['code'], 'le plus gros parcours passe en entier');
     $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $classe, 'appli' => 'mon-boulier'], ['jeton' => $jetonS1]);
     // (L'époque est celle du serveur, jamais celle qu'une page annonce.)
     $pire['epoque'] = $t['json']['eleves'][0]['parcours']['epoque'];

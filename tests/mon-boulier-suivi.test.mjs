@@ -385,6 +385,8 @@ test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se 
   assert.deepEqual(P.normaliser(JSON.parse(JSON.stringify(un))), un);
   assert.deepEqual(P.noter(un, ligneA(5, 1)).cartes, un.cartes, "une réponse d'entraînement n'y touche pas");
 
+  const alerteDe = (etat) => P.noterCarte(P.creer(), 1, { ...garde, r: { "double|10": [jour, etat, 0, jour + 1] } }, midi);
+
   // Deux appareils : la carte avancée reste devant une carte vide ouverte plus tard ; une réussite du soir passe après l'échec du matin.
   const vide = P.noterCarte(P.creer(), 1, { ...garde, e: ["", "", "", ""], r: {} }, midi + 60000);
   assert.deepEqual(P.fusionner(un, vide), P.fusionner(vide, un));
@@ -394,6 +396,34 @@ test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se 
   assert.deepEqual(P.fusionner(un, soir), P.fusionner(soir, un));
   assert.equal(P.carteDuJour(P.fusionner(soir, un), 1).r[cle][1], 0);
 
+  // La même carte, une case chacun : les deux restent. « Une autre carte » passe devant celle qu'elle suit, même finie.
+  const [m1, m2] = [["juste", "juste", "", ""], ["juste", "", "montre", ""]].map((e, i) => P.noterCarte(P.creer(), 1, { ...garde, e }, midi + i));
+  assert.deepEqual(P.carteDuJour(P.fusionner(m1, m2), 1).e, ["juste", "juste", "montre", ""]);
+  assert.deepEqual(P.fusionner(m1, m2), P.fusionner(m2, m1));
+  const finie = P.noterCarte(P.creer(), 1, { ...garde, e: ["juste", "juste", "juste", "juste"] }, midi);
+  const autre = garde.n === 30 ? 31 : 30;
+  const apres = P.noterCarte(finie, 1, { ...garde, n: autre, e: ["", "", "", ""], v: [garde.n, autre] }, midi + 9000);
+  for (const x of [P.fusionner(finie, apres), P.fusionner(apres, finie)]) assert.equal(P.carteDuJour(x, 1).n, autre);
+
+  // Ce qu'une compétence devient quand deux appareils l'ont revue chacun de son côté.
+  const boite = "double|10";
+  const jouee = (parcours, ...essais) => essais.reduce((p, [j, juste]) => {
+    const r = P.carteDuJour(p, 1)?.r || {};
+    return P.noterCarte(p, 1, { ...garde, j, r: { ...r, [boite]: J.noter(r[boite], j, juste) } }, midi + (j - jour) * 86400000, boite);
+  }, parcours);
+  const etatDe = (a, b) => { const x = P.fusionner(a, b); assert.deepEqual(x, P.fusionner(b, a)); assert.deepEqual(P.fusionner(x, a), x); return P.carteDuJour(x, 1).r[boite][1]; };
+  assert.equal(etatDe(jouee(P.creer(), [jour, false]), jouee(P.creer(), [jour + 1, false])), 2, "ratée deux jours, un par appareil");
+  const ratee = jouee(P.creer(), [jour, false]);
+  assert.equal(etatDe(jouee(ratee, [jour + 1, true]), jouee(ratee, [jour + 2, false])), 1, "réussie entre-temps sur l'autre appareil");
+  assert.equal(P.carteDuJour(jouee(P.creer(), [jour, false], [jour, false]), 1).r[boite][1], 1, "deux fois le même jour : une seule");
+  assert.equal(P.carteDuJour(jouee(P.creer(), [jour, false], [jour, false], [jour + 1, false]), 1).r[boite][1], 2);
+
+  assert.deepEqual(P.fusionner(alerteDe(2), alerteDe(2)), alerteDe(2));
+
+  // Une seule boîte bouge : un écran resté ouvert ne ramène pas l'ancien état des autres.
+  const perime = P.noterCarte(alerteDe(2), 1, { ...garde, r: { [boite]: [jour - 3, 0, 1, jour], "voisins|10": [jour, 0, 1, jour + 3] } }, midi + 5000, "voisins|10");
+  assert.deepEqual([P.carteDuJour(perime, 1).r[boite][1], P.carteDuJour(perime, 1).r["voisins|10"][1]], [2, 0]);
+
   // L'alerte du professeur : ratée deux fois ; elle part à la réussite.
   const alerte = P.noterCarte(un, 1, { ...garde, r: { "double|10": [jour, 2, 0, jour + 1] } }, midi);
   assert.deepEqual(P.aRevoirDuJour(alerte).map(({ c, p, genre, jour: j }) => [c, p, genre, j]), [[1, 10, "double", "2026-12-27"]]);
@@ -401,9 +431,9 @@ test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se 
 
   // Une case d'une appli plus récente se garde sans se montrer ; une rangée abîmée s'en va.
   const futur = JSON.parse(JSON.stringify(un));
-  futur.boites[2].push(8 * 90 + 1, jour, 0, 2, 0, jour);
-  futur.boites[2].push(-1, 0, 0, 0, 0, 0);
-  assert.equal(P.normaliser(futur).boites[2].length, un.boites[2].length + 6);
+  futur.boites[2].push(8 * 90 + 1, jour, 0, 2, 0, jour, 0, 0);
+  futur.boites[2].push(-1, 0, 0, 0, 0, 0, 0, 0);
+  assert.equal(P.normaliser(futur).boites[2].length, un.boites[2].length + 8);
   assert.deepEqual(P.carteDuJour(futur, 1), garde);
   assert.deepEqual(P.aRevoirDuJour(futur), []);
 });

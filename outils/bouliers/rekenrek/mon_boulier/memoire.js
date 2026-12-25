@@ -34,6 +34,8 @@
   }) : null;
   const suivie = () => Boolean(suivi && suivi.actif());
 
+  const inconnue = () => Boolean(suivi && !suivie() && (suivi.attente() || suivi.client?.entreeRefusee));
+
   let journal = [];
   let evaluations = [];
   let cartes = {};
@@ -44,8 +46,8 @@
     const parcours = suivie() ? suivi.lire() : null;
     journal = parcours ? P.lignes(parcours) : M.relireJournal(lire(JOURNAL));
     evaluations = parcours ? P.evaluations(parcours) : E.relire(lire(EVALUATIONS));
-    // Pendant qu'on cherche qui entre, la carte de l'appareil ne se montre pas.
-    cartes = parcours ? Object.fromEntries(M.CLASSES.map((_, c) => [c, P.carteDuJour(parcours, c)])) : suivi && suivi.attente() ? {} : relireCartes();
+    // La carte de l'appareil n'est pas pour l'élève venue de Mon espace, même quand son lien a expiré.
+    cartes = parcours ? Object.fromEntries(M.CLASSES.map((_, c) => [c, P.carteDuJour(parcours, c)])) : inconnue() ? {} : relireCartes();
   }
   reprendre();
 
@@ -86,10 +88,11 @@
       else ecrire(EVALUATIONS, E.ecrire(evaluations));
     },
     carteDuJour: (classe) => cartes[classe] ?? null, // telle quelle : jour.js vérifie sa forme
-    noterCarteDuJour(classe, carte) {
+    // « cle » : la seule boîte que l'enfant vient de faire bouger.
+    noterCarteDuJour(classe, carte, cle) {
       cartes[classe] = carte;
-      if (suivie()) suivi.ecrire(P.noterCarte(suivi.lire(), classe, carte, Date.now()));
-      else ecrire(CARTES, JSON.stringify(cartes));
+      if (suivie()) suivi.ecrire(P.noterCarte(suivi.lire(), classe, carte, Date.now(), cle));
+      else if (!inconnue()) ecrire(CARTES, JSON.stringify(cartes));
     },
     toutEffacer() { if (suivie()) return; journal = []; evaluations = []; cartes = {}; ecrire(CARTES, "{}"); rangerJournal(); ecrire(EVALUATIONS, "[]"); },
 

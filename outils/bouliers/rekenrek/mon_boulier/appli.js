@@ -558,8 +558,12 @@
     const jour = J.numeroDuJour(new Date());
     const { classe } = etat;
     const gardee = memoire.carteDuJour(classe);
-    if (gardee && cartes[classe]?.jour === jour) return cartes[classe];
     const relue = J.depuis(gardee, classe);
+    // La mémoire a raison : un autre appareil a pu avancer, ou un autre élève entrer. La même carte garde ses dessins.
+    if (relue?.jour === jour && cartes[classe] && J.meme(cartes[classe], relue) && relue.cases.every((x, i) => x.etat === cartes[classe].cases[i].etat)) {
+      Object.assign(cartes[classe], { revu: relue.revu, vus: relue.vus });
+      return cartes[classe];
+    }
     cartes[classe] = relue?.jour === jour ? relue : J.carte({ classe, evaluations: memoire.evaluations(), jour, garde: gardee });
     if (cartes[classe] && cartes[classe] !== relue) memoire.noterCarteDuJour(classe, J.garder(cartes[classe]));
     return cartes[classe];
@@ -611,8 +615,10 @@
     if (enFacons()) faite.facon = etat.serie.trouvees.at(-1);
     if (seulement(MANUSCRIT) && reussi()) faite.encre = etat.encre;
     const cherchait = !J.connu(c);
-    if (J.avancer(c, reussi())) { ouvrirCase(c.ici); return; }
-    memoire.noterCarteDuJour(c.classe, J.garder(c));
+    // Ce qui est arrivé d'un autre appareil pendant la question compte aussi.
+    J.actualiser(c, J.depuis(memoire.carteDuJour(c.classe), c.classe));
+    if (J.avancer(c, etat.serie.etat === "refait" ? null : reussi())) { ouvrirCase(c.ici); return; }
+    memoire.noterCarteDuJour(c.classe, J.garder(c), `${faite.genre}|${c.palier}`);
     aller("jour");
     if (J.finie(c)) sonner();
     direSeul(...lectureJour(cherchait));
@@ -2063,8 +2069,15 @@
     if (portes().includes(cachee ? m.replace("-tete", "") : m)) FAIRE.versPorte(m, d.split(".").filter((x) => /^\d+$/.test(x)).map(Number));
   }
 
-  memoire.demarrer(() => { reprendreReglages(); if (memoire.voir()) allerVoir(); dessiner(); }, (quoi) => {
+  let suivie = false;
+  memoire.demarrer(() => { suivie = memoire.suivie(); reprendreReglages(); if (memoire.voir()) allerVoir(); dessiner(); }, (quoi) => {
+    // L'élève se déconnecte : son écran, sa carte et sa question partent avec lui. La page peut revenir par « précédent ».
+    const sortie = suivie && !memoire.suivie();
+    suivie = memoire.suivie();
     if (quoi === "repere") placerRepere();
+    if (sortie) { Object.keys(cartes).forEach((c) => delete cartes[c]); etat.jour = null; aller("classe"); }
+    if (quoi === "repere") return;
+    if (etat.ecran === "jour") { J.actualiser(etat.jour, J.depuis(memoire.carteDuJour(etat.jour.classe), etat.jour.classe)); dessiner(); }
     // Des réponses arrivent d'un autre appareil : le bilan les montre ; un jeu en cours ne bouge pas.
     else if (etat.ecran === "bilan" || etat.ecran === "detail") dessiner();
   });

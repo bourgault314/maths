@@ -105,7 +105,7 @@ export function parcoursPire() {
   }
   const parClasse = (liste) => ({ 1: liste, 2: liste, 3: liste });
   const cartes = parClasse([20814, 86399, 504, 27, 26, 25, 24, 2, 2, 2, 2]);
-  const boites = parClasse(Array.from({ length: P.BOITES_MAX }, (_, i) => [8 * (100 + Math.floor(i / 5)) + (i % 5), 20814, 86399, 2, 3, 20844]).flat());
+  const boites = parClasse(Array.from({ length: P.BOITES_MAX }, (_, i) => [8 * (100 + Math.floor(i / 5)) + (i % 5), 20814, 86399, 2, 3, 20844, 20801, 20807]).flat());
   const vus = parClasse(Array.from({ length: P.VUS_MAX }, (_, i) => 100 - i));
   const carnet = Object.fromEntries(Array.from({ length: P.JOURS_MAX }, (_, i) => [20814 - P.JOURS_MAX + 1 + i, [99999, 99999]]));
   return P.pourServeur({ version: P.VERSION, epoque: 1000000, reponses, evaluations, carnet, cartes, boites, vus });

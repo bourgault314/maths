@@ -141,7 +141,8 @@
   // Réussie quand son jour est venu, elle passe à la boîte suivante ; revue en avance, elle garde sa date.
   function noter(avant, jour, juste) {
     const [, etat = 0, boite = 0, du = 0] = avant || [];
-    if (!juste) return [jour, Math.min(2, etat + 1), 0, jour + 1];
+    // Deux fois le même jour, c'est encore la première : il faut l'avoir ratée un autre jour pour la dire à retravailler.
+    if (!juste) return [jour, etat && avant[0] === jour ? etat : Math.min(2, etat + 1), 0, jour + 1];
     if (avant && jour < du) return [jour, 0, boite, du];
     const suivante = Math.min(ATTENTES.length, boite + 1);
     return [jour, 0, suivante, jour + ATTENTES[suivante - 1]];
@@ -206,26 +207,37 @@
       .filter(([, p]) => p === palier).map(([a]) => a);
   }
 
+  const meme = (a, b) => a.jour === b.jour && a.palier === b.palier && a.nombre === b.nombre && a.cases.every((x, i) => x.genre === b.cases[i].genre);
+  // La carte ouverte reprend les boîtes de la mémoire et, si c'est la même carte, les cases faites ailleurs.
+  function actualiser(c, gardee) {
+    if (!gardee) return;
+    c.revu = gardee.revu;
+    if (meme(c, gardee)) c.cases.forEach((x, i) => { x.etat ||= gardee.cases[i].etat; });
+  }
+
   // Tant que l'enfant n'a pas trouvé le nombre caché, le reste attend.
   const connu = (c) => c.donne || c.cases[0].etat !== "";
   const finie = (c) => c.cases.every((x) => x.etat);
   // La case conseillée : la première pas encore faite.
   const prochaine = (c) => { const i = c.cases.findIndex((x) => !x.etat); return i < 0 ? null : i; };
   // Une question est finie. Rend vrai quand la case en a encore une. Ratée, la case garde la réponse montrée : elle reviendra demain.
+  // « juste » vide (null) : on n'a pas pu savoir (une écriture illisible). La case est faite, sa boîte ne bouge pas.
   function avancer(c, juste) {
     const x = c.cases[c.ici];
-    x.rate ||= !juste;
+    x.rate ||= juste === false;
+    x.douteux ||= juste === null;
     x.etape += 1;
     if (x.etape < x.questions.length) return true;
-    x.etat = x.rate ? "montre" : "juste";
+    x.etat = x.rate || x.douteux ? "montre" : "juste";
+    if (x.douteux && !x.rate) return false;
     const cle = `${x.genre}|${c.palier}`;
     c.revu[cle] = noter(c.revu[cle], c.jour, !x.rate);
     return false;
   }
   // Le hasard d'une question (l'autre nombre, l'histoire) est celui du jour : la carte peut la redessiner.
-  const question = (c, [activite, porte, palier, k, plus = {}]) => Object.assign(M.question(palier, activite, porte, k, hasardDe(c.jour * 31 + c.nombre)), structuredClone(plus));
+  const question = (c, [activite, porte, palier, k, plus = {}]) => Object.assign(M.question(palier, activite, porte, k, hasardDe(c.jour * 31 + c.nombre)), JSON.parse(JSON.stringify(plus)));
 
-  const api = { nombres, premieresPour, casesPour, possibles, evaluationsDe, acquises, aRetravailler, numeroDuJour, noter, tirer, depuis, garder, carte, connu, finie, prochaine, avancer, question };
+  const api = { nombres, premieresPour, casesPour, possibles, evaluationsDe, acquises, aRetravailler, numeroDuJour, noter, tirer, depuis, garder, carte, meme, actualiser, connu, finie, prochaine, avancer, question };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulierJour = api;
 })(typeof globalThis === "object" ? globalThis : this);

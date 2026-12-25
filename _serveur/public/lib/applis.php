@@ -1118,9 +1118,9 @@ const CATALOGUE_APPLIS = [
     // (le jour, la seconde, laquelle, le seuil, puis cinq entiers par question) ;
     // `carnet` : le compte de chaque jour, 300 jours.
     // `cartes`, `boites`, `vus` : « Le nombre du jour », une liste par classe : la
-    // carte (onze entiers), chaque compétence revue (six), les nombres déjà donnés.
+    // carte (onze entiers), chaque compétence revue (huit), les nombres déjà donnés.
     // Que des entiers : ni texte, ni voix, ni tracé du doigt. Une rangée abîmée
-    // devient des zéros, que le moteur écarte. Le pire cas : 129 299 octets
+    // devient des zéros, que le moteur écarte. Le pire cas : 133 619 octets
     // (_serveur/tests/parcours-pire-mon-boulier.json).
     'mon-boulier' => [
         'nom' => 'Mon boulier',
@@ -1150,7 +1150,7 @@ const CATALOGUE_APPLIS = [
             'cartes' => ['motif', 0],
             'cartes.*' => ['places', [[1, 99999], [0, 86399], [0, 504], [0, 99], [0, 99], [0, 99], [0, 99], [0, 2], [0, 2], [0, 2], [0, 2]], 'cycle', 11, 'entiere'],
             'boites' => ['motif', 0],
-            'boites.*' => ['places', [[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999]], 'cycle', 720, 'entiere'],
+            'boites.*' => ['places', [[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999], [0, 99999], [0, 99999]], 'cycle', 960, 'entiere'],
             'vus' => ['motif', 0],
             'vus.*' => ['places', [[1, 100]], 'cycle', 99, 'entiere'],
         ],
@@ -1328,6 +1328,27 @@ function soley_garder_mesures(string $nouveau, string $ancien): string
                 $change = true;
             }
         }
+    }
+    $json = $change ? json_encode($n, JSON_UNESCAPED_UNICODE) : false;
+    return $json === false ? $nouveau : $json;
+}
+
+// Mon boulier : une page ouverte avant « Le nombre du jour » (26/12/2026) ne connaît
+// ni les cartes ni les boîtes ; en réécrivant le parcours, elle les effacerait.
+// À époque égale, le serveur garde les siennes. Une page à jour les envoie toujours,
+// puisqu'elle a lu le serveur avant d'écrire. Rend le JSON à ranger.
+function boulier_garder_cartes(string $nouveau, string $ancien): string
+{
+    $n = json_decode($nouveau, false);
+    $a = json_decode($ancien, false);
+    if (!is_object($n) || !is_object($a) || ($n->epoque ?? 0) !== ($a->epoque ?? 0)) return $nouveau;
+    $cles = ['cartes', 'boites', 'vus'];
+    foreach ($cles as $cle) if (isset($n->{$cle})) return $nouveau;
+    $change = false;
+    foreach ($cles as $cle) {
+        if (!isset($a->{$cle})) continue;
+        $n->{$cle} = $a->{$cle};
+        $change = true;
     }
     $json = $change ? json_encode($n, JSON_UNESCAPED_UNICODE) : false;
     return $json === false ? $nouveau : $json;

@@ -8566,7 +8566,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       large(cJours);
       ligne.append(cNom, cJustes, cBloque, cJours, cellule(jourCourt(lu.dernier)));
       finirLigne(ligne, eleve, cNom);
-      if (bloque.length) indiceTelephone(cNom, `bloque : ${bloque[0].nom}`, "fort soley-indice");
+      if (nombreBloque) indiceTelephone(cNom, `bloque : ${(bloque[0] || lu.page.revoir[0]).nom}`, "fort soley-indice");
       corps.appendChild(ligne);
     });
     $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
@@ -13976,7 +13976,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Mon boulier : ce qui est à reprendre et le conseil de sa fiche (mon_boulier_bilan.js), avec « Faire ensemble ↗ ».
       if (cle === "mon-boulier" && eleve.lu && eleve.lu.page && eleve.lu.page.reprendre.length) {
         const x = eleve.lu.page.reprendre[0];
-        const autres = eleve.lu.page.aReprendre - 1;
+        const autres = eleve.lu.page.aReprendre - 1 + eleve.lu.page.revoir.length;
         ajouter("bloque", cle, `${x.nom}${autres ? ` et ${pluriel(autres, "autre")}` : ""} : ${x.evaluation ? "évaluation à refaire, " : ""}${x.evaluation ? x.justes : pluriel(x.justes, "réussite")} sur ${x.sur}`, x.conseil, {boulier: x.lien, nom: x.nom});
       } else if (cle === "mon-boulier" && eleve.lu && eleve.lu.page && eleve.lu.page.revoir.length) {
         const [x, ...autres] = eleve.lu.page.revoir;
