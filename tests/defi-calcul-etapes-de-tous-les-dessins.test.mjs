@@ -169,3 +169,22 @@ test("le doigt posé sur une bille touche sa case", () => {
   assert.equal((cases.match(/<circle/g) || []).length, 9);
   assert.doesNotMatch(cases.replace(/<g pointer-events="none">.*?<\/g>/g, ""), /<circle/);
 });
+
+// Safari rend la boîte d'un morceau de texte grande comme le texte entier : la
+// barre des racines (« √12 = 2√3 ») rayait toute la ligne.
+test("les racines des dessins : placées lettre par lettre, et toutes reconnues", () => {
+  const page = readFileSync(join(racine, "outils/calcul_mental/defi_calcul_modules.html"), "utf8");
+  const debut = page.indexOf("function barresRacines(svg) {");
+  const trace = page.slice(debut, page.indexOf("\n      }\n", debut));
+  assert.match(trace, /getStartPositionOfChar\(0\)\.x/);
+  assert.doesNotMatch(trace, /getBoundingClientRect/);
+  const radicande = new RegExp(page.match(/const RADICANDE = \/(.+)\/gu;/)[1], "gu");
+  let vus = 0;
+  for (const {cle, image} of TOUS) for (const texte of AIDES.dessinerImage(image).match(/<text[^]*?<\/text>/g) || []) {
+    const ecrit = texte.replace(/<[^>]*>/g, "");
+    if (!ecrit.includes("√")) continue;
+    vus += 1;
+    assert.equal((ecrit.match(radicande) || []).length, ecrit.split("√").length - 1, `${cle} ${ecrit}`);
+  }
+  assert.ok(vus > 100, String(vus));
+});
