@@ -15,7 +15,7 @@
     fr: {
       appli: "Mon boulier", retour: "Retour", maison: "Menu", ecouter: "Écouter", langue: "Changer de langue",
       classe: "Tu es en quelle classe ?", classes: ["Grande section", "CP", "CE1 et plus"], jusqua: "jusqu’à ",
-      billes: "Couleur des billes", blanc: "Blanc", bleu: "Bleu", voix: "Lire les consignes", toujours: "Automatique", son: "Son de réussite", avecSon: "Oui", sansSon: "Non", aide: "Je ne sais pas", lampe: "Tu ne sais pas ? Appuie sur la lampe.", aToi: "À toi !", avecAide: "Avec l’aide",
+      billes: "Couleur des billes", blanc: "Blanc", bleu: "Bleu", voix: "Lire les consignes", toujours: "Automatique", son: "Son de réussite", avecSon: "Oui", sansSon: "Non", aToi: "À toi !", avecAide: "Avec l’aide",
       defi: (c) => (c === 1 ? "En une seule poussée ?" : `En ${c} poussées ?`), defiDit: (c) => `Tu peux le faire en ${c === 1 ? "une seule poussée" : `${c} poussées`} ?`, defiFais: (n, c) => `Pousse ${n} en ${c === 1 ? "une seule fois" : `${c} fois`}`, defiRate: "Presque ! Essaie encore", defiGagne: (c) => (c === 1 ? "En une seule poussée" : `En ${c} poussées`),
       auBouton: "À la demande", quoi: "Que veux-tu faire ?", classesDites: ["Grande section", "Cé pé", "Cé euh un, et plus"], bille: "Bille ", comment: "Comment veux-tu jouer ?", vitesse: "À quelle vitesse ?",
       activites: ["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris"],
@@ -91,7 +91,7 @@
     en: {
       appli: "My rekenrek", retour: "Back", maison: "Menu", ecouter: "Listen", langue: "Change language",
       classe: "Which class are you in?", classes: ["Reception", "Year 1", "Year 2 and up"], jusqua: "up to ",
-      billes: "Bead colour", blanc: "White", bleu: "Blue", voix: "Read instructions aloud", toujours: "Automatically", son: "Success sound", avecSon: "On", sansSon: "Off", aide: "I don’t know", lampe: "Not sure? Tap the light bulb.", aToi: "Your turn!", avecAide: "With help",
+      billes: "Bead colour", blanc: "White", bleu: "Blue", voix: "Read instructions aloud", toujours: "Automatically", son: "Success sound", avecSon: "On", sansSon: "Off", aToi: "Your turn!", avecAide: "With help",
       defi: (c) => (c === 1 ? "In just one push?" : `In ${c} pushes?`), defiDit: (c) => `Can you do it in ${c === 1 ? "just one push" : `${c} pushes`}?`, defiFais: (n, c) => `Push ${n} in ${c === 1 ? "one go" : `${c} goes`}`, defiRate: "Nearly! Try again", defiGagne: (c) => (c === 1 ? "In just one push" : `In ${c} pushes`),
       auBouton: "On demand", quoi: "What do you want to do?", classesDites: ["Reception", "Year 1", "Year 2 and up"], bille: "Bead ", comment: "How do you want to play?", vitesse: "How fast?",
       activites: ["I count", "I build", "I read", "I find the number", "Flash", "Neighbours", "I compare", "Hidden beads", "I count on", "Counting song", "In the line", "Little problems", "I trace", "Doubles", "Tens and ones", "Less or more", "I put in order", "The number line", "I add", "I take away", "Halves", "Times tables", "Even or odd", "I write"],
@@ -172,7 +172,6 @@
   const FLECHE_SUITE = '<path d="M9 5l7 7-7 7"/>';
   const GRILLE = '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>';
   const DRAPEAU = '<path d="M6 21V4"/><path d="M6 4h12l-3 4 3 4H6z" fill="#f58220"/>';
-  const AMPOULE = '<path d="M8.5 16.5C6 14.5 5 12.5 5 10a7 7 0 0 1 14 0c0 2.5-1 4.5-3.5 6.5z" fill="#f9c23c"/><path d="M9 20h6M10.5 22.5h3"/>';
   const CROIX = '<path d="M6 6l12 12M18 6L6 18"/>';
   const COCHE = '<path d="M4 13l5 5L20 6"/>';
   const BARRES = '<svg style="width:2.8rem;height:2.8rem" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V12h5v9z" fill="#f58220"/><path d="M10 21V4h5v17z" fill="#0a8f8a"/><path d="M17 21V8h5v13z" fill="#0b5c8f"/></svg>';
@@ -227,12 +226,10 @@
     langue: garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr"),
     classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix, son: garde.son,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
-    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", lampe: "", defi: null, defisVus: new Set(), flash: "", // flash : « pret » → « attente » → « montre » → « cache »
+    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", defi: null, defisVus: new Set(), flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     fete: false, periode: 2, effacement: false,
   };
   let minuterie = 0;
-  let veille = 0;
-  const SANS_TOUCHER = 20000; // sans un geste pendant ce temps, la lampe d'aide se montre
   const dernieres = {}; // la dernière série jouée à chaque endroit, pour continuer son paquet
   let classeChoisie = garde.classe !== null;
   let T = TEXTES[etat.langue];
@@ -360,6 +357,8 @@
 
   // Ici la consigne change à chaque question : elle se lit donc en entier à chaque fois.
   const enonceSeul = () => [CONTINUER, RANG, PROBLEMES, MOITIES, PARITE].includes(etat.activite) || (seulement(DROITE) && etat.porte !== "lire") || (seulement(DIZAINES) && etat.porte === "dedans");
+  // La réponse était dans la consigne : inutile de la répéter quand c'est bon.
+  const dejaEntendu = () => etat.porte === "oreille" || [CONTINUER, RANGER].includes(etat.activite) || (seulement(RANG) && etat.porte !== "place") || (seulement(DROITE) && etat.porte === "placer");
   function phraseEnonce(nombre, rang) {
     const { serie } = etat;
     if (seulement(CONTINUER)) return T.continuerJusqua(nombre(serie.montre), nombre(serie.nombre));
@@ -483,7 +482,6 @@
     etat.ratees = [];
     etat.encre = seulement(MANUSCRIT) ? [...String(etat.serie.nombre)].map(() => []) : [];
     etat.doutes = 0;
-    etat.lampe = "";
     etat.avis = "";
     etat.defi = null;
     etat.fete = false;
@@ -532,30 +530,16 @@
       etat.flash = "";
       const fin = conclusion(mot, (n) => M.rang(n, etat.langue));
       const phrase = fin || mot(serie.attendu);
+      const reponse = dejaEntendu() ? [] : [phrase]; // la coche et le son disent déjà que c'est bon
       if (reussi()) sonner();
       if (resultat === "montre") direSeul(fin || T.montre + phrase);
-      else if (seulement(MANUSCRIT)) dire(`${T.oui} ${T.jaiLu(serie.nombre)}`, ...(M.estBravo(serie) ? [T.bravo, mot(serie.bonnes) + T.bonnes] : []));
-      else if (M.estBravo(serie)) direSeul(`${T.oui} ${phrase}`, T.bravo, mot(serie.bonnes) + T.bonnes);
-      else direSeul(`${T.oui} ${phrase}`, ...(defiPossible() ? [[T.defiDit(M.pousseesMini(serie.nombre)), cible("essayerDefi")]] : []));
+      else if (M.estBravo(serie)) direSeul(...reponse, T.bravo, mot(serie.bonnes) + T.bonnes);
+      else direSeul(...reponse, ...(defiPossible() ? [[T.defiDit(M.pousseesMini(serie.nombre)), cible("essayerDefi")]] : []));
     }
     dessiner();
     if (M.estBravo(serie)) feter();
   }
-  // La lampe d'aide n'est pas là d'emblée : un enfant qui ne lit pas ne devinerait pas à quoi elle sert. Elle se
-  // montre quand il ne touche plus à rien, et la voix lui dit quoi faire ; elle reste jusqu'à la question suivante.
-  function veiller() {
-    window.clearTimeout(veille);
-    const attend = () => etat.ecran === "jeu" && etat.serie && !etat.lampe && !seulement(TRACER) && ["cherche", "encore"].includes(etat.serie.etat) && (!etat.flash || etat.flash === "cache");
-    if (!attend()) return;
-    veille = window.setTimeout(() => {
-      if (document.hidden || synthese?.speaking) { veiller(); return; } // on ne coupe pas un énoncé
-      etat.lampe = "neuve"; // elle ne sautille qu'en arrivant
-      dessiner();
-      etat.lampe = "la";
-      direSeul([T.lampe, cible("aider")]);
-    }, SANS_TOUCHER);
-  }
-  // « Je ne sais pas » : la réponse se montre, puis « À toi ! » : l'enfant la refait. Rien ne compte.
+  // J'écris, après trois écritures illisibles : la réponse se montre, puis « À toi ! » : l'enfant la refait. Rien ne compte.
   function aider() {
     if (!etat.serie || fini()) return;
     window.clearTimeout(minuterie);
@@ -570,7 +554,6 @@
   }
   function refaire() {
     M.refaire(etat.serie);
-    etat.lampe = "";
     etat.ratees = [];
     etat.encre = etat.encre.map(() => []);
     etat.flash = seulement(FLASH) ? "cache" : "";
@@ -598,7 +581,7 @@
     if (M.somme(etat.rangees) === etat.serie.nombre) {
       defi.etat = "gagne";
       sonner();
-      direSeul(`${T.oui} ${T.defiGagne(defi.mini)}`);
+      taire();
     } else if (defi.faites === defi.mini) {
       defi.etat = "rate";
       defi.ratees += 1;
@@ -650,11 +633,9 @@
         + `<span class="compte" role="img" aria-label="${T.bonnesReponses} : ${bonnes}">${trait(COCHE, 32, 4)}${bonnes}</span>`;
     }
     const apres = etat.ecran === "classe" || etat.ecran === "activites" ? `<button class="apres" data-faire="bilan" aria-label="${T.bilan}">${BARRES}<span>${T.bilan}</span></button>` : "";
-    // La réponse se demande toujours au même endroit ; tracer un chiffre n'en a pas besoin.
-    const aide = etat.ecran === "jeu" && etat.serie && !seulement(TRACER) ? `<button class="rond aide${etat.lampe === "neuve" ? " neuve" : ""}" data-faire="aider" aria-label="${T.aide}"${fini() || !etat.lampe ? " disabled" : ""}>${trait(AMPOULE, 36, 2.2)}</button>` : "";
     return `<header class="haut">
       ${retour ? `<button class="rond" data-faire="retour" aria-label="${T.retour}">${trait(FLECHE_RETOUR)}</button>` : ""}${maison && etat.ecran !== "groupe" ? `<button class="rond" data-faire="maison" aria-label="${T.maison}">${trait(MAISON, 32, 2.6)}</button>` : ""}
-      <h2>${titre}</h2><div class="milieu">${milieu}</div>${aide}${apres}
+      <h2>${titre}</h2><div class="milieu">${milieu}</div>${apres}
       ${etat.ecran === "jeu" ? "" : `<button class="langues" data-faire="langue" aria-label="${T.langue}"><span class="${etat.langue === "fr" ? "choisi" : ""}">FR</span><span class="${etat.langue === "en" ? "choisi" : ""}">EN</span></button>`}
     </header>`;
   }
@@ -965,7 +946,8 @@
   }
 
   // Une réussite se voit : une coche et « Oui ! », avec la phrase s'il y en a une.
-  const reussite = (phrase) => `<div class="message reussite">${trait(COCHE, 40, 4.5)}<span>${T.oui}${phrase ? `<small>${phrase}</small>` : ""}</span></div>`;
+  // Une grande coche, sans mot : l'enfant ne lit pas forcément.
+  const reussite = (phrase) => `<div class="message reussite"><span role="img" aria-label="${T.oui}">${trait(COCHE, 52, 4.5)}</span>${phrase ? `<b>${phrase}</b>` : ""}</div>`;
   // J'écris : une case par chiffre, les dizaines puis les unités. À la fin, le trait de l'enfant reste ;
   // si la réponse a été montrée, c'est le chiffre modèle qui s'affiche.
   const lignePoints = (trait) => trait.map((p) => p.join()).join(" ") + (trait.length === 1 ? ` ${trait[0].join()}` : "");
@@ -1012,14 +994,13 @@
     const chemin = M.chemin(serie);
     if (etat.avis) return `<div class="message encore">${etat.avis}${serie.etat === "encore" ? `. ${T.encore}` : ""}</div>`;
     if (etat.defi) return messageDefi();
-    if (serie.etat === "cherche" && etat.lampe) return `<div class="message encore petit">${T.lampe}</div>`;
     if (serie.etat === "encore") return `<div class="message encore">${T.encore}${chemin ? ` : ${chemin}` : ""}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
     const conclut = !fin || !chemin ? fin : seulement(MOITIES) ? T.laMoitie(serie.nombre, `${chemin} = ${serie.attendu}`) : `${fin.split(" = ")[0]} = ${chemin} = ${serie.attendu}`;
-    if (fin && reussi()) return reussite(conclut);
+    if (fin && reussi()) return reussite(dejaEntendu() ? "" : conclut);
     if (fin) return `<div class="message encore">${conclut}</div>`;
     if (serie.etat === "montre") return `<div class="message encore">${T.montre}${serie.attendu}</div>`;
-    return reussi() ? reussite(seulement(MANUSCRIT) ? T.jaiLu(serie.nombre) : "") : "";
+    return reussi() ? reussite("") : "";
   }
 
   function panneau() {
@@ -1117,7 +1098,6 @@
       racine.querySelector('[data-faire="continuer"]').focus({ preventScroll: true });
     }
     if (focus && !etat.fete) racine.querySelector(focus)?.focus({ preventScroll: true });
-    veiller();
   }
 
   // ---- Les gestes ----
@@ -1131,7 +1111,7 @@
     billes: (v) => { etat.bleu = v === "bleu"; garder(); dessiner(); },
     voix: (v) => { etat.voix = v === "toujours"; garder(); dessiner(); },
     son: (v) => { etat.son = v === "oui"; garder(); if (etat.son) sonner(); dessiner(); },
-    aider, essayerDefi,
+    essayerDefi,
     classe: (v) => { classeChoisie = true; etat.classe = Number(v); etat.palier = M.CLASSES[etat.classe].paliers[0]; garder(); aller("activites"); },
     palier: (v) => { etat.palier = Number(v); garder(); taire(); dessiner(); },
     cacher: () => { etat.sansBoulier = !etat.sansBoulier; dessiner(); },
@@ -1234,9 +1214,6 @@
     if (!annule && (!p.tire || Math.abs(p.dx) > Math.min(p.vide / 3, 2))) pousserBille(p.r, p.i);
     else if (racine.querySelector(".boulier")) placerBilles();
   }
-  // Tant qu'un doigt est posé, l'enfant est à son affaire : on attend qu'il se lève pour recompter.
-  window.addEventListener("pointerdown", () => window.clearTimeout(veille));
-  for (const nom of ["pointerup", "pointercancel"]) window.addEventListener(nom, veiller);
   // Sur la fenêtre : le doigt peut se lever hors du boulier.
   window.addEventListener("pointerup", (e) => lacher(e, false));
   window.addEventListener("pointercancel", (e) => lacher(e, true));
