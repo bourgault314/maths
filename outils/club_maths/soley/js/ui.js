@@ -2404,6 +2404,8 @@ function montrerCondition(bt){
   const t=bt.id==='plonger'?bt.querySelector('.medaille'):bt;
   t.classList.remove('shake');void t.offsetWidth;if(bt.classList.contains('montre'))t.classList.add('shake');
 }
+/* il est déjà entré dans un monde depuis qu'il a ouvert le jeu (main-guide.js : mainDeLaCarte) */
+let mondeVisite=false;
 function renderHome(){
   const totF=LV.reduce((a,l)=>a+l.fruits.length,0);
   const gotF=LV.reduce((a,l,i)=>a+(save.fruits[lvId(i)]||0),0);
@@ -2486,10 +2488,12 @@ function renderHome(){
       ${etapes}${vigies}${joueur}
     </div>`;
   eveillerZones(ouverts);
+  if(typeof mainDeLaCarte==='function')mainDeLaCarte();   /* absente des ateliers */
   if(typeof SousMarin==='object')SousMarin.fermer(eauxOuvertes()?'':conditionDe('canne'),cadenas);
   document.getElementById('wlist').onclick=ev=>{if(!ev.target.closest('.wrow'))montrerCondition(null);};
   document.querySelectorAll('.wrow').forEach(bt=>bt.addEventListener('click',()=>{
     if(bt.classList.contains('locked')){montrerCondition(bt);return;}
+    mondeVisite=true;
     entreeMonde(bt);
     openWorld(bt.dataset.w);
   }));

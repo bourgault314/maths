@@ -2964,4 +2964,7 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   `nuage-oiseau`) : flous, ni œil ni bouche ni contour. Refusés : formes trop nettes, grand panneau d'entrée au marché.
   À chercher : gecko de Manapany sur le vacoa, crabe, savate, souris derrière le chat, casque et nids de salanganes. RÈGLE :
   aucune scène de Gwenael n'est retirée sans son accord. Pas de test de l'appareil : « Animations : non » suffit.
+- **25/12, essai de son père.** La petite main montre aussi le lagon sur la carte à la toute première visite (`mainDeLaCarte`,
+  main-guide.js) et part dès que l'élève entre dans un monde. La consigne du niveau 1 dit le BUT (« Éclaire la maison… »),
+  pas le geste : la main le montre déjà.
 - (à compléter à chaque session)
