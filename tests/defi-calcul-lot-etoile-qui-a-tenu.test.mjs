@@ -132,7 +132,7 @@ test("4. la carte : la case se remplit, le fond (une semaine), le fond et la bor
 test("4 bis. le bilan et « Séance terminée »", () => {
   const bloc = corps("blocEtoilesDuJour");
   assert.ok(bloc.includes('soude(`${tenues} ${tenues > 1 ? "ont" : "a"} tenu une semaine ou plus\\u00a0!`)'));
-  assert.ok(bloc.includes("duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;"));
+  assert.ok(bloc.includes("duree.textContent = `A tenu ${dureeTenue(e.tenu)}`;"));
   assert.ok(bloc.includes("ligne.append(etoileEnCase(22, e.tenu), nom, quand);"));
   const fin = corps("renderFinDeSeance");
   assert.ok(fin.includes('tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu"'));

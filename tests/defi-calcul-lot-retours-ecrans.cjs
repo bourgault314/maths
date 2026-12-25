@@ -163,11 +163,11 @@ function progression() {
       assert.equal(vus[15].annonce, "Un autre pareil, pour vérifier.");
       const t = await texte(p, "#result");
       assert.match(t, /Tes calculs du jour sont faits\./);
-      assert.match(t, /Tes étoiles du jour · 12 gardées sur 12/);
+      assert.match(t, /Tes étoiles du jour 12 gardées sur 12/);
       const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
       assert.equal(lignes.length, 12);
-      assert.equal(lignes.filter(l => / un calcul raté : il revient demain$/.test(l)).length, 2, lignes.join(" / "));
-      assert.equal(lignes.filter(l => / tient : revient dans 2 semaines$/.test(l)).length, 10, lignes.join(" / "));
+      assert.equal(lignes.filter(l => / Un calcul raté : il revient demain$/.test(l)).length, 2, lignes.join(" / "));
+      assert.equal(lignes.filter(l => / Revient dans 2 semaines$/.test(l)).length, 10, lignes.join(" / "));
       assert.match(t, /Encore des calculs du jour si tu veux, un autre paquet/);
       await photo(p, `${format}-3-bilan`);
       // « Encore » : un autre paquet, rien n'est imposé.

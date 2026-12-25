@@ -155,13 +155,16 @@ async function cliquer(p, re) {
       await jouerJour(p, {"A1-4": 2, "A2-1": 1});
       const t = await texte(p, "#result");
       assert.match(t, /^Calculs du jour : faits !/);
-      assert.match(t, /Tes étoiles du jour · 6 gardées sur 7/);
+      assert.match(t, /Tes étoiles du jour 6 gardées sur 7/);
       const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
       assert.equal(lignes.length, 6);
-      assert.match(lignes[0], /^Compléter : de 73 à 80 un calcul raté : il revient demain$/);
-      assert.equal(lignes.filter(l => / a tenu 1 semaine revient dans 2 semaines$/.test(l)).length, 5);
+      assert.match(lignes[0], /^Compléter : de 73 à 80 Un calcul raté : il revient demain$/);
+      assert.equal(lignes.filter(l => / A tenu 1 semaine, revient dans 2 semaines$/.test(l)).length, 5);
       const pointilles = await p.evaluate(() => document.querySelector(".ck-ligne-partie svg path").getAttribute("stroke-dasharray"));
       assert.equal(pointilles, "2.6 2.2", "l'étoile partie, en pointillés");
+      // (25/12/2026 : le bloc de l'étoile à gagner propose celle qui est partie, elle aussi en pointillés.)
+      assert.equal(await texte(p, ".ck-a-gagner-nom small"), "Une étoile à regagner");
+      assert.equal(await p.evaluate(() => document.querySelector(".ck-grande-case").classList.contains("partie")), true);
       await photo(p, `${format}-1-bilan`);
       apres = await appel(p, "parcours");
       assert.deepEqual(erreurs, []);

@@ -133,9 +133,9 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
       const pasLente = lignes.find(l => /Doubles et presque-doubles/.test(l));
       assert.ok(lente, `la ligne des amis de 10 : ${JSON.stringify(lignes)}`);
       assert.ok(pasLente, `la ligne des presque-doubles : ${JSON.stringify(lignes)}`);
-      assert.match(lente, /juste, mais lent : revient demain/);
+      assert.match(lente, /Juste, mais lent : revient demain/);
       assert.doesNotMatch(pasLente, /lent/, "une des 22 : plus de règle de lenteur");
-      assert.match(pasLente, /tient|a tenu/);
+      assert.match(pasLente, / Revient |A tenu/);
       await tient(p, largeur, hauteur, "le bilan");
       // Ce que la page a rangé (le moteur de la page, sur le parcours sauvé).
       const rang = await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__ && window.__MATHSGO_DEFI_CALCUL_TEST__.parcours ? window.__MATHSGO_DEFI_CALCUL_TEST__.parcours() : null);

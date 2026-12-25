@@ -93,7 +93,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-7">
   <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
@@ -13334,19 +13334,16 @@
         // (une ligne au téléphone), le score est suivi de « Il te reste
         // 7 minutes : gagne une étoile ! », et « Gagner une étoile » (le
         // « Continuer » d'avant) monte juste sous le cadre, avant la liste.
-        // Rien n'est ajouté : le cadre garde sa hauteur, le bouton change
-        // de place.
+        // Lot « l'écran Calculs du jour : faits » (25/12/2026, maquette
+        // validée par Gwenaël : « j'aime ce qu'il dit, je le trouve pas
+        // réussi ») : le titre sans cadre ; UN bloc de couleur, l'étoile à
+        // gagner (les minutes qui restent, son dessin, son nom, le bouton) ;
+        // la liste sans cadre, l'étoile partie dedans ; le reste en bas.
         const versEtoile = !pause && !fin && !MODE_PROF ? etoileApresLeJour() : false;
         const resteMin = versEtoile ? minutesRestantesDeSeance() : 0;
         poserVerdict({classe: serie.perdues.length ? "is-neutre" : "is-fete", icone: "",
           titre: pause ? "La moitié de ta séance est passée." : resteMin ? "Calculs du jour : faits !" : "Tes calculs du jour sont faits.",
           score: `${justes} juste${justes > 1 ? "s" : ""} sur ${serie.reponses.length}`});
-        if (resteMin) {
-          const invite = document.createElement("b");
-          invite.className = "ck-reste-temps";
-          invite.textContent = soude(`Il te reste ${resteMin} minute${resteMin > 1 ? "s" : ""} : gagne une étoile !`);
-          $("result-score").append(invite);
-        }
         const choix = pause ? [phraseDeLaPause(serie.pause)] : [];
         const lignes = serie.perdues.map(({module: id, niveau: n}) => {
           const ligne = document.createElement("div");
@@ -13363,7 +13360,10 @@
           // restent quand le paquet a fini la séance — planche K1-4, § 12.8 —,
           // la phrase dit « quand tu veux ». Ils ouvrent alors une séance
           // neuve : lancerTentative et lancerDepuisCarte s'en chargent.)
-          ligne.append(dessinEtoile("perdue", 40), nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
+          const petiteCase = document.createElement("span");
+          petiteCase.className = "ck-petite-case partie";
+          petiteCase.append(dessinEtoile("perdue", 22));
+          ligne.append(petiteCase, nom, texte, ...(boutons.length ? [boutonsDeSuite(...boutons)] : []));
           return ligne;
         });
         const encore = pause && !MODE_PROF ? [boutonFinirDuJour(serie)] : reste && !MODE_PROF ? [boutonEncoreDuJour()] : [];
@@ -13375,15 +13375,42 @@
         if (resteMin) {
           const gagner = bas.find(b => b.classList && b.classList.contains("ck-continuer"));
           if (gagner) {
-            gagner.firstChild.textContent = soude("Gagner une étoile");
-            const petit = gagner.querySelector("small");
-            if (petit) ecrireAvecFractions(petit, petit.textContent.replace(/^(Ensuite|D’abord)\s*:\s*/, ""));
-            gagner.classList.add("ck-gagner-etoile");
-            haut.push(gagner);
+            haut.push(blocEtoileAGagner(gagner, resteMin));
             bas.splice(bas.indexOf(gagner), 1);
           }
         }
-        $("result-suite").replaceChildren(...choix, ...haut, ...lignes, ...blocEtoilesDuJour(serie), ...encore, ...bas);
+        const enBas = document.createElement("div");
+        enBas.className = "ck-bas-du-jour";
+        enBas.append(...encore, ...bas);
+        $("result-suite").replaceChildren(...choix, ...haut, ...blocEtoilesDuJour(serie, lignes), enBas);
+      }
+      // L'étoile à gagner après les calculs du jour : celle que l'élève a
+      // touchée sur la carte avant ses calculs (« L'étoile que tu as
+      // choisie »), sinon celle du moteur. `bouton` : le « Continuer »
+      // d'avant, avec ce qu'il lance.
+      function blocEtoileAGagner(bouton, minutes) {
+        const choisie = etoileVoulueAJouer();
+        const cible = choisie || etatDuJour().continuer;
+        const bloc = document.createElement("div");
+        bloc.className = "ck-a-gagner";
+        const temps = document.createElement("p");
+        temps.className = "ck-reste-temps";
+        temps.textContent = soude(`Il te reste ${minutes} minute${minutes > 1 ? "s" : ""}`);
+        const etoile = document.createElement("span");
+        const partie = !choisie && cible.raison === "aRegagner";
+        etoile.className = `ck-grande-case${partie ? " partie" : ""}`;
+        etoile.append(dessinEtoile(partie ? "perdue" : "aGagner", 28));
+        const texte = document.createElement("p");
+        texte.className = "ck-a-gagner-nom";
+        const petit = document.createElement("small");
+        petit.textContent = soude(choisie ? "L’étoile que tu as choisie" : partie ? "Une étoile à regagner" : "Ta prochaine étoile");
+        const nom = document.createElement("b");
+        ecrireAvecFractions(nom, nomCompetence(cible.module, cible.niveau));
+        texte.append(petit, nom);
+        bouton.replaceChildren(document.createTextNode(soude("Gagner cette étoile")));
+        bouton.classList.add("ck-gagner-etoile");
+        bloc.append(temps, etoile, texte, bouton);
+        return bloc;
       }
       // Après le paquet, « Continuer » mène-t-il à une étoile (l'étoile
       // choisie avant les calculs, ou celle du moteur, qui tient encore dans
@@ -13467,9 +13494,9 @@
         if (jours % 7 === 0) return `dans ${jours / 7} semaine${jours > 7 ? "s" : ""}`;
         return `dans ${jours} jours`;
       }
-      function blocEtoilesDuJour(serie) {
+      function blocEtoilesDuJour(serie, parties = []) {
         const reglees = serie.reglees || [];
-        if (!reglees.length) return [];
+        if (!reglees.length) return parties;
         const gardees = reglees.filter(e => !e.perdue);
         const bloc = document.createElement("div");
         bloc.className = "ck-etoiles-jour";
@@ -13478,7 +13505,7 @@
         const fort = document.createElement("b");
         fort.textContent = soude("Tes étoiles du jour");
         const combien = document.createElement("span");
-        combien.textContent = soude(` · ${gardees.length} ${gardees.length > 1 ? "gardées" : "gardée"} sur ${reglees.length}`);
+        combien.textContent = soude(`${gardees.length} ${gardees.length > 1 ? "gardées" : "gardée"} sur ${reglees.length}`);
         tete.append(fort, combien);
         bloc.append(tete);
         // Lot « l'étoile qui a tenu » (planche T-1) : « 7 ont tenu une
@@ -13491,9 +13518,11 @@
           joie.textContent = soude(`${tenues} ${tenues > 1 ? "ont" : "a"} tenu une semaine ou plus\u00a0!`);
           bloc.append(joie);
         }
-        // D'abord celles qui reviennent demain, puis celles qui tiennent.
+        // L'étoile partie d'abord, avec Je tente et J'apprends.
+        bloc.append(...parties);
+        // Puis celles qui reviennent demain, puis celles qui tiennent.
         // (Lot « les retours », planche R-3 : « un calcul raté : il revient
-        // demain » — l'étoile garde sa place ; « tient » aussi pour une
+        // demain » — l'étoile garde sa place ; elle « tient » aussi pour une
         // étoile qui reprend sa place sans monter.)
         const tient = e => !e.rate && (e.monte || e.tient);
         const demain = e => !tient(e) || e.jours <= 1;
@@ -13506,14 +13535,14 @@
           if (e.tenu > 0 && !e.rate) {
             quand.className = "tenu";
             const duree = document.createElement("b");
-            duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;
-            quand.append(duree, soude(`revient ${dansCombien(e.jours)}`));
+            duree.textContent = `A tenu ${dureeTenue(e.tenu)}`;
+            quand.append(duree, soude(`, revient ${dansCombien(e.jours)}`));
             ligne.append(etoileEnCase(22, e.tenu), nom, quand);
             bloc.append(ligne);
             return;
           }
-          const debut = e.rate ? "un calcul raté" : tient(e) ? "tient" : "juste, mais lent";
-          quand.append(soude(`${debut} :`), document.createElement("br"), soude(e.rate ? "il revient demain" : `revient ${tient(e) ? dansCombien(e.jours) : "demain"}`));
+          // (« tient » n'est plus écrit : « 3 gardées sur 3 » le dit.)
+          quand.textContent = soude(e.rate ? "Un calcul raté : il revient demain" : tient(e) ? `Revient ${dansCombien(e.jours)}` : "Juste, mais lent : revient demain");
           // (Revenue par une autre sorte, elle garde la case qu'elle a sur la carte.)
           const placee = e.rate ? null : etatEtoile(e.module, e.niveau);
           ligne.append(etoileEnCase(22, placee ? placee.aTenu : 0), nom, quand);
