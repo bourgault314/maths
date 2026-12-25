@@ -894,7 +894,7 @@
     const remplir = cel => (cel === CIBLE_T ? (etat === "aide" ? celT("?", "cherche") : celT(valeur, etat === "trouve" ? "trouve" : "")) : cel);
     const image = {
       outil: "tableau-rang", cols: spec.cols.map(c => Object.freeze(Object.assign({}, c))),
-      lignes: spec.lignes.map(l => Object.freeze({label: l.label, cells: Object.freeze(l.cells.map(remplir))})),
+      lignes: spec.lignes.map(l => Object.freeze({label: l.label, ...(l.trouve ? {trouve: l.trouve} : {}), cells: Object.freeze(l.cells.map(remplir))})),
       res: Object.freeze({label: spec.res.label || "", cells: Object.freeze(spec.res.cells.map(remplir))}),
       valeur: spec.valeur
     };
@@ -908,7 +908,7 @@
     if (image.ligneDizaine) return Object.freeze(etat === "trouve" ? ligneDizaineImage(image.ligneDizaine, 2) : ligneDizaineImage(image.ligneDizaine, 2, -1, true));
     const remplir = cel => (cel && cel.e === "cherche" ? Object.freeze(celT(formaterNombre(image.valeur), etat === "trouve" ? "trouve" : "")) : cel);
     const copie = Object.assign({}, image, {
-      lignes: image.lignes.map(l => Object.freeze({label: l.label, cells: Object.freeze(l.cells.map(remplir))})),
+      lignes: image.lignes.map(l => Object.freeze({label: l.label, ...(l.trouve ? {trouve: l.trouve} : {}), cells: Object.freeze(l.cells.map(remplir))})),
       res: Object.freeze({label: image.res.label, cells: Object.freeze(image.res.cells.map(remplir))})
     });
     delete copie.etape;
@@ -926,7 +926,9 @@
     const trouve = tableauRempli(aide, "trouve");
     const sansEtape = Object.assign({}, aide);
     delete sansEtape.etape;
-    return {dessins: Object.freeze([Object.freeze(sansEtape), trouve, trouve]), revele: tableauRempli(aide, "donne")};
+    // (Le nom de la ligne, « + 80 », est la réponse : il ne s'écrit qu'à la fin.)
+    const pasFini = trouve.lignes && trouve.lignes.some(l => l.trouve) ? Object.freeze(Object.assign({}, trouve, {lignes: Object.freeze(trouve.lignes.map(l => Object.freeze({label: l.label, cells: l.cells})))})) : trouve;
+    return {dessins: Object.freeze([Object.freeze(sansEtape), pasFini, trouve]), revele: tableauRempli(aide, "donne")};
   }
   const signeT = d => (d < 0 ? "−" : "+");
   // + ou − des dizaines (centaines, milliers) entières, compté dans le rang :
@@ -986,7 +988,7 @@
     }
     return {
       cols: colonnesCompter(u),
-      lignes: [{label: formaterNombre(a), cells: [celT(formaterNombre(ca)), ...chiffresSous(a, u, "garde")]}, {label: "+ ?", cells: [CIBLE_T]}],
+      lignes: [{label: formaterNombre(a), cells: [celT(formaterNombre(ca)), ...chiffresSous(a, u, "garde")]}, {label: "+ ?", trouve: `+ ${formaterNombre(cible - a)}`, cells: [CIBLE_T]}],
       res: {label: formaterNombre(cible), cells: [celT(formaterNombre(cc)), ...chiffresSous(cible, u, "garde")]},
       valeur: cc - ca,
       etape: {texte: forme === "complement-gauche" ? `${CASE} + ${formaterNombre(ca)} = ${formaterNombre(cc)}` : `${formaterNombre(ca)} + ${CASE} = ${formaterNombre(cc)}`, reponse: cc - ca}
@@ -1060,7 +1062,7 @@
     return {
       cols: colonnesTout(rs, 1), lab: labTout(rs),
       lignes: [{label: formaterNombre(a), cells: rs.map(x => (x > a ? null : celT(chiffreTexte(a, x))))},
-        {label: "+ ?", cells: rs.map(x => (x === 1 ? CIBLE_T : null))}],
+        {label: "+ ?", trouve: `+ ${formaterNombre(cible - a)}`, cells: rs.map(x => (x === 1 ? CIBLE_T : null))}],
       res: {label: formaterNombre(cible), cells: rs.map(x => celT(chiffreTexte(cible, x)))},
       valeur: 10 - u, etape: {texte: `${u} + ${CASE} = 10`, reponse: 10 - u}
     };
@@ -4127,7 +4129,7 @@
       consigne, etapes: etapes.map(([texte, reponse]) => etapeT(texte, reponse)), reponse: m, image: relier.revele, phrase
     }, relier);
   }
-  function a1SommesApprends({manipule, represente, ecris, consigne, bilan}) {
+  function a1SommesApprends({manipule, represente, ecris, retenu = represente, consigne, bilan}) {
     const j = a1SommeEcris(ecris);
     const apprends = plusApprends({
       manipule, represente, ecris,
@@ -4146,7 +4148,7 @@
         dessins: relier.dessins,
         solution: Object.freeze(Object.assign({}, apprends.ecris.solution, {image: relier.revele, phrase: j.phrase}))
       })),
-      image: vu
+      image: retenu === represente ? vu : a1BarresSomme(retenu)
     }));
   }
   // Lot V2 : « Doubles et presque-doubles » — les perles du presque-double
@@ -4242,6 +4244,8 @@
           manipule: ligne("A1", 0, 10, 6),
           represente: ligne("A1", 0, 10, 4),
           ecris: ligne("A1", 0, 7, 10),
+          // (« À retenir » : le dessin de son calcul, 10 + 6.)
+          retenu: ligne("A1", 0, 10, 6),
           consigne: "En bas, 10 et 4. En haut, les deux ensemble.",
           bilan: "J’ajoute 10, le chiffre des unités ne change pas\u00a0: 10 + 6 = 6 + 10 = 16."
         })
@@ -29157,13 +29161,14 @@
   }
   function s2FoVivier() {
     const v = {"form-produit": [], "form-quotient": [], "form-deux": []};
+    // (L, la longueur : jamais plus petite que ℓ, la largeur.)
     const pousse = c => { if (t3bPropre(c) && Number.isInteger(c.reponse) && c.reponse > 1) v[c.forme].push(c); };
     entre(2, 12).forEach(x => entre(2, 12).forEach(y => {
       if (x === y) return;
       pousse(s2FoCalcul("form-produit", "URI", {R: x, I: y}, "R", {modele: "U = R × I"}));
       pousse(s2FoCalcul("form-produit", "URI", {R: x, I: y}, "I", {modele: "U = R × I"}));
-      pousse(s2FoCalcul("form-produit", "ALl", {L: x, ℓ: y}, "ℓ", {modele: "A = L × ℓ"}));
-      pousse(s2FoCalcul("form-produit", "ALl", {L: x, ℓ: y}, "L", {modele: "A = L × ℓ"}));
+      if (x > y) pousse(s2FoCalcul("form-produit", "ALl", {L: x, ℓ: y}, "ℓ", {modele: "A = L × ℓ"}));
+      if (x > y) pousse(s2FoCalcul("form-produit", "ALl", {L: x, ℓ: y}, "L", {modele: "A = L × ℓ"}));
     }));
     [20, 30, 40, 50, 60, 70, 80, 90, 15, 25, 45, 12].forEach(vit => entre(2, 6).forEach(t => {
       pousse(s2FoCalcul("form-quotient", "vdt", {d: vit * t, t}, "d", {modele: "d cherché"}));
@@ -29171,8 +29176,8 @@
     }));
     entre(2, 15).forEach(x => entre(2, 15).forEach(y => {
       if (x === y) return;
-      pousse(s2FoCalcul("form-deux", "PLl", {L: x, ℓ: y}, "ℓ", {modele: "P = 2(L + ℓ)"}));
-      pousse(s2FoCalcul("form-deux", "PLl", {L: x, ℓ: y}, "L", {modele: "P = 2(L + ℓ)"}));
+      if (x > y) pousse(s2FoCalcul("form-deux", "PLl", {L: x, ℓ: y}, "ℓ", {modele: "P = 2(L + ℓ)"}));
+      if (x > y) pousse(s2FoCalcul("form-deux", "PLl", {L: x, ℓ: y}, "L", {modele: "P = 2(L + ℓ)"}));
       if ((x * y) % 2 === 0 && x <= 12 && y <= 12) {
         pousse(s2FoCalcul("form-deux", "Abh", {b: x, h: y}, "h", {modele: "A = b × h ÷ 2"}));
         pousse(s2FoCalcul("form-deux", "Abh", {b: x, h: y}, "b", {modele: "A = b × h ÷ 2"}));
@@ -30641,7 +30646,7 @@
         const [x2] = der;
         blocs.push(mcTableau([mcCol([f(x1)], [f(y1)]), mcCol(["1"], [mcK(f(u), 0)]), mcCol([f(x2)], [rep])],
           [{de: 0, a: 1, op: `÷ ${f(x1)}`, haut: true}, {de: 0, a: 1, op: `÷ ${f(x1)}`, haut: false}, {de: 1, a: 2, op: `× ${f(x2)}`, haut: true}, {de: 1, a: 2, op: `× ${f(x2)}`, haut: false}]));
-        blocs.push(bL([unites ? `Je passe par 1 : le prix de 1 ${unites[0]}.` : "Je passe par 1 : ce que vaut une unité."], "gris"));
+        blocs.push(bL([unites ? `Je passe par 1 : ${unites[1] === "€" ? "le prix de" : unites[1] === "kg" ? "la masse de" : "ce que vaut"} 1 ${unites[0]}.` : "Je passe par 1 : ce que vaut une unité."], "gris"));
         etapes = [[`${f(y1)} ÷ ${f(x1)} = ?`, u]];
         consigne = `${f(y1)} ÷ ${f(x1)}`;
         phrase = fr(`Regarde : une unité vaut ${f(y1)} ÷ ${f(x1)} = ${f(u)}. Puis ${f(u)} × ${f(x2)} = ${f(reponse)}.`);
@@ -33309,8 +33314,9 @@
       cases: Object.freeze([Object.freeze([mC(f(k * b), 0)]), Object.freeze([scK(scRac(signe * k * a, b, true), 99)])]), orange: Object.freeze([0])})});
     const blocs = [grille,
       bL([mT(`${krb} × ${rb} = ${k === 1 ? "" : `${k} × `}${b} = `), scK(f(k * b), 0)], "bleu"),
-      // (Sans son nombre, « 3√5 × 4 = √5 » serait faux : la fin de la ligne attend la réponse.)
-      bL([mT(`${krb} × ${signe > 0 ? "" : "(−"}${a}${signe > 0 ? "" : ")"}`), scK(` = ${f(res[1])}${rb}`, 99)], "bleu"),
+      // (Le trou d'après garde sa petite case : « 3√5 × 4 = ▢√5 ». Audit du
+      // 25/12/2026 : la réponse tapée se collait au facteur, « (−5)−15 ».)
+      bL([mT(`${krb} × ${signe > 0 ? "" : "(−"}${a}${signe > 0 ? "" : ")"} = `), scK(f(res[1]), 1), mT(rb)], "bleu"),
       bL([`√${b} × √${b} = ${b} : la racine disparaît.`], "controle")];
     const phrase = fr(`Regarde : ${krb} × ${rb} = ${f(k * b)} et ${krb} × ${signe > 0 ? "" : "(−"}${a}${signe > 0 ? "" : ")"} = ${scRac(res[1], b, true)}. Donc ${ecrit} = ${f(res[0])} ${scRac(res[1], b)}.`);
     return s2Calcul("X9", 3, forme, texte, res, {a, b, k, signe, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
@@ -40336,7 +40342,7 @@
       const lignes = deuxCases(calcul) ? ecrisDuCalcul(cle, calcul) : null;
       const suite = lignes && lignes.etapes.length === 2 ? [Object.assign({}, lignes.etapes[0]), finAvecPremiere(calcul)] : [fin];
       const dessins = [geste.image, ...suite.map(() => geste.reste), geste.reste];
-      return Object.freeze(Object.assign({}, dessinsEnEtapes([{texte: calcul.texte, reponse: null, geste}, ...suite.map((e, i) => Object.assign({}, e, {question: fr(i ? "Compte aussi les 1 qui restent." : `Compte les tuiles ${suite.length > 1 ? `${X} ` : ""}qui restent.`)}))], dessins, fTuiles(calcul, true)), {enBas: true, gestes: true}));
+      return Object.freeze(Object.assign({}, dessinsEnEtapes([{texte: calcul.texte, reponse: null, geste}, ...suite.map((e, i) => Object.assign({}, e, {question: fr(i ? `Compte aussi les 1${geste.image.termes.some(t => t.neg) ? " qui restent" : ""}.` : `Compte les tuiles${suite.length > 1 ? ` ${X}` : ""}${geste.image.termes.some(t => t.neg) ? " qui restent" : ""}.`)}))], dessins, fTuiles(calcul, true)), {enBas: true, gestes: true}));
     }
     if (facon.outil === "litteral" && facon.masque && calcul.module === "L2" && deuxCases(calcul)) {
       const ecris = ecrisDuCalcul(cle, calcul);
@@ -40404,9 +40410,22 @@
     // garde le reste.)
     // (`unPoint` : le seul « ? » du dessin est celui de la ligne en cours, il
     // se remplit pendant la frappe. Pas quand la réponse est un signe.)
-    const suivis = calcul.mc ? dessins.map((d, k) => (lignes[k] && !lignes[k].choix && d.outil === "t3-pile" ? Object.freeze(Object.assign({}, d, {unPoint: true})) : d)) : dessins;
+    const suivis = calcul.mc ? dessins.map((d, k) => (lignes[k] && !lignes[k].choix && d.outil === "t3-pile" ? Object.freeze(Object.assign({}, d, {unPoint: true})) : d)) : dessins.slice();
+    // (25/12/2026 : la dernière ligne se juge avec le calcul lui-même. Si elle
+    // demande autre chose, « 700 × 9 = □ » pour « 700 × □ = 6 300 », 6 300
+    // était compté faux : pas de lignes. À deux cases, « 3 + 4 = □ » pour
+    // « √45 + √80 = □√□ » : le calcul vient après, sa case trouvée écrite.)
+    const derniere = lignes[lignes.length - 1];
+    if (derniere.texte !== calcul.texte && !memeReponse(derniere.reponse, calcul.reponse)) {
+      if (finales.length !== 2 || !Array.isArray(calcul.attendus)) return null;
+      const dessin = Object.freeze(Object.assign({}, suivis[suivis.length - 1], {fini: false}));
+      const trouvee = calcul.cases && calcul.cases.ordre === "fixe" && lignes.some(e => memeReponse(e.reponse, finales[0]));
+      lignes.push(trouvee ? finAvecPremiere(calcul) : Object.assign({}, calcul));
+      suivis.splice(suivis.length - 1, 0, dessin);
+    }
     return dessinsEnEtapes(lignes.map(e => Object.assign({}, e, lignes.length > 2 ? {fil: true} : {})), suivis, ecris.solution.image);
   }
+  const memeReponse = (a, b) => [].concat(a).length === [].concat(b).length && [].concat(a).every((v, i) => memeNombre(Number(v), Number([].concat(b)[i])));
   const pasAPasDe = calcul => lignesAvecDessin(calcul, aideDe(calcul));
   // (Sans les lignes de calcul : la question les dit déjà, au-dessus, et le
   // dessin est plus grand au téléphone.)
@@ -40908,11 +40927,17 @@
   // Une barre dont les morceaux ont leur vraie longueur ; un petit morceau
   // garde la place de son nombre.
   function acMorceaux(y, L, morceaux) {
+    // (Un nombre à virgule dans une petite barre, « 0,75 » : sa taille tient
+    // compte de ce qui s'écrira, sinon les nombres se touchent.)
+    const tient = (m, w) => {
+      const ecrit = Array.isArray(m.t) ? m.t.map(x => (x.vu !== undefined ? x.vu : x.t)).join("") : String(m.t);
+      return ecrit.length < 3 ? Infinity : (w - 3) / [...ecrit].reduce((l, ch) => l + (/[,\s]/.test(ch) ? .3 : .6), 0);
+    };
     const total = morceaux.reduce((s, m) => s + m.v, 0);
     let x = 5;
     return morceaux.flatMap(m => {
       const w = m.v / total * L;
-      const morceau = [{r: [x, y, w, 42], fond: m.ton}, {t: [x + w / 2, y + 28], m: Array.isArray(m.t) ? m.t : [{t: m.t}], taille: Math.min(m.t === "𝑥" ? 27 : 20, w * .62)}];
+      const morceau = [{r: [x, y, w, 42], fond: m.ton}, {t: [x + w / 2, y + 28], m: Array.isArray(m.t) ? m.t : [{t: m.t}], taille: Math.min(m.t === "𝑥" ? 27 : 20, w * .62, tient(m, w))}];
       x += w;
       return morceau;
     });
@@ -40933,8 +40958,11 @@
   function acBarresTrou(c) {
     const {x, a, b, fin} = c.donnees;
     const part = t => ({v: x, t, ton: "orange"});
-    const parts = Array.from({length: a}, () => part([acCase(f(x), 0)]));
     const L = 330;
+    // (« 0,75 » ne tient pas dans une petite part : écrit une seule fois,
+    // sous les barres. Audit du 25/12/2026, les nombres se montaient dessus.)
+    const etroite = f(x).length > 2 && x / (c.forme === "fois-moins" ? a * x : fin) * L < 13 * .55 * f(x).length;
+    const parts = Array.from({length: a}, () => part(etroite ? "" : [acCase(f(x), 0)]));
     const lignes = {
       "fois-moins": () => [parts, [{v: fin, t: f(fin), ton: "bleu"}, {v: b, t: f(b), ton: "blanc"}]],
       "plus-fois": () => [[{v: fin, t: f(fin), ton: "bleu"}], [{v: b, t: f(b), ton: "blanc"}, ...parts]],
@@ -40944,7 +40972,8 @@
     const [haut, bas] = lignes();
     const total = haut.reduce((s, m) => s + m.v, 0);
     if ([...haut, ...bas].some(m => m.v / total * L < (typeof m.t === "string" && m.t.length > 1 ? 24 : 17))) return null;
-    return acPile("Barres", acSchema(L + 10, 104, "Deux barres de même longueur", [...acMorceaux(5, L, haut), ...acMorceaux(55, L, bas)]));
+    const dessous = etroite ? [{t: [5 + L / 2, 122], m: [{t: "une part orange : ", orange: true}, acCase(f(x), 0)], taille: 19}] : [];
+    return acPile("Barres", acSchema(L + 10, etroite ? 130 : 104, "Deux barres de même longueur", [...acMorceaux(5, L, haut), ...acMorceaux(55, L, bas), ...dessous]));
   }
   // Le plus petit multiple commun : des bandes de 3 et des bandes de 5, qui
   // finissent ensemble.
@@ -41306,6 +41335,9 @@
             ? Object.assign({}, aide, {apres: Object.freeze(Object.assign({}, aide.apres, {texte: formaterNombre(calcul.reponse), cache: false}))})
             : aide.outil === "numeration" && aide.inconnue ? Object.assign({}, aide, {inconnue: false}) : null;
     if (!aide.masque && !vu) return aide;
+    // (« 4 + 20 = □ », audit du 25/12/2026 : la case du tableau attend les 2
+    // dizaines, pas la réponse 24.)
+    if (aide.outil === "tableau-rang" && Number.isFinite(aide.valeur) && !memeNombre(aide.valeur, Number(calcul.reponse))) return aide;
     // (Le calcul littéral : les « ? » ont un nom, « c0 », « h1 » — la
     // ligne du calcul dit lequel vaut chaque case.)
     if (aide.outil === "litteral") {
@@ -41376,6 +41408,9 @@
   function miroirsDEtape(dessin, apres, etape) {
     if (!dessin || !apres || !etape || dessin.miroirsDe) return dessin;
     const ecrite = String(etape.ecrite || "");
+    // (« −7 » et « 7 », les deux solutions dans l'ordre qu'on veut : on ne sait
+    // pas laquelle est tapée. La première allait toujours sous « un positif ».)
+    if (etape.cases && etape.cases.ordre === "libre" && /^−(\d+)\/\1$/.test(ecrite)) return dessin;
     const parts = /^−?\d+\/\d+$/.test(ecrite)
       ? ecrite.replace("−", "").split("/").map((v, i) => ({case: i, valeur: Number(v)}))
       : Number.isFinite(etape.reponse) ? [{case: "seul", valeur: etape.reponse}] : null;
@@ -43751,6 +43786,12 @@
         [{haut: i, texte: "2/4"}, {}, {bas: true}]), {consignes: [masque, consigne], caches});
     }
     if (droite[0].d !== 4) return null;
+    // (« 1/2 + □/4 = 3/4 » : la case est dans la somme, pas au bout.)
+    if (calcul.forme === "complement") {
+      return cacherEcris(ecrisFraction(calcul, avecQuestion(calcul),
+        [["1/2 = ?/4", 2], [avecQuestion(calcul).replace("1/2", "2/4"), calcul.reponse]],
+        [{haut: i, texte: "2/4"}, {bas: true}]), {caches});
+    }
     return cacherEcris(ecrisFraction(calcul, avecQuestion(calcul),
       [["1/2 = ?/4", 2], [`${enQuarts} = ?/4`, somme]],
       [{haut: i, texte: "2/4"}, {bas: true}]), {caches});

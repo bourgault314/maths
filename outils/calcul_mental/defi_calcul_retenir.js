@@ -50,6 +50,15 @@
     {t: [30, 70], m: [{t: "0,5 kg"}], taille: 15, ancre: "start"}, {r: [30, 76, 150, 34], fond: "orange"}, {t: [105, 100], m: [{t: "3 €"}]}
   ]}});
 
+  // Une vitesse : la distance en une heure, puis en une demi-heure (le
+  // tableau du schéma de O8-2). La carte montrait deux robots, 60 et 20.
+  const VITESSE = equations({schema: {w: 360, h: 96, choix: true, lu: "Un tableau : 60 minutes, 60 km ; 30 minutes, 30 km.", formes: [
+    {t: [4, 25], m: [{t: "durée"}], taille: 17, ancre: "start"}, {t: [4, 43], m: [{t: "(min)"}], taille: 17, ancre: "start"},
+    {r: [104, 6, 86, 42], fond: "bleu"}, {t: [147, 34], m: [{t: "60"}], taille: 20}, {r: [190, 6, 86, 42], fond: "bleu"}, {t: [233, 34], m: [{t: "30"}], taille: 20},
+    {t: [4, 67], m: [{t: "distance"}], taille: 17, ancre: "start"}, {t: [4, 85], m: [{t: "(km)"}], taille: 17, ancre: "start"},
+    {r: [104, 48, 86, 42], fond: "orange"}, {t: [147, 76], m: [{t: "60"}], taille: 20}, {r: [190, 48, 86, 42], fond: "orange"}, {t: [233, 76], m: [{t: "30"}], taille: 20}
+  ]}});
+
   // Le mur des fractions (planche 24 ; couleurs de outils/fractions/
   // mur_fractions.html : tiers lilas, quarts vert, douzièmes cyan). Chaque
   // rang dit ce qu'il vaut : dans la case quand elle est assez grande, sinon
@@ -88,6 +97,17 @@
   }
 
   const CARTES = {
+    // (Audit du 25/12/2026 : le cours gardait un dessin que Gwenaël a fait
+    // enlever des aides. À la place, la ligne de calcul des aides.)
+    "M12-1": {phrase: "Je compte en dizaines.", sansDessin: true, lignes: ["240 ÷ 6 = 24 dizaines ÷ 6", "= 4 dizaines = 40"]},
+    "D8-2": {phrase: "Je compte en dixièmes.", sansDessin: true, lignes: ["2 × 13,6 = 2 × 136 dixièmes", "= 272 dixièmes = 27,2"]},
+    "D8-3": {phrase: "Je compte en dixièmes.", sansDessin: true, lignes: ["13,6 ÷ 2 = 136 dixièmes ÷ 2", "= 68 dixièmes = 6,8"]},
+    "D8-4": {phrase: "Je compte en centièmes.", sansDessin: true, lignes: ["2 × 4,35 = 2 × 435 centièmes", "= 870 centièmes = 8,7"]},
+    "D8-5": {phrase: "Je compte en centièmes.", sansDessin: true, lignes: ["1,22 ÷ 2 = 122 centièmes ÷ 2", "= 61 centièmes = 0,61"]},
+    "D11-1": {phrase: "Je compte en dixièmes.", sansDessin: true, lignes: ["0,4 × 3 = 4 dixièmes × 3", "= 12 dixièmes = 1,2"]},
+    "D12-1": {phrase: "Un dixième d’un dixième, c’est un centième.", sansDessin: true, lignes: ["0,4 × 0,3 = 4 dixièmes × 3 dixièmes", "= 12 centièmes = 0,12"]},
+    "D14-1": {phrase: "Je compte en dixièmes.", sansDessin: true, lignes: ["1,2 ÷ 3 = 12 dixièmes ÷ 3", "= 4 dixièmes = 0,4"]},
+
     // (Lot « les étoiles qui manquent », du CE1 à la 6e.)
     "N1-5": {phrase: "Les mêmes parts : je compare combien il y en a.", lignes: [petit("Une seule part : plus on coupe, plus elle est petite."), "1/3 > 1/5", petit("Toutes les parts, c’est 1 :"), "4/4 = 1"]},
     "N1-6": {phrase: "J’écris les deux fractions avec les mêmes parts.", lignes: [petit("Autant de parts : je compare la taille des parts."), "5/12 < 5/8"]},
@@ -201,14 +221,14 @@
     "O7-1": {phrase: "Je place le départ, puis j’avance ou je recule.", lignes: [petit("Il fait −3 °C, puis 5 °C de plus."), "−3 + 5 = 2", petit("Un écart : je passe par zéro."), "De −3 à 4 : 3 + 4 = 7"]},
     "O7-2": {phrase: "Le nombre qu’on cherche s’appelle 𝑥.", lignes: [petit("Je pense à un nombre, je double, j’ajoute 5 : 17."), "2𝑥 + 5 = 17", "2𝑥 = 12", "𝑥 = 6"]},
     "O8-1": {phrase: "Je nomme 𝑥, j’écris l’égalité, je la résous.", lignes: [petit("8 € l’entrée, puis 3 € le tour, 20 € en tout :"), "3𝑥 + 8 = 20", "3𝑥 = 12", "𝑥 = 4 tours"]},
-    "O8-2": {phrase: "La vitesse, c’est la distance en une heure.", lignes: ["60 km/h pendant 30 min : 30 km", petit("La moitié du tiers :"), "1/2 × 1/3 = 1/6", petit("Une baisse de 20 % : il reste 80 %.")]},
+    "O8-2": {phrase: "La vitesse, c’est la distance en une heure.", image: VITESSE, lignes: ["60 km/h pendant 30 min : 30 km", petit("La moitié du tiers :"), "1/2 × 1/3 = 1/6", petit("Une baisse de 20 % : il reste 80 %.")]},
     "O9-1": {phrase: "Je cherche ce que vaut une part, ou 10 %.", lignes: [petit("20 % d’un prix font 8 € :"), "10 % : 4 €", "100 % : 40 €", petit("Partager 50 en 2 : 3, c’est 5 parts :"), "50 ÷ 5 = 10"]},
     "O1-4": {phrase: "J’écris le calcul avec des signes, et des parenthèses s’il en faut.", lignes: [petit("le produit de 9 par la somme de 2 et de 3"), "9 × (2 + 3) = 45", petit("la somme de 9 et du produit de 2 par 3"), "9 + 2 × 3 = 15"]},
     "X1-1": {phrase: "Le carré d’un nombre, c’est ce nombre multiplié par lui-même.", lignes: ["6² = 6 × 6 = 36"]},
-    "X1-2": {phrase: "Pour 11² et 12², je coupe après 10 colonnes.", lignes: ["9² = 9 × 9 = 81", "12² = 12 × 10 + 12 × 2 = 120 + 24 = 144"]},
+    "X1-2": {phrase: "Pour 11² et 12², je coupe après 10 colonnes.", image: {outil: "carre-quadrille", n: 12, mode: "decomposition"}, lignes: ["9² = 9 × 9 = 81", "12² = 12 × 10 + 12 × 2 = 120 + 24 = 144"]},
     "X1-3": {phrase: "Dans un calcul, la puissance d’abord.", lignes: ["4³ = 4 × 4 × 4 = 64", "3 × 5² = 3 × 25 = 75", "3 × 5² − 7 = 75 − 7 = 68"]},
     "M4-9": {phrase: "Je cherche le nombre dans la table.", lignes: ["42 = 6 × 7", "24 = 3 × 8 = 4 × 6"]},
-    "D11-2": {phrase: "Je compte dans le rang.", lignes: ["300 × 0,7 = 2 100 dixièmes = 210", "40 × 0,03 = 120 centièmes = 1,2"]},
+    "D11-2": {phrase: "Je compte dans le rang.", sansDessin: true, lignes: ["300 × 0,7 = 2 100 dixièmes = 210", "40 × 0,03 = 120 centièmes = 1,2"]},
     "D13-1": {phrase: "× 0,5, c’est prendre la moitié ; × 0,25, le quart.", lignes: ["48 × 0,5 = 48 ÷ 2 = 24", "36 × 0,25 = 36 ÷ 4 = 9"]},
     "D15-1": {phrase: "÷ 0,5 : combien de demis ? ÷ 0,25 : combien de quarts ?", lignes: ["4 ÷ 0,5 = 4 × 2 = 8", "4 ÷ 0,25 = 4 × 4 = 16", "4 ÷ 0,1 = 4 × 10 = 40"]},
     "D15-2": {phrase: "Je compte les deux nombres dans le même rang.", lignes: [petit("1,8, c’est 18 dixièmes ; 0,3, c’est 3 dixièmes."), "1,8 ÷ 0,3 = 18 ÷ 3 = 6"]},

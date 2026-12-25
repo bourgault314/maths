@@ -1005,7 +1005,8 @@
     const H = yRes + R + 6;
     let s = `<svg class="dc-rang" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireTableauRang(o)}">`;
     o.cols.forEach((c, i) => {
-      const taille = c.large ? (n >= 5 ? 16 : 20) : (n >= 5 ? 13 : 16);
+      // (« d. de mille » sortait de sa colonne, coupé des deux côtés.)
+      const taille = Math.min(c.large ? (n >= 5 ? 16 : 20) : (n >= 5 ? 13 : 16), Math.floor((larg[i] - 4) / (chaineLargeur(c.nom, 1) * .9)));
       s += `<rect x="${xs[i]}" y="0" width="${larg[i]}" height="${T}" rx="7" fill="${c.large ? "#dbe8f7" : "#e3ecf2"}"/>`
         + `<text x="${xs[i] + larg[i] / 2}" y="24" text-anchor="middle" font-size="${taille}" fill="${c.large ? "#0755b8" : "#2c4a63"}">${c.nom}</text>`;
     });
@@ -1022,8 +1023,10 @@
       if (texte === "?") return rect + (o.remplir ? `<text class="dc-miroir" data-case="seul" data-vide="" x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${larg[i] < 90 ? 25 : 29}" font-weight="700" fill="#0755b8"></text>` : "");
       return rect + (texte !== "" ? `<text x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "");
     };
+    // (`trouve` : une fois le nombre trouvé, « + ? » devient « + 20 ».)
     const ligne = (l, y, couleur) => {
-      if (l.label) s += `<text x="${x0 + LAB - 14}" y="${y + R / 2 + 9}" text-anchor="end" font-size="25" fill="${couleur}">${l.label}</text>`;
+      const label = l.trouve && l.cells.some(c => c && c.e === "trouve") ? l.trouve : l.label;
+      if (label) s += `<text x="${x0 + LAB - 14}" y="${y + R / 2 + 9}" text-anchor="end" font-size="25" fill="${couleur}">${label}</text>`;
       l.cells.forEach((cel, i) => { if (cel) s += cellule(i, y, cel); });
     };
     o.lignes.forEach((l, k) => ligne(l, yL(k), "#143451"));
@@ -1715,7 +1718,8 @@
       }
       if (x.outil === "tableau-rang" && x.res) {
         const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
-        return Object.assign({}, x, {remplir: cherchees === 1});
+        // (« 4 + 20 = □ » : la case attend les 2 dizaines, pas 24.)
+        return Object.assign({}, x, {remplir: cherchees === 1 && (!Number.isFinite(x.valeur) || meme(x.valeur))});
       }
       if (x.outil === "sauts-comptes" && x.masque && !x.fini) return meme(Math.round(x.fin / x.pas)) ? Object.assign({}, x, {remplir: true}) : x;
       if (x.outil === "jetons-relatifs" && x.masque && !x.fini && !x.regroupe) return meme(x.reste) ? Object.assign({}, x, {remplir: true}) : x;
@@ -6436,7 +6440,9 @@
     if (m.exp !== undefined) {
       const ee = chaineEtat(o, m.expCache);
       const e = ee === "cherche" ? (o.unSeul && m.expCache > o.trouves ? "" : "?") : m.expVu !== undefined ? m.expVu : m.exp;
-      const lt = chaineLargeur(texte, taille);
+      // (L'exposant laisse la place du nombre cherché : tapé, « 36 » passait
+      // sous le 3 de « 36³ ».)
+      const lt = Math.max(chaineLargeur(texte, taille), etat === "cherche" ? chaineLargeur(String(m.vu !== undefined ? m.vu : m.t), taille) : 0);
       s += `<text x="${(cx + lt / 2 + (m.entoure ? 10 : 1)).toFixed(1)}" y="${(y - taille * .48).toFixed(1)}" font-size="${chaineExpTaille(taille)}" font-weight="800" fill="${chaineCouleur(ee)}">${e}</text>`;
     }
     return s;
@@ -9187,7 +9193,8 @@
       let s = "";
       // (Chaque membre collé au « = » : sa largeur telle qu'on la voit, un
       // « ? » compris.)
-      const vue = morceaux => morceaux.reduce((a, m) => a + chaineLargeur(m.cache === undefined ? m.t : chaineEtat(o, m.cache) === "cherche" && !o.pointEnCours ? "?" : (m.vu !== undefined ? m.vu : m.t), T3F.taille), 0);
+      // (Un nombre cherché seul garde sa place : « 𝑥 = 33 », tapé, touchait le « = ».)
+      const vue = morceaux => morceaux.reduce((a, m) => a + chaineLargeur(m.cache === undefined ? m.t : chaineEtat(o, m.cache) === "cherche" && !o.pointEnCours && morceaux.length > 1 ? "?" : (m.vu !== undefined ? m.vu : m.t), T3F.taille), 0);
       // (Lot « un seul ? dans les flèches » : un nombre pas encore atteint,
       // `ensuite`, est une case vide à bord gris, comme dans l'escalier.)
       // (Le sens d'une inéquation, au milieu : une case plus étroite, et la
@@ -9500,7 +9507,11 @@
           + t3Morceaux(o, p.nom, (xa + xb) / 2, y - 14 - hp, {taille: 18, encre: T3D.orange}).s;
       });
       const avec0 = (d.croix || []).some(c => c.v === 0) || Boolean(d.reperes);
-      if (!avec0 && d.de <= 0 && d.a >= 0) s += t3Texte(X(0), y + 30, "0", {taille, encre: T3D.gris, poids: 700});
+      if (!avec0 && d.de <= 0 && d.a >= 0) {
+        // (Un nombre trop près de 0, « −1 » : le 0 passe au-dessus de la droite.)
+        const pris = (d.croix || []).some(c => !c.haut && Math.abs(X(c.v) - X(0)) < 30);
+        s += t3Texte(X(0), pris ? y - 13 : y + 30, "0", {taille, encre: T3D.gris, poids: 700});
+      }
       (d.pointilles || []).forEach(p => {
         const x = X(p.v);
         // (Lot « les manques du collège » : une croix tout près du milieu —
@@ -12088,7 +12099,9 @@
   // s'alignent (la plus longue suite commune) ; entre deux textes communs,
   // un « ? » prend le texte d'en face (s'il est seul, avec les exposants
   // qui le suivent : « 4𝑥 », « 2 » → « 4𝑥² »).
-  function pointsDevenus(a, b) {
+  // (`exposant(j)` : le texte j de `b` est écrit en exposant. Le 4 de 7/4 n'en
+  // est pas un : il s'écrivait « 7⁴ », audit du 25/12/2026.)
+  function pointsDevenus(a, b, exposant) {
     const n = a.length;
     const m = b.length;
     // (Autant de textes des deux côtés, et les mêmes hors des « ? » : face
@@ -12110,14 +12123,14 @@
       const points = as.filter(k => a[k].trim() === "?");
       if (!points.length || !bs.length) return;
       if (as.length === bs.length) as.forEach((k, x) => { if (a[k].trim() === "?") paires.push([k, bs[x]]); });
-      else if (as.length === 1) paires.push([as[0], bs[0] + bs.slice(1).map(t => (/^−?\d+$/.test(t) ? t.replace("−", "⁻").replace(/\d/g, c => EXP[c]) : t)).join("")]);
+      else if (as.length === 1) paires.push([as[0], bs[0] + bs.slice(1).map((t, x) => (!/^−?\d+$/.test(t) ? t : exposant(bj + 1 + x) ? t.replace("−", "⁻").replace(/\d/g, c => EXP[c]) : "")).join("")]);
       else if (bs.length > as.length) {
         // (Des exposants en plus en face : chacun suit le texte d'avant.)
         let reste = bs.length - as.length;
         let q = 0;
         for (const k of as) {
           let vu = bs[q++];
-          while (reste > 0 && q < bs.length && /^−?\d+$/.test(bs[q]) && !/^−?\d+$/.test(vu)) { vu += bs[q++].replace("−", "⁻").replace(/\d/g, c => EXP[c]); reste -= 1; }
+          while (reste > 0 && q < bs.length && /^−?\d+$/.test(bs[q]) && exposant(bj + q) && !/^−?\d+$/.test(vu)) { vu += bs[q++].replace("−", "⁻").replace(/\d/g, c => EXP[c]); reste -= 1; }
           if (a[k].trim() === "?") paires.push([k, vu]);
         }
       }
@@ -12196,7 +12209,9 @@
         // (Une ligne qui n'apparaît qu'ensuite ne compte pas dans la comparaison.)
         Array.isArray(image.blocs) && image.blocs.some(b => b.apparait === m.cache) ? {blocs: image.blocs.map(b => (b.apparait === m.cache ? Object.assign({}, b, {vide: true}) : b))} : {}) : image.miroirsVu || Object.assign({}, sans, {masque: false});
       const svgMontre = dessinerImageSeul(montre);
-      const autre = [...svgMontre.matchAll(FEUILLE)].map(f => f[3]);
+      const feuillesMontre = [...svgMontre.matchAll(FEUILLE)];
+      const autre = feuillesMontre.map(f => f[3]);
+      const enExposant = j => feuillesMontre[j][1] === "tspan" && /\bdy="-/.test(feuillesMontre[j][2]);
       const vus = [];
       const placesMontre = textesPlaces(svgMontre);
       const parPlace = image.outil !== "t3-pile";
@@ -12210,7 +12225,7 @@
       const seule = i => places.some(z => z.index <= feuilles[i].index && feuilles[i].index < z.fin && encoreCherche(z.t));
       // (Un « ? » que le dessin d'après cherche encore n'est pas celui de
       // cette question ; s'il est devenu un nombre, c'est celui-là.)
-      const paires = pointsDevenus(textes, autre).filter(([i]) => !(jumeau(i) && seule(i))).concat(
+      const paires = pointsDevenus(textes, autre, enExposant).filter(([i]) => !(jumeau(i) && seule(i))).concat(
         feuilles.map((f, i) => [i, textes[i].trim() === "?" && seule(i) && jumeau(i) ? jumeau(i).t : ""]).filter(([, vu]) => !encoreCherche(vu)),
         // (« 5 × 2 = ? », le « ? » dans son propre morceau de ligne.)
         feuilles.map((f, i) => [i, textes[i].trim() === "?" && !seule(i) ? phrase(i) : undefined]).filter(([, vu]) => vu !== undefined));

@@ -1469,6 +1469,8 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
   .place-value-strip-digit, .place-value-fixed-digit { font-size: 2.05rem; }
   .place-value-comma { font-size: 2rem; }
 }
+/* (Le petit téléphone : « Centièmes » entier dans sa colonne.) */
+@media (max-width: 372px) { .place-value-head { font-size: .48rem; } }
 
 /* ---- le tableau à flèches (« je représente » de M2 et D2) : à sa taille
    naturelle, jamais plus large que la place. ---- */
@@ -3099,6 +3101,8 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   /* Le calcul, juste au-dessus du pavé, dans tous les onglets ; la place de
      « ✓ Juste » entre les deux. */
   body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
+  /* (Trois lignes, ou une fraction en bas : le cadre grandit, « Bravo ! » reste dessous.) */
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .expression { min-height: min-content; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
   /* (Le dessin à toucher, sans pavé : au milieu de la carte.) */
   body.jap-jeu.challenge-playing .question.pave-du-type.manip-entraine:not(.est-finie) > .dc-aide { margin-bottom: auto; }
