@@ -622,7 +622,7 @@
     // Un nombre raté se montre ; un calcul aussi. Pour comparer ou ranger, la case reste vide : tout est dans « Voir mes erreurs ».
     const rate = ({ ligne }) => (E.ecrite(bilan, ligne) ? ([AJOUTER, ENLEVER, TABLES, MOITIES, DOUBLES, COLONNES, RETRAIT].includes(etat.activite) ? `<small>${E.ecrite(bilan, ligne)}</small>` : "") : seulement(PARITE) ? ligne.k : seulement(PROBLEMES) ? "" : ligne.n);
     return `<main class="ecran resultat"><div class="titre">${reussi ? `<span class="grande-coche">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${reussi ? T.valide : T.pasEncore}</h1>${boutonVoix("direResultat")}</div>
-      <div class="notes">${faites.map((f) => (f.ligne.r === null ? `<i class="oui">${trait(COCHE, 34, 4.5)}</i>` : `<i class="non">${rate(f)}</i>`)).join("")}</div><p class="note-sur">${T.sur(`<b>${E.note(bilan)}</b>`, faites.length)}</p>
+      <div class="notes">${faites.map((f) => (f.ligne.r === null ? `<i class="oui">${trait(COCHE, 34, 4.5)}</i>` : `<i class="non${String(rate(f)).startsWith("<small>") ? " calcul" : ""}">${rate(f)}</i>`)).join("")}</div><p class="note-sur">${T.sur(`<b>${E.note(bilan)}</b>`, faites.length)}</p>
       <div class="choix">${boutonsResultat().map((b, i) => `<button class="action ${i ? "clair" : "suivant"}" data-faire="${b.faire}">${b.nom}${b.fleche && !i ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>`).join("")}</div></main>`;
   }
   const toutLEnonce = () => [...(enonceSeul() ? [] : [consigne()]), ...enonce()];
