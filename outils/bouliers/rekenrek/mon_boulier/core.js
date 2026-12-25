@@ -25,13 +25,14 @@
 
   const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7,
     CONTINUER = 8, SUITE = 9, RANG = 10, PROBLEMES = 11, TRACER = 12, DOUBLES = 13,
-    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22;
+    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22, MANUSCRIT = 23;
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
     [CONSTRUIRE]: ["oreille", "chiffres", "lettres"],
     [LIRE]: ["chiffres", "lettres"],
     [ECRIRE]: ["oreille", "lettres"],
+    [MANUSCRIT]: ["billes", "oreille", "lettres"],
     [VOISIN]: ["apres", "avant", "apres-tete", "avant-tete"],
     [COMPARER]: ["plus", "moins", "plus-tete", "moins-tete"],
     [CACHEES]: ["billes", "billes-tete"],
@@ -49,7 +50,7 @@
   // Les numéros des activités sont dans le journal : ils ne changent pas.
   const MENUS = {
     compte: [COMPTER, CONSTRUIRE, CONTINUER, SUITE, DIZAINES],
-    ecrit: [LIRE, ECRIRE, TRACER, FLASH],
+    ecrit: [LIRE, ECRIRE, TRACER, MANUSCRIT, FLASH],
     compare: [VOISIN, COMPARER, SIGNES, RANGER, DROITE, RANG],
     cherche: [CACHEES, DOUBLES, MOITIES, PARITE, PROBLEMES],
     calcule: [AJOUTER, ENLEVER, TABLES],
@@ -226,6 +227,7 @@
       const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
       return tables.flatMap((t) => de(1, 10).map((n) => 1000 * n + t));
     }
+    if (activite === MANUSCRIT) return de(1, Math.min(palier, 99)); // une case par chiffre, deux au plus
     if (activite === DIZAINES) return de(11, palier);
     if (activite === RANGER || activite === SIGNES) return de(1, palier);
     if (activite === DROITE) return de(1, palier).filter((n) => (porte === "entre" ? n > 10 && n % 10 : n % 5));
@@ -477,7 +479,7 @@
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
     return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === undefined ? {} : { o }) }))
-      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, PARITE)
+      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, MANUSCRIT)
         && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-[\d.]+)?(-(tete|cache))?$/.test(l.m)
         && (l.o === undefined || /^[\d+−×÷=?]{3,12}$/.test(l.o))
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
@@ -512,7 +514,7 @@
       total += 1;
       if (l.e.length === 0) justes += 1;
       if ([COMPARER, RANG, SIGNES, RANGER, PARITE].includes(l.a)) continue;
-      if (l.a <= FLASH) {
+      if (l.a <= FLASH || l.a === MANUSCRIT) {
         if (!nombres.has(l.n)) nombres.set(l.n, []);
         nombres.get(l.n).push(l);
       }
@@ -552,7 +554,7 @@
 
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
-    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE,
+    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT,
     MENUS, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,

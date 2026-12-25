@@ -173,7 +173,7 @@ test("sans le boulier : à partir du CP seulement ; chaque palier a ses activit�
   assert.deepEqual(M.activites(100, "calcule", 2), M.MENUS.calcule);
   assert.deepEqual(M.activites(59, "cherche", 1), [DOUBLES, MOITIES, PROBLEMES]);
   // Aucune activité n'est oubliée ni rangée deux fois, et un groupe n'est jamais réduit à une case.
-  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 23 }, (_, a) => a));
+  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 24 }, (_, a) => a));
   M.CLASSES.forEach((c, classe) => c.paliers.forEach((p) => M.groupes(p, classe).forEach((g) => assert.ok(M.activites(p, g, classe).length >= 2, `${classe} ${p} ${g}`))));
 });
 
@@ -380,4 +380,26 @@ test("la page est au plan du site et n'appelle aucun autre site", () => {
     assert.doesNotMatch(readFileSync(new URL(f, dossier), "utf8"), /https?:\/\//, f);
   }
   assert.match(readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8"), /mon_boulier/);
+});
+
+test("j'écris : le bon chiffre passe, un autre se lit, le miroir et le gribouillis ne comptent pas d'erreur", async () => {
+  await import("../outils/bouliers/rekenrek/mon_boulier/ecriture.js");
+  const { lire } = globalThis.MonBoulierEcriture;
+  const arc = (cx, cy, rx, ry, a, b) => Array.from({ length: 25 }, (_, i) => { const t = ((a + ((b - a) * i) / 24) * Math.PI) / 180; return [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]; });
+  const zero = [arc(50, 70, 30, 52, -90, 270)];
+  const un = [[[26, 48], [54, 16], [54, 124]]];
+  const trois = [[...arc(48, 40, 28, 25, -150, 90), ...arc(48, 95, 32, 30, -90, 140)]];
+  const sept = [[[20, 16], [80, 16], [42, 126]], [[36, 70], [72, 70]]];
+  const envers = (traits) => traits.map((t) => t.map(([x, y]) => [100 - x, y]));
+  assert.equal(lire(zero, 0), 0);
+  assert.equal(lire(un, 1), 1);
+  assert.equal(lire(trois, 3), 3);
+  assert.equal(lire(sept, 7), 7);
+  assert.equal(lire(zero, 7), 0);
+  assert.equal(lire(trois, 7), 3);
+  assert.equal(lire(envers(trois), 3), "envers");
+  assert.equal(lire(envers(sept), 7), "envers");
+  assert.equal(lire([[[10, 10], [90, 130]], [[90, 10], [10, 130]], [[50, 5], [50, 135]], [[5, 70], [95, 70]]], 4), null);
+  // Un point posé par mégarde ne fait pas d'erreur de calcul.
+  assert.doesNotThrow(() => lire([[[50, 50]]], 5));
 });

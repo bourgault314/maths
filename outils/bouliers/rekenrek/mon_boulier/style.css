@@ -204,6 +204,18 @@ button.point-ligne:active { background: #cfe2f1; }
 .guide { stroke: var(--encre); stroke-width: 2.6; }
 .depart-trait { fill: var(--orange); }
 
+/* J'écris */
+.feuilles { display: flex; gap: 2rem; }
+.feuille { position: relative; text-align: center; }
+.feuille svg[data-case] { width: 21rem; height: 29.4rem; border-radius: 2.4rem; background: #fff; touch-action: none; cursor: crosshair; box-shadow: inset 0 0 0 .3rem #a9c6dc; }
+.feuille polyline, .feuille path { fill: none; stroke: var(--encre); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.feuille .gomme path { stroke: currentColor; stroke-width: 3.5; }
+.feuille.juste polyline { stroke: #0a8f8a; }
+.feuille small { display: block; margin-top: .4rem; font-size: 2.2rem; color: var(--gris); }
+.gomme { position: absolute; right: -1.2rem; top: -1.2rem; width: 5.2rem; height: 5.2rem; border-radius: 50%; background: var(--ciel); border: .3rem solid #a9c6dc; display: grid; place-items: center; }
+.jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 25rem; height: 35rem; }
+[data-forme="large"] .jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 22rem; height: 30.8rem; }
+
 /* Le bravo */
 .fete { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(22 48 79 / .55); padding: 2rem; }
 .carton { display: flex; flex-direction: column; align-items: center; gap: 2.6rem; padding: 4rem 5rem; border-radius: 4rem; background: #fff; text-align: center; animation: bravo .45s ease-out; }
@@ -311,6 +323,10 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .point-ligne b { font-size: 2.2rem; }
 [data-forme="petite"] .bande .point-ligne { margin: 0 .15rem; }
 [data-forme="petite"] .bande .point-ligne b { font-size: 2.6rem; }
+[data-forme="large"] .jeu.grand .feuilles { gap: 1.4rem; }
+[data-forme="large"] .jeu.grand .feuille svg[data-case] { width: 17rem; height: 23.8rem; }
+[data-forme="petite"] .jeu .feuille svg[data-case] { width: 15rem; height: 21rem; }
+[data-forme="petite"] .jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 20rem; height: 28rem; }
 [data-forme="petite"] .cacher { height: 4.4rem; font-size: 1.9rem; }
 [data-forme="petite"] .canard { width: 4.1rem; padding: .6rem 0 .2rem; border-width: .2rem; border-radius: 1rem; }
 [data-forme="petite"] .canard small { font-size: 2.2rem; min-height: 3.2rem; }
