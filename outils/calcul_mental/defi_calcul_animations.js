@@ -923,6 +923,8 @@
       }));
     },
     "ligne-scientifique"(im) {
+      // (Le nombre et son premier chiffre seulement : rien à dévoiler.)
+      if (!im.lignes) return null;
       const lire = l => l.morceaux.map(m => (m.vu !== undefined ? m.vu : m.t)).join("");
       const n = im.lignes.filter(l => !l.petit).length;
       return devoile(im, [im.titre || "", ...Array(n).fill("")], boites => {

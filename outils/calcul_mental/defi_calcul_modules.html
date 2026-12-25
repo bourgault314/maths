@@ -110,8 +110,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-8">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-9">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -444,18 +444,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261225-4"></script>
-  <script src="./defi_calcul_problemes.js?v=20261225-4"></script>
-  <script src="./defi_calcul_core.js?v=20261225-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261225-4"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261225-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261225-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261225-4"></script>
-  <script src="./defi_calcul_rappels.js?v=20261225-4"></script>
-  <script src="./defi_calcul_fiche.js?v=20261225-4"></script>
-  <script src="./defi_calcul_types.js?v=20261225-4"></script>
-  <script src="./defi_calcul_animations.js?v=20261225-4"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261225-4"></script>
+  <script src="./defi_calcul_enonces.js?v=20261225-5"></script>
+  <script src="./defi_calcul_problemes.js?v=20261225-5"></script>
+  <script src="./defi_calcul_core.js?v=20261225-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261225-5"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261225-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261225-5"></script>
+  <script src="./defi_calcul_retenir.js?v=20261225-5"></script>
+  <script src="./defi_calcul_rappels.js?v=20261225-5"></script>
+  <script src="./defi_calcul_fiche.js?v=20261225-5"></script>
+  <script src="./defi_calcul_types.js?v=20261225-5"></script>
+  <script src="./defi_calcul_animations.js?v=20261225-5"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261225-5"></script>
   <script>
     (() => {
       "use strict";
@@ -2239,7 +2239,7 @@
       // les remplace, comme au cahier). Le « √ » de la police reste à sa
       // place, transparent (il garde la place du signe) ; le trait se refait
       // à chaque mesure (après le plancher des petits textes).
-      const RADICANDE = /√(\((?:[^()]|\([^()]*\))*\)|\d[\d\u202f\u00a0,]*\d|\d|𝑥|𝑎|𝑦|𝑛|[abΔ?](?![A-Za-zà-ÿ]))/gu;
+      const RADICANDE = /√(\((?:[^()]|\([^()]*\))*\)|\d[\d\u202f\u00a0,]*\d|\d|𝑥|𝑎|𝑏|𝑦|𝑛|[abΔ?](?![A-Za-zà-ÿ]))/gu;
       function barresRacines(svg) {
         svg.querySelectorAll("path.dc-rac-trait").forEach(p => p.remove());
         const NS = "http://www.w3.org/2000/svg";
@@ -2304,24 +2304,27 @@
             texte.dataset.racinesTexte = texte.textContent;
           }
           if (texte.dataset.racines !== "1" || !texte.getClientRects().length) return;
-          const m = texte.getScreenCTM && texte.getScreenCTM();
-          if (!m) return;
-          const inv = m.inverse();
-          const pt = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(inv); return [p.x, p.y]; };
+          // (Les places se lisent lettre par lettre, dans les unités du
+          // dessin : la boîte d'un morceau de texte, Safari la rend grande
+          // comme le texte entier, et la barre rayait toute la ligne.)
+          const place = t => {
+            try {
+              const n = t.getNumberOfChars();
+              return n ? {gauche: t.getStartPositionOfChar(0).x, droite: t.getEndPositionOfChar(n - 1).x} : null;
+            } catch (_) { return null; }
+          };
           let base = null;
           try { base = texte.getNumberOfChars() ? texte.getStartPositionOfChar(0).y : null; } catch (_) { base = null; }
           texte.querySelectorAll("tspan.dc-rac-sig-t").forEach(sig => {
             const vide = sig.classList.contains("dc-rac-vide");
             const sous = vide ? sig : sig.nextElementSibling || (!sig.nextSibling && sig.parentNode !== texte ? sig.parentNode.nextElementSibling : null);
             if (!sous || sous.tagName.toLowerCase() !== "tspan") return;
-            const a = sig.getBoundingClientRect(), b = sous.getBoundingClientRect();
-            if (!a.width || !b.width) return;
+            const a = place(sig), b = place(sous);
+            if (!a || !b || a.droite <= a.gauche || b.droite <= b.gauche || !Number.isFinite(base)) return;
             const fs = (parseFloat(window.getComputedStyle(sous).fontSize) || 16);
-            const [x0] = pt(a.left, a.top), [x1] = pt(a.right, a.top);
-            const x2 = vide ? x1 + .5 * fs : pt(b.right, b.top)[0];
-            const [, yb] = pt(b.left, b.bottom);
-            const ligne = base !== null && Number.isFinite(base) ? base : yb - .24 * fs;
-            const haut = ligne - .86 * fs, bas = ligne + .06 * fs;
+            const x0 = a.gauche, x1 = a.droite;
+            const x2 = vide ? x1 + .5 * fs : b.droite;
+            const haut = base - .86 * fs, bas = base + .06 * fs;
             const X = v => (x0 + (v / 62) * (x1 - x0)).toFixed(2);
             const Y = v => (haut + ((v - 5) / 90) * (bas - haut)).toFixed(2);
             const p = document.createElementNS(NS, "path");
@@ -9162,7 +9165,8 @@
           ecrire: (element, texte) => AIDES.ecrireTexte(element, lier(texte)),
           surEtape: ({rang, fini, vus, attente, aToucher}) => {
             clearTimeout(minuterie);
-            const ecrire = () => reponses.forEach((r, i) => r.classList.toggle("a-venir", i >= vus));
+            // (À la fin, toute la réponse : les deux cases d'une fraction.)
+            const ecrire = () => reponses.forEach((r, i) => r.classList.toggle("a-venir", i >= vus && !fini));
             if (attente) minuterie = setTimeout(ecrire, attente); else ecrire();
             gauche.style.visibility = rang ? "" : "hidden";
             gauche.textContent = fini ? "Revoir" : "Revenir";

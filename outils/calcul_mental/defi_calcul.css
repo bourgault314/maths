@@ -1467,7 +1467,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .place-value-fixed-digit:last-child { border-right: 0; }
 .place-value-fixed-digit[data-place-value-source] { position: relative; z-index: 8; cursor: pointer; touch-action: manipulation; outline: none; }
 .place-value-fixed-digit[data-place-value-source]:focus-visible,
-.place-value-tool.tap-selecting .place-value-fixed-digit[data-place-value-source] { background: #fff1df; box-shadow: inset 0 0 0 3px #f07818; }
+.place-value-tool.tap-selecting .place-value-fixed-digit[aria-pressed="true"] { background: #fff1df; box-shadow: inset 0 0 0 3px #f07818; }
 .place-value-tool.tap-selecting .place-value-head { cursor: pointer; box-shadow: inset 0 0 0 2px #f07818; }
 .place-value-tool.tap-selecting .place-value-head:hover,
 .place-value-tool.tap-selecting .place-value-head:focus-visible { background: #fff1df; color: #7a3500; outline: none; }
