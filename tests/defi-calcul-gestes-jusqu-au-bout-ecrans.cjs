@@ -9,6 +9,8 @@
 // écrite en entier et le bouton pour continuer se touche.
 //   node tests/defi-calcul-gestes-jusqu-au-bout-ecrans.cjs [part/parts] [étoile,étoile]
 //   TAILLE=320x568 (390x664 sinon) ; NAVIGATEUR=webkit pour Safari
+//   TIRAGES=6 : six calculs de plus par type, pris partout (« On fait ensemble »
+//   anime le calcul que l'élève a sous les yeux, n'importe lequel)
 "use strict";
 const fs = require("node:fs");
 const http = require("node:http");
@@ -22,6 +24,7 @@ const TYPES = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_types.
 const [part, parts] = (process.argv[2] || "0/1").split("/").map(Number);
 const cles = process.argv[3] ? process.argv[3].split(",") : CORE.carte().ordre.filter((_, i) => i % parts === part);
 const [width, height] = (process.env.TAILLE || "390x664").split("x").map(Number);
+const TIRAGES = Number(process.env.TIRAGES) || 0;
 const SORTES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2"};
 
 // La page servie laisse choisir le calcul de l'exemple.
@@ -29,15 +32,12 @@ const remplacer = (texte, avant, apres) => {
   if (!texte.includes(avant)) throw new Error(`introuvable : ${avant}`);
   return texte.replace(avant, () => apres);
 };
-const servie = remplacer(remplacer(fs.readFileSync(path.join(RACINE, PAGE), "utf8"),
-  "const calcul = calculDExemple(cle, type);\n        if (!calcul) { action(); return; }",
-  "const calcul = window.__calcul || calculDExemple(cle, type);\n        if (!calcul) { action(); return; }"),
-"      function montrerExemple(",
+const servie = remplacer(fs.readFileSync(path.join(RACINE, PAGE), "utf8"), "      function montrerExemple(",
 `      window.__montrer = (id, n, rang, graine, texte, numero) => {
         window.__calcul = numero ? CORE.calculDuProbleme(numero) : texte ? CORE.casDApprendre(cleDe(id, n), {graine}).flatMap(c => c.calculs).find(c => c.texte === texte) : null;
         if (texte && !window.__calcul) throw new Error("calcul introuvable");
         window.__fini = false;
-        montrerExemple(id, n, TYPES.typesDe(cleDe(id, n))[rang], "À moi", () => { window.__fini = true; });
+        montrerExemple(id, n, TYPES.typesDe(cleDe(id, n))[rang], "À moi", () => { window.__fini = true; }, "On te montre", window.__calcul);
       };
       function montrerExemple(`);
 
@@ -58,7 +58,16 @@ function calculsDe(cle, type) {
         numero: /-P\d+v\dt\d$/.test(calcul.cle) ? calcul.cle.split("-").pop().replace(/[vt](\d)/g, (_, n) => `;${+n + 1}`) : null});
     }
   }
-  return [{graine: 0, texte: ""}, ...formes.values()];
+  const enPlus = [];
+  if (TIRAGES) {
+    const tous = new Map();
+    for (let graine = 11; graine <= 14; graine += 1) for (const cas of CORE.casDApprendre(cle, {graine})) if (TYPES.estDuType(type, cas.axes)) for (const calcul of cas.calculs) {
+      tous.set(calcul.texte, {graine, texte: calcul.texte, numero: /-P\d+v\dt\d$/.test(calcul.cle) ? calcul.cle.split("-").pop().replace(/[vt](\d)/g, (_, n) => `;${+n + 1}`) : null});
+    }
+    const liste = [...tous.values()];
+    for (let i = 0; i < Math.min(TIRAGES, liste.length); i += 1) enPlus.push(liste[Math.floor(i * liste.length / Math.min(TIRAGES, liste.length))]);
+  }
+  return [{graine: 0, texte: ""}, ...formes.values(), ...enPlus];
 }
 
 // Ce que l'élève voit : ce qui brille, la réponse, le bouton.
@@ -78,6 +87,8 @@ function regarder() {
     brille: brille.map(milieu)[0] || null,
     bouton: bouton ? {...milieu(bouton), texte: bouton.textContent} : null,
     vides: [...jap.querySelectorAll(".jap-calcul .expected-answer")].filter(r => r.classList.contains("a-venir")).length,
+    deborde: jap.scrollWidth > jap.clientWidth + 1 || [...jap.querySelectorAll(".jap-calcul, .jap-phrases, .jap-phrase, svg")].some(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }),
+    sorte: jap.querySelector(".jap-outil") ? "outil" : jap.querySelector(".en-etapes") ? "film" : jap.querySelector(".jap-boulier") && jap.querySelector(".jap-boulier").childElementCount ? "boulier" : "image",
     etat: jap.querySelector(".jap-exemple")?.innerHTML || ""
   };
 }
@@ -97,6 +108,7 @@ function regarder() {
   await page.clock.install();
   const defauts = [];
   const compte = {exemples: 0, toucher: 0, glisser: 0};
+  const sortes = {}; // (étoile/type : combien au boulier, à l'outil, en film, en image fixe)
   let ici = "";
   page.on("pageerror", erreur => defauts.push(`${ici} : ${erreur.message}`));
   await page.goto(`http://127.0.0.1:${serveur.address().port}${PAGE}?test`);
@@ -125,7 +137,9 @@ function regarder() {
         if (vu.vides) await page.clock.runFor(6000);
         // (Sur un très petit écran, on descend jusqu'au bouton.)
         await page.evaluate(() => document.querySelector("#jap .jap-bas .primary").scrollIntoView({block: "nearest"}));
-        const {vides, bouton} = await page.evaluate(regarder);
+        const {vides, bouton, deborde, sorte} = await page.evaluate(regarder);
+        sortes[`${cle}/${rang + 1}`] = Object.assign(sortes[`${cle}/${rang + 1}`] || {}, {[sorte]: ((sortes[`${cle}/${rang + 1}`] || {})[sorte] || 0) + 1});
+        if (deborde) defauts.push(`${ici} : déborde de l'écran`);
         if (vides) defauts.push(`${ici} : ${vides} case(s) de la réponse restent vides`);
         await toucher(bouton);
         if (!await page.evaluate(() => window.__fini)) defauts.push(`${ici} : « ${vu.bouton.texte} » ne se touche pas`);
@@ -157,5 +171,6 @@ function regarder() {
   serveur.close();
   console.log(`${cles.length} étoiles, ${compte.exemples} exemples, ${compte.toucher} au toucher, ${compte.glisser} en glissant, ${defauts.length} défaut(s)`);
   [...new Set(defauts)].forEach(d => console.log(`  ${d}`));
+  if (process.env.SORTES) fs.writeFileSync(process.env.SORTES, JSON.stringify(sortes));
   process.exitCode = defauts.length ? 1 : 0;
 })();
