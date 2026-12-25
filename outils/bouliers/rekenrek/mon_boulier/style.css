@@ -166,6 +166,9 @@ svg { display: block; flex: none; }
 [data-forme="large"] .jeu.grand .rangee:has(.signe) .nombre { min-width: 9rem; padding: .4rem 1rem; }
 [data-forme="large"] .jeu.grand .rangee:has(.signe) { gap: 1rem; font-size: 4.4rem; }
 [data-forme="large"] .jeu.grand .signe, [data-forme="large"] .jeu.grand .rangee:has(.signe) .nombre { font-size: 4.4rem; }
+[data-forme="large"] .jeu.grand .rangee:has(.ecouter) { gap: 1rem; }
+[data-forme="large"] .jeu.grand .ecouter { padding: 0 1.8rem; gap: 1rem; }
+[data-forme="large"] .jeu.grand .ecouter + .nombre { min-width: 12rem; padding: .4rem 1rem; }
 .jeu.grand .nombre.mot { font-size: 3rem; min-width: 0; padding: .4rem 1.6rem; }
 
 /* Tablette debout, téléphone */
