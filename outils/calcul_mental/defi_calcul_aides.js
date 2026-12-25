@@ -82,7 +82,9 @@
     delete consigne.dataset.fige;
     consigne.style.minHeight = "";
   }
-  function suiviRefus() {
+  // (`guide` : « On fait ensemble », le geste à faire brille dès le début ;
+  // la consigne garde ses mots tant que `insiste` est faux.)
+  function suiviRefus(guide = false) {
     let refus = 0;
     let montre = false;
     return {
@@ -94,7 +96,8 @@
         return true;
       },
       accepte() { refus = 0; montre = false; },
-      get montre() { return montre; },
+      get montre() { return guide || montre; },
+      get insiste() { return montre; },
       get refus() { return refus; }
     };
   }
@@ -188,7 +191,7 @@
       taille: 0, ecart: PERLES.ecart, etats: etatsDepart, etape: 0, finie: !gestes.length, dix: new Set(),
       drag: null, dom: null, observer: null, image: 0, refus: 0, curseur: null
     };
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
 
     const bloc = document.createElement("div");
@@ -1183,7 +1186,7 @@
     const virgule = colonnes.includes(-1);
     const base = chiffresDansColonnes(depart, colonnes);
     const etat = {decalage: 0, fini: false, pas: 1, departX: 0, departPx: 0, px: 0, refus: 0, observer: null, glisse: false};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
 
     const bloc = document.createElement("div");
@@ -1329,7 +1332,7 @@
     // Lot 7-0 : le geste montré — le chiffre des unités et sa colonne
     // d'arrivée brillent.
     const MONTRE_GLISSE = "Glisse vers la colonne qui brille.";
-    const consigneCourante = () => (suivi.montre ? MONTRE_GLISSE : texteConsigne);
+    const consigneCourante = () => (suivi.insiste ? MONTRE_GLISSE : texteConsigne);
     function montrerGeste() {
       const cible = titres[indexUnites - attendu];
       [source, cible].forEach(element => { if (element) element.classList.toggle("dc-montre", suivi.montre && !etat.fini); });
@@ -1351,7 +1354,7 @@
         annonce.annoncer(consigne.textContent);
         return;
       }
-      consigne.textContent = suivi.montre ? consigneCourante() : texteRefus || texteConsigne;
+      consigne.textContent = suivi.insiste ? consigneCourante() : texteRefus || texteConsigne;
       consigne.classList.remove("est-refus");
       void consigne.offsetWidth;
       consigne.classList.add("est-refus");
@@ -1372,9 +1375,9 @@
       }
       leverRefus();
       suivi.accepte(); libererConsigne(consigne);
-      montrerGeste();
       consigne.textContent = texteConsigne;
       etat.fini = true;
+      montrerGeste();
       bloc.classList.add("est-finie");
       barre.setAttribute("aria-disabled", "true");
       source.removeAttribute("tabindex");
@@ -1471,6 +1474,7 @@
       etat.observer.observe(grille);
     }
     ecrireTraces();
+    montrerGeste();
     mesurer();
 
     return {
@@ -3409,7 +3413,9 @@
   function toucherCalcul(zone, options) {
     const {lignes, consigne: texteConsigne, refus: texteRefus = null, surFini = null, sansReponse = false} = options;
     const etat = {ligne: 0, faits: new Set(), fini: false, refus: 0, etape: 0};
-    const suivi = suiviRefus();
+    // (Un résultat négatif garde son signe : −4 × 5 = −20.)
+    const relatif = v => `${v < 0 ? "−" : ""}${nombre(v)}`;
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-toucher";
@@ -3446,7 +3452,7 @@
         const accolade = l.sous.findIndex(([a]) => a === k);
         if (accolade >= 0 && etat.faits.has(accolade)) {
           if (sansReponse) morceaux.push({groupe: l.jetons.slice(l.sous[accolade][0], l.sous[accolade][1] + 1)});
-          else morceaux.push({texte: nombre(l.valeurs[accolade]), trouve: true});
+          else morceaux.push({texte: relatif(l.valeurs[accolade]), trouve: true});
           k = l.sous[accolade][1];
           continue;
         }
@@ -3491,7 +3497,7 @@
       }));
     }
     const MONTRE_TOUCHER = "Touche le calcul qui brille.";
-    const consigneCourante = () => (suivi.montre ? MONTRE_TOUCHER : texteConsigne);
+    const consigneCourante = () => (suivi.insiste ? MONTRE_TOUCHER : texteConsigne);
     function leverRefus() {
       clearTimeout(etat.refus);
       etat.refus = 0;
@@ -3509,7 +3515,7 @@
         annonce.annoncer(consigne.textContent);
         return;
       }
-      consigne.textContent = suivi.montre ? consigneCourante() : texteRefus || texteConsigne;
+      consigne.textContent = suivi.insiste ? consigneCourante() : texteRefus || texteConsigne;
       consigne.classList.remove("est-refus");
       void consigne.offsetWidth;
       consigne.classList.add("est-refus");
@@ -3526,12 +3532,12 @@
       if (k < 0) { refuser(); return; }
       leverRefus();
       suivi.accepte(); libererConsigne(consigne);
-      consigne.textContent = texteConsigne;
+      consigne.textContent = options.guide ? "Puis touche le calcul qui reste." : texteConsigne;
       etat.faits.add(k);
       etat.etape += 1;
       if (sansReponse) annonce.annoncer(`${texteAccolade(l, k)} : d’abord`);
       else {
-        ecrites.push(`${texteAccolade(l, k)} = ${nombre(l.valeurs[k])}`);
+        ecrites.push(`${texteAccolade(l, k)} = ${relatif(l.valeurs[k])}`);
         annonce.annoncer(ecrites[ecrites.length - 1]);
       }
       if (etat.faits.size === l.sous.length) {
@@ -4208,7 +4214,7 @@
   function carreManip(zone, options) {
     const {unites = 0, dixiemes = 0, centiemes = 0, consigne: texteConsigne, traces = [], surFini = null, sansReponse = false} = options;
     const etat = {dixiemes: 0, centiemes: 0, fini: false, refus: 0, etape: 0};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-carre-manip";
@@ -4299,8 +4305,9 @@
       const apres = carreGeste(etat, {dixiemes, centiemes});
       if (!apres) { refuser(); return; }
       leverRefus();
-      if (suivi.montre) { ecrireTexte(consigne, texteConsigne); grand.classList.remove("dc-montre"); }
+      if (suivi.montre) ecrireTexte(consigne, texteConsigne);
       suivi.accepte(); libererConsigne(consigne);
+      grand.classList.remove("dc-montre");
       etat.dixiemes = apres.dixiemes;
       etat.centiemes = apres.centiemes;
       etat.etape += 1;
@@ -4321,6 +4328,7 @@
     });
     // Rien à colorier (4 = … : n'arrive pas, la fiche ne le propose pas).
     if (!dixiemes && !centiemes) etat.fini = true;
+    grand.classList.toggle("dc-montre", suivi.montre && !etat.fini);
     dessiner();
     return {
       outil: "carre",
@@ -4488,7 +4496,7 @@
   function carresOpManip(zone, options) {
     const {op, carres = 1, bleu = 0, autre = 0, dixiemes = 0, centiemes = 0, consigne: texteConsigne, traces = [], surFini = null, sansReponse = false} = options;
     const etat = {fait: 0, fini: false, refus: 0, etape: 0};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-carre-manip dc-carre-op-manip";
@@ -4526,7 +4534,8 @@
         ecrireTexte(pilule, traces[traces.length - 1].texte);
       } else if (etat.fait) {
         pilule.className = "ici";
-        pilule.textContent = `${casesEnMots(etat.fait).replace(/^1 carré entier/, "1 unité")}…`;
+        const [d, c] = [Math.floor(etat.fait / 10), etat.fait % 10];
+        pilule.textContent = `${[d ? accorder(d, "dixième", "dixièmes") : "", c ? accorder(c, "centième", "centièmes") : ""].filter(Boolean).join(" et ")}…`;
       }
       trace.replaceChildren(...(pilule.className ? [pilule] : []));
     }
@@ -4560,8 +4569,9 @@
       const apres = carreOpGeste(etat.fait, {autre, dixiemes, centiemes}, op, bleu);
       if (apres === null) { refuser(); return; }
       leverRefus();
-      if (suivi.montre) { ecrireTexte(consigne, texteConsigne); grand.classList.remove("dc-montre"); }
+      if (suivi.montre) ecrireTexte(consigne, texteConsigne);
       suivi.accepte(); libererConsigne(consigne);
+      grand.classList.remove("dc-montre");
       etat.fait = apres;
       etat.etape += 1;
       if (etat.fait >= autre) {
@@ -4580,6 +4590,7 @@
       toucher();
     });
     if (!autre) etat.fini = true;
+    grand.classList.toggle("dc-montre", suivi.montre && !etat.fini);
     dessiner();
     return {
       outil: "carre-op",
@@ -4671,7 +4682,7 @@
     return null;
   }
   function jetonsManip(zone, options) {
-    const {depart, signe = 1, colonnes, pas = null, traces = [], surFini = null, sansReponse = false} = options;
+    const {depart, signe = 1, colonnes, pas = null, traces = [], surFini = null, sansReponse = false, guide = false} = options;
     const regle = Object.assign({rang: options.rang, chiffre: options.chiffre, signe, colonnes}, pas ? {pas} : {});
     // (Les mêmes gestes avec de la monnaie : `pieces`.)
     const monnaie = options.pieces === true;
@@ -4683,7 +4694,7 @@
     const enCours = () => jetonsPas(jeu, Object.assign({consigne: options.consigne}, regle));
     const compte = {get: r => jeu.comptes[r]};
     const etat = {get phase() { return jeu.phase; }, get echange() { return jeu.echange; }, get fini() { return jeu.phase === "fini"; }, refus: 0, etape: 0, venus: new Map(), partis: new Map(), echanges: []};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = `dc-jetons colonnes-${colonnes.length}${monnaie ? " dc-monnaie" : ""}`;
@@ -4729,7 +4740,18 @@
     const dit = r => (r === 3 ? "1\u00a0000" : VALEURS[r]);
     // (Fini par un échange : ce qui vient de se passer, « 10 jetons de 1 = 1
     // jeton de 10 », pas la consigne d'avant.)
-    const texteNormal = () => (etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
+    // (Fini, ensemble : ce que l'élève lit dans le tableau, « Il reste
+    // 4 centaines, 5 dizaines et 6 unités. »)
+    const phraseLue = () => {
+      const n = r => compte.get(r) || 0;
+      const euros = 10 * n(1) + n(0), centimes = 10 * n(-1) + n(-2);
+      const morceaux = monnaie
+        ? [euros ? `${euros}\u00a0€` : "", centimes ? `${centimes}\u00a0c` : ""].filter(Boolean)
+        : colonnes.filter(n).map(r => accorder(n(r), RANGS[r].toLowerCase().replace(/s$/, ""), RANGS[r].toLowerCase()).replace(" ", "\u00a0"));
+      const liste = morceaux.length > 1 ? `${morceaux.slice(0, -1).join(", ")} et ${morceaux[morceaux.length - 1]}` : morceaux[0] || "0";
+      return `${signe > 0 ? "En tout" : "Il reste"} : ${liste}.`;
+    };
+    const texteNormal = () => (guide && etat.fini ? phraseLue() : etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
       ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)} : touche le paquet de 10.`
       : etat.phase === "casse"
         ? monnaie
@@ -4737,7 +4759,7 @@
           : `Pas assez de jetons de ${dit(enCours().rang)}. Échange un jeton de ${dit(etat.echange)} contre ${nomme(10, etat.echange - 1)}.`
         : enCours().consigne);
     // Lot 7-0 : le geste montré — le jeton de la réserve, ou le paquet.
-    const texteDeLaConsigne = () => (suivi.montre && !etat.fini
+    const texteDeLaConsigne = () => (suivi.insiste && !etat.fini
       ? (etat.phase === "echange" ? "Touche le paquet qui brille." : monnaie ? `Touche ${(etat.phase === "casse" ? etat.echange : enCours().rang) === 1 ? "le billet" : "la pièce"} qui brille.` : "Touche le jeton qui brille.")
       : texteNormal());
     function dessiner() {
@@ -4800,7 +4822,15 @@
         bouton.classList.toggle("dc-montre", suivi.montre && !etat.fini && etat.phase === "reserve" && Number(bouton.dataset.rang) === enCours().rang);
       });
       const pilules = [];
-      if (sansReponse) {
+      if (guide) {
+        // (L’échange qui vient d’être fait reste écrit.)
+        pilules.push(...(etat.vientDEchanger ? etat.echanges.slice(-1) : []).map(texte => {
+          const b = document.createElement("b");
+          b.className = "ici";
+          b.textContent = texte;
+          return b;
+        }));
+      } else if (sansReponse) {
         // Rien sous le tableau : l'élève lit les jetons.
       } else if (etat.fini && traces.length) {
         const b = document.createElement("b");
@@ -4847,6 +4877,7 @@
       suivi.accepte(); libererConsigne(consigne);
       etat.etape += 1;
       jeu = apres;
+      etat.vientDEchanger = false;
       etat.venus.clear();
       etat.partis.clear();
       if (signe > 0) etat.venus.set(rang, chiffre);
@@ -4921,6 +4952,7 @@
       jeu = apres;
       etat.venus.set(rang, 0);
       etat.venus.set(rang + 1, 1);
+      etat.vientDEchanger = true;
       etat.echanges.push(`${nomme(10, rang)} = ${nomme(1, rang + 1)}`);
       if (etat.fini) bloc.classList.add("est-finie");
       const attente = avecRassemblement(rang, dessiner);
@@ -4942,6 +4974,7 @@
       jeu = apres;
       etat.venus.clear();
       etat.venus.set(rang - 1, 10);
+      etat.vientDEchanger = true;
       etat.echanges.push(`${nomme(1, rang)} = ${nomme(10, rang - 1)}`);
       avecOuverture(rang, dessiner);
       annonce.annoncer(etat.echanges[etat.echanges.length - 1]);
@@ -5526,7 +5559,7 @@
     const {a, grad = 1, depart = [], etapes, reserve = [], traces = [], surFini = null, decimaux = false, arrivee = null, ecritures = null, surEcriture = null, sansReponse = false} = options;
     let jeu = bandesDepart(depart);
     const etat = {refus: 0, premier: true};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-bandes";
@@ -5576,7 +5609,7 @@
       const e = attendue();
       // Fini : la consigne s'efface, la trace écrit le calcul.
       // Lot 7-0 : le geste montré — la bande à toucher brille.
-      ecrireTexte(consigne, jeu.fini ? "" : suivi.montre ? (e.geste === "enlever" ? "Touche une bande qui brille." : "Touche la bande qui brille.") : e.consigne);
+      ecrireTexte(consigne, jeu.fini ? "" : suivi.insiste ? (e.geste === "enlever" ? "Touche une bande qui brille." : "Touche la bande qui brille.") : e.consigne);
       // La réserve, tant qu'il y a une bande à poser (la même place après :
       // rien ne bouge, elle est seulement vide).
       const poser = etapes.some(x => x.geste === "poser");
@@ -5891,7 +5924,7 @@
     const {n, d, tout, consigne: texteConsigne, consigneFin = "", traces = [], surFini = null, prendre = 0, consignePrendre = "", sansReponse = false} = options;
     let jeu = billesDepart();
     const etat = {refus: 0, premier: true};
-    const suivi = suiviRefus();
+    const suivi = suiviRefus(options.guide === true);
     compteurAides += 1;
     const bloc = document.createElement("div");
     bloc.className = "dc-bandes dc-billes";
@@ -5915,7 +5948,7 @@
       // Lot 7-0 : le geste montré — le tas brille.
       // (Lot 7c : après le partage, on prend les parts — une case touchée.)
       const aPrendre = prendre >= 2 && jeu.tours * d === n;
-      ecrireTexte(consigne, jeu.fini ? consigneFin : aPrendre ? (suivi.montre ? "Touche la case qui brille." : consignePrendre) : suivi.montre ? "Touche le tas qui brille." : texteConsigne);
+      ecrireTexte(consigne, jeu.fini ? consigneFin : aPrendre ? (suivi.insiste ? "Touche la case qui brille." : consignePrendre) : suivi.insiste ? "Touche le tas qui brille." : texteConsigne);
       scene.innerHTML = billesSvg({n, d, tout, tours: jeu.tours, fini: jeu.fini, cible: true, montre: suivi.montre, prendre, prises: jeu.prises || []});
       scene.setAttribute("aria-label", `${decrireBilles({n, d, tours: jeu.tours, fini: jeu.fini, prendre, prises: jeu.prises || []})}${jeu.fini ? "" : aPrendre ? " Touche une case." : " Touche le tas."}`);
       const pilule = document.createElement("b");
