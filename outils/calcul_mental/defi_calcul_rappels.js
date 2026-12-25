@@ -2613,6 +2613,12 @@ const DONNEES = {
    "exemple": "(𝑥⁵)′ = □𝑥^□",
    "modele": "(𝑥ⁿ)′ = n𝑥ⁿ⁻¹.",
    "large": true
+  },
+  {
+   "outil": "t3-pile",
+   "exemple": "(6√𝑥)′ = □/√𝑥",
+   "modele": "(√𝑥)′ = 1/(2√𝑥).",
+   "large": true
   }
  ],
  "V2-1": [
