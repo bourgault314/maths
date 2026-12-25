@@ -2,7 +2,7 @@
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
 lot defi-conversions-suivi-classe
-genere_le 2026-12-24
+genere_le 2026-12-25
 fichiers 170
 manifeste 742f5a11788107e075dcd03bea5ee97131ef378374b82aeb2778a2f8ba477294
 210b17577d814c2830522825676e37807db8716b3edb7cfe2a2dfcae3a69b9b9  .htaccess
