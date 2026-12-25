@@ -2,7 +2,7 @@
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
 lot defi-calcul-lot-incoherences-applis
-genere_le 2026-12-24
+genere_le 2026-12-25
 fichiers 170
 manifeste 1ba5a62307a811f78ffbecd7a265c9ae4ff8cbb9f6b467ee3f0552f983a3be6f
 210b17577d814c2830522825676e37807db8716b3edb7cfe2a2dfcae3a69b9b9  .htaccess

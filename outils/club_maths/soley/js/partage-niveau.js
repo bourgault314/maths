@@ -39,6 +39,8 @@ var PartageNiveau = (function(){
 
   var VERSION = 1;
   var MONDES = ['lagon', 'canne', 'pitons', 'foret', 'volcan', 'soleils', 'marche', 'tunnels', 'mafate'];
+  /* Les univers inventés du 24/12/2026 (univers.js) : mêmes identifiants. */
+  var UNIVERS_LIEN = ['espace', 'pyramides', 'dinosaures', 'banquise', 'pirates', 'retro', 'dragons', 'chats'];
   var BORNES = {
     colsMin: 5, colsMax: 10, rowsMin: 4, rowsMax: 9,
     soleils: 3, maisons: 6, fruits: 6, passes: 6, pieces: 14, scellees: 4,
@@ -223,7 +225,7 @@ var PartageNiveau = (function(){
     }
     if (o.i !== undefined && !entier(o.i, 0, NB_DESSINS - 1)) return refus('Le dessin du niveau n’est pas valable.');
     if (!entier(o.d, 0, 3) || !entier(o.e, 0, 3)) return refus('La difficulté n’est pas valable.');
-    if (MONDES.indexOf(o.w) < 0) return refus('Le décor du niveau est inconnu.');
+    if (MONDES.concat(UNIVERS_LIEN).indexOf(o.w) < 0) return refus('Le décor du niveau est inconnu.');
     if (!entier(o.c, BORNES.colsMin, BORNES.colsMax) || !entier(o.r, BORNES.rowsMin, BORNES.rowsMax))
       return refus('La taille du plateau n’est pas valable.');
     var C = o.c, R = o.r;
@@ -428,7 +430,7 @@ var PartageNiveau = (function(){
   }
 
   return {
-    VERSION: VERSION, MONDES: MONDES, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
+    VERSION: VERSION, MONDES: MONDES, UNIVERS_LIEN: UNIVERS_LIEN, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
     filtrerPrenom: filtrerPrenom, filtrerTexte: filtrerTexte, texteValide: texteValide, prenomValide: prenomValide,
     NOMS_TITRE: NOMS_TITRE, ADJ_TITRE: ADJ_TITRE, NB_DESSINS: NB_DESSINS,
     titreDe: titreDe, titreValide: titreValide, partiesDuTitre: partiesDuTitre,

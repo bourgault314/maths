@@ -123,7 +123,7 @@ function ico(inner, defs){
 }
 
 function iconeObjet(type){
-  const ftype = FRW[D.w] || 'letchi';
+  const ftype = fruitDuMonde(D.w);
   if (type === 'sun')    return ico(sunSVG({ x: 0, y: 0, dir: 1 }), SUNGRAD);
   if (type === 'target') return ico(targetSVG({ x: 0, y: 0, need: [1, 2] }, null, '', 0, D.w));
   if (type === 'rock')   return ico(obstacleSVG(D.w)(0, 0, 0));
@@ -283,7 +283,7 @@ function simulerBrouillon(){
 function dessinerPlateau(){
   const sv = $('atplateau');
   const W = D.cols * CS, H = D.rows * CS;
-  const ftype = FRW[D.w] || 'letchi';
+  const ftype = fruitDuMonde(D.w);
   const sim = simulerBrouillon();
   sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   sv.style.aspectRatio = W + ' / ' + H;
@@ -330,7 +330,7 @@ function dessinerPlateau(){
     const k = Math.min(0.5, 60 / len);
     s += beamLblSVG(sg.id, x1 + (x2 - x1) * k, y1 + (y2 - y1) * k - 12 - fwidth(sg.val) / 2, sg.val);
   });
-  D.suns.forEach(function(su){ s += sunSVG(su); });
+  D.suns.forEach(function(su){ s += sunSVG(su, D.w); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
       lettreCase(i), i, D.w);
@@ -769,7 +769,7 @@ function ficheObjet(o){
   } else if (o.type === 'fruit'){
     const f = D.fruits[o.i];
     ouvrirFiche('Fruit',
-      '<div class="atapercu">' + ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, f[2])) + '</div>' +
+      '<div class="atapercu">' + ico(fruitSVG(fruitDuMonde(D.w), 0, 0, false) + fruitValSVG(0, 0, f[2])) + '</div>' +
       champ('Valeur du fruit (vide = fruit simple ; « 1/4 » = fruit marqué)', 'atfval', f[2] ? fracTxt(f[2]) : '',
         'Un fruit marqué n\u2019est ramassé que par un rayon de cette valeur exacte.'),
       pied);
