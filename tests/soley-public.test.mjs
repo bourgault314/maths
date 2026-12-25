@@ -334,12 +334,12 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
     const k = 'lagon:Zigzag dans le corail';
     const fruitManquant = etoiles(zi);
     save.fruits[k] = 1; const fruitsComplets = etoiles(zi);
-    save.pieces[k] = 3; const maitrise = etoiles(zi), ditFini = soleilSuivant(zi); /* sol de référence à 3 pièces depuis la refonte */
-    save.pieces[k] = 4; const tropDePieces = etoiles(zi), ditPieces = soleilSuivant(zi);
+    save.pieces[k] = 3; const maitrise = etoiles(zi); /* sol de référence à 3 pièces depuis la refonte */
+    save.pieces[k] = 4; const tropDePieces = etoiles(zi), noms = nomsSoleils(zi), nomsSans = nomsSoleils(0);
     const sansFruits = etoiles(0);
     return { seuils, parOk, avant, canneA5, canneSansDec, canneComplete,
       pitonsParEcole, foretFermee, foretParPitons, pitonsParChamp, volcanFerme, portes, ecoles, apres, usineAvant, usineParCanne,
-      fruitManquant, fruitsComplets, maitrise, tropDePieces, sansFruits, ditFini, ditPieces };
+      fruitManquant, fruitsComplets, maitrise, tropDePieces, sansFruits, noms, nomsSans };
   })()`, context);
 
   /* lot pitons-2 : l'ordre des mondes devient lagon 11 · canne 9 · pitons 7 ·
@@ -374,16 +374,16 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
   assert.equal(r.fruitsComplets, 2);
   assert.equal(r.maitrise, 3);
   assert.equal(r.tropDePieces, 2);
-  /* 24/12/2026 : on dit ce qui manque, jamais « réussis » quand les trois soleils sont gagnés */
-  assert.equal(r.ditPieces, "3e soleil : ramasse le fruit avec 3 pièces au plus.");
-  assert.equal(r.ditFini, "");
+  /* 25/12/2026 : chaque soleil porte son nom à la victoire, et le mot « minimum » n'existe plus */
+  assert.deepEqual([...r.noms], ["Fini", "Le fruit", "Le fruit en\u00a03\u00a0pièces"]);
+  assert.deepEqual([...r.nomsSans], ["Fini", "Pas de fruit", "Fini en\u00a01\u00a0pièce"]);
   assert.equal(r.sansFruits, 2);
   assert.match(js.engine, /if\(sim\.fruits\.size>=LV\[cur\]\.fruits\.length\)\s+save\.pieces\[lvId\(cur\)\]=Math\.min/);
   assert.match(js.ui, /classList\.contains\('locked'\)/);
   /* retouches du 13/08 : les étoiles sont dessinées en petits soleils, partout */
   assert.match(js.render, /function soleilIco/);
   assert.match(js.render, /function soleilRang/);
-  assert.match(js.engine, /soleilRang\(e,3,26\)/);
+  assert.match(js.engine, /nomsSoleils\(cur\)\.map/);
   assert.match(js.ui, /petits soleils/);
   assert.match(js.ui, /stlegende/);
   assert.match(html, /id="stlegende"/);
@@ -1332,15 +1332,13 @@ test("3e soleil : tous les fruits ET le minimum, dans la même partie (Gwenael, 
   const lire = (f, p) => {
     const c = ctx({ done: { [k]: true }, fruits: { [k]: f }, pieces: p ? { [k]: p } : {} });
     return JSON.parse(vm.runInContext(`(()=>{const i=LV.findIndex(l=>lvId(LV.indexOf(l))===${JSON.stringify(k)});
-      return JSON.stringify([etoiles(i),save.pieces[lvId(i)]??null,soleilSuivant(i),soleilSuivant(i,true)]);})()`, c));
+      return JSON.stringify([etoiles(i),save.pieces[lvId(i)]??null]);})()`, c));
   };
   /* ancienne sauvegarde : 3 pièces sans le fruit → oubliées, sinon le fruit pris plus tard donnerait le 3e soleil */
-  assert.deepEqual(lire(0, 3), [1, null, "2e soleil : ramasse le fruit.",
-    "2e soleil : ramasse le fruit. 3e soleil : avec 5 pièces au plus."]);
-  const six = "3e soleil : ramasse le fruit avec 5 pièces au plus.";
-  assert.deepEqual(lire(1, 6), [2, 6, six, six]);
-  assert.deepEqual(lire(1, 5), [3, 5, "", ""]);
-  assert.deepEqual(lire(1, 3), [3, 3, "", ""], "un 3e soleil déjà gagné n'est pas repris");
+  assert.deepEqual(lire(0, 3), [1, null]);
+  assert.deepEqual(lire(1, 6), [2, 6]);
+  assert.deepEqual(lire(1, 5), [3, 5]);
+  assert.deepEqual(lire(1, 3), [3, 3], "un 3e soleil déjà gagné n'est pas repris");
 });
 
 test("l'atelier du professeur n'entend pas la progression des autres onglets (contre-avis Codex)", () => {

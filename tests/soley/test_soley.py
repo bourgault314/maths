@@ -479,9 +479,9 @@ def principal():
           soleils: document.querySelectorAll('#stlegende .sunico.plein').length,
           compteur: document.getElementById('hometot').textContent,
         })""")
-        section("T8 légende des trois soleils + compteur « petits soleils »",
-                "réussi" in legende["texte"] and "tous les fruits" in legende["texte"]
-                and "pièces" in legende["texte"] and legende["soleils"] == 6
+        section("T8 légende : les livres des cours seulement + compteur « petits soleils »",
+                "cours à découvrir" in legende["texte"] and "pièces" not in legende["texte"]
+                and legende["soleils"] == 0
                 and "petits soleils" in legende["compteur"],
                 legende["texte"].strip())
 

@@ -49,10 +49,9 @@ fichiers modifiés → tests → reste à vérifier.
   2 = + tous les fruits (acquis d'office si le niveau n'en a pas) · 3 = tous les fruits avec au plus
   autant de pièces que la solution de référence, DANS LA MÊME PARTIE (25/12/2026, Gwenael :
   « on garde le minimum avec fruit » ; sans le fruit, 78 niveaux se gagnent en moins de pièces).
-  `soleilSuivant` (engine.js) dit seulement
-  ce qui manque, à la victoire et en rejouant ; rien quand les trois sont gagnés
-  (24/12/2026 : l'expression « défi de maîtrise » a disparu de l'écran). Mini-légende des trois soleils sur l'écran des
-  niveaux d'un monde. Mode classe pour le professeur : `soley.html?classe` déverrouille
+  Chaque soleil porte son nom À LA VICTOIRE et nulle part ailleurs (`nomsSoleils`, engine.js :
+  « Fini », « Le fruit », « Le fruit en 5 pièces ») : ni le mot « minimum », ni phrase sur les soleils pendant
+  le jeu, ni légende des soleils dans la liste (25/12/2026, Gwenael : « c'est pas clair »). Mode classe pour le professeur : `soley.html?classe` déverrouille
   tout (badge visible). Attention : une victoire jouée en mode classe s'enregistre
   sur l'appareil comme ailleurs (constat Codex 18/12, choix à trancher par Gwenael).
 - Plein écran : bouton ⛶ (API fullscreen quand dispo ; sinon mode focus + astuce
