@@ -335,9 +335,51 @@ test("les noms des activités de Ma classe sont ceux de l'appli, à leur numéro
 
 test("la page lit le billet avant tout, puis charge le moteur du suivi avant la mémoire", () => {
   const page = lire("outils/bouliers/rekenrek/mon_boulier.html");
-  const ordre = ["MATHSGO_ENTREE", "mon-espace-fenetre.js", "mon_boulier/core.js", "mon_boulier/evaluations.js", "mon_boulier/parcours.js", "code-en-cases.js", "mon_boulier/suivi.js", "mon_boulier/memoire.js", "mon_boulier/appli.js"].map((m) => page.indexOf(m));
+  const ordre = ["MATHSGO_ENTREE", "mon-espace-fenetre.js", "mon_boulier/core.js", "mon_boulier/evaluations.js", "mon_boulier/jour.js", "mon_boulier/parcours.js", "code-en-cases.js", "mon_boulier/suivi.js", "mon_boulier/memoire.js", "mon_boulier/appli.js"].map((m) => page.indexOf(m));
   assert.ok(ordre.every((i, k) => i > 0 && (!k || i > ordre[k - 1])), String(ordre));
   assert.equal(new Set([...page.matchAll(/mon_boulier\/[a-z]+\.(?:js|css)\?v=([\w-]+)/g)].map((m) => m[1])).size, 1, "une seule version");
+});
+
+test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se fusionnent", () => {
+  const J = require("../outils/bouliers/rekenrek/mon_boulier/jour.js");
+  const tout = [0, 1, 2].flatMap((c) => M.CLASSES[c].paliers.filter((p) => p > 5).flatMap((p) => [...J.premieresPour(c, p), ...J.casesPour(c, p)].map((g) => [c, `${g}|${p}`])));
+  assert.deepEqual([...new Set(tout.map(([, cle]) => cle.split("|")[0]))].filter((g) => !P.CASES_DU_JOUR.includes(g)), [], "une case nouvelle s'ajoute à la fin de CASES_DU_JOUR");
+  for (const c of [0, 1, 2]) assert.ok(tout.filter(([x]) => x === c).length <= P.BOITES_MAX);
+
+  // Une vraie carte, écrite puis relue par jour.js.
+  const evaluations = tout.filter(([c]) => c === 1).flatMap(([c, cle]) => { const [g, p] = cle.split("|"); return J.evaluationsDe(g, Number(p), c); }).map(([e, p]) => ({ c: 1, p, e, s: 8, q: Array(10).fill({ r: null }) }));
+  const jour = 20814, midi = new Date(2026, 11, 27, 12, 0, 0).getTime();
+  const carte = J.carte({ classe: 1, evaluations, jour });
+  J.avancer(carte, false);
+  const garde = J.garder(carte);
+  const un = P.noterCarte(P.creer(), 1, garde, midi);
+  assert.deepEqual(P.carteDuJour(un, 1), garde);
+  assert.deepEqual(J.garder(J.depuis(P.carteDuJour(un, 1), 1)), garde);
+  assert.deepEqual([P.carteDuJour(un, 0), P.carteDuJour(P.creer(), 1), P.carteDuJour(null, 1)], [null, null, null]);
+  assert.deepEqual(P.normaliser(JSON.parse(JSON.stringify(un))), un);
+  assert.deepEqual(P.noter(un, ligneA(5, 1)).cartes, un.cartes, "une réponse d'entraînement n'y touche pas");
+
+  // Deux appareils : la carte avancée reste devant une carte vide ouverte plus tard ; une réussite du soir passe après l'échec du matin.
+  const vide = P.noterCarte(P.creer(), 1, { ...garde, e: ["", "", "", ""], r: {} }, midi + 60000);
+  assert.deepEqual(P.fusionner(un, vide), P.fusionner(vide, un));
+  assert.deepEqual(P.carteDuJour(P.fusionner(un, vide), 1), garde);
+  const [cle] = Object.keys(garde.r);
+  const soir = P.noterCarte(un, 1, { ...garde, r: { [cle]: [jour, 0, 0, jour + 1] } }, midi + 3600000);
+  assert.deepEqual(P.fusionner(un, soir), P.fusionner(soir, un));
+  assert.equal(P.carteDuJour(P.fusionner(soir, un), 1).r[cle][1], 0);
+
+  // L'alerte du professeur : ratée deux fois ; elle part à la réussite.
+  const alerte = P.noterCarte(un, 1, { ...garde, r: { "double|10": [jour, 2, 0, jour + 1] } }, midi);
+  assert.deepEqual(P.aRevoirDuJour(alerte).map(({ c, p, genre, jour: j }) => [c, p, genre, j]), [[1, 10, "double", "2026-12-27"]]);
+  assert.deepEqual(P.aRevoirDuJour(P.noterCarte(alerte, 1, { ...garde, r: { "double|10": [jour + 1, 0, 1, jour + 4] } }, midi + 86400000)), []);
+
+  // Une case d'une appli plus récente se garde sans se montrer ; une rangée abîmée s'en va.
+  const futur = JSON.parse(JSON.stringify(un));
+  futur.boites[2].push(8 * 90 + 1, jour, 0, 2, 0, jour);
+  futur.boites[2].push(-1, 0, 0, 0, 0, 0);
+  assert.equal(P.normaliser(futur).boites[2].length, un.boites[2].length + 6);
+  assert.deepEqual(P.carteDuJour(futur, 1), garde);
+  assert.deepEqual(P.aRevoirDuJour(futur), []);
 });
 
 test("un code sans l'instant du dernier geste : « C'est toujours toi ? » d'abord, et rien ne part", async () => {

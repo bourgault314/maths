@@ -4459,7 +4459,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
       // Mon boulier : les réponses justes du premier coup, les questions, les jours.
       if (tri.colonne === "b-justes") return eleve.lu.commence ? eleve.lu.justes : -1;
-      if (tri.colonne === "b-bloque") return eleve.lu.commence ? (eleve.lu.page ? eleve.lu.page.aReprendre : 0) : -1;
+      if (tri.colonne === "b-bloque") return eleve.lu.commence ? (eleve.lu.page ? eleve.lu.page.aReprendre + eleve.lu.page.revoir.length : 0) : -1;
       if (tri.colonne === "b-jours") return eleve.lu.commence ? eleve.lu.jours : -1;
       if (tri.colonne === "date" && appliAffichee === "mon-boulier") return eleve.lu.dernier || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
@@ -8559,7 +8559,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       };
       const cJustes = cellule(`${lu.justes} sur ${lu.questions}`);
       const bloque = lu.page ? lu.page.reprendre : [];
-      const cBloque = cellule(bloque.length ? `${bloque[0].nom}${lu.page.aReprendre > 1 ? ` et ${pluriel(lu.page.aReprendre - 1, "autre")}` : ""}` : "");
+      const nombreBloque = lu.page ? lu.page.aReprendre + lu.page.revoir.length : 0;
+      const cBloque = cellule(nombreBloque ? `${(bloque[0] || lu.page.revoir[0]).nom}${nombreBloque > 1 ? ` et ${pluriel(nombreBloque - 1, "autre")}` : ""}` : "");
       const cJours = cellule(`${lu.jours} jour${lu.jours > 1 ? "s" : ""}`);
       large(cBloque);
       large(cJours);
@@ -8623,9 +8624,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
     // 2. Ce qui demande quelque chose au professeur.
     const une = el("div", "mb-une");
-    const reprendre = el("section", `mb-reprendre${b.reprendre.length ? "" : " rien"}`);
+    const reprendre = el("section", `mb-reprendre${b.reprendre.length || b.revoir.length ? "" : " rien"}`);
     reprendre.append(el("h3", "", prenom ? `À reprendre avec ${prenom}` : "À reprendre ensemble"));
-    if (!b.reprendre.length) reprendre.append(el("p", "", b.juge ? "Rien ne bloque pour l’instant." : "Pas encore assez de réponses pour le dire."));
+    if (!b.reprendre.length && !b.revoir.length) reprendre.append(el("p", "", b.juge ? "Rien ne bloque pour l’instant." : "Pas encore assez de réponses pour le dire."));
     b.reprendre.forEach(x => {
       const bloc = el("div", "");
       const dit = el("div", "");
@@ -8636,6 +8637,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       reprendre.append(bloc);
     });
     if (b.aReprendre > b.reprendre.length) reprendre.append(el("p", "vide", `Et ${pluriel(b.aReprendre - b.reprendre.length, "autre")}, dans le tableau.`));
+    // Le nombre du jour : réussi en évaluation, puis raté deux fois de suite. Part dès que l'élève le réussit.
+    b.revoir.slice(0, BOULIER_BILAN.REGLES.reprendre).forEach(x => {
+      const bloc = el("div", "");
+      const dit = el("div", "");
+      const fait = el("p", "");
+      fait.append(el("strong", "", "À retravailler."), document.createTextNode(dire(` Raté deux fois de suite dans « Le nombre du jour », la dernière fois ${quand(x.jour)}. L’évaluation reste réussie.`)));
+      dit.append(el("b", "", x.nom), fait, el("p", "", dire(x.conseil)));
+      bloc.append(dit, lienMonBoulier(x.lien, "Faire ensemble", x.nom));
+      reprendre.append(bloc);
+    });
+    if (b.revoir.length > BOULIER_BILAN.REGLES.reprendre) reprendre.append(el("p", "vide", dire(`Et ${pluriel(b.revoir.length - BOULIER_BILAN.REGLES.reprendre, "autre")} dans « Le nombre du jour ».`)));
     const bien = el("div", "mb-bien");
     const prets = el("section", "prets");
     prets.append(el("h3", "", "Prêt à évaluer"));
@@ -13965,6 +13977,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const x = eleve.lu.page.reprendre[0];
         const autres = eleve.lu.page.aReprendre - 1;
         ajouter("bloque", cle, `${x.nom}${autres ? ` et ${pluriel(autres, "autre")}` : ""} : ${x.evaluation ? "évaluation à refaire, " : ""}${x.evaluation ? x.justes : pluriel(x.justes, "réussite")} sur ${x.sur}`, x.conseil, {boulier: x.lien, nom: x.nom});
+      } else if (cle === "mon-boulier" && eleve.lu && eleve.lu.page && eleve.lu.page.revoir.length) {
+        const [x, ...autres] = eleve.lu.page.revoir;
+        ajouter("bloque", cle, `${x.nom}${autres.length ? ` et ${pluriel(autres.length, "autre")}` : ""} : raté deux fois de suite dans « Le nombre du jour »`, x.conseil, {boulier: x.lien, nom: x.nom});
       }
     });
     // Solèy, étape 4 (19/12/2026) : comme Défi conversions, la page lit le blocage dans ce que l'onglet a

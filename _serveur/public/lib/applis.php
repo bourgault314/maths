@@ -1110,14 +1110,17 @@ const CATALOGUE_APPLIS = [
     ],
     // Mon boulier (25/12/2026) : le rekenrek de la grande section au CE1. Une
     // ligne par élève, version 1 (outils/bouliers/rekenrek/mon_boulier/parcours.js) :
-    //   { version, epoque, reponses: { "1": [entiers] … "5" }, evaluations: { "1" … "3" }, carnet: { "20813": [questions, justes] } }
+    //   { version, epoque, reponses: { "1": [entiers] … "5" }, evaluations: { "1" … "3" }, carnet: { "20813": [questions, justes] },
+    //     cartes, boites, vus: { "1": [entiers] … "3" } }
     // `reponses` : les 2 000 dernières questions, six entiers chacune (le jour,
     // la seconde du jour, l'activité et sa classe, le nombre attendu, deux
     // réponses fausses au plus) ; `evaluations` : 138 au plus, 54 entiers chacune
     // (le jour, la seconde, laquelle, le seuil, puis cinq entiers par question) ;
     // `carnet` : le compte de chaque jour, 300 jours.
+    // `cartes`, `boites`, `vus` : « Le nombre du jour », une liste par classe : la
+    // carte (onze entiers), chaque compétence revue (six), les nombres déjà donnés.
     // Que des entiers : ni texte, ni voix, ni tracé du doigt. Une rangée abîmée
-    // devient des zéros, que le moteur écarte. Le pire cas : 118 877 octets
+    // devient des zéros, que le moteur écarte. Le pire cas : 129 299 octets
     // (_serveur/tests/parcours-pire-mon-boulier.json).
     'mon-boulier' => [
         'nom' => 'Mon boulier',
@@ -1125,8 +1128,8 @@ const CATALOGUE_APPLIS = [
         'url' => 'https://mathsgo.re/outils/bouliers/rekenrek/mon_boulier.html',
         'ancre' => null,
         'disponible' => true,
-        'cles' => ['version', 'epoque', 'reponses', 'evaluations', 'carnet'],
-        'octets_max' => 120000,
+        'cles' => ['version', 'epoque', 'reponses', 'evaluations', 'carnet', 'cartes', 'boites', 'vus'],
+        'octets_max' => 140000,
         'mots' => [],
         'motifs' => ['/^[1-9]\d{0,4}\z/'],
         'listes' => ['1' => ['entier', -1, 999999], '2' => ['entier', -1, 999999], '3' => ['entier', -1, 999999],
@@ -1144,6 +1147,12 @@ const CATALOGUE_APPLIS = [
                 ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER], 'cycle', 2484, 'entiere'],
             'carnet' => ['motif', 0],
             'carnet.*' => ['places', [[0, 99999], [0, 99999]]],
+            'cartes' => ['motif', 0],
+            'cartes.*' => ['places', [[1, 99999], [0, 86399], [0, 504], [0, 99], [0, 99], [0, 99], [0, 99], [0, 2], [0, 2], [0, 2], [0, 2]], 'cycle', 11, 'entiere'],
+            'boites' => ['motif', 0],
+            'boites.*' => ['places', [[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999]], 'cycle', 720, 'entiere'],
+            'vus' => ['motif', 0],
+            'vus.*' => ['places', [[1, 100]], 'cycle', 99, 'entiere'],
         ],
         // « Revenir à… » nomme une version par ses jours de travail.
         'compteur' => 'carnet',

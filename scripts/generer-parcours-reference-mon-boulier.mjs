@@ -78,6 +78,9 @@ export function parcoursComplet() {
     ["2026-12-30", 0, 10, M.CONSTRUIRE, "construis-oreille", [1, 4, 7]], ["2027-01-02", 0, 10, M.CONSTRUIRE, "construis-oreille", [2]],
     ["2027-01-03", 0, 10, M.COMPARER, "compare", [0, 5, 6]], ["2027-01-03", 0, 10, M.PROBLEMES, "problemes", [3]], ["2027-01-03", 1, 20, M.RANGER, "range", [0, 9]],
   ]) parcours = P.noterEvaluation(parcours, evaluer(c, p, a, id, fautes, (instant = Math.max(instant + 1000, minuit(jour))), h));
+  // Le nombre du jour : une carte commencée, une compétence ratée deux fois.
+  const jour = Math.round(Date.parse("2027-01-04T00:00:00Z") / 86400000);
+  parcours = P.noterCarte(parcours, 0, { j: jour, p: 10, n: 7, g: ["construire", "double", "completer", "voisins"], e: ["juste", "montre", "", ""], r: { "construire|10": [jour, 0, 2, jour + 7], "double|10": [jour, 2, 0, jour + 1] }, v: [5, 9, 7] }, minuit("2027-01-04"));
   return P.pourServeur(parcours);
 }
 
@@ -100,8 +103,12 @@ export function parcoursPire() {
     const situation = ((P.EVALUATIONS.length - 1 - (i % 3)) * 8 + P.PALIERS.length - 1) * 4 + 2;
     (evaluations[1 + Math.floor(i / P.EVALUATIONS_PAR_LISTE)] ||= []).push(20814, 80000 + i, situation, 10 * 21 + 10, ...Array(P.QUESTIONS_MAX).fill(question).flat());
   }
+  const parClasse = (liste) => ({ 1: liste, 2: liste, 3: liste });
+  const cartes = parClasse([20814, 86399, 504, 27, 26, 25, 24, 2, 2, 2, 2]);
+  const boites = parClasse(Array.from({ length: P.BOITES_MAX }, (_, i) => [8 * (100 + Math.floor(i / 5)) + (i % 5), 20814, 86399, 2, 3, 20844]).flat());
+  const vus = parClasse(Array.from({ length: P.VUS_MAX }, (_, i) => 100 - i));
   const carnet = Object.fromEntries(Array.from({ length: P.JOURS_MAX }, (_, i) => [20814 - P.JOURS_MAX + 1 + i, [99999, 99999]]));
-  return P.pourServeur({ version: P.VERSION, epoque: 1000000, reponses, evaluations, carnet });
+  return P.pourServeur({ version: P.VERSION, epoque: 1000000, reponses, evaluations, carnet, cartes, boites, vus });
 }
 
 export const REFERENCE = fileURLToPath(new URL("../_serveur/tests/parcours-reference-mon-boulier.json", import.meta.url));

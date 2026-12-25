@@ -30,7 +30,8 @@
     CONTINUER = 8, SUITE = 9, RANG = 10, PROBLEMES = 11, TRACER = 12, DOUBLES = 13,
     DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22, MANUSCRIT = 23,
     MONTRER = 24, COLONNES = 25, RETRAIT = 26, // doigts et dés, addition posée, soustraction posée
-    DECOMPOSER = 27, COUVERTS = 28; // je décompose, la table
+    DECOMPOSER = 27, COUVERTS = 28, // je décompose, la table
+    CADRE = 29; // le cadre à dix cases, seulement dans « Le nombre du jour » (jour.js)
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
@@ -439,7 +440,7 @@
     : de(Math.ceil(n / k), Math.min(max, n - k + 1)).reverse().flatMap((a) => facons(n - a, k - 1, a).map((reste) => [a, ...reste])));
   const enFacons = ({ activite, porte }) => activite === DECOMPOSER && porte !== "rond";
   const rangeesDe = (serie) => (serie.porte === "trois" ? 3 : 2);
-  const faconsDe = (serie) => facons(serie.nombre, rangeesDe(serie));
+  const faconsDe = (serie) => facons(serie.nombre, rangeesDe(serie), Math.min(10, serie.nombre)); // dix billes par rangée, pas plus
   const memeFacon = (a, b) => [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join();
   const aTrouver = (serie) => faconsDe(serie).filter((f) => !serie.trouvees.some((t) => memeFacon(f, t)));
   // Une question par façon. Une rangée vide, ou une façon déjà trouvée : à refaire, sans compter d'erreur.
@@ -622,6 +623,7 @@
     // D'une façon à la suivante, les billes restent en place : une de moins ici, une de plus là.
     if (enFacons(serie)) return serie.trouvees.at(-1) ? [...serie.trouvees.at(-1)] : Array(rangeesDe(serie)).fill(0);
     if (activite === DECOMPOSER || activite === COUVERTS) return [];
+    if (activite === CADRE) return ranger(fini ? nombre : 0, palier);
     if (activite === RANG && serie.porte === "bille") return [10, 10];
     if (activite === PARITE) return grand ? [] : [Math.ceil(nombre / 2), Math.floor(nombre / 2)]; // deux par deux
     if (activite === MOITIES) return !grand ? (fini ? [attendu, attendu] : ranger(nombre, 20)) : fini ? [...ranger(attendu, 50), ...ranger(attendu, 50)] : ranger(nombre, 100);
@@ -951,7 +953,7 @@
 
   const api = {
     REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
-    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS,
+    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS, CADRE,
     MENUS, TABLE, facons, faconsDe, aTrouver, enFacons, essayerFacon, casse, plateauPose, valeurPosee, verifierColonne, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
     choixVoisins, choixDizaines, gestesEnDeux, codeEtapes, jugerPose, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,

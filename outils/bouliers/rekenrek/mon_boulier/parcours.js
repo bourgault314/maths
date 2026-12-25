@@ -8,7 +8,8 @@
 //
 // Ce fichier fait trois choses :
 //  1. LE FORMAT ENREGISTRÉ : {version: 1, epoque, reponses: {"1": [entiers],
-//     "2": …}, evaluations: {"1": [entiers], …}, carnet: {"20813": [questions, justes], …}}.
+//     "2": …}, evaluations: {"1": [entiers], …}, carnet: {"20813": [questions, justes], …},
+//     cartes: {"1": [entiers], …}, boites: {"1": [entiers], …}, vus: {"1": [entiers], …}}.
 //     - `reponses` : les 2 000 dernières questions, six entiers par question,
 //       400 questions au plus par liste (le serveur borne la longueur d'une
 //       liste) :
@@ -32,6 +33,11 @@
 //       Au-delà de 138, la dernière et la dernière réussie de chaque évaluation restent.
 //     - `carnet` : [questions, justes du premier coup] sous le numéro de chaque
 //       jour de travail, 300 jours : il reste quand les réponses anciennes sortent.
+//     - `cartes`, `boites`, `vus` : « Le nombre du jour » (jour.js), une liste par classe (1 : GS, 2 : CP, 3 : CE1).
+//       La carte, onze entiers : le jour, la seconde où elle a bougé, le palier et le nombre (rang × 101 + nombre),
+//       ses quatre cases (rang dans CASES_DU_JOUR), puis où elles en sont (0 à faire, 1 juste, 2 réponse montrée).
+//       Une boîte, six entiers : la compétence (rang dans CASES_DU_JOUR × 8 + palier), le dernier jour où on l'a vue, la
+//       seconde, 0 réussie, 1 ratée ou 2 ratée encore, sa boîte, le jour où elle revient. `vus` : les nombres déjà donnés.
 //     Ni prénom, ni texte, ni durée, ni voix, ni tracé du doigt.
 //  2. CE QU'ON EN LIT : le journal de core.js (« Mon bilan » et le détail de
 //     l'adulte marchent tels quels), la porte de Mon espace, Ma classe.
@@ -39,7 +45,7 @@
 //     groupé (700 ms), relances, conflit 409 puis fusion, sendBeacon à la
 //     fermeture, « C'est toujours toi ? » après dix minutes sans geste.
 //
-// PORTES et EVALUATIONS sont FIGÉES : une porte ou une évaluation de plus s'ajoute À LA FIN d'ici
+// PORTES, EVALUATIONS et CASES_DU_JOUR sont FIGÉES : une porte, une évaluation ou une case de plus s'ajoute À LA FIN d'ici
 // (tests/mon-boulier-suivi.test.mjs le vérifie), sinon ses réponses ne partent pas.
 //
 // Copié octet pour octet dans _serveur/public/prof/mon_boulier_parcours.js
@@ -89,6 +95,10 @@
   ]);
   // Les noms des activités pour Ma classe : ceux de appli.js, à leur numéro (un test compare).
   const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition", "Je pose la soustraction", "Je décompose", "La table"]);
+  // Les cases de « Le nombre du jour » : celles de jour.js.
+  const CASES_DU_JOUR = Object.freeze(["construire", "lire", "flash", "claps", "doigts", "des", "etapes", "posee", "retrait", "table",
+    "autrement", "ecrire", "cadre", "completer", "voisins", "double", "moitie", "partage", "dizaines", "lettres", "ligne", "comparer", "suite", "parite",
+    "probleme", "plus", "moins", "dixautour"]);
   const RANG_PORTE = new Map(PORTES.map((porte, i) => [porte, i]));
   // Les numéros d'activité de core.js dont une réponse garde son calcul.
   const COMPTER = 0, CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, COLONNES = 25, RETRAIT = 26, DECOMPOSER = 27, COUVERTS = 28;
@@ -110,6 +120,11 @@
   const BORNES_EVALUATION = Object.freeze([[1, 99999], [0, 86399], [0, 9999], [0, 440],
     ...Array.from({ length: QUESTIONS_MAX }, () => [[0, 99999], [0, 100100], [0, 1000], [0, 10403], [0, 10403]]).flat()]);
   const BORNES_CARNET = Object.freeze([[0, 99999], [0, 99999]]);
+  const ETATS_DU_JOUR = ["", "juste", "montre"];
+  const BORNES_CARTE = Object.freeze([[1, 99999], [0, 86399], [0, 504], [0, 99], [0, 99], [0, 99], [0, 99], [0, 2], [0, 2], [0, 2], [0, 2]]);
+  const BORNES_BOITE = Object.freeze([[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999]]);
+  const BOITES_MAX = 120; // par classe : toutes les cases à tous les paliers tiennent
+  const VUS_MAX = 99;
 
   function entier(valeur, minimum, maximum, defaut) {
     return Number.isInteger(valeur) ? Math.min(maximum, Math.max(minimum, valeur)) : defaut;
@@ -238,6 +253,86 @@
     return [...new Set([...parSorte(triees.filter(evaluationReussie)), ...parSorte(triees), ...triees.reverse()])].slice(0, EVALUATIONS_MAX).sort(comparer);
   }
 
+  // ----------------------------------------------------- le nombre du jour
+  //
+  // Par classe : { carte: ses onze entiers ou null, boites: [rangées], vus: [nombres] }.
+
+  const dansBornes = (rangee, bornes) => rangee.length === bornes.length && rangee.every((v, i) => Number.isInteger(v) && v >= bornes[i][0] && v <= bornes[i][1]);
+  const joursVides = () => Array.from({ length: CLASSES }, () => ({ carte: null, boites: [], vus: [] }));
+  const cleBoite = (rangee) => `${CASES_DU_JOUR[Math.floor(rangee[0] / 8)]}|${PALIERS[rangee[0] % 8]}`;
+
+  function lireJours(brut) {
+    const liste = (objet, c) => (objet && typeof objet === "object" && Array.isArray(objet[c + 1]) ? objet[c + 1] : []);
+    return joursVides().map((_, c) => {
+      const carte = liste(brut.cartes, c);
+      return {
+        carte: dansBornes(carte, BORNES_CARTE) && PALIERS[Math.floor(carte[2] / 101)] ? carte : null,
+        boites: groupes(liste(brut.boites, c), BORNES_BOITE.length).filter((r) => dansBornes(r, BORNES_BOITE) && Boolean(PALIERS[r[0] % 8])),
+        vus: liste(brut.vus, c).filter((n) => Number.isInteger(n) && n >= 1 && n <= 100),
+      };
+    });
+  }
+
+  // Deux appareils : la carte du jour le plus récent ; le même jour, la plus avancée (en ouvrir une vide n'efface pas
+  // celle qui est faite), puis la dernière touchée. Chaque boîte garde ce qui lui est arrivé en dernier.
+  function fusionnerJours(a, b) {
+    const avance = (r) => r.slice(7).filter(Boolean).length;
+    const ordre = (x, y) => x.carte[0] - y.carte[0] || avance(x.carte) - avance(y.carte) || comparer(x.carte, y.carte) || comparer(x.vus, y.vus) || x.vus.length - y.vus.length;
+    return a.map((x, c) => {
+      const y = b[c];
+      const [gagne, autre] = !x.carte ? [y, x] : !y.carte || ordre(x, y) >= 0 ? [x, y] : [y, x];
+      const boites = new Map();
+      for (const r of x.boites.concat(y.boites)) if (!boites.has(r[0]) || comparer(boites.get(r[0]).slice(1), r.slice(1)) < 0) boites.set(r[0], r);
+      return { carte: gagne.carte, boites: [...boites.values()], vus: autre.vus.filter((n) => !gagne.vus.includes(n)).concat(gagne.vus) };
+    });
+  }
+
+  function rangerJours(parcours, jours) {
+    jours.forEach(({ carte, boites, vus }, c) => {
+      const gardees = [...boites].sort((x, y) => comparer(x.slice(1), y.slice(1)) || x[0] - y[0]).slice(-BOITES_MAX).sort(comparer);
+      for (const [nom, liste] of [["cartes", carte || []], ["boites", gardees.flat()], ["vus", carte ? [...new Set([...vus].reverse())].reverse().slice(-VUS_MAX) : []]]) {
+        if (liste.length) (parcours[nom] ||= {})[c + 1] = liste;
+      }
+    });
+    return parcours;
+  }
+
+  // La carte telle que jour.js la garde : { j, p, n, g, e, r, v }. null : aucune, ou une case que cette copie ne connaît pas.
+  function carteDuJour(parcours, classe) {
+    const { carte, boites, vus } = lireJours(parcours && parcours.version === VERSION ? parcours : {})[classe] || {};
+    if (!carte || carte.slice(3, 7).some((g) => !CASES_DU_JOUR[g])) return null;
+    return {
+      j: carte[0], p: PALIERS[Math.floor(carte[2] / 101)], n: carte[2] % 101, g: carte.slice(3, 7).map((g) => CASES_DU_JOUR[g]), e: carte.slice(7).map((e) => ETATS_DU_JOUR[e]),
+      r: Object.fromEntries(boites.filter((r) => CASES_DU_JOUR[Math.floor(r[0] / 8)]).map((r) => [cleBoite(r), [r[1], ...r.slice(3)]])), v: vus,
+    };
+  }
+
+  // Seules les boîtes qui ont changé prennent l'heure de maintenant ; celles que cette copie ne connaît pas restent.
+  function noterCarte(parcours, classe, garde, instant) {
+    const lu = lire(parcours);
+    const avant = lu.jours[classe];
+    const seconde = secondeDuJour(instant);
+    const carte = [garde.j, seconde, PALIERS.indexOf(garde.p) * 101 + garde.n, ...garde.g.map((g) => CASES_DU_JOUR.indexOf(g)), ...garde.e.map((e) => ETATS_DU_JOUR.indexOf(e))];
+    if (!avant || !dansBornes(carte, BORNES_CARTE)) return normaliser(parcours);
+    const boites = new Map(avant.boites.map((r) => [r[0], r]));
+    for (const [cle, [vu, ...suite]] of Object.entries(garde.r)) {
+      const [genre, palier] = cle.split("|");
+      const rang = CASES_DU_JOUR.indexOf(genre) * 8 + PALIERS.indexOf(Number(palier));
+      const deja = boites.get(rang);
+      const neuve = [rang, vu, seconde, ...suite];
+      if (CASES_DU_JOUR.includes(genre) && dansBornes(neuve, BORNES_BOITE) && !(deja && deja[1] === vu && comparer(deja.slice(3), suite) === 0)) boites.set(rang, neuve);
+    }
+    lu.jours[classe] = { carte, boites: [...boites.values()], vus: garde.v };
+    return ranger(lu.epoque, lu.reponses, lu.evaluations, lu.carnet, lu.jours);
+  }
+
+  // Pour le professeur : ce qui a été raté deux fois de suite, le plus récent d'abord. L'évaluation reste réussie.
+  function aRevoirDuJour(parcours) {
+    return lire(parcours).jours.flatMap(({ boites }, c) => boites.filter((r) => r[3] === 2 && CASES_DU_JOUR[Math.floor(r[0] / 8)])
+      .map((r) => ({ c, p: PALIERS[r[0] % 8], genre: CASES_DU_JOUR[Math.floor(r[0] / 8)], jour: dateDuJour(r[1]), t: r[1] * 86400 + r[2] })))
+      .sort((x, y) => y.t - x.t);
+  }
+
   // ------------------------------------------------------------- le format
 
   function creer() {
@@ -262,7 +357,7 @@
   // Range des réponses propres : une par (jour, seconde, situation, nombre) — celle qui a l'aide
   // ou le plus d'erreurs notées, l'état d'après —, dans l'ordre du temps, les plus récentes. Le carnet compte
   // toutes les réponses reçues ; pour un jour déjà compté, le plus grand compte reste.
-  function ranger(epoque, liste, evaluations, carnets) {
+  function ranger(epoque, liste, evaluations, carnets, jours) {
     const parCle = new Map();
     for (const r of liste) {
       const cle = r.slice(0, 4).join(",");
@@ -282,6 +377,8 @@
     }
     // Une évaluation marque son jour ; ses questions ne sont pas de l'entraînement.
     for (const r of evaluations) if (!compte.has(r[0])) compte.set(r[0], [r[0], 0, 0]);
+    // Une case du nombre du jour aussi.
+    for (const { boites } of jours) for (const r of boites) if (!compte.has(r[1])) compte.set(r[1], [r[1], 0, 0]);
     for (const c of carnets) {
       const deja = compte.get(c[0]);
       if (!deja || comparer(deja, c) < 0) compte.set(c[0], c);
@@ -293,13 +390,13 @@
     const passees = rangerEvaluations(evaluations);
     for (let i = 0; i * EVALUATIONS_PAR_LISTE < passees.length; i += 1) parcours.evaluations[i + 1] = passees.slice(i * EVALUATIONS_PAR_LISTE, (i + 1) * EVALUATIONS_PAR_LISTE).flat();
     parcours.carnet = Object.fromEntries([...compte.values()].sort(comparer).slice(-JOURS_MAX).map(([jour, questions, justes]) => [jour, [questions, justes]]));
-    return parcours;
+    return rangerJours(parcours, jours);
   }
 
   // À chaque lecture : une rangée abîmée est écartée. Une autre version se lit vide, époque comprise :
   // un document qu'on ne sait pas lire ne gagne jamais une fusion.
   function lire(brut) {
-    if (!brut || typeof brut !== "object" || Array.isArray(brut) || brut.version !== VERSION) return { epoque: 0, reponses: [], evaluations: [], carnet: [] };
+    if (!brut || typeof brut !== "object" || Array.isArray(brut) || brut.version !== VERSION) return { epoque: 0, reponses: [], evaluations: [], carnet: [], jours: joursVides() };
     const listesDe = (objet, combien, largeur, valide) => (objet && typeof objet === "object" && !Array.isArray(objet) ? Array.from({ length: combien }, (_, i) => objet[i + 1]) : [])
       .filter(Array.isArray).flatMap((liste) => groupes(liste, largeur).filter(valide));
     const reponses = listesDe(brut.reponses, LISTES, LARGEUR, rangeeValide);
@@ -309,12 +406,12 @@
       .filter((jour) => /^[1-9]\d{0,4}$/.test(jour) && Array.isArray(jours[jour]) && jours[jour].length === 2
         && jours[jour].every((v, i) => Number.isInteger(v) && v >= BORNES_CARNET[i][0] && v <= BORNES_CARNET[i][1]) && jours[jour][1] <= jours[jour][0])
       .map((jour) => [Number(jour), ...jours[jour]]);
-    return { epoque: entier(brut.epoque, 0, 1000000, 0), reponses, evaluations, carnet };
+    return { epoque: entier(brut.epoque, 0, 1000000, 0), reponses, evaluations, carnet, jours: lireJours(brut) };
   }
 
   function normaliser(brut) {
     const lu = lire(brut);
-    return ranger(lu.epoque, lu.reponses, lu.evaluations, lu.carnet);
+    return ranger(lu.epoque, lu.reponses, lu.evaluations, lu.carnet, lu.jours);
   }
 
   function estVide(brut) {
@@ -327,7 +424,7 @@
     const a = lire(premier);
     const b = lire(second);
     if (a.epoque !== b.epoque) return normaliser(a.epoque > b.epoque ? premier : second);
-    return ranger(a.epoque, a.reponses.concat(b.reponses), a.evaluations.concat(b.evaluations), a.carnet.concat(b.carnet));
+    return ranger(a.epoque, a.reponses.concat(b.reponses), a.evaluations.concat(b.evaluations), a.carnet.concat(b.carnet), fusionnerJours(a.jours, b.jours));
   }
 
   function pourServeur(parcours) {
@@ -338,13 +435,13 @@
   function noter(parcours, ligne) {
     const rangee = rangeeDe(ligne);
     const lu = lire(parcours);
-    return ranger(lu.epoque, rangee ? lu.reponses.concat([rangee]) : lu.reponses, lu.evaluations, lu.carnet);
+    return ranger(lu.epoque, rangee ? lu.reponses.concat([rangee]) : lu.reponses, lu.evaluations, lu.carnet, lu.jours);
   }
 
   function noterEvaluation(parcours, evaluation) {
     const rangee = rangeeEvaluationDe(evaluation);
     const lu = lire(parcours);
-    return ranger(lu.epoque, lu.reponses, rangee ? lu.evaluations.concat([rangee]) : lu.evaluations, lu.carnet);
+    return ranger(lu.epoque, lu.reponses, rangee ? lu.evaluations.concat([rangee]) : lu.evaluations, lu.carnet, lu.jours);
   }
 
   // ------------------------------------------------------- ce qu'on en lit
@@ -1461,10 +1558,10 @@
 
   return Object.freeze({
     VERSION, APPLI, SUIVI_URL, CLE_STOCKAGE, CLE_SYNC, CLE_SEL, CLE_CODE, CLE_IDENTITE, CLE_DERNIER_GESTE,
-    PALIERS, PORTES, EVALUATIONS, ACTIVITES, LARGEUR, PAR_LISTE, LISTES, REPONSES_MAX, JOURS_MAX, BORNES_REPONSE, BORNES_CARNET,
+    PALIERS, PORTES, EVALUATIONS, ACTIVITES, CASES_DU_JOUR, BORNES_CARTE, BORNES_BOITE, BOITES_MAX, VUS_MAX, LARGEUR, PAR_LISTE, LISTES, REPONSES_MAX, JOURS_MAX, BORNES_REPONSE, BORNES_CARNET,
     QUESTIONS_MAX, LARGEUR_EVALUATION, EVALUATIONS_PAR_LISTE, EVALUATIONS_MAX, BORNES_EVALUATION,
     TEXTES, GARDE_INACTIVITE_MS, GARDE_ESSAIS_MAX, ENVOI_GROUPE_MS, ITERATIONS_EMPREINTE, LONGUEUR_EMPREINTE, LONGUEUR_CODE, DUREE_CONSERVATION_MS,
-    creer, normaliser, estVide, fusionner, pourServeur, noter, noterEvaluation, lignes, evaluations, rangeeDe, ligneDe, lienDe, jourDe: (instant) => dateDuJour(numeroDuJour(instant)), resumeProf, resumeTuile, resumeSuivi,
+    creer, normaliser, estVide, fusionner, pourServeur, noter, noterEvaluation, noterCarte, carteDuJour, aRevoirDuJour, lignes, evaluations, rangeeDe, ligneDe, lienDe, jourDe: (instant) => dateDuJour(numeroDuJour(instant)), resumeProf, resumeTuile, resumeSuivi,
     sha256Hex, selAppareil, empreinteCode, cleStockage, charger, sauver, cleSync, chargerSync, sauverSync, effacerSync, purger, clesRevelentUnCode,
     normaliserCode, codeValide, chargerCode, sauverCode, effacerCode, nettoyerPrenom, chargerIdentiteOnglet, sauverIdentiteOnglet,
     lireEntree, creerClient

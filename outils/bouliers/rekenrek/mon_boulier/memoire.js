@@ -37,17 +37,15 @@
   let journal = [];
   let evaluations = [];
   let cartes = {};
-  // Une élève suivie a ses cartes à elle, mais sur l'appareil seulement : le serveur ne les garde pas encore.
-  const cleCartes = () => (suivie() ? suivi.cleEleve(CARTES) : CARTES);
-  const rangerCartes = () => { const cle = cleCartes(); if (cle) ecrire(cle, JSON.stringify(cartes)); };
   function relireCartes() {
-    try { const lues = JSON.parse(lire(cleCartes())); return lues && typeof lues === "object" ? lues : {}; } catch { return {}; } // une mémoire abîmée ne casse rien
+    try { const lues = JSON.parse(lire(CARTES)); return lues && typeof lues === "object" ? lues : {}; } catch { return {}; } // une mémoire abîmée ne casse rien
   }
   function reprendre() {
     const parcours = suivie() ? suivi.lire() : null;
     journal = parcours ? P.lignes(parcours) : M.relireJournal(lire(JOURNAL));
     evaluations = parcours ? P.evaluations(parcours) : E.relire(lire(EVALUATIONS));
-    cartes = relireCartes();
+    // Pendant qu'on cherche qui entre, la carte de l'appareil ne se montre pas.
+    cartes = parcours ? Object.fromEntries(M.CLASSES.map((_, c) => [c, P.carteDuJour(parcours, c)])) : suivi && suivi.attente() ? {} : relireCartes();
   }
   reprendre();
 
@@ -88,8 +86,12 @@
       else ecrire(EVALUATIONS, E.ecrire(evaluations));
     },
     carteDuJour: (classe) => cartes[classe] ?? null, // telle quelle : jour.js vérifie sa forme
-    noterCarteDuJour(classe, carte) { cartes[classe] = carte; rangerCartes(); },
-    toutEffacer() { if (suivie()) return; journal = []; evaluations = []; cartes = {}; rangerCartes(); rangerJournal(); ecrire(EVALUATIONS, "[]"); },
+    noterCarteDuJour(classe, carte) {
+      cartes[classe] = carte;
+      if (suivie()) suivi.ecrire(P.noterCarte(suivi.lire(), classe, carte, Date.now()));
+      else ecrire(CARTES, JSON.stringify(cartes));
+    },
+    toutEffacer() { if (suivie()) return; journal = []; evaluations = []; cartes = {}; ecrire(CARTES, "{}"); rangerJournal(); ecrire(EVALUATIONS, "[]"); },
 
     // Le suivi : une élève est-elle reconnue ; vient-elle de son espace (même si son lien a expiré) ; sa ligne ; le retour.
     suivie,

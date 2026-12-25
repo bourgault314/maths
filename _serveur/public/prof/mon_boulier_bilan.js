@@ -213,6 +213,53 @@
     }
   }
 
+  // ---- « Le nombre du jour » : ce qui était acquis et ne l'est plus tout à fait ----
+
+  // L'activité et la façon de jouer de chaque case (jour.js). Sans façon : la case en mélange deux.
+  function jeuDuJour(genre, c, p) {
+    const calcul = p === 10 ? "petits" : "passage";
+    switch (genre) {
+      case "construire": case "cadre": return [CONSTRUIRE, "chiffres"];
+      case "lire": return [LIRE, "chiffres"];
+      case "lettres": return [LIRE, "lettres"];
+      case "flash": return [FLASH, M.portes(c, FLASH, p)[1]];
+      case "claps": return [ECRIRE, "claps"];
+      case "doigts": return [MONTRER, "doigts"];
+      case "des": return [MONTRER, "de"];
+      case "etapes": return [PROBLEMES, "etapes"];
+      case "posee": return [COLONNES, "aposer"];
+      case "retrait": return [RETRAIT, "aposer"];
+      case "table": return [TABLES, "toutes"];
+      case "autrement": return [DECOMPOSER, "facons"];
+      case "partage": return [DECOMPOSER, "rond"];
+      case "ecrire": return [MANUSCRIT, "oreille"];
+      case "completer": return p === 59 ? [AJOUTER, "suivante"] : [CACHEES, "billes"];
+      case "voisins": return [VOISIN, "apres"];
+      case "double": return [DOUBLES, "billes"];
+      case "moitie": return [MOITIES, M.portes(c, MOITIES, p)[0]];
+      case "dizaines": return [DIZAINES, "dedans"];
+      case "ligne": return [DROITE, "placer"];
+      case "comparer": return c ? [SIGNES, "seul"] : [COMPARER, "plus"];
+      case "suite": return [SUITE, "suite"];
+      case "parite": return [PARITE, "seul"];
+      case "probleme": return [PROBLEMES, "enleve"];
+      case "plus": return [AJOUTER, calcul];
+      case "moins": return [ENLEVER, calcul];
+      case "dixautour": return [AJOUTER, "dizaines"];
+      default: return null;
+    }
+  }
+  function revoirDuJour(brut) {
+    return P.aRevoirDuJour(brut).map(({ c, p: niveau, genre, jour }) => {
+      const p = ["autrement", "partage"].includes(genre) ? 10 : niveau; // « Je décompose » s'arrête à 10
+      const jeu = M.CLASSES[c]?.paliers.includes(p) && jeuDuJour(genre, c, p);
+      if (!jeu) return null;
+      const [a, m] = jeu;
+      const nom = joindre(genre === "voisins" ? P.ACTIVITES[a] : genre === "dixautour" ? "J’ajoute et j’enlève, des dizaines" : nomDuJeu(a, m), jusqua(p));
+      return { nom, jour, conseil: conseiller(a, m, p, null), lien: P.lienDe({ c, p, a, m }) };
+    }).filter(Boolean);
+  }
+
   // ---- La page ----
 
   const reussie = (l) => l.e.length === 0 && !l.h;
@@ -380,7 +427,7 @@
     const seances = lesSeances(journal, evaluations);
     return {
       derniere: seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
-      reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length,
+      reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length, revoir: revoirDuJour(brut),
       juge: rangees.some((r) => r.jugee),
       prets: rangees.filter((r) => r.etat === "prete").map((r) => ({ nom: r.nom, p: r.p })),
       progres: rangees.filter((r) => r.progres && !r.bloque).slice(0, REGLES.prets).map((r) => ({ nom: r.nom, ...r.progres })),
@@ -390,5 +437,5 @@
     };
   }
 
-  return Object.freeze({ REGLES, page, nomDeFacon, nomDuJeu, nomDeLEvaluation, ecrireErreur, conseiller });
+  return Object.freeze({ REGLES, page, nomDeFacon, nomDuJeu, nomDeLEvaluation, ecrireErreur, conseiller, jeuDuJour });
 });
