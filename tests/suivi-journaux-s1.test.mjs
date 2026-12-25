@@ -782,7 +782,7 @@ test("serveur : version_min 5 (Défi tables), 6 (Défi calcul), 2 (SPLAT!) et 4 
   assert.match(bloc("splat", "soley"), /'version_min' => 2,/);
   // Anzan : version 2 depuis les marches du Flash (28/11/2026) — une page de version 1 lirait les nouveaux rangs avec les anciens numéros.
   const anzan = bloc("flash-anzan", "defi-calcul");
-  assert.match(anzan, /'version_min' => 2,\s*'version_sans_declaration' => 1,\s*'version_max' => 2,/);
+  assert.match(anzan, /'version_min' => 3,\s*'version_sans_declaration' => 1,\s*'version_max' => 3,/);
   assert.equal((applis.match(/'version_min' =>/g) || []).length, 7, "Défi calcul, Défi tables, Coffres, Anzan, SPLAT!, Défi conversions (lot 5, 06/12/2026), Solèy (étape 3, 18/12/2026)");
   ["jours", "journal", "depuis", ...S.JOURNAL].forEach(cle => assert.ok(S.CLES_SERVEUR.includes(cle), `SPLAT! : ${cle}`));
   ["jours", "journal", "depuis", ...C.JOURNAL].forEach(cle => assert.ok(C.CLES_SERVEUR.includes(cle), `Coffres : ${cle}`));
@@ -804,7 +804,7 @@ test("les moteurs changent d'adresse dans toutes les pages qui les chargent", as
   }
   assert.match(await lire("../outils/calcul_mental/coffres_magiques_solo.html"), /coffres-parcours\.js\?v=20261111-3"/);
   assert.match(await lire("../outils/calcul_mental/defi_tables.html"), /defi_tables_mon_parcours\.js\?v=20261111-3"/);
-  assert.match(await lire("../outils/calcul_mental/flash_anzan.html"), /flash_anzan_parcours\.js\?v=20261129-1"/);
+  assert.match(await lire("../outils/calcul_mental/flash_anzan.html"), /flash_anzan_parcours\.js\?v=20261226-1"/);
   assert.match(await lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261225-6"/);
 });
 

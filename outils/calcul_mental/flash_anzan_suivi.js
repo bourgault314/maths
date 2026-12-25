@@ -1,7 +1,7 @@
 (function initMathsGoFlashAnzanSuivi(root, factory) {
   // Les marches du Flash, correctif de la relecture Codex (29/11/2026) : une
   // page d'AVANT les marches (l'adresse de ce fichier dit « ?v=AAAAMMJJ-n »
-  // plus ancien que 20261128) peut recevoir ce fichier-ci au lieu de l'ancien
+  // plus ancien que 20261226, les dan de la Colonne) peut recevoir ce fichier-ci au lieu de l'ancien
   // (le site sert le fichier du jour, quelle que soit l'adresse) et mélanger
   // deux grilles d'étapes — une étape réussie en 20 s comptée comme celle en
   // 15 s. Il refuse alors de se charger : la page ne marche pas, rien n'est
@@ -11,12 +11,12 @@
     try {
       const script = typeof document !== "undefined" && document.currentScript;
       const v = script && /[?&]v=(\d{8})-\d+(?:[&#]|$)/.exec(script.src || "");
-      return Boolean(v && v[1] < "20261128");
+      return Boolean(v && v[1] < "20261226");
     } catch (_) {
       return false;
     }
   })();
-  if (pageAncienne) throw new Error("Anzan : une page d'avant les marches du Flash — recharge la page.");
+  if (pageAncienne) throw new Error("Anzan : une page d'avant les dan de la Colonne — recharge la page.");
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MathsGoFlashAnzanSuivi = api;
@@ -313,7 +313,7 @@
         // Les deux cases de l'élève, celle de la version 2 et celle de la
         // version 1 que le moteur n'a pas encore reprise (les marches du
         // Flash, 28/11/2026 : P.CLE_STOCKAGE_VERSION_1), et son état d'envoi.
-        const cases = [P.CLE_STOCKAGE, P.CLE_STOCKAGE_VERSION_1, P.CLE_SYNC].filter(Boolean);
+        const cases = [P.CLE_STOCKAGE, P.CLE_STOCKAGE_VERSION_2, P.CLE_STOCKAGE_VERSION_1, P.CLE_SYNC].filter(Boolean);
         if (cases.some(base => cle.indexOf(base + ":") === 0)) return;
         try {
           if (cases.some(base => st.getItem(base + ":" + m[1]) !== null)) return;
