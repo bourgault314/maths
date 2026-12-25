@@ -118,6 +118,24 @@ test("ce qui est abîmé ou d'une autre version est écarté, jamais rendu", () 
   assert.equal(P.lignes(inconnue).length, P.lignes(p).length - 1);
 });
 
+test("une copie plus ancienne garde les réponses d'une appli plus récente, sans les montrer", () => {
+  const recente = parcoursComplet();
+  const jour = 20900;
+  const nouvelles = [[jour, 100, ((P.PORTES.length + 2) * 8 + 1) * 160 + P.ACTIVITES.length * 4, 708, 0, 0], [jour, 110, 161 * 4 + P.ACTIVITES.length * 4, 708, 9, 0]];
+  recente.reponses[1].push(...nouvelles.flat());
+  const evaluation = [jour, 120, ((P.EVALUATIONS.length + 1) * 8 + 1) * 4, 8 * 21 + 10, ...Array(10).fill([(P.PORTES.length + 2) * 101 + 7, 7, 0, 0, 0]).flat()];
+  recente.evaluations[1] = [...(recente.evaluations[1] || []), ...evaluation];
+  const texte = (p) => JSON.stringify(P.pourServeur(p));
+  const contient = (p) => [...nouvelles, evaluation].every((r) => texte(p).includes(r.join(",")));
+  assert.equal(P.lignes(recente).length, P.lignes(parcoursComplet()).length);
+  assert.equal(P.evaluations(recente).length, P.evaluations(parcoursComplet()).length);
+  assert.ok(contient(recente));
+  // L'onglet ancien note une réponse, puis fusionne avec le serveur : rien ne se perd.
+  const apres = P.noter(recente, { t: P.lignes(recente).at(-1).t + 9000, c: 0, a: M.LIRE, p: 10, m: "chiffres", n: 7, e: [] });
+  assert.ok(contient(apres) && contient(P.fusionner(apres, parcoursComplet())) && contient(P.fusionner(parcoursComplet(), apres)));
+  assert.equal(P.lignes(apres).length, P.lignes(recente).length + 1);
+});
+
 test("les plus anciennes réponses sortent, le carnet des jours garde le compte", () => {
   const pire = parcoursPire();
   assert.equal(P.lignes(pire).length, 2000);

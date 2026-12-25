@@ -1117,7 +1117,7 @@ const CATALOGUE_APPLIS = [
     // (le jour, la seconde, laquelle, le seuil, puis cinq entiers par question) ;
     // `carnet` : le compte de chaque jour, 300 jours.
     // Que des entiers : ni texte, ni voix, ni tracé du doigt. Une rangée abîmée
-    // devient des zéros, que le moteur écarte. Le pire cas : 115 496 octets
+    // devient des zéros, que le moteur écarte. Le pire cas : 118 877 octets
     // (_serveur/tests/parcours-pire-mon-boulier.json).
     'mon-boulier' => [
         'nom' => 'Mon boulier',

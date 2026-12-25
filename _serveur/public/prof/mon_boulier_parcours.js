@@ -150,9 +150,15 @@
     return rangeeValide(rangee) ? rangee : null;
   }
 
+  // Une activité, une façon de jouer ou une évaluation que cette copie ne connaît pas encore se garde sans se montrer :
+  // un onglet resté ouvert, ou le serveur pas encore redéposé, ne fait perdre aucune réponse d'une appli plus récente.
+  const lisible = (rangee) => Math.floor(rangee[2] / 4) % 40 < ACTIVITES.length && Boolean(PORTES[Math.floor(rangee[2] / 1280)]);
+  const evaluationLisible = (rangee) => Boolean(EVALUATIONS[Math.floor(rangee[2] / 32)])
+    && groupes(rangee.slice(4), 5).every(([m], i) => i >= rangee[3] % 21 || Boolean(PORTES[Math.floor(m / 101)]));
+
   function rangeeValide(rangee) {
     return rangee.every((v, i) => Number.isInteger(v) && v >= BORNES_REPONSE[i][0] && v <= BORNES_REPONSE[i][1])
-      && rangee[2] % 4 < CLASSES && Boolean(PORTES[Math.floor(rangee[2] / 1280)]) && Boolean(PALIERS[Math.floor(rangee[2] / 160) % 8]);
+      && rangee[2] % 4 < CLASSES && Boolean(PALIERS[Math.floor(rangee[2] / 160) % 8]);
   }
 
   // Le calcul se récrit à partir de l'activité, de la porte, de la réponse attendue et du premier terme.
@@ -202,9 +208,8 @@
     const questions = rangee[3] % 21;
     const seuil = Math.floor(rangee[3] / 21);
     return rangee.length === LARGEUR_EVALUATION && rangee.every((v, i) => Number.isInteger(v) && v >= BORNES_EVALUATION[i][0] && v <= BORNES_EVALUATION[i][1])
-      && rangee[2] % 4 < CLASSES && Boolean(EVALUATIONS[Math.floor(rangee[2] / 32)]) && Boolean(PALIERS[Math.floor(rangee[2] / 4) % 8])
-      && questions >= 1 && questions <= QUESTIONS_MAX && seuil >= 1 && seuil <= questions
-      && groupes(rangee.slice(4), 5).every(([m], i) => i >= questions || Boolean(PORTES[Math.floor(m / 101)]));
+      && rangee[2] % 4 < CLASSES && Boolean(PALIERS[Math.floor(rangee[2] / 4) % 8])
+      && questions >= 1 && questions <= QUESTIONS_MAX && seuil >= 1 && seuil <= questions;
   }
 
   function evaluationDe(rangee) {
@@ -343,12 +348,12 @@
 
   // Le journal, tel que core.js le connaît (bilan, relecture).
   function lignes(parcours) {
-    return rangees(normaliser(parcours)).map(ligneDe);
+    return rangees(normaliser(parcours)).filter(lisible).map(ligneDe);
   }
 
   // Les évaluations finies, telles que evaluations.js les connaît, dans l'ordre du temps.
   function evaluations(parcours) {
-    return rangerEvaluations(lire(parcours).evaluations).map(evaluationDe);
+    return rangerEvaluations(lire(parcours).evaluations).filter(evaluationLisible).map(evaluationDe);
   }
 
   // L'adresse d'un exercice précis, pour le professeur : l'appli s'ouvre dessus et n'enregistre rien.

@@ -84,7 +84,7 @@ export function parcoursComplet() {
 // Toutes les places pleines, chaque nombre au plus long.
 export function parcoursPire() {
   const reponses = {};
-  const situation = ((P.PORTES.length - 1) * 8 + P.PALIERS.length - 1) * 160 + 158;
+  const situation = ((P.PORTES.length - 1) * 8 + P.PALIERS.length - 1) * 160 + (P.ACTIVITES.length - 1) * 4 + 2;
   let seconde = 80000;
   let jour = 20814;
   const rangees = Array.from({ length: P.REPONSES_MAX }, () => {
