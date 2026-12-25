@@ -139,6 +139,77 @@ test("ouverte hors ligne, la page lit les réglages dès que le réseau revient"
   assert.equal(lectures, 2, "le réseau qui va et vient ne relit pas à chaque fois");
 });
 
+// Un client dont le réseau se coupe, dont l'heure avance, et qui note ses appels.
+function banc({session = memoire(), local = memoire()} = {}) {
+  session.setItem(P.CLE_CODE, CODE);
+  const ecoute = {};
+  const b = {session, local, ecoute, enLigne: false, heure: 1.8e12, identites: 0, lectures: 0, envois: [], regles: {"defi-conversions": {minutes: 15, etage: 2}}, laisser: () => new Promise(r => setTimeout(r, 20))};
+  const repond = donnees => ({ok: true, status: 200, headers: {get: () => null}, json: async () => donnees});
+  b.client = P.creerClient({stockage: () => local, stockageSession: () => session, horloge: {now: () => b.heure}, rendre: {},
+    fenetre: {addEventListener: (nom, f) => { ecoute[nom] = f; }, location: {assign() {}}},
+    fetch: async (url, options) => {
+      if (!b.enLigne) throw new Error("hors ligne");
+      if (String(url).includes("eleve.php")) { b.identites += 1; const r = b.regles; if (b.retenir) await b.retenir; return repond({ok: true, prenom: "Léa", classe: "6e A", reglages: r}); }
+      const corps = JSON.parse(options.body);
+      if (corps.parcours) { b.envois.push(corps.parcours); return repond({ok: true, revision: b.envois.length}); }
+      b.lectures += 1;
+      return repond({ok: true, existe: true, revision: 1, version_min: P.VERSION, parcours: P.pourServeur ? P.pourServeur(P.creer()) : P.creer()});
+    }});
+  b.client.brancher();
+  return b;
+}
+
+test("hors ligne, deux onglets : au retour du réseau, l'onglet inactif garde et envoie le travail de l'autre", async () => {
+  const un = banc();
+  const deux = banc({local: un.local});
+  un.client.demarrerSuivi();
+  deux.client.demarrerSuivi();
+  await un.laisser();
+  const code = premiere(1);
+  deux.client.sauverParcours(P.gagner(P.creer(), code, "2026-12-25", {parTente: true}).parcours);
+  un.enLigne = true;
+  un.ecoute.online();
+  await new Promise(r => setTimeout(r, 900));
+  assert.ok(P.estTenue(P.charger(un.local, CODE), code), "la case garde l'étoile");
+  assert.ok(un.envois.length && P.estTenue(P.normaliser(un.envois.at(-1)), code), "elle est envoyée");
+});
+
+test("une seule lecture à l'ouverture, une seule identité à la fois", async () => {
+  const b = banc();
+  b.enLigne = true;
+  b.client.rafraichirReglages();
+  b.client.demarrerSuivi();
+  b.client.rafraichirReglages();
+  await b.laisser();
+  assert.deepEqual([b.identites, b.lectures], [1, 1]);
+  let lacher;
+  b.retenir = new Promise(r => { lacher = r; });
+  b.heure += 61000;
+  b.client.rafraichirReglages();
+  b.heure += 61000;
+  b.client.rafraichirReglages();
+  lacher();
+  await b.laisser();
+  assert.equal(b.identites, 2);
+});
+
+test("le réseau revient pendant « C'est toujours toi ? » : le bon code relit les réglages", async () => {
+  const b = banc();
+  b.client.demarrerSuivi();
+  await b.laisser();
+  b.heure += 11 * 60000;
+  b.client.verifierGarde();
+  b.enLigne = true;
+  b.ecoute.online();
+  await b.laisser();
+  assert.deepEqual([b.identites, b.lectures], [0, 0], "rien pendant la question");
+  b.client.repondreGarde(true, CODE);
+  await b.laisser();
+  assert.deepEqual([b.identites, b.lectures], [1, 1]);
+  assert.equal(b.client.reglages.minutes, 15);
+  assert.equal(b.client.etatRepere().etat, "ok");
+});
+
 test("les pages : la même liste de ceintures que la carte, et rien d'écrit en dur", () => {
   const prof = lire("_serveur/public/prof/index.php");
   const debut = prof.indexOf("const PALIERS_CONV = ") + "const PALIERS_CONV = ".length;

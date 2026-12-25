@@ -2360,6 +2360,12 @@
     // Les réglages du professeur : ceux de l'onglet en attendant le serveur.
     let reglagesEleve = chargerReglagesOnglet(stockageSession(), codeSuivi);
     let reglagesLusLe = 0;
+    // La dernière lecture a échoué ; le code dont l'identité est demandée en ce
+    // moment (une seule à la fois : une réponse tardive ne remet pas l'ancien
+    // réglage) ; le démarrage a-t-il eu lieu (avant lui, la carte ne lit rien).
+    let reglagesRates = false;
+    let identiteEnVol = "";
+    let demarre = false;
     // Une réponse sans « reglages » ne touche à rien.
     function noterReglages(code, reglages) {
       if (!reglages || typeof reglages !== "object" || Array.isArray(reglages)) return;
@@ -2669,7 +2675,7 @@
     // Le serveur n'avait pas pu être lu à l'ouverture (hors ligne) : le parcours
     // est relu aussi (relecture Codex du 25/12/2026).
     function rafraichirReglages() {
-      if (!suiviActif() || sync.detache || serveurAncien || envoisRetenus() || maintenant() - reglagesLusLe < 60000) return;
+      if (!demarre || !suiviActif() || sync.detache || serveurAncien || envoisRetenus() || maintenant() - reglagesLusLe < 60000) return;
       if (!serveurPret && !lectureEnVol) lireEtFusionner(codeSuivi, false);
       chargerIdentite(codeSuivi);
     }
@@ -2677,15 +2683,19 @@
     // Le réseau revient : ce qui attendait part, et une ouverture faite hors
     // ligne se rattrape tout de suite, sans attendre la minute.
     function reprendreEnLigne() {
-      if (!serveurPret) reglagesLusLe = 0;
+      if (!serveurPret || reglagesRates) reglagesLusLe = 0;
       reprendreLesEnvois();
       rafraichirReglages();
     }
 
     async function chargerIdentite(code) {
+      if (identiteEnVol === code) return;
+      identiteEnVol = code;
       reglagesLusLe = maintenant();
       const reponse = await lireIdentiteDuServeur(code);
+      if (identiteEnVol === code) identiteEnVol = "";
       if (code !== codeSuivi) return;
+      reglagesRates = reponse.statut !== 200 && reponse.statut !== 404;
       if (reponse.statut === 200 && reponse.donnees && reponse.donnees.ok) {
         suiviIdentite = {prenom: reponse.donnees.prenom || "", classe: reponse.donnees.classe || ""};
         sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
@@ -2871,8 +2881,13 @@
         rendre.garde();
         // Ce qui attendait pendant la question part maintenant (le démarrage
         // remis à après la question relit le serveur et envoie lui-même).
+        // Le réseau a pu revenir pendant la question.
         if (demarrageEnAttente) demarrerSuivi();
-        else if (sync.dirty) envoyerParcours();
+        else {
+          if (sync.dirty) envoyerParcours();
+          if (!serveurPret || reglagesRates) reglagesLusLe = 0;
+          rafraichirReglages();
+        }
         return true;
       }
       gardeEssais += 1;
@@ -2942,6 +2957,7 @@
       // bon code (repondreGarde le relance).
       if (envoisRetenus()) { demarrageEnAttente = true; direPret(false); return; }
       demarrageEnAttente = false;
+      demarre = true;
       chargerIdentite(codeSuivi);
       lireEtFusionner(codeSuivi, false);
     }
@@ -2971,7 +2987,12 @@
           suiviHorsLigne = true;
           try { console.warn("Défi conversions : le serveur de suivi n'est pas encore à jour, rien n'est envoyé."); } catch (_) {}
         }
-        if (!suiviHorsLigne) serveurPret = true;
+        if (!suiviHorsLigne) {
+          serveurPret = true;
+          // La case de l'appareil est relue : un autre onglet a pu y ranger du
+          // travail depuis (relecture Codex du 25/12/2026), comme pour un 409.
+          parcours = fusionner(parcours, charger(stockage(), codeSuivi));
+        }
         if (!suiviHorsLigne && reponse.donnees.existe) {
           const distant = normaliser(reponse.donnees.parcours);
           const fusion = fusionner(parcours, distant);
