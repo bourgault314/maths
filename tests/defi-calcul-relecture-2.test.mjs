@@ -134,7 +134,7 @@ test("M1 : « Je représente » par étapes dans les trois niveaux (le double co
   NIVEAUX.filter(({fiche}) => fiche.id !== "M1" && fiche.id !== "D8").forEach(({niveau, cle}) => {
     const r = niveau.apprends.represente;
     const sauts = r.image && r.image.outil === "droite-sauts" ? r.image.sauts.length : 0;
-    const tableau = r.image && r.image.outil === "tableau-rang" && Boolean(r.image.etape);
+    const tableau = r.image && (r.image.outil === "tableau-rang" || r.image.ligneDizaine) && Boolean(r.image.etape);
     // (Lot 5e-C2a : « Équations » — SPLAT! pas à pas, deux lignes, choix de Gwenaël du 03/12.)
     // (Lot 5e-C2b : le calcul littéral — les tuiles pas à pas, deux lignes.)
     if (((sauts >= 2 || tableau) && !niveau.apprends.manipule) || /^E1-[123]$/.test(cle) || /^L2-[12356]$/.test(cle)) assert.equal(r.etapes.length, 2, cle); // (lot 4e-B2 : E1-2, E1-3 et L2-5, pareil ; lot « compléter le cycle 4 » : L2-6)

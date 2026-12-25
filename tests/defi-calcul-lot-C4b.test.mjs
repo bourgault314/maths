@@ -136,10 +136,11 @@ test("« Compléter : de 73 à 80 » : le tableau en unités, 4 + □ = 10 puis 
     const {a, cible} = c.donnees;
     const u = a % 10;
     const aide = CORE.aideDe(c);
-    assert.equal(aide.outil, "tableau-rang", c.texte);
-    assert.deepEqual(cherchees(aide).map(cel => cel.t), ["?"], c.texte);
-    assert.equal(aide.cols[aide.cols.length - 1].nom, "unités");
-    assert.equal(espaces(aide.res.label), nb(cible), `${c.texte} : l'arrivée`);
+    // (25/12/2026, validé par Gwenaël : le calcul en ligne, 79 + 1 =
+    // 70 + 9 + 1 = 70 + 10 = 80, au lieu du tableau « 7 | 10 ».)
+    assert.equal(aide.outil, "decimaux-en-ligne", c.texte);
+    assert.equal(aide.lignes[0].droite.filter(m => m.ici).length, 1, `${c.texte} : une seule case`);
+    assert.equal(espaces(aide.lignes[2].droite.map(m => m.t).join("")), nb(cible), `${c.texte} : l'arrivée`);
     const etapes = CORE.dessinAEtapesDe(c).etapes;
     assert.equal(espaces(etapes[0].texte), `${u} + □ = 10`, c.texte);
     assert.equal(etapes[0].reponse, 10 - u);

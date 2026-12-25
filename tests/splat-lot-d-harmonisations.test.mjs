@@ -91,9 +91,10 @@ test("plus aucun « Splat! » à l'écran : titres d'onglet, panneaux, pages cou
     assert.equal(k, -1, `${p} : « ${v.slice(Math.max(0, k - 40), k + 30)} »`);
   }
   const titre = (p) => /<title>([^<]*)<\/title>/.exec(lire(p))[1];
-  assert.equal(titre("outils/splat.html"), "SPLAT! — relations et inconnues | maths&amp;go");
-  assert.equal(titre("outils/splat_equations.html"), "SPLAT! — équations | maths&amp;go");
-  assert.equal(titre("outils/splat_tache_barre.html"), "Petit SPLAT! — fiches et schémas en barres | maths&amp;go");
+  // les titres pour Google (scripts/lib/seo-textes.mjs)
+  assert.equal(titre("outils/splat.html"), "SPLAT! en français : générateur de cartes de maths | maths&amp;go");
+  assert.equal(titre("outils/splat_equations.html"), "SPLAT! équations : générateur de cartes | maths&amp;go");
+  assert.equal(titre("outils/splat_tache_barre.html"), "Petit SPLAT! : fiches à imprimer avec schémas en barres | maths&amp;go");
   assert.equal(titre("splat/index.html"), "Outils SPLAT! | maths&amp;go");
   assert.equal(titre("splat/classique/index.html"), "SPLAT! | maths&amp;go");
   assert.equal(titre("splat/equations/index.html"), "SPLAT! — équations | maths&amp;go");
