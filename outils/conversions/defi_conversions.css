@@ -2107,9 +2107,8 @@ html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed
 @media (max-width: 899px) and (max-height: 600px) { .etiq.pas-encore { font-size: .75rem; } .sortes .raison-pas-encore { height: .875rem; line-height: .875rem; } }
 @media (min-width: 900px) { .sortes .raison-pas-encore { font-size: 1rem; } }
 
-/* « J'apprends » (24/12/2026) : la liste des types de l'étoile ; le livre
-   rouvre la leçon. */
-.bseance .livre { justify-self: end; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 50%; border: .09375rem solid #b9dcd8; background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+/* « J'apprends » (24/12/2026) : la liste de l'étoile, « La leçon »
+   en première ligne. */
 .types { display: flex; flex-direction: column; gap: .5rem; flex: 0 0 auto; margin-top: .25rem; }
 .type { min-height: 3.875rem; display: flex; align-items: center; gap: .75rem; padding: .5rem .875rem; border: .09375rem solid #c9dbe7; border-radius: .875rem; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .type:hover { border-color: #0755b8; }
@@ -2123,6 +2122,7 @@ html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed
 .type.revoir em { color: #a04a06; }
 .type .fl { flex: none; width: .625rem; height: .625rem; margin-right: .125rem; border: solid #8aa0b3; border-width: .15625rem .15625rem 0 0; border-radius: .0625rem; transform: rotate(45deg); }
 
+@media (max-height: 700px) { .types.cinq { gap: .3125rem; } }
 /* (Petit téléphone : quatre types, « Réussi ! » et les boutons tiennent.) */
 @media (max-height: 640px) {
   .types { gap: .3125rem; margin-top: 0; }
@@ -2131,6 +2131,17 @@ html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed
   .type .n b { font-size: 1rem; }
   .type .n small { font-size: .875rem; }
   .cadre > .verd:has(+ .types) { min-height: 0; padding: .3125rem .625rem; }
+  /* (Cinq lignes : « La leçon » sur une seule.) */
+  .types.cinq { gap: .25rem; }
+  .types.cinq .type[data-ligne="lecon"] { min-height: 2.75rem; }
+  .types.cinq .type[data-ligne="lecon"] small { display: none; }
 }
-/* (Téléphone couché : deux types par ligne.) */
-@media (max-height: 480px) and (min-width: 560px) { .types { display: grid; grid-template-columns: 1fr 1fr; } }
+/* (Téléphone couché : deux types de front, « La leçon » au-dessus, en largeur.) */
+@media (max-height: 480px) and (min-width: 560px) {
+  .types { display: grid; grid-template-columns: 1fr 1fr; }
+  .types .type { min-height: 2.75rem; padding: .125rem .625rem; gap: .5rem; }
+  .types .type .n { line-height: 1.1; }
+  .types .type .fl { display: none; }
+  .types.cinq .type[data-ligne="lecon"] { grid-column: 1 / -1; min-height: 2.125rem; }
+  .cadre > .verd:has(+ .types) { padding: 0 .625rem; }
+}

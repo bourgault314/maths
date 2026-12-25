@@ -1,5 +1,5 @@
 // « Mettre maths&go sur ton écran d'accueil ? » (24/12/2026, choix de Gwenaël) :
-// une question, une fois ; « Plus tard » la ramène deux semaines après, et là
+// une question, une fois ; « Plus tard » la ramène une semaine après, et là
 // « Non » est définitif ; la réponse reste sur l'appareil, sans cookie. Les
 // écrans : tests/suivi-installer-appli-ecrans.cjs.
 import test from "node:test";
@@ -13,12 +13,12 @@ function fonction(nom) {
   return page.slice(debut, page.indexOf("\n  }\n", debut) + 5);
 }
 
-test("quand la question se pose : jamais répondu, ou « plus tard » il y a deux semaines ; « oui » et « non » la ferment pour de bon", () => {
-  const demander = new Function(`const INSTALLER_JOURS = 14;\n${["jourDeLAppareil", "jourDecale", "installerADemander"].map(fonction).join("\n")}\nreturn installerADemander;`)();
-  assert.match(page, /const INSTALLER_JOURS = 14;/);
+test("quand la question se pose : jamais répondu, ou « plus tard » il y a une semaine ; « oui » et « non » la ferment pour de bon", () => {
+  const demander = new Function(`const INSTALLER_JOURS = 7;\n${["jourDeLAppareil", "jourDecale", "installerADemander"].map(fonction).join("\n")}\nreturn installerADemander;`)();
+  assert.match(page, /const INSTALLER_JOURS = 7;/);
   assert.equal(demander(null, "2026-12-24"), true);
-  assert.equal(demander({reponse: "plus-tard", jour: "2026-12-11"}, "2026-12-24"), false, "treize jours");
-  assert.equal(demander({reponse: "plus-tard", jour: "2026-12-10"}, "2026-12-24"), true, "quatorze jours");
+  assert.equal(demander({reponse: "plus-tard", jour: "2026-12-18"}, "2026-12-24"), false, "six jours");
+  assert.equal(demander({reponse: "plus-tard", jour: "2026-12-17"}, "2026-12-24"), true, "sept jours");
   assert.equal(demander({reponse: "gestes", jour: "2026-12-24"}, "2026-12-24"), false, "gestes vus aujourd'hui");
   assert.equal(demander({reponse: "gestes", jour: "2026-12-23"}, "2026-12-24"), true, "gestes vus hier, sans « C'est fait »");
   for (const reponse of ["oui", "non"]) assert.equal(demander({reponse, jour: "2026-01-05"}, "2026-12-24"), false, reponse);

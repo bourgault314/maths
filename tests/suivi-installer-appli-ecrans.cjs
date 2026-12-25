@@ -65,7 +65,7 @@ async function recette(nom, nav) {
   const ok = (v, m) => { assert.ok(v, `${nom} : ${m}`); n += 1; };
   const cas = [];
   const jouer = f => cas.push(f);
-  // La première fois : Plus tard / Oui ; puis plus rien ; deux semaines après : Non / Oui ; puis plus jamais.
+  // La première fois : Plus tard / Oui ; puis plus rien ; une semaine après : Non / Oui ; puis plus jamais.
   jouer(async () => {
     const p = await ouvrirPage(nav, {ua: "iphone"});
     await entrer(p);
@@ -79,9 +79,9 @@ async function recette(nom, nav) {
     await p.evaluate(() => sessionStorage.clear());
     await entrer(p);
     ok(!(await ouverte(p)), "elle ne revient pas tout de suite");
-    await p.evaluate(j => { localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "plus-tard", jour: j})); sessionStorage.clear(); }, il_y_a(14));
+    await p.evaluate(j => { localStorage.setItem("mathsgo-suivi-installer", JSON.stringify({reponse: "plus-tard", jour: j})); sessionStorage.clear(); }, il_y_a(7));
     await entrer(p);
-    ok(await ouverte(p) && await p.textContent("#installer-non") === "Non", "deux semaines après : Non");
+    ok(await ouverte(p) && await p.textContent("#installer-non") === "Non", "une semaine après : Non");
     await p.click("#installer-non");
     await p.evaluate(() => { const v = JSON.parse(localStorage.getItem("mathsgo-suivi-installer")); v.jour = "2026-01-05"; localStorage.setItem("mathsgo-suivi-installer", JSON.stringify(v)); sessionStorage.clear(); });
     await entrer(p);
