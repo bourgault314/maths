@@ -888,7 +888,6 @@ try {
         <li><b>Écran d’accueil</b></li>
         <li><b class="plein">Ajouter</b></li>
       </ol>
-      <p class="inst-mot">Perdu ? Ferme le menu du téléphone&nbsp;: ces boutons sont toujours là.</p>
       <div class="inst-boutons"><button type="button" class="non" id="installer-apres">Plus tard</button><button type="button" id="installer-fait">C’est fait</button></div>
     </div>
   </dialog>
