@@ -84,7 +84,7 @@ export function parcoursComplet() {
 // Toutes les places pleines, chaque nombre au plus long.
 export function parcoursPire() {
   const reponses = {};
-  const situation = ((P.PORTES.length - 1) * 8 + P.PALIERS.length - 1) * 160 + 159;
+  const situation = ((P.PORTES.length - 1) * 8 + P.PALIERS.length - 1) * 160 + 158;
   let seconde = 80000;
   let jour = 20814;
   const rangees = Array.from({ length: P.REPONSES_MAX }, () => {
@@ -97,7 +97,7 @@ export function parcoursPire() {
   const question = [(P.PORTES.length - 1) * 101 + 100, 100, 1000, 10403, 10403];
   const evaluations = {};
   for (let i = 0; i < P.EVALUATIONS_MAX; i += 1) {
-    const situation = ((P.EVALUATIONS.length - 1 - (i % 3)) * 8 + P.PALIERS.length - 1) * 4 + 3;
+    const situation = ((P.EVALUATIONS.length - 1 - (i % 3)) * 8 + P.PALIERS.length - 1) * 4 + 2;
     (evaluations[1 + Math.floor(i / P.EVALUATIONS_PAR_LISTE)] ||= []).push(20814, 80000 + i, situation, 10 * 21 + 10, ...Array(P.QUESTIONS_MAX).fill(question).flat());
   }
   const carnet = Object.fromEntries(Array.from({ length: P.JOURS_MAX }, (_, i) => [20814 - P.JOURS_MAX + 1 + i, [99999, 99999]]));

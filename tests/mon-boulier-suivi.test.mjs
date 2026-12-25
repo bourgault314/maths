@@ -35,6 +35,10 @@ test("toutes les portes et tous les paliers de l'appli ont leur rang ; une porte
     assert.ok(P.PALIERS.includes(p), `palier ${p}`);
   }
   assert.deepEqual([...manquantes], []);
+  // Une classe de plus dans core.js : CLASSES de parcours.js doit suivre, sinon ses réponses ne partent pas.
+  const derniere = M.CLASSES.length - 1;
+  const une = (c) => P.lignes(P.noter(P.creer(), { t: 1798000000000, c, a: M.LIRE, p: 10, m: "chiffres", n: 7, e: [] })).length;
+  assert.deepEqual([une(derniere), une(derniere + 1)], [1, 0]);
   assert.equal(new Set(P.PORTES).size, P.PORTES.length);
   // Le rang est dans les réponses déjà enregistrées : cette liste ne se réordonne pas.
   assert.deepEqual([P.PORTES[0], P.PORTES[32], P.PORTES[43], P.PORTES.indexOf("toutes-tete")], ["seul", "lire", "flash-5", 95]);

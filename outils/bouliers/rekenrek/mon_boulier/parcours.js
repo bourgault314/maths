@@ -63,6 +63,7 @@
   const CLE_DERNIER_GESTE = "mathsgo-suivi-dernier-geste";
 
   const PALIERS = Object.freeze([5, 10, 20, 59, 100]);
+  const CLASSES = 3; // GS, CP, CE1 : celles de core.js
   // Seules les portes de SANS_BOULIER (core.js) et celles déjà « -tete » ont une forme de tête.
   const PORTES = Object.freeze([
     "seul", "oreille", "chiffres", "lettres", "apres", "avant", "apres-tete", "avant-tete", "plus", "moins", "plus-tete", "moins-tete",
@@ -150,7 +151,7 @@
 
   function rangeeValide(rangee) {
     return rangee.every((v, i) => Number.isInteger(v) && v >= BORNES_REPONSE[i][0] && v <= BORNES_REPONSE[i][1])
-      && Boolean(PORTES[Math.floor(rangee[2] / 1280)]) && Boolean(PALIERS[Math.floor(rangee[2] / 160) % 8]);
+      && rangee[2] % 4 < CLASSES && Boolean(PORTES[Math.floor(rangee[2] / 1280)]) && Boolean(PALIERS[Math.floor(rangee[2] / 160) % 8]);
   }
 
   // Le calcul se récrit à partir de l'activité, de la porte, de la réponse attendue et du premier terme.
@@ -200,7 +201,7 @@
     const questions = rangee[3] % 21;
     const seuil = Math.floor(rangee[3] / 21);
     return rangee.length === LARGEUR_EVALUATION && rangee.every((v, i) => Number.isInteger(v) && v >= BORNES_EVALUATION[i][0] && v <= BORNES_EVALUATION[i][1])
-      && Boolean(EVALUATIONS[Math.floor(rangee[2] / 32)]) && Boolean(PALIERS[Math.floor(rangee[2] / 4) % 8])
+      && rangee[2] % 4 < CLASSES && Boolean(EVALUATIONS[Math.floor(rangee[2] / 32)]) && Boolean(PALIERS[Math.floor(rangee[2] / 4) % 8])
       && questions >= 1 && questions <= QUESTIONS_MAX && seuil >= 1 && seuil <= questions
       && groupes(rangee.slice(4), 5).every(([m], i) => i >= questions || Boolean(PORTES[Math.floor(m / 101)]));
   }
