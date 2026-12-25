@@ -90,13 +90,14 @@
   ajouter("cachees", CACHEES, [10, 20, 100], ["billes"], (p) => (p === 10 ? mots(10) : p === 20 ? [N(3, entre(1, 9)), N(7, entre(10, 20), PIEGE)] : [N(2, (n) => !u(n)), N(8, (n) => u(n) > 0, PIEGE)]));
   ajouter("doubles", DOUBLES, TOUS, ["billes"], tout);
   ajouter("moities", MOITIES, TOUS, (p) => p.slice(-1), (p) => (p <= 20 ? tout() : [N(2, (n) => !u(n)), N(8, (n) => u(n) > 0)]), CP);
-  ajouter("parite", PARITE, [20, 100], ["seul"], (p) => [N(p === 20 ? 3 : 5, trompeur, PIEGE), N(2, (n) => !trompeur(n) && n % 2 === 0), N(p === 20 ? 5 : 3, (n) => !trompeur(n) && n % 2 === 1)], { ...CE, choix: 2 });
+  ajouter("parite", PARITE, [20, 100], ["seul"], (p) => [N(3, (n) => trompeur(n) && n % 2 === 0, PIEGE), N(2, (n) => !trompeur(n) && n % 2 === 0),
+    ...(p === 20 ? [] : [N(2, (n) => trompeur(n) && n % 2 === 1, PIEGE)]), N(p === 20 ? 5 : 3, (n) => !trompeur(n) && n % 2 === 1)], { ...CE, choix: 2 });
   ajouter("problemes", PROBLEMES, TOUS, sansMelange, (p, c) => [
     F(["ajoute", "piste"], 1, (s) => !s.inverse), F(["enleve", "piste"], 1, (s) => s.facon !== "piste" || s.inverse),
     F(["cherche", "deplus", ...(c ? ["ecart"] : [])], 4, (s) => s.facon !== "deplus" || s.inverse, PIEGE), F(["partage", "fois"], 4, undefined, PIEGE)], { prets: (p) => [melange(p)], pause: 5 });
   ajouter("ajoute", AJOUTER, TOUS, sansMelange, (p) => (p === 10 ? [F(["trou"], 4, undefined, PIEGE), F(["petits"], 6)]
     : p === 20 ? [F(["passage"], 4, undefined, PIEGE), F(["trou"], 4, undefined, PIEGE), F(["cinq", "dix", "presque"], 2, (s) => !passe(s))]
-      : [F(["passage"], 4, undefined, PIEGE), F(["deux"], 4, undefined, PIEGE), F(["suivante"], 1), F(["unites", "dizaines"], 1)]), { ...CP, prets: (p) => [melange(p), ...(p.includes("trou") ? [["trou"]] : [])] });
+      : [F(["passage"], 4, undefined, PIEGE), F(["deux"], 4, undefined, PIEGE), F(["suivante"], 1), F(["unites", "dizaines"], 1)]), { ...CP, prets: (p) => [melange(p), ...["trou", "suivante"].filter((q) => p.includes(q)).map((q) => [q])] });
   ajouter("enleve", ENLEVER, TOUS, sansMelange, (p, c) => (p === 10 ? [F(["petits"], 10)] : p === 20 ? [F(["passage"], 5, undefined, PIEGE), F(["dix"], 3, (s) => s.termes[1] === 10, PIEGE), F(["dix"], 2, (s) => s.termes[1] !== 10)]
     : [F(["passage"], 4, undefined, PIEGE), F(["dizaines"], c === 2 ? 2 : 4), c === 2 ? F(["deux"], 4, undefined, PIEGE) : F(["unites"], 2)]), { ...CP, prets: (p) => [melange(p)] });
   for (const t of [2, 5, 10, 3, 4, 6, 7, 8, 9]) ajouter(`table-${t}`, TABLES, [100], [`table-${t}`], tout, CE);
@@ -149,6 +150,8 @@
   // La même question reconnue d'un essai à l'autre : le nombre ; pour comparer, les deux ; pour un problème, sa sorte aussi.
   const cle = (activite, { m, k, x }) => (activite === COMPARER ? [...x].sort((a, b) => a - b).join() : activite === PROBLEMES ? `${m} ${k}` : String(k));
   const cleDe = (s) => cle(s.activite, { m: s.porte, k: s.tire, x: s.paire });
+  // Dans une même évaluation, « 8 ? 1 » et « 1 ? 8 » sont la même question ; quatre cartes à ranger aussi, dans n'importe quel ordre.
+  const memeQuestion = (s) => [...(s.activite === SIGNES ? s.termes : s.activite === RANGER ? s.cartes : [])].sort((a, b) => a - b).join();
   const histoireDe = (s) => (s.activite === PROBLEMES ? `${s.facon} ${s.histoire}` : "");
   const sorte = (m) => m.replace("-tete", "");
 
@@ -166,6 +169,7 @@
     const vus = new Set(avant.map((q) => cle(e.activite, q)));
     const rates = new Set(avant.filter((q) => q.r !== null).map((q) => `${sorte(q.m)}|${cle(e.activite, q)}`));
     const pris = new Map();
+    const deja = new Set();
     const histoires = new Set();
     const questions = [];
     // Un piège choisit d'abord : il a moins de nombres à sa disposition.
@@ -176,18 +180,20 @@
         let choisie = null;
         let mieux = Infinity;
         // Certaines questions ont leur part de hasard (l'histoire, l'autre nombre) : on repasse la liste s'il le faut.
-        for (let tour = 0; tour < 12 && mieux > 0 && (tour < 4 || !choisie); tour += 1) {
+        for (let tour = 0; tour < 12 && mieux > 0 && (tour < 4 || mieux >= 1000); tour += 1) {
           for (const [porte, n] of possibles) {
             const serie = M.question(e.palier, e.activite, porte, n, hasard);
             if (f.serie && !f.serie(serie)) continue;
             const c = cleDe(serie);
             const rate = rates.has(`${sorte(porte)}|${c}`);
-            const cout = 1000 * (pris.get(c) || 0) + (vus.has(c) && !rate ? 100 : 0) + (rates.size && !rate ? 10 : 0) + (histoires.has(histoireDe(serie)) ? 1 : 0);
+            const meme = memeQuestion(serie);
+            const cout = 1000 * ((pris.get(c) || 0) + (meme && deja.has(meme) ? 1 : 0)) + (deja.has(`${porte} ${c}`) ? 500 : 0) + (vus.has(c) && !rate ? 100 : 0) + (rates.size && !rate ? 10 : 0) + (histoires.has(histoireDe(serie)) ? 1 : 0);
             if (cout < mieux) { choisie = serie; mieux = cout; }
             if (mieux === 0) break;
           }
         }
         pris.set(cleDe(choisie), (pris.get(cleDe(choisie)) || 0) + 1);
+        deja.add(memeQuestion(choisie)).add(`${choisie.porte} ${cleDe(choisie)}`);
         if (histoireDe(choisie)) histoires.add(histoireDe(choisie));
         questions.push(choisie);
       }
@@ -203,12 +209,17 @@
       if (i === 0) return avant.length && cleDe(s) === cle(e.activite, avant[0]) ? 1 : 0;
       const meme = cleDe(s) === cleDe(l[i - 1]) || (e.activite !== COMPARER && s.tire === l[i - 1].tire);
       const histoire = histoireDe(s) && histoireDe(s) === histoireDe(l[i - 1]);
-      return (meme ? 4 : 0) + (histoire ? 2 : 0) + (i >= serre && l.slice(i - serre, i).every((x) => x.attendu === s.attendu) ? 1 : 0);
+      // Quand il n'y a que cinq questions possibles, chacune passe deux fois : loin l'une de l'autre.
+      const proche = l.slice(Math.max(0, i - 3), i).some((x) => cleDe(x) === cleDe(s));
+      return (meme ? 4 : 0) + (proche ? 2 : 0) + (histoire ? 2 : 0) + (i >= serre && l.slice(i - serre, i).every((x) => x.attendu === s.attendu) ? 1 : 0);
     };
     let mieux = questions;
     let moins = Infinity;
     for (let essai = 0; essai < 200 && moins > 0; essai += 1) {
-      const ordre = M.melanger(questions, hasard);
+      const melangees = M.melanger(questions, hasard);
+      // Une fois sur deux, les répétitions passent après : c'est ce qui les éloigne quand il y en a beaucoup.
+      const premiere = (s, i) => melangees.findIndex((x) => cleDe(x) === cleDe(s)) === i;
+      const ordre = essai % 2 ? [...melangees.filter(premiere), ...melangees.filter((s, i) => !premiere(s, i))] : melangees;
       const n = ordre.reduce((somme, s, i) => somme + defaut(s, i, ordre), 0);
       if (n < moins) { mieux = ordre; moins = n; }
     }

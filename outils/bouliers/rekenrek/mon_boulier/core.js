@@ -184,6 +184,15 @@
     if (etape === "u") return 10 * (sommeDe(termes, dizainesDe) + Number(retenue)) + Number(unite);
     return 10 * Number(dizaine) + Number(unite);
   }
+  // Pendant l'évaluation, tout se juge à la fin : le résultat, puis les nombres recopiés et la retenue. Un résultat juste
+  // ne suffit pas s'ils sont faux ; une retenue gardée en tête, sans l'écrire, est permise.
+  function valeurJugee(serie, ecrit) {
+    const valeur = valeurPosee({ ...serie, etape: "d" }, ecrit);
+    if (valeur !== serie.attendu) return valeur;
+    const copie = valeurPosee({ ...serie, etape: "place" }, ecrit);
+    if (serie.porte.startsWith("aposer") && copie !== serie.attendu) return copie;
+    return ecrit.r === "" ? valeur : valeurPosee({ ...serie, etape: "u" }, ecrit);
+  }
   // Une colonne après l'autre. « suite » : elle est juste, il en reste.
   function verifierColonne(serie, ecrit) {
     if (estFinie(serie)) return serie.etat;
@@ -284,10 +293,10 @@
     if (activite === PROBLEMES && porte === "fois") return de(2, 5).flatMap((a) => de(2, 10).filter((b) => a * b <= palier).map((b) => 1000 * a + b));
     if (activite === PARITE) return de(1, Math.min(palier, 99));
     if (activite === PROBLEMES) return de(2, palier);
-    if (activite === ENLEVER && porte === "dix") {
-      // « 14 − 10 » sort deux fois plus que « 14 − 4 », qui répond toujours 10.
+    if (activite === ENLEVER && (porte === "dix" || porte === "cinq")) {
+      // « 14 − 10 » sort deux fois plus que « 14 − 4 », qui répond toujours 10. De même « 8 − 5 » et « 8 − 3 ».
       const liste = calculs(activite, palier, porte);
-      return liste.concat(liste.filter((n) => n % 1000 === 10));
+      return liste.concat(liste.filter((n) => n % 1000 === (porte === "dix" ? 10 : 5)));
     }
     if (activite === AJOUTER || activite === ENLEVER) return calculs(activite, palier, porte);
     if (activite === COLONNES) return additionsPosees(porte);
@@ -447,9 +456,13 @@
     if (activite === COMPARER) {
       // Plus d'une fois sur deux, deux nombres proches : ce sont eux qui apprennent à comparer.
       const proches = [nombre - 2, nombre - 1, nombre + 1, nombre + 2].filter((n) => n >= 1 && n <= palier);
-      let autre = 1 + Math.floor(hasard() * (palier - 1));
-      if (autre >= nombre) autre += 1;
-      if (hasard() < 0.4) autre = proches[Math.floor(hasard() * proches.length)];
+      let autre;
+      // Pas deux fois de suite les deux mêmes nombres : après 2 et 3, pas 3 et 2.
+      do {
+        autre = 1 + Math.floor(hasard() * (palier - 1));
+        if (autre >= nombre) autre += 1;
+        if (hasard() < 0.4) autre = proches[Math.floor(hasard() * proches.length)];
+      } while (serie.paire && serie.paire.includes(nombre) && serie.paire.includes(autre));
       serie.paire = hasard() < 0.5 ? [nombre, autre] : [autre, nombre];
       serie.attendu = porte === "plus" ? Math.max(nombre, autre) : Math.min(nombre, autre);
     }
@@ -532,6 +545,8 @@
 
   // Un nombre raté, ou montré, revient deux questions plus tard.
   function revenir(serie) {
+    // Une petite série presque finie : on la complète d'abord, sinon il reviendrait tout de suite.
+    if (serie.paquet.length < REGLES.ecartApresErreur) serie.paquet = battre(serie.nombres, serie.pieges || [], Math.random).concat(serie.paquet);
     serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.tire);
     serie.rates.push(serie.tire);
   }
@@ -607,9 +622,10 @@
     const avant = Math.max(3 - grands.length, Math.min(place, petits.length));
     return [n, ...petits.slice(0, avant), ...grands.slice(0, 3 - avant)].sort((a, b) => a - b);
   }
-  // Entre deux dizaines : quatre dizaines qui se suivent, la bonne à la place tirée.
-  function choixDizaines(d, place) {
-    const debut = Math.max(0, Math.min(60, d - 10 * place));
+  // Entre deux dizaines : quatre dizaines qui se suivent, la bonne à la place tirée, sans passer la dizaine qui ferme
+  // le palier (60 quand on compte jusqu'à 59).
+  function choixDizaines(d, palier, place) {
+    const debut = Math.max(0, Math.min(10 * Math.ceil(palier / 10) - 30, d - 10 * place));
     return [0, 10, 20, 30].map((k) => debut + k);
   }
 
@@ -783,7 +799,7 @@
     CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES,
     MENUS, plateauPose, valeurPosee, verifierColonne, meilleureVoix, groupes, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
-    choixVoisins, choixDizaines, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
+    choixVoisins, choixDizaines, valeurJugee, geste, aider, refaire, estFinie, pousseesMini, noter, noterAide, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
     tirables, question, reussie, entier, PORTE, HISTOIRES,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
