@@ -1,6 +1,29 @@
 "use strict";
 /* ===== Écrans ===== */
+/* LE ZOOM DE LA PAGE (25/12/2026, photos de l'iPad de Gwenael). Debout puis couché, l'iPad
+   garde la largeur de page qu'il montrait (768 px étalés sur 1024) : tout est agrandi de 4/3,
+   le plateau sort à gauche, la boîte à droite, et les doigts posés sur le plateau n'y peuvent
+   rien. La page revient donc à sa taille quand l'écran tourne, et quand on entre dans un niveau
+   après avoir regardé la carte de près. Agrandir avec deux doigts reste permis partout (règle du
+   site : on ne bloque pas le zoom) : la limite n'est posée qu'un instant.
+   Ouverte par l'icône de Mon espace, la page est dans un cadre : c'est la page qui l'entoure
+   qui zoome, elle fait de même (fenetre-applis.js, serveur de suivi). */
+const pageATaille=(()=>{
+  const meta=document.querySelector('meta[name="viewport"]'),LIBRE=meta?meta.content:'';
+  let minuteur=0;
+  const remettre=()=>{
+    if(!meta)return;
+    meta.content=LIBRE+', maximum-scale=1';
+    clearTimeout(minuteur);minuteur=setTimeout(()=>{meta.content=LIBRE;},700);
+  };
+  window.addEventListener('orientationchange',remettre);
+  return ()=>{
+    remettre();
+    if(window.parent!==window)try{window.parent.postMessage({type:'mathsgo-fenetre-taille'},'https://suivi.mathsgo.re');}catch(e){}
+  };
+})();
 function show(id){
+  if(id==='play')pageATaille();
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   /* la barre du navigateur prend la couleur de l'eau, puis retrouve la sienne */
@@ -2404,6 +2427,8 @@ function montrerCondition(bt){
   const t=bt.id==='plonger'?bt.querySelector('.medaille'):bt;
   t.classList.remove('shake');void t.offsetWidth;if(bt.classList.contains('montre'))t.classList.add('shake');
 }
+/* il est déjà entré dans un monde depuis qu'il a ouvert le jeu (main-guide.js : mainDeLaCarte) */
+let mondeVisite=false;
 function renderHome(){
   const totF=LV.reduce((a,l)=>a+l.fruits.length,0);
   const gotF=LV.reduce((a,l,i)=>a+(save.fruits[lvId(i)]||0),0);
@@ -2486,10 +2511,12 @@ function renderHome(){
       ${etapes}${vigies}${joueur}
     </div>`;
   eveillerZones(ouverts);
+  if(typeof mainDeLaCarte==='function')mainDeLaCarte();   /* absente des ateliers */
   if(typeof SousMarin==='object')SousMarin.fermer(eauxOuvertes()?'':conditionDe('canne'),cadenas);
   document.getElementById('wlist').onclick=ev=>{if(!ev.target.closest('.wrow'))montrerCondition(null);};
   document.querySelectorAll('.wrow').forEach(bt=>bt.addEventListener('click',()=>{
     if(bt.classList.contains('locked')){montrerCondition(bt);return;}
+    mondeVisite=true;
     entreeMonde(bt);
     openWorld(bt.dataset.w);
   }));
@@ -2549,9 +2576,10 @@ function openWorld(wid){
   const w=WORLDS.find(x=>x.id===wid);
   document.getElementById('lvwname').textContent=`${w.label} · ${w.pal}`;
   document.getElementById('lvwblurb').textContent=w.blurb;
-  document.getElementById('stlegende').innerHTML=
-    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} nombre de pièces minimal</span>`
-    +(idxMonde(wid).some(apporteCours)?`<span>${coursIco(false,20)} cours à découvrir <i></i>${coursIco(true,20)} à relire</span>`:'');
+  /* les soleils s'expliquent à la victoire (nomsSoleils) : ici, seulement les livres des cours */
+  const legende=document.getElementById('stlegende'),livres=idxMonde(wid).some(apporteCours);
+  legende.innerHTML=livres?`<span>${coursIco(false,20)} cours à découvrir <i></i>${coursIco(true,20)} à relire</span>`:'';
+  legende.style.display=livres?'':'none';
   const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
   const ftype=FRW[wid];
   /* Dès qu'un « Revoir le cours » existe dans le monde, l'espace du bouton est
@@ -2689,10 +2717,8 @@ function openLevel(i){
   /* la consigne est la PREMIÈRE fraction que l'élève lit : même écriture étagée
      que les maisons, les rayons et les cours (14/08) */
   document.getElementById('introline').innerHTML=texteMath(LV[i].sub);
-  const dl=document.getElementById('defiline');
-  /* en rejouant : le soleil qui manque, et rien quand les trois sont gagnés */
-  dl.textContent=soleilSuivant(i);
-  dl.style.display=dl.textContent?'block':'none';
+  /* aucune phrase sur les soleils pendant le jeu : le compteur de fruits suffit */
+  document.getElementById('defiline').style.display='none';
   majAstuceRotation();
   show('play');
   redraw();
@@ -2789,46 +2815,48 @@ function tailleBoite(){
   const play=document.getElementById('play');
   if(!tb||!play.classList.contains('active'))return;
   const n=tb.children.length;if(!n)return;
-  const css=getComputedStyle(tb),px=v=>Number.parseFloat(v)||0;
-  const gap=px(css.columnGap||css.gap)||8;
-  const W=tb.clientWidth-px(css.paddingLeft)-px(css.paddingRight);
-  const land=window.matchMedia('(orientation:landscape)').matches;
-  let H;
-  if(land){
-    const pr=document.getElementById('playright');
-    const prc=getComputedStyle(pr);
-    let autres=0,nb=0;
-    for(const el of pr.children){
-      if(el===tb||el.offsetParent===null)continue;
-      autres+=el.id==='status'?Math.max(RESERVE_ETAT,el.offsetHeight):el.offsetHeight;nb++;
+  const mesurer=()=>{
+    const css=getComputedStyle(tb),px=v=>Number.parseFloat(v)||0;
+    const gap=px(css.columnGap||css.gap)||8;
+    const W=tb.clientWidth-px(css.paddingLeft)-px(css.paddingRight);
+    const land=window.matchMedia('(orientation:landscape)').matches;
+    let H;
+    if(land){
+      const pr=document.getElementById('playright');
+      const prc=getComputedStyle(pr);
+      let autres=0,nb=0;
+      for(const el of pr.children){
+        if(el===tb||el.offsetParent===null)continue;
+        autres+=el.id==='status'?Math.max(RESERVE_ETAT,el.offsetHeight):el.offsetHeight;nb++;
+      }
+      H=pr.clientHeight-px(prc.paddingTop)-px(prc.paddingBottom)-autres-nb*(px(prc.rowGap||prc.gap)||8)
+        -px(css.paddingTop)-px(css.paddingBottom);
+    }else{
+      /* portrait : la place réellement libre sous le plateau, moins la VRAIE hauteur
+         de la ligne d'état (une ligne par case), et jusqu'à TROIS rangées de grandes
+         pièces (18/12/2026, Gwenael : « avant, les boutons étaient beaucoup plus gros ;
+         l'écran de jeu, le plus grand, le plus agréable possible »). En portrait le
+         plateau est limité par la largeur : des pièces plus petites ne l'agrandiraient
+         pas, elles laissaient seulement du vide en bas de l'écran. */
+      const haut=tb.getBoundingClientRect().top+window.scrollY;
+      const st=document.getElementById('status');
+      H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.max(RESERVE_ETAT,st?st.offsetHeight:0)-16,
+        3*116*1.12+2*gap);
     }
-    H=pr.clientHeight-px(prc.paddingTop)-px(prc.paddingBottom)-autres-nb*(px(prc.rowGap||prc.gap)||8)
-      -px(css.paddingTop)-px(css.paddingBottom);
-  }else{
-    /* portrait : la place réellement libre sous le plateau, moins la VRAIE hauteur
-       de la ligne d'état (une ligne par case), et jusqu'à TROIS rangées de grandes
-       pièces (18/12/2026, Gwenael : « avant, les boutons étaient beaucoup plus gros ;
-       l'écran de jeu, le plus grand, le plus agréable possible »). En portrait le
-       plateau est limité par la largeur : des pièces plus petites ne l'agrandiraient
-       pas, elles laissaient seulement du vide en bas de l'écran. */
-    const haut=tb.getBoundingClientRect().top+window.scrollY;
-    const st=document.getElementById('status');
-    H=Math.min(window.innerHeight-haut-px(css.paddingTop)-px(css.paddingBottom)-Math.max(RESERVE_ETAT,st?st.offsetHeight:0)-16,
-      3*104*1.12+2*gap);
-  }
-  /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
-  let s=46;
-  /* juste milieu en portrait (Gwenael, 18/12/2026 : « c'est bien que les boutons soient
-     gros, on comprend ce qu'il y a dedans… mais il faut un juste milieu ») : 80 px au
-     plus, quatre pièces par rangée sur un iPhone, au lieu de trois pièces de 104 px. */
-  const tmax=land?104:80;
-  for(let t=tmax;t>=46;t-=2){
-    /* -1 : à largeur pile égale, l'arrondi des pixels renvoyait la dernière pièce à la ligne */
-    const cols=Math.floor((W-1+gap)/(t+gap));if(cols<1)continue;
-    const rows=Math.ceil(n/cols);
-    if(!land&&rows>3)continue;   /* portrait : trois rangées au plus (contre-avis Codex, 18/12) */
-    if(rows*t*1.12+(rows-1)*gap<=H){s=t;break;}
-  }
+    /* plancher : 58 px (l'ancienne taille) tant que ça tient, jusqu'à 46 px sinon */
+    /* juste milieu en portrait (Gwenael, 18/12/2026 : « c'est bien que les boutons soient
+       gros, on comprend ce qu'il y a dedans… mais il faut un juste milieu ») : 80 px au
+       plus, quatre pièces par rangée sur un iPhone, au lieu de trois pièces de 104 px. */
+    const tmax=land?104:window.innerWidth>=700?116:80;   /* tablette debout : la place est là */
+    for(let t=tmax;t>=46;t-=2){
+      /* -1 : à largeur pile égale, l'arrondi des pixels renvoyait la dernière pièce à la ligne */
+      const cols=Math.floor((W-1+gap)/(t+gap));if(cols<1)continue;
+      const rows=Math.ceil(n/cols);
+      if(!land&&rows>3)continue;   /* portrait : trois rangées au plus (contre-avis Codex, 18/12) */
+      if(rows*t*1.12+(rows-1)*gap<=H)return t;
+    }
+    return 0;   /* même à 46 px, tout ne tient pas */
+  };
   /* La boîte garde sa taille pendant toute la partie (revue Codex 18/12 : sur Mafate 5
      les boutons passaient de 46 à 70 px au fil des poses, quand la ligne d'état
      changeait de hauteur, et la 6e pièce sautait d'un bout à l'autre de la boîte).
@@ -2838,9 +2866,18 @@ function tailleBoite(){
   const rh=document.getElementById('rotatehint');
   const cle=[cur,n,window.innerWidth+'x'+window.innerHeight,tb.clientWidth,
     document.body.classList.contains('immersive'),rh&&rh.style.display].join('|');
-  if(boiteFigee&&boiteFigee.cle===cle)s=boiteFigee.s;
-  else boiteFigee={cle,s};
-  tb.style.setProperty('--chip',s+'px');
+  if(!boiteFigee||boiteFigee.cle!==cle){
+    /* niveau chargé (25/12/2026) : si même les plus petites pièces ne tiennent pas (téléphone),
+       ou seulement petites (tablette), l'écran se resserre autour d'elles (`serre`, soley.css) et on mesure de nouveau */
+    play.classList.remove('serre');
+    let s=mesurer(),serre=false;
+    if(Math.min(window.innerWidth,window.innerHeight)<500?!s:s<62){
+      serre=true;play.classList.add('serre');s=mesurer();
+    }
+    boiteFigee={cle,s:s||46,serre};
+  }
+  play.classList.toggle('serre',boiteFigee.serre);
+  tb.style.setProperty('--chip',boiteFigee.s+'px');
 }
 
 /* ===== Géométrie du plateau, partagée par le clic ET le glisser ===== */

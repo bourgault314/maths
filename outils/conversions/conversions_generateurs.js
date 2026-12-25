@@ -3909,6 +3909,8 @@
 
   ETAPES.P3 = {
     exclureExemples: false,
+    // « 4 cL = … dL », « 0,3 hm = … dam » (voir `lecon`).
+    autresNombres: "dix",
     tirer(rng, degre, i, usage, forme) {
       const [g, p] = degre === 1 && rng() < 0.4 ? choisir(rng, VOISINES_CONNUES) : choisir(rng, VOISINES);
       let sorte = forme;
@@ -16083,6 +16085,25 @@
     pleines.forEach(id => { par[id].forEach((x, i) => { x.place0 = i; }); par[id].sort((a, b) => a.degre - b.degre || a.place0 - b.place0); });
     const rangRegle = id => regles.findIndex(r => r.id === id);
     pleines.sort((a, b) => par[a][0].degre - par[b][0].degre || rangRegle(b) - rangRegle(a));
+    // (25/12/2026 : l'étape qui a une forme `autresNombres` la fait
+    // travailler dans chaque sorte, comme « Je tente » : la 1re question,
+    // avec l'outil, garde son nombre facile ; les deux suivantes et la
+    // dernière viennent de cette forme.)
+    const autres = ETAPES[etoile.etape].autresNombres;
+    if (autres) {
+      const rng = mulberry32((graineDe(`autres:${code}`) ^ graine) >>> 0);
+      const interdits = new Set(clesExemples(etoile.etape));
+      pleines.forEach(id => {
+        const siennes = [];
+        for (let k = 0; k < 400 && siennes.length < 3; k += 1) {
+          const x = ETAPES[etoile.etape].tirer(rng, 3, 0, "entraine", autres);
+          if (!x || sorte(x).id !== id || interdits.has(baseDe(x)) || siennes.some(y => baseDe(y) === baseDe(x) || y.relationCle === x.relationCle)) continue;
+          siennes.push(x);
+        }
+        const faciles = par[id].filter(x => !siennes.some(y => baseDe(y) === baseDe(x))).slice(0, parSorte - siennes.length);
+        par[id] = [...faciles.slice(0, 1), ...siennes.slice(0, 2), ...faciles.slice(1), ...siennes.slice(2)];
+      });
+    }
     const questions = [];
     pleines.forEach(id => par[id].forEach(x => {
       delete x.place0;

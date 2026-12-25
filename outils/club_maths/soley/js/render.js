@@ -1266,11 +1266,12 @@ function redraw(){
      que `overlayShown` ne retombait qu'en RETIRANT une pièce (ui.js), jamais en
      en ajoutant une. Sa règle : « s'il gagne un petit soleil en plus, ça relance
      tout depuis le début et ça refait Lévé ! ». On ne réarme donc que sur un
-     PROGRÈS réel — plus de fruits, ou moins de pièces — et jamais sur une pose
+     PROGRÈS réel — plus de fruits, ou moins de pièces avec tous les fruits — et jamais sur une pose
      quelconque, sinon la moindre pièce reposée rejouerait la célébration. */
   const mieuxQuAvant=()=>{
     const k=lvId(cur);
     return sim.fruits.size>(save.fruits[k]||0)||
+           sim.fruits.size>=LV[cur].fruits.length&&
            Object.keys(state.placed).length<(save.pieces[k]??Infinity);
   };
   /* jamais de victoire pendant qu'une pièce est soulevée : le geste n'est pas fini
