@@ -13,6 +13,7 @@
   const REGLAGES_ELEVE = "mathsgo-mon-boulier-reglages";
   const JOURNAL = "mathsgo-mon-boulier-journal";
   const EVALUATIONS = "mathsgo-mon-boulier-evaluations";
+  const CARTES = "mathsgo-mon-boulier-jour"; // la carte du nombre du jour, une par classe
 
   // Un exercice ouvert par le professeur depuis Ma classe : ni l'élève de l'onglet, ni l'appareil ; tout s'oublie en partant.
   const voir = window.MON_BOULIER_VOIR || null;
@@ -35,10 +36,18 @@
 
   let journal = [];
   let evaluations = [];
+  let cartes = {};
+  // Une élève suivie a ses cartes à elle, mais sur l'appareil seulement : le serveur ne les garde pas encore.
+  const cleCartes = () => (suivie() ? suivi.cleEleve(CARTES) : CARTES);
+  const rangerCartes = () => { const cle = cleCartes(); if (cle) ecrire(cle, JSON.stringify(cartes)); };
+  function relireCartes() {
+    try { const lues = JSON.parse(lire(cleCartes())); return lues && typeof lues === "object" ? lues : {}; } catch { return {}; } // une mémoire abîmée ne casse rien
+  }
   function reprendre() {
     const parcours = suivie() ? suivi.lire() : null;
     journal = parcours ? P.lignes(parcours) : M.relireJournal(lire(JOURNAL));
     evaluations = parcours ? P.evaluations(parcours) : E.relire(lire(EVALUATIONS));
+    cartes = relireCartes();
   }
   reprendre();
 
@@ -78,7 +87,9 @@
       if (suivie()) suivi.ecrire(P.noterEvaluation(suivi.lire(), evaluation));
       else ecrire(EVALUATIONS, E.ecrire(evaluations));
     },
-    toutEffacer() { if (suivie()) return; journal = []; evaluations = []; rangerJournal(); ecrire(EVALUATIONS, "[]"); },
+    carteDuJour: (classe) => cartes[classe] ?? null, // telle quelle : jour.js vérifie sa forme
+    noterCarteDuJour(classe, carte) { cartes[classe] = carte; rangerCartes(); },
+    toutEffacer() { if (suivie()) return; journal = []; evaluations = []; cartes = {}; rangerCartes(); rangerJournal(); ecrire(EVALUATIONS, "[]"); },
 
     // Le suivi : une élève est-elle reconnue ; vient-elle de son espace (même si son lien a expiré) ; sa ligne ; le retour.
     suivie,
