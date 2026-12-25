@@ -131,7 +131,7 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
   Object.entries(vus).forEach(([s, v]) => assert.ok(v > 0, `la sorte « ${s} » est tirée`));
 });
 
-test("« Compléter : de 73 à 80 » : le tableau en unités, 4 + □ = 10 puis 74 + □ = 80", () => {
+test("« Compléter : de 73 à 80 » : le calcul en ligne, 4 + □ = 10 puis 74 + □ = 80", () => {
   TIRAGES["A2-1"].forEach(c => {
     const {a, cible} = c.donnees;
     const u = a % 10;
@@ -150,11 +150,11 @@ test("« Compléter : de 73 à 80 » : le tableau en unités, 4 + □ = 10 puis 
   const ecris = CORE.niveauDe("A2-1").niveau.apprends.ecris;
   assert.equal(espaces(ecris.consigne), "Dans 34, le chiffre des unités est 4.");
   assert.deepEqual(ecris.etapes.map(e => espaces(e.texte)), ["4 + □ = 10", "34 + □ = 40"]);
-  assert.equal(CORE.niveauDe("A2-1").niveau.apprends.represente.outil, "tableau-rang");
+  assert.equal(CORE.niveauDe("A2-1").niveau.apprends.represente.outil, "decimaux-en-ligne");
   const ce1 = CORE.niveauDe("A2-6").niveau.apprends;
   assert.equal(espaces(ce1.ecris.consigne), "Dans 433, le chiffre des unités est 3.");
   assert.deepEqual(ce1.ecris.etapes.map(e => espaces(e.texte)), ["3 + □ = 10", "433 + □ = 440"]);
-  assert.equal(ce1.represente.outil, "tableau-rang");
+  assert.equal(ce1.represente.outil, "decimaux-en-ligne");
   assert.equal(ce1.manipule, null, "pas de perles au-delà de 100");
 });
 
@@ -302,7 +302,7 @@ test("l'option B (toutes les colonnes) n'est pas dans le moteur", async () => {
   assert.doesNotMatch(coeur, /tableauCasserTout|__C4B_CASSER__/);
 });
 
-test("Mon module : « J'apprends » dit avec quoi on apprend (les perles, puis le tableau)", async () => {
+test("Mon module : « J'apprends » dit avec quoi on apprend (les perles, puis le tableau ou le calcul en ligne)", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   const objet = nom => Function(`return ${page.match(new RegExp(`const ${nom} = Object\\.freeze\\((\\{[\\s\\S]*?\\})\\);`))[1]};`)();
   const detail = objet("DETAIL_APPRENDS");
@@ -311,12 +311,12 @@ test("Mon module : « J'apprends » dit avec quoi on apprend (les perles, puis l
     : a.manipule && a.manipule.outil === "perles" && a.represente.outil === "decimaux-en-ligne" ? "perles-ligne"
       : a.manipule ? a.manipule.outil : image[a.represente.outil] || "aucun");
   const dit = cle => detail[outil(CORE.niveauDe(cle).niveau.apprends)];
-  ["A10-1", "A11-1", "A2-1"].forEach(cle => assert.equal(dit(cle), "avec les perles et le tableau de numération", cle));
+  ["A10-1", "A11-1"].forEach(cle => assert.equal(dit(cle), "avec les perles et le tableau de numération", cle));
   // (Les leçons à deux sauts gardent la droite ; A11-3 n'a pas de perles.)
   // (Lot K1b : A11-2, au CP, casse une dizaine ; sa moitié du CE1, A11-4, garde la droite.)
   // (Planche N12, 19/12/2026 : A11-2 casse la dizaine en ligne, 50 − 2 = 40 + 10 − 2.)
   ["A11-4", "A1-3"].forEach(cle => assert.equal(dit(cle), "avec les perles et la droite", cle));
-  assert.equal(dit("A11-2"), "avec les perles et le calcul en ligne");
+  ["A2-1", "A11-2"].forEach(cle => assert.equal(dit(cle), "avec les perles et le calcul en ligne", cle));
   assert.equal(dit("A11-3"), "avec la droite");
   assert.equal(dit("F8-1"), "avec les bandes de fractions");
 });
