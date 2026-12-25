@@ -284,8 +284,8 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="haute"] .mare { width: 9rem; height: 10rem; }
 [data-forme="petite"] .menu { gap: 1.2rem; padding: 1.4rem 1rem; justify-content: flex-start; }
 [data-forme="haute"] .groupes { flex-wrap: wrap; }
-[data-forme="haute"] .groupes .carte { flex: 0 0 35rem; min-height: 27rem; gap: 1.4rem; padding: 1.6rem 1.6rem 2rem; }
-[data-forme="haute"] .groupes .image { height: 16rem; }
+[data-forme="haute"] .groupes .carte { flex: 0 0 35rem; min-height: 24rem; gap: 1.4rem; padding: 1.6rem 1.6rem 2rem; }
+[data-forme="haute"] .groupes .image { height: 14rem; }
 [data-forme="haute"] .groupe:has(> :nth-child(4):last-child) { max-width: 60rem; }
 [data-forme="petite"] .petites.groupe .carte { flex-basis: 21.5rem; }
 [data-forme="petite"] .groupes .carte { flex: 0 0 100%; min-height: 0; padding: 1rem 1.4rem; gap: 2rem; justify-content: flex-start; }
