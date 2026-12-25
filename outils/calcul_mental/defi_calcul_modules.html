@@ -93,7 +93,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-3">
   <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-11">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
@@ -8698,6 +8698,7 @@
           const b = japBouton("", `jap-type ${marque}`, () => commencerType(id, n, type));
           const coche = document.createElement("i");
           coche.textContent = marque === "ok" ? "✓" : "";
+          coche.className = "rond";
           const nom = document.createElement("span");
           const dit = types.length > 1 ? type.nom : nomCompetence(id, n);
           const exemple = CORE.estProblemes(cle) ? "" : exempleEcrit(calculDExemple(cle, type));
