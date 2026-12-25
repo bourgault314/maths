@@ -8784,6 +8784,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       el("p", "", "Évaluation : dix questions, un seul essai par question, réussie à 8 sur 10. Elle seule dit qu’une compétence est acquise ; une évaluation ratée ensuite n’enlève rien."),
       el("p", "", "Entraînement : une réponse est réussie quand elle est juste du premier coup, sans l’aide. Les carrés sont les dix dernières réponses."),
       el("p", "", "À reprendre : une évaluation ratée, ou la moitié de réussites ou moins sur les dix dernières réponses. Avant cinq réponses, rien n’est jugé."),
+      el("p", "", "Le nombre du jour : une carte pour revoir ce qui est réussi en évaluation. Une compétence ratée deux fois de suite est signalée ici, jusqu’à ce qu’elle soit réussie. L’évaluation reste réussie."),
       el("p", "", "Prêt à évaluer : huit réussites sur les dix dernières réponses, dans chaque façon de jouer que l’évaluation demande."),
       el("p", "", "Un nombre est jugé sur ses six dernières réponses, à partir de trois."),
       el("p", "", "« Ouvrir » et « Faire ensemble » mènent à l’exercice exact. Rien n’y est enregistré pour l’élève."));

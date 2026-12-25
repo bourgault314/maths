@@ -75,7 +75,7 @@ test("le bilan de l'enfant est le même, lu dans l'appareil ou dans le suivi", (
   assert.ok(questions.length < journal.length);
   assert.equal(r.questions, questions.length);
   assert.equal(r.justes, questions.filter((l) => !l.e.length && !l.h).length);
-  assert.deepEqual([r.jours, r.dernier], [6, "2027-01-03"]);
+  assert.deepEqual([r.jours, r.dernier], [7, "2027-01-04"]);
   assert.equal(P.resumeTuile(parcours).texte, `${r.justes} bonnes réponses`);
   assert.deepEqual(P.resumeTuile(P.creer()), { vide: true, justes: 0, texte: "" });
 });
@@ -154,7 +154,7 @@ test("les parcours de référence du serveur sont à jour", () => {
 test("rien d'autre que des nombres ne part : ni prénom, ni texte, ni voix, ni tracé", () => {
   const feuilles = (x) => (x && typeof x === "object" ? Object.values(x).flatMap(feuilles) : [x]);
   const envoye = P.pourServeur({ ...parcoursComplet(), prenom: "Léa", trace: [[1, 2]] });
-  assert.deepEqual(Object.keys(envoye), ["version", "epoque", "reponses", "evaluations", "carnet"]);
+  assert.deepEqual(Object.keys(envoye), ["version", "epoque", "reponses", "evaluations", "carnet", "cartes", "boites", "vus"]);
   assert.ok(feuilles(envoye).every(Number.isInteger));
 });
 
@@ -306,6 +306,32 @@ test("des réponses venues du serveur pendant une question ne prennent pas son d
   recu();
   memoire.noterAide(serie, contexte);
   assert.equal(P.lignes(parcours).length, 1);
+});
+
+test("le nombre du jour d'une élève suivie va dans son parcours, jamais sur l'appareil ; sans code, l'inverse", () => {
+  const garde = { j: 20814, p: 10, n: 7, g: ["construire", "double", "completer", "voisins"], e: ["juste", "", "", ""], r: { "construire|10": [20814, 0, 1, 20817] }, v: [7] };
+  const ouvrir = (actif) => {
+    const appareil = stockage();
+    const etat = { parcours: P.creer() };
+    const fenetre = { MonBoulier: M, MonBoulierEvaluations: E, MonBoulierParcours: P, localStorage: appareil,
+      MonBoulierSuivi: { creer: (o) => { etat.recu = o.surParcours; return { actif: () => actif, attente: () => false, lire: () => etat.parcours, ecrire: (p) => { etat.parcours = p; } }; } } };
+    const charger = () => { new Function("window", lire("outils/bouliers/rekenrek/mon_boulier/memoire.js"))(fenetre); return fenetre.MonBoulierMemoire; };
+    return { appareil, etat, charger };
+  };
+  const suivie = ouvrir(true);
+  suivie.charger().noterCarteDuJour(0, garde);
+  assert.deepEqual(P.carteDuJour(suivie.etat.parcours, 0), garde);
+  assert.equal(suivie.appareil.getItem("mathsgo-mon-boulier-jour"), null);
+  assert.deepEqual(suivie.charger().carteDuJour(0), garde);
+  // Le professeur a remis à zéro : la carte part aussi.
+  const memoire = suivie.charger();
+  suivie.etat.parcours = P.creer();
+  suivie.etat.recu();
+  assert.equal(memoire.carteDuJour(0), null);
+  const libre = ouvrir(false);
+  libre.charger().noterCarteDuJour(0, garde);
+  assert.deepEqual(libre.etat.parcours, P.creer());
+  assert.deepEqual(libre.charger().carteDuJour(0), garde);
 });
 
 test("un chiffre à l'envers suit sa réponse, sans compter d'erreur", () => {

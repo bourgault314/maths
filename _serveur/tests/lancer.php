@@ -11575,7 +11575,7 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 120 000
     foreach (['defi-tables', 'coffres', 'flash-anzan', 'splat', 'automatismes', 'inconnue'] as $appli) {
         egal(['cles' => 2000, 'octets' => 40000], limites_progression($appli), $appli);
     }
-    egal(120000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue');
+    egal(140000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue : Mon boulier, avec « Le nombre du jour » (26/12/2026)');
     // Les deux côtés de chaque limite, sur ce que le serveur garde.
     foreach ([[3999, null], [4000, null], [4001, 'cles']] as [$cles, $attendu]) {
         $p = calcul_a_cles($cles);
