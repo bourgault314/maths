@@ -112,3 +112,12 @@ test("« On fait ensemble » reste accessible pendant les calculs", () => {
   assert.match(page, /\$\("ensemble"\)\.addEventListener\("click", revoirEnsemble\)/);
   assert.match(page, /\$\("ensemble"\)\.hidden = !serie\.points/);
 });
+
+// Gwenaël, 25/12/2026 : 4³, « la construction du premier niveau, puis des autres ».
+test("4³ : la première couche rangée par rangée, puis chaque couche, aussi dans « À retenir »", () => {
+  const image = CORE.imageDuCours("X1-3") || CORE.niveauDe("X1-3").niveau.apprends.image;
+  const {etapes, fini} = ANIMATIONS.etapesDuCours(image);
+  assert.deepEqual(etapes.map(e => e.image.monte || null), [{rangees: 1}, {rangees: 2}, {rangees: 3}, {rangees: 4}, {couches: 2}, {couches: 3}, {couches: 4}, null]);
+  assert.equal(fini, image);
+  assert.equal(etapes.at(-1).phrase, "16 × 4 = 64.");
+});

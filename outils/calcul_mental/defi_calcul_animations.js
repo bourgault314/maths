@@ -561,7 +561,7 @@
       const {n} = im;
       // (La première couche se construit, une rangée puis les autres ; les
       // couches se posent ensuite une à une.)
-      const monte = (quoi, phrase) => ({image: Object.assign({}, im, {monte: quoi}), phrase, vus: 0});
+      const monte = (quoi, phrase) => ({image: Object.assign({}, im, {monte: quoi}), phrase, vus: 0, seTrace: true});
       const etapes = [monte({rangees: 1}, `Je pose une rangée de ${n} petits cubes.`)];
       if (n <= 4) for (let r = 2; r < n; r += 1) etapes.push(monte({rangees: r}, "Encore une rangée."));
       etapes.push(monte({rangees: n}, `${n} rangées de ${n} : la première couche a ${n} × ${n} = ${n * n} petits cubes.`));
@@ -570,7 +570,7 @@
         if (parDeux && k > 2 && k < n - 1) continue;
         etapes.push(monte({couches: k}, k === n ? `${n} couches de ${n * n} petits cubes : ${n * n} × ${n}.` : k === 2 ? `Je pose une autre couche : encore ${n * n} petits cubes.` : "Et encore une couche."));
       }
-      return etapes.concat({image: im, phrase: `${n * n} × ${n} = ${virgule(n ** 3)}.`, vus: 9});
+      return etapes.concat({image: im, phrase: `${n * n} × ${n} = ${virgule(n ** 3)}.`, vus: 9, seTrace: true, tout: im});
     },
     "gabarit-pourcent"(im) {
       const {N, t, r, dix, p, k} = im;
