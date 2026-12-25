@@ -192,12 +192,15 @@ function animAttr(on,nom,k,dur){
    centre là où on le veut — le pied d'une canne, le haut du stipe d'une fougère. */
 const pivotSVG=(cx,cy,r)=>`<rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" fill="none"/>`;
 
+/* une roue dentée : l'obstacle et le fond de la vieille usine */
+const engrenage=(cx,cy,r,n,c,trait,ep)=>{let d='';const R1=r,R0=r*.8;for(let k=0;k<n;k++){const a=k*2*Math.PI/n,p=2*Math.PI/n,P=(q,t)=>`${(cx+q*Math.cos(t)).toFixed(1)} ${(cy+q*Math.sin(t)).toFixed(1)}`;d+=`${k?'L':'M'}${P(R0,a)} L${P(R1,a+p*.14)} L${P(R1,a+p*.42)} L${P(R0,a+p*.56)} `;}
+  return `<path d="${d}Z M${cx+r*.3} ${cy} A${r*.3} ${r*.3} 0 1 0 ${cx-r*.3} ${cy} A${r*.3} ${r*.3} 0 1 0 ${cx+r*.3} ${cy}Z" fill-rule="evenodd" fill="${c}" stroke="${trait}" stroke-width="${ep}" stroke-linejoin="round"/>`;};
 /* ---------- les fonds ----------
    Toujours sombres (luminance < 20 %) et peu saturés. Ce qui bouge dans le fond
    est très léger (opacité 8 à 18 %) et lent. */
 const FONDS={
   lagon:'#0c3243', canne:'#2a2215', pitons:'#212536', foret:'#13281b', volcan:'#1f1213',
-  soleils:'#1c1b38', marche:'#251b18', tunnels:'#131118', mafate:'#16241f'};
+  soleils:'#1c1b38', marche:'#251b18', tunnels:'#131118', mafate:'#16241f', usine:'#2a1b1a'};
 /* LES UNIVERS INVENTÉS (univers.js, 24/12/2026) : hors de La Réunion, seulement dans « Crée
    ton niveau ». Chacun apporte son fond, son obstacle, sa maison, son fruit et son soleil.
    (garde : les tests node évaluent ce fichier seul) */
@@ -247,8 +250,17 @@ function fondSVG(w,W,H,anim){
     /* l'ombre rayée des bâches du marché forain */
     for(let x=0;x<W;x+=100)s+=`<rect x="${x}" y="0" width="50" height="${H}" fill="#ffd9a0" opacity=".035"/>`;
   }else if(w==='tunnels'){
-    let g='';for(let k=0;k<Math.round(W*H/9000);k++){const a=(k*0.618)%1,b=(k*0.414+0.2)%1;g+=`<circle cx="${(a*W).toFixed(0)}" cy="${(b*H).toFixed(0)}" r="${2+k%3}"/>`;}
-    s+=`<g fill="#2a2530">${g}</g>`;
+    /* une galerie de lave FROIDE (Gwenael, 18/12 : ceux qu'on visite ne luisent pas) : la voûte
+       ronde, ses anneaux de roche rouge brique, et les gouttes de basalte au plafond */
+    let g='',st='';for(let k=0;k<Math.round(W*H/16000);k++){const a=(k*0.618)%1,b=(k*0.414+0.2)%1;g+=`<circle cx="${(a*W).toFixed(0)}" cy="${(b*H).toFixed(0)}" r="${2+k%3}"/>`;}
+    for(let x=20,k=0;x<W;x+=62,k++)st+=`<path d="M${x-22} 0 L${x} ${26+((k*47)%52)} L${x+22} 0Z"/>`;
+    s+=`<defs><radialGradient id="voute" cx=".5" cy="1.05" r="1"><stop offset="0" stop-color="#a5523c" stop-opacity=".5"/><stop offset=".5" stop-color="#6b3430" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#voute)"/>`+
+      `<g fill="none" stroke="#e0a08a" stroke-opacity=".07" stroke-width="16">${[.55,.75,.95,1.15].map(r=>`<ellipse cx="${W/2}" cy="${(H*1.02).toFixed(0)}" rx="${(W*.62*r).toFixed(0)}" ry="${(H*.98*r).toFixed(0)}"/>`).join('')}</g><g fill="#3a2c33">${g}</g><g fill="#0b080b">${st}</g>`;
+  }else if(w==='usine'){
+    /* le mur de briques de la sucrerie, et les grandes roues qui tournent derrière */
+    let br='';for(let y=0,k=0;y<H;y+=50,k++)for(let x=k%2?-50:0;x<W;x+=100)br+=`<rect x="${x+2}" y="${y+2}" width="96" height="46" rx="4" fill="${(x*3+y*7)%400<100?'#392422':'#321f1d'}"/>`;
+    const roue=(cx,cy,r,n,sens,T)=>`<g opacity=".5"><g${animAttr(anim,sens>0?'a-roue':'a-roue inverse',0,T)}>${pivotSVG(cx,cy,r+2)}${engrenage(cx,cy,r,n,'#3f2c2b','#241615',5)}<circle cx="${cx}" cy="${cy}" r="${r*.55}" fill="none" stroke="#241615" stroke-width="5"/></g></g>`;
+    s+=`${br}${roue(W*.17,H*.3,150,14,1,70)}${roue(W*.17+238,H*.3+118,118,11,-1,55)}${roue(W*.88,H*.8,170,16,1,80)}`;
   }
   return fond+(s?`<svg class="fond-decor" width="${W}" height="${H}" overflow="hidden">${s}</svg>`:'');
 }
@@ -511,37 +523,46 @@ function fougereSVG(x,y,i,o={}){
      le dessin, lui, est celui du 16/08, la référence. */
   return `<g transform="translate(${px},${py})">${bas}<g${animAttr(o.anim,'a-respire',i,5.2)}>${pivotSVG(cx,cy,60)}${fol}${nerv}</g></g>`;
 }
+/* ---------- LA VIEILLE USINE : un tonneau de sirop, une pile de sacs de sucre, un vieil engrenage ---------- */
+function usineSVG(x,y,i){
+  const v=(x*7+y*13+i)%3;let s='<ellipse cx="50" cy="93" rx="40" ry="6" fill="#000" opacity=".4"/>';
+  if(v===0)s+=`<path d="M24 12 H76 Q90 52 76 92 H24 Q10 52 24 12Z" fill="#a8662f" stroke="#3a1f0c" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M38 13 Q30 52 38 91 M50 13 V91 M62 13 Q70 52 62 91" fill="none" stroke="#7a4620" stroke-width="2.6"/>
+    <path d="M20 26 H80 M15 52 H85 M20 78 H80" stroke="#3a1f0c" stroke-width="9"/><path d="M21 26 H79 M16 52 H84 M21 78 H79" stroke="#9aa3ad" stroke-width="4.6"/>
+    <path d="M30 17 Q24 34 24 46" fill="none" stroke="#e0a468" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>`;
+  else if(v===1){const sac=(X,Y,l)=>`<path d="M${X} ${Y+6} Q${X-3} ${Y+18} ${X+2} ${Y+32} Q${X+l/2} ${Y+36} ${X+l-2} ${Y+32} Q${X+l+3} ${Y+18} ${X+l} ${Y+6} Q${X+l/2} ${Y-1} ${X} ${Y+6}Z" fill="#e9d9b4" stroke="#4a371b" stroke-width="3" stroke-linejoin="round"/><path d="M${X+4} ${Y+9} Q${X+l/2} ${Y+4} ${X+l-4} ${Y+9}" fill="none" stroke="#fff7df" stroke-width="2.6" stroke-linecap="round"/><rect x="${X+l/2-9}" y="${Y+13}" width="18" height="12" rx="2" fill="#c6483a"/>`;
+    s+=sac(9,58,40)+sac(51,58,40)+sac(29,30,42)+`<path d="M40 30 L36 14 Q50 22 64 14 L60 30Z" fill="#e9d9b4" stroke="#4a371b" stroke-width="3" stroke-linejoin="round"/><path d="M39 27 H61" stroke="#c6483a" stroke-width="4" stroke-linecap="round"/>`;}
+  else s+=engrenage(50,50,43,10,'#8b95a1','#262b33',3.4)+`<circle cx="50" cy="50" r="24" fill="none" stroke="#6a737e" stroke-width="4"/><path d="M50 15 A35 35 0 0 0 18 40" fill="none" stroke="#cfd6dd" stroke-width="3.4" stroke-linecap="round"/><g fill="#b0672f"><circle cx="50" cy="26" r="3.4"/><circle cx="74" cy="50" r="3.4"/><circle cx="50" cy="74" r="3.4"/><circle cx="26" cy="50" r="3.4"/></g>`;
+  return `<g transform="translate(${x*CS},${y*CS})">${s}</g>`;
+}
 /* UNE SEULE table de peaux d'obstacles, où le jeu ET l'atelier puisent. Sans elle
    l'éditeur dérive en silence : il a dessiné les patates de corail du lagon en
    basalte pendant tout un lot, faute d'avoir été mis à jour en même temps.
    Depuis le lot « décors » (17/12/2026), chaque monde a la sienne ; le galet de
    basalte `rockSVG` ne reste qu'en repli pour un monde inconnu. */
 const PEAUX={lagon:corailSVG, canne:canneSVG, pitons:pitonSVG, foret:fougereSVG, volcan:basalteSVG,
-  soleils:nuageSVG, marche:marcheSVG, tunnels:tunnelSVG, mafate:rempartSVG};
+  soleils:nuageSVG, marche:marcheSVG, tunnels:tunnelSVG, mafate:rempartSVG, usine:usineSVG};
 const obstacleSVG=w=>PEAUX[w]||(univers(w)?univers(w).obstacle:rockSVG);
 /* La passe étroite : deux roches, et le rayon passe ENTRE elles. Sans `sens`, elle se
    traverse de gauche à droite (roches en haut et en bas) ; `sens:'v'`, de haut en bas
    (roches à gauche et à droite). La fraction s'y écrit alors empilée : elle ne tient pas
    en largeur sur une roche debout. */
+/* Redessinée le 25/12/2026 (l'ancienne se lisait comme deux étiquettes grises) : deux
+   mâchoires de pierre claire, un filet doré au bord de l'ouverture. */
 function gateSVG(g){
-  const px=g.x*CS,py=g.y*CS;
+  const px=g.x*CS,py=g.y*CS,E='#26222b';
   const gap=fwidth(g.max)+18;
-  const h=Math.max(10,48-gap/2);
+  const h=Math.max(12,48-gap/2);
+  const machoire=`<path d="M3 1 H97 L94 ${h*.55} L84 ${h} H16 L6 ${h*.55}Z" fill="#8d8799" stroke="${E}" stroke-width="3.4" stroke-linejoin="round"/>`+
+    `<path d="M8 5 H92" stroke="#b9b3c6" stroke-width="4" stroke-linecap="round"/><path d="M17 ${h-1} H83" stroke="#ffc94d" stroke-width="5" stroke-linecap="round"/>`;
+  const texte=(x,y,s,txt)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="800" fill="#fff" stroke="${E}" stroke-width="5" paint-order="stroke">${txt}</text>`;
+  const ecrit=g.disp?String(g.disp).replace(/[<&]/g,''):'';
   if(g.sens==='v'){
-    const cx=(h/2).toFixed(1),[n,d]=g.max,t=(y,s,txt)=>`<text x="${cx}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">${txt}</text>`;
-    const s=h>=24?23:17,l=Math.min(h/2-3,11);
-    const val=g.disp?t(66,22,String(g.disp).replace(/[<&]/g,'')):d===1?t(66,s+3,n):t(56,s,n)+`<line x1="${(h/2-l).toFixed(1)}" y1="61" x2="${(h/2+l).toFixed(1)}" y2="61" stroke="#e8dbb8" stroke-width="3"/>`+t(81,s,d);
-    return `<g transform="translate(${px},${py})">
-    <rect x="0" y="14" width="${h}" height="72" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
-    <rect x="${100-h}" y="14" width="${h}" height="72" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
-    ${t(35,s,'≤')}${val}
-  </g>`;
+    const cx=(h/2).toFixed(1),[n,d]=g.max,s=h>=24?23:17,l=Math.min(h/2-3,11);
+    const val=ecrit?texte(cx,66,17,ecrit):d===1?texte(cx,66,s+3,n):texte(cx,56,s,n)+`<line x1="${(h/2-l).toFixed(1)}" y1="61" x2="${(h/2+l).toFixed(1)}" y2="61" stroke="#fff" stroke-width="3"/>`+texte(cx,81,s,d);
+    return `<g transform="translate(${px},${py})"><g transform="translate(0,100) rotate(-90)">${machoire}</g><g transform="translate(100,0) rotate(90)">${machoire}</g>${texte(cx,35,s,'≤')}${val}</g>`;
   }
-  return `<g transform="translate(${px},${py})">
-    <rect x="14" y="0" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
-    <rect x="14" y="${100-h}" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
-    <text x="50" y="${Math.max(Math.min(h-5,29),h>=24?21:16)}" text-anchor="middle" font-size="${h>=24?26:20}" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">≤${g.disp?String(g.disp).replace(/[<&]/g,''):fstr(g.max)}</text>
-  </g>`;
+  return `<g transform="translate(${px},${py})">${machoire}<g transform="translate(100,100) rotate(180)">${machoire}</g>${texte(50,h>=24?(h/2+7).toFixed(1):(h/2+5).toFixed(1),h>=24?25:19,'≤'+(ecrit||fstr(g.max)))}</g>`;
 }
 /* FRUITS PÉI redessinés (lot « lisibilité », 17/12/2026, d'après la maquette
    fruits-redessines.html de l'audit visuel). Constat : à 31-41 px de case, le
@@ -735,7 +756,7 @@ function coursIco(plein=true,taille=28){
    24 pour deux chiffres. Le kiosque de la forêt suit le même patron. */
 const largeurEm=txt=>[...txt].reduce((n,ch)=>n+(/\d/.test(ch)?.66:ch==='%'?.95:ch===','?.32:.22),0);
 function beamLblSVG(id,x,y,val){
-  if(val[1]===1)return `<text class="beamlbl" data-seg="${id}" x="${x}" y="${y}" fill="${fcol(val)}">${fstr(val)}</text>`;
+  if(val[1]===1||VIRGULE)return `<text class="beamlbl" data-seg="${id}" x="${x}" y="${y}" fill="${fcol(val)}">${fstr(val)}</text>`;
   const c=fcol(val), demi=(String(val[0]).length>1||String(val[1]).length>1)?18:13;
   /* Espacement de la fraction (15/08, œil de Gwenael — même défaut que sur les
      maisons le 14/08) : le dénominateur montait à 3 unités sous la barre quand le
@@ -874,6 +895,15 @@ function caseMonde(monde,lit,ouvre){
       `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+planches(T,.25)+
       (ouvre?porte(12,58,14,35,'#fff6dc','#7a6a4a')+vitre(75,58,12,15,'#fff6dc'):'')+
       sol('#6b5a45')+plaque(T);
+  }else if(monde==='usine'){
+    /* atelier de briques, toit en dents de scie, cheminée */
+    const T='#4a1f17',M=cl('#cc6a53','#cf6b52');
+    s=`<rect x="76" y="3" width="12" height="36" fill="${cl('#b8604a','#b0563f')}" stroke="${T}" stroke-width="2"/><rect x="73.500" y="2" width="17" height="5" rx="1.500" fill="#d8c9b4" stroke="${T}" stroke-width="1.600"/>`+
+      `<path d="M5 41 V20 L31 41 V20 L57 41 V20 L83 41 H95 V44 H5Z" fill="${cl('#98a3ae','#87929d')}" stroke="#23272c" stroke-width="2.400" stroke-linejoin="round"/><path d="M8 27 V39 M34 27 V39 M60 27 V39" stroke="${cl('#8fa7b5','#ffe9a3')}" stroke-width="3.600" stroke-linecap="round"/>`+
+      `<rect x="8" y="42" width="84" height="51" fill="${M}" stroke="${T}" stroke-width="2.400"/>`;
+    for(let y=48,k=0;y<92;y+=6,k++){s+=`<line x1="9" y1="${y}" x2="91" y2="${y}" stroke="${T}" stroke-opacity=".35" stroke-width="1"/>`;for(let x=k%2?14:20;x<91;x+=12)s+=`<line x1="${x}" y1="${y-6}" x2="${x}" y2="${y}" stroke="${T}" stroke-opacity=".28" stroke-width="1"/>`;}
+    if(ouvre)s+=[12,75].map(x=>`<path d="M${x} 92 V64 Q${x+6.500} 54 ${x+13} 64 V92Z" fill="${cl('#2b2320','#ffd774')}" stroke="${T}" stroke-width="1.800"/><path d="M${x+6.500} 59 V92 M${x} 72 H${x+13} M${x} 82 H${x+13}" stroke="${T}" stroke-width="1.300"/>`).join('');
+    s+=`<rect x="5" y="93" width="90" height="4" rx="1" fill="#6f5a48"/>`+plaque(T);
   }else if(univers(monde)){
     s=univers(monde).maison(lit,ouvre)+plaque(univers(monde).trait);
   }else return '';
@@ -1012,7 +1042,10 @@ function sunSVG(sun,monde=''){
     rays+=`<line x1="${Math.cos(th)*r1}" y1="${Math.sin(th)*r1}" x2="${Math.cos(th)*r2}" y2="${Math.sin(th)*r2}" stroke="#ffc94d" stroke-width="${big?8:(small?5:6)}" stroke-linecap="round"/>`;}
   if(univers(monde))rays=univers(monde).rayons(r);
   const badge=(v[0]!==1||v[1]!==1)?
-    (v[1]===1
+    (VIRGULE&&v[1]!==1
+      ?`<g transform="translate(${r*0.85+6},${-r*0.85-6})"><circle r="23" fill="#fff3c4" stroke="#d99a2b" stroke-width="3.4"/>
+     <text y="7.5" text-anchor="middle" font-size="22" font-weight="900" fill="#7a4a12">${fdec(v)}</text></g>`
+      :v[1]===1
       ?`<g transform="translate(${r*0.85+4},${-r*0.85-2})"><circle r="20" fill="#fff3c4" stroke="#d99a2b" stroke-width="3"/>
      <text y="9.5" text-anchor="middle" font-size="27" font-weight="900" fill="#7a4a12">${v[0]}</text></g>`
       :`<g transform="translate(${r*0.85+6},${-r*0.85-6})"><circle r="23" fill="#fff3c4" stroke="#d99a2b" stroke-width="3.4"/>`+

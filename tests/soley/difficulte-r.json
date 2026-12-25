@@ -56,6 +56,16 @@
    "incomplet": false,
    "empreinte": "16c0c6eb7f7d"
   },
+  "lagon:Le détour du corail": {
+   "R": 287,
+   "incomplet": false,
+   "empreinte": "0d92527c3a57"
+  },
+  "lagon:Le cœur": {
+   "R": 597,
+   "incomplet": false,
+   "empreinte": "ddb4a674ba27"
+  },
   "canne:Premier coup de sabre": {
    "R": 151,
    "incomplet": false,
@@ -139,7 +149,7 @@
   "pitons:La crête des passes": {
    "R": 563,
    "incomplet": true,
-   "empreinte": "ec94a4a71761"
+   "empreinte": "b52d49ff215e"
   },
   "pitons:Égal ou pas ?": {
    "R": 706,
@@ -149,7 +159,7 @@
   "pitons:Le piton des Neiges": {
    "R": null,
    "incomplet": true,
-   "empreinte": "a826b1a21480"
+   "empreinte": "535dba2adb9f"
   },
   "pitons:Tout en douzièmes": {
    "R": 2671,
@@ -172,9 +182,9 @@
    "empreinte": "02b6524ed5b1"
   },
   "foret:La passe étroite": {
-   "R": null,
+   "R": 80000,
    "incomplet": true,
-   "empreinte": "794dc873608d"
+   "empreinte": "3f292786a8d4"
   },
   "foret:Trois quarts": {
    "R": 2391,
@@ -204,7 +214,7 @@
   "foret:Cinq sixièmes": {
    "R": null,
    "incomplet": true,
-   "empreinte": "538dc805a903"
+   "empreinte": "a5ccf7381b26"
   },
   "foret:Les douzièmes": {
    "R": null,
@@ -277,9 +287,9 @@
    "empreinte": "d0bc5f2a0c73"
   },
   "soleils:Un et demi": {
-   "R": 5841,
+   "R": 8381,
    "incomplet": false,
-   "empreinte": "50ef6c5ce626"
+   "empreinte": "144d41f7d324"
   },
   "soleils:Trois petits soleils": {
    "R": 3704,
@@ -317,19 +327,19 @@
    "empreinte": "5afde5080460"
   },
   "marche:Écritures décimales": {
-   "R": 305,
+   "R": 794,
    "incomplet": false,
-   "empreinte": "0d4396ee435a"
+   "empreinte": "c52bf96fb1c0"
   },
   "marche:Les pourcentages": {
    "R": 872,
    "incomplet": false,
    "empreinte": "0c409f3f42ac"
   },
-  "marche:L'étiquette 0,75": {
-   "R": 144,
-   "incomplet": false,
-   "empreinte": "76a288380b63"
+  "marche:Rendre la monnaie": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "0f1e7904ce23"
   },
   "marche:Remise de 25 %": {
    "R": 282,
@@ -347,9 +357,9 @@
    "empreinte": "c06443f0bbe9"
   },
   "marche:La balance": {
-   "R": 3505,
+   "R": 1807,
    "incomplet": false,
-   "empreinte": "3f2d09aef146"
+   "empreinte": "693c3a160904"
   },
   "marche:Le marché rusé": {
    "R": 50000,
@@ -367,19 +377,24 @@
    "empreinte": "44f03b258a87"
   },
   "tunnels:Le tiers et le sixième": {
-   "R": 101,
+   "R": 874,
    "incomplet": false,
-   "empreinte": "a59685e3f482"
+   "empreinte": "21baea9e0fb1"
   },
   "tunnels:Le tiers oublié": {
    "R": 89,
    "incomplet": false,
    "empreinte": "3942a3751d19"
   },
-  "tunnels:Trop gros pour passer": {
-   "R": 214,
+  "tunnels:Droit au but": {
+   "R": 91,
    "incomplet": false,
-   "empreinte": "2a46839c5210"
+   "empreinte": "33c2c5d4b451"
+  },
+  "tunnels:Trop gros pour passer": {
+   "R": 25480,
+   "incomplet": false,
+   "empreinte": "e98d0c9cabcb"
   },
   "tunnels:Deux façons de faire 2/3": {
    "R": 1017,
@@ -392,19 +407,29 @@
    "empreinte": "76c838b4f63a"
   },
   "tunnels:À chacun son soleil": {
-   "R": 315,
-   "incomplet": true,
-   "empreinte": "04d3ea1e0199"
+   "R": 1035,
+   "incomplet": false,
+   "empreinte": "2dff372c167c"
   },
   "tunnels:La virgule sous la roche": {
-   "R": 291,
+   "R": 286,
    "incomplet": false,
-   "empreinte": "d34f9b36d5c9"
+   "empreinte": "5c2207105656"
   },
   "tunnels:La galerie des sixièmes": {
-   "R": 272,
-   "incomplet": true,
-   "empreinte": "165bb27f54b5"
+   "R": 382,
+   "incomplet": false,
+   "empreinte": "440cbaf1ae24"
+  },
+  "tunnels:L'escargot": {
+   "R": 914,
+   "incomplet": false,
+   "empreinte": "59121ed967ba"
+  },
+  "tunnels:Le chat": {
+   "R": 173,
+   "incomplet": false,
+   "empreinte": "1700e9075df4"
   },
   "tunnels:Le prisme pris dans la lave": {
    "R": 3306,
@@ -437,9 +462,9 @@
    "empreinte": "d68f2cf7fd6c"
   },
   "mafate:Les seizièmes": {
-   "R": null,
+   "R": 36364,
    "incomplet": true,
-   "empreinte": "e38c80af1dcf"
+   "empreinte": "8ad89fd7385c"
   },
   "mafate:Roche Plate": {
    "R": null,
@@ -455,6 +480,51 @@
    "R": null,
    "incomplet": true,
    "empreinte": "91b160cd4e42"
+  },
+  "usine:Allume l'usine": {
+   "R": 964,
+   "incomplet": false,
+   "empreinte": "41739f2324bd"
+  },
+  "usine:La première panne": {
+   "R": 371,
+   "incomplet": false,
+   "empreinte": "0dd2e47993fd"
+  },
+  "usine:La case du fond": {
+   "R": 959,
+   "incomplet": false,
+   "empreinte": "bf90929f2722"
+  },
+  "usine:Les fils croisés": {
+   "R": 616,
+   "incomplet": false,
+   "empreinte": "62f821916e5d"
+  },
+  "usine:Le court-circuit": {
+   "R": 1754,
+   "incomplet": true,
+   "empreinte": "5ec51bc8aadf"
+  },
+  "usine:Les quatre coins": {
+   "R": 13160,
+   "incomplet": false,
+   "empreinte": "03ccaf9f128f"
+  },
+  "usine:Deux pannes": {
+   "R": 1331,
+   "incomplet": false,
+   "empreinte": "b0ae33ee73f6"
+  },
+  "usine:Le peigne": {
+   "R": 25000,
+   "incomplet": true,
+   "empreinte": "d075430adffe"
+  },
+  "usine:La grande cheminée": {
+   "R": 2230,
+   "incomplet": false,
+   "empreinte": "4ab2295386db"
   }
  }
 }

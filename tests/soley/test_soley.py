@@ -60,7 +60,7 @@ JS_COHERENCE = """
   const dirOk = d => Number.isInteger(d) && d >= 0 && d <= 3;
   const frOk = f => Array.isArray(f) && f.length === 2 &&
     Number.isInteger(f[0]) && Number.isInteger(f[1]) && f[0] >= 0 && f[1] >= 1;
-  if (LV.length !== 91) fails.push(`LV.length=${LV.length} au lieu de 91`);
+  if (LV.length !== 105) fails.push(`LV.length=${LV.length} au lieu de 105`);
   const cles = new Set();
   LV.forEach((L, i) => {
     const nom = `${i}:${L.name}`;
@@ -148,9 +148,9 @@ JS_PASSE = """
   if (i < 0) return { erreur: 'niveau « Trop gros pour passer » introuvable' };
   const L = S.LV[i];
   S.openLevel(i);
-  // Le rayon ENTIER envoyé droit sur la passe.
-  const ti = L.tools.findIndex(t => t.t === 'b' && t.in === 2 && t.out === 1);
-  S.state.placed = { '3,3': { def: L.tools[ti], ti } };
+  // Le soleil part de (0,6) vers la droite. Un miroir sous la passe (4,2) lui envoie le rayon ENTIER, par le bas.
+  const ti = L.tools.findIndex(t => t.t === 'b' && t.in === 1 && t.out === 0);
+  S.state.placed = { '4,6': { def: L.tools[ti], ti } };
   const contour = S.simulate();
   const gates = L.gates.map(g => [g.x, g.y]);
   // Le rayon 1/1 doit être tronqué une demi-case avant une passe.
@@ -163,8 +163,8 @@ JS_PASSE = """
   const voulu = S.simulate();
   const demiPasse = voulu.segs.some(sg =>
     sg.val[0] === 1 && sg.val[1] === 6 &&
-    gates.some(([gx, gy]) => sg.y1 === gy && sg.y2 === gy &&
-      Math.min(sg.x1, sg.x2) < gx && Math.max(sg.x1, sg.x2) > gx));
+    gates.some(([gx, gy]) => sg.x1 === gx && sg.x2 === gx &&
+      Math.min(sg.y1, sg.y2) < gy && Math.max(sg.y1, sg.y2) > gy));
   S.openLevel(0);
   return { contourGagne: contour.win, tronque, vouluGagne: voulu.win, demiPasse };
 }
@@ -261,7 +261,7 @@ def principal():
         # T2 + T3 — les 70 solutions gagnent, tous les fruits sont ramassés
         res = page.evaluate(JS_SOLUTIONS)
         perdants = [r["nom"] for r in res if not r["gagne"]]
-        section("T2 solve(i) gagne pour les 91 niveaux", not perdants,
+        section("T2 solve(i) gagne pour les 105 niveaux", not perdants,
                 f"{len(res)} solutions jouées" if not perdants else "perdants : " + ", ".join(perdants))
         sans_fruit = [r["nom"] for r in res if r["fruitsPris"] != r["fruitsTotal"]]
         total_fruits = sum(r["fruitsTotal"] for r in res)
@@ -369,16 +369,16 @@ def principal():
         # T8a — seuils de déblocage : ⌈5/8 des niveaux du monde précédent⌉
         # (lagon 11 → canne à 7 ; canne 9 → pitons à 6 ; pitons 11 dont 2 défis → forêt à 6 ;
         #  forêt 11 dont 3 défis hors seuil → volcan à 5 — niveaux défis du 17/12/2026)
-        seuils = page.evaluate("() => window.SOLEY.LV.length === 91 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
-        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 5, 5, 5],
+        seuils = page.evaluate("() => window.SOLEY.LV.length === 105 && [0,1,2,3,4,5,6,7,8,9].map(i => window.SOLEY.seuilMonde(i))")
+        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 5, 5, 6, 6],
                 f"{seuils}")
 
         # T8b — sauvegarde vierge : seul Le lagon est ouvert
         verrous = page.evaluate("""() => [...document.querySelectorAll('.wrow')]
           .map(b => b.dataset.w + (b.classList.contains('locked') ? ':fermé' : ':ouvert'))""")
-        section("T8 accueil neuf : lagon ouvert, les 8 autres mondes fermés",
+        section("T8 accueil neuf : lagon ouvert, les 9 autres mondes fermés",
                 verrous == ["lagon:ouvert", "canne:fermé", "pitons:fermé", "foret:fermé", "volcan:fermé",
-                            "soleils:fermé", "marche:fermé", "tunnels:fermé", "mafate:fermé"],
+                            "soleils:fermé", "marche:fermé", "tunnels:fermé", "mafate:fermé", "usine:fermé"],
                 ", ".join(verrous))
 
         # T8c — cliquer un monde fermé ne quitte pas l'accueil, la condition est lisible
@@ -492,7 +492,7 @@ def principal():
           return { sansCours: !('cours' in brut), niveaux: window.SOLEY.LV.length };
         }""")
         section("T9 vieille sauvegarde (sans champ cours) chargée sans erreur ni migration",
-                vieux["sansCours"] and vieux["niveaux"] == 91, "")
+                vieux["sansCours"] and vieux["niveaux"] == 105, "")
         ctx4.close()
 
         # T8e — mode classe : tout est ouvert, badge visible
@@ -1020,8 +1020,8 @@ def principal():
         section("T17 décors : au plus 25 éléments animés par plateau, transform/opacity seulement, cycles ≥ 3 s",
                 budget["max"] <= 25 and not budget["fautes"],
                 f"max {budget['max']} ({budget['pire']})" + (" ; " + " | ".join(budget["fautes"]) if budget["fautes"] else ""))
-        section("T17 décors : un fond propre à chacun des neuf mondes",
-                budget["mondes"] == 9 and budget["teintes"] == 9,
+        section("T17 décors : un fond propre à chacun des dix mondes",
+                budget["mondes"] == 10 and budget["teintes"] == 10,
                 f"{budget['teintes']} teintes pour {budget['mondes']} mondes")
         coupe = pg17.evaluate("""() => {
           localStorage.setItem('soley-save-v5', JSON.stringify({done:{'lagon:Premier rayon':1},fruits:{},pieces:{}}));

@@ -76,12 +76,12 @@ test("Solèy est publié une seule fois, dans Jeux et Fractions", () => {
   assert.equal(classification.primaryGroup, "jeux");
   assert.equal("primaryNotion" in classification, false);
   assert.equal(classification.thumbnail, "assets/img/thumbnails/jeux/soley.svg?v=4");
-  assert.match(resource.description, /91 niveaux/);
+  assert.match(resource.description, /105 niveaux/);
   assert.match(resource.description, /neuf mondes/);
-  assert.match(classification.cardDescription, /91 casse-têtes/);
+  assert.match(classification.cardDescription, /105 casse-têtes/);
 });
 
-test("les 91 solutions de référence gagnent et ramassent les 107 fruits", () => {
+test("les 105 solutions de référence gagnent et ramassent les 120 fruits", () => {
   const context = createGameContext();
   const worldCounts = vm.runInContext(
     "Object.fromEntries(WORLDS.map(({id})=>[id,LV.filter(level=>level.w===id).length]))",
@@ -93,7 +93,8 @@ test("les 91 solutions de référence gagnent et ramassent les 107 fruits", () =
        « La crête des passes » entrent, mesurés au solveur, avant le déménagement. */
     /* lot pitons-2 (17/08) : le monde déménage en position 3 et rend ses deux
        niveaux à lentille à la forêt (« La passe étroite », « Le tamis »). */
-    { lagon: 11, canne: 9, pitons: 11, foret: 11, volcan: 10, soleils: 11, marche: 10, tunnels: 10, mafate: 8 }
+    /* 25/12/2026 : deux défis au lagon, trois plateaux aux tunnels, et la vieille usine, à côté du chemin */
+    { lagon: 13, canne: 9, pitons: 11, foret: 11, volcan: 10, soleils: 11, marche: 10, tunnels: 13, mafate: 8, usine: 9 }
   );
 
   const structure = vm.runInContext(`(() => ({
@@ -104,13 +105,13 @@ test("les 91 solutions de référence gagnent et ramassent les 107 fruits", () =
   }))()`, context);
   assert.deepEqual(
     [...structure.worlds],
-    ["lagon", "canne", "pitons", "foret", "volcan", "soleils", "marche", "tunnels", "mafate"]
+    ["lagon", "canne", "pitons", "foret", "volcan", "soleils", "marche", "tunnels", "mafate", "usine"]
   );
   assert.deepEqual([...structure.runs], [...structure.worlds]);
-  assert.equal(structure.saveKeys, 91);
+  assert.equal(structure.saveKeys, 105);
   assert.deepEqual([...structure.tunnels], [
-    "Le tiers et le sixième", "Le tiers oublié", "Trop gros pour passer", "Deux façons de faire 2/3", "La loupe au bon moment",
-    "À chacun son soleil", "La virgule sous la roche", "La galerie des sixièmes", "Le prisme pris dans la lave", "Il manque un prisme"
+    "Le tiers et le sixième", "Le tiers oublié", "Droit au but", "Trop gros pour passer", "Deux façons de faire 2/3", "La loupe au bon moment",
+    "À chacun son soleil", "La virgule sous la roche", "La galerie des sixièmes", "L'escargot", "Le chat", "Le prisme pris dans la lave", "Il manque un prisme"
   ]);
 
   const summary = vm.runInContext(`(() => {
@@ -119,7 +120,10 @@ test("les 91 solutions de référence gagnent et ramassent les 107 fruits", () =
     const additions = new Set([
       "Le tiers et le sixième", "Le tiers oublié", "Trop gros pour passer", "Deux façons de faire 2/3", "La loupe au bon moment", "À chacun son soleil",
       "La virgule sous la roche", "La galerie des sixièmes", "Le prisme pris dans la lave", "Il manque un prisme", "Le rempart carré", "Aurère",
-      "La Nouvelle", "Îlet à Bourse", "Les seizièmes", "Roche Plate", "Les deux versants", "Le tour du cirque"
+      "La Nouvelle", "Îlet à Bourse", "Les seizièmes", "Roche Plate", "Les deux versants", "Le tour du cirque",
+      /* 25/12/2026 */
+      "Le détour du corail", "Le cœur", "La passe étroite", "Cinq sixièmes", "Un et demi", "Écritures décimales", "Rendre la monnaie", "La balance",
+      "Droit au but", "L'escargot", "Le chat", ...LV.filter(level => level.w === 'usine').map(level => level.name)
     ]);
     LV.forEach((level, index) => {
       cur = index;
@@ -154,7 +158,7 @@ test("les 91 solutions de référence gagnent et ramassent les 107 fruits", () =
 
       if (additions.has(level.name)) {
         /* chaque pièce de solMin sert à gagner, chaque pièce de sol sert à gagner ou à cueillir */
-        [["solMin", 0], ["sol", level.fruits.length]].forEach(([plan, voulus]) => level[plan].forEach((_, omitted) => {
+        [["solMin", 0], ["sol", level.fruits.length]].filter(([plan]) => level[plan]).forEach(([plan, voulus]) => level[plan].forEach((_, omitted) => {
           state.placed = {};
           level[plan].forEach(([toolIndex,x,y], placement) => {
             if (placement !== omitted) state.placed[x + "," + y] = { def: level.tools[toolIndex], ti: toolIndex };
@@ -167,9 +171,9 @@ test("les 91 solutions de référence gagnent et ramassent les 107 fruits", () =
     return { levels: LV.length, fruits, declaredFruits, failures };
   })()`, context);
 
-  assert.equal(summary.levels, 91);
-  assert.equal(summary.fruits, 107);
-  assert.equal(summary.declaredFruits, 107);
+  assert.equal(summary.levels, 105);
+  assert.equal(summary.fruits, 120);
+  assert.equal(summary.declaredFruits, 120);
   assert.deepEqual([...summary.failures], []);
 });
 
@@ -205,7 +209,17 @@ test("les pièces scellées sont valides, bloquées et intégrées à la céléb
   assert.deepEqual(
     Object.fromEntries(Object.entries(fixed.byLevel).map(([name,values]) => [name,[...values]])),
     {
-      "Le prisme pris dans la lave": ["s2@2,1"]
+      "Le prisme pris dans la lave": ["s2@2,1"],
+      /* la vieille usine (25/12/2026) : la machine est scellée, on ne fait qu'y ajouter des pièces */
+      "Allume l'usine": ["s2@1,1", "s2@7,1"],
+      "La première panne": ["s3@3,3", "s2@4,3", "s3@5,3", "b@3,5", "b@5,5"],
+      "La case du fond": ["b@3,0", "b@5,0", "s3@3,2", "s2@4,2", "s3@5,2"],
+      "Les fils croisés": ["b@3,2", "b@5,2", "s3@3,3", "s2@4,3", "s3@5,3"],
+      "Le court-circuit": ["s2@1,1", "s2@7,1", "b@1,4", "s2@2,4", "s3@4,4", "s2@6,4", "b@7,4"],
+      "Les quatre coins": ["s2@1,0", "s2@7,0", "s2@1,3", "s3@4,3", "s2@7,3", "b@1,6", "b@7,6"],
+      "Deux pannes": ["s3@2,3", "s2@4,3", "s3@6,3", "s2@2,4", "s2@6,4", "b@2,6", "b@6,6"],
+      "Le peigne": ["s2@1,2", "s2@3,2", "s2@4,2", "s2@5,2", "s2@7,2"],
+      "La grande cheminée": ["b@2,2", "s2@3,2", "s2@4,2", "s2@5,2", "b@6,2", "s2@2,4", "s2@6,4"]
     }
   );
   assert.deepEqual([...fixed.failures], []);
@@ -254,27 +268,25 @@ test("le miroir réfléchit net, à angle droit, avec sa barre à 45°", () => {
   assert.equal(geom.peintureOrdonnee, true, "ordre : dos sombre, puis rayon, puis face claire");
 });
 
-test("« Trop gros pour passer » : le rayon entier bute sur la passe, le sixième la traverse", () => {
+test("« Trop gros pour passer » : le quart bute sur les passes, le sixième les traverse", () => {
   const context = createGameContext();
   const r = vm.runInContext(`(() => {
     cur = LV.findIndex(level => level.name === 'Trop gros pour passer');
-    const level = LV[cur], porte = level.gates[0];
-    const ti = level.tools.findIndex(t => t.t === 'b' && t.in === 2 && t.out === 1);
-    state.placed = { '3,3': { def: level.tools[ti], ti } };
-    const direct = simulate();
+    const level = LV[cur];
     state.placed = {};
     level.sol.forEach(([toolIndex,x,y]) => {
       state.placed[x + ',' + y] = { def: level.tools[toolIndex], ti: toolIndex };
     });
     const voulu = simulate();
-    const passe = sim => sim.segs.filter(g => g.y1 === porte.y && g.y2 === porte.y && g.x1 < porte.x && g.x2 > porte.x).map(g => g.val.join('/'));
-    return { direct: direct.win, arrete: passe(direct), voulu: voulu.win, fruits: voulu.fruits.size, passent: passe(voulu) };
+    /* les passes sont debout : ce qui les traverse de haut en bas ou de bas en haut */
+    const passent = level.gates.flatMap(p => voulu.segs.filter(g => g.x1 === p.x && g.x2 === p.x
+      && Math.min(g.y1, g.y2) < p.y && Math.max(g.y1, g.y2) > p.y).map(g => g.val.join('/')));
+    return { voulu: voulu.win, fruits: voulu.fruits.size, passent, max: level.gates.map(p => p.max.join('/')) };
   })()`, context);
-  assert.equal(r.direct, false);
-  assert.deepEqual([...r.arrete], []);
+  assert.deepEqual([...r.max], ["1/5", "1/5"], "1/4 est trop gros, 1/6 passe");
   assert.equal(r.voulu, true);
   assert.equal(r.fruits, 1);
-  assert.deepEqual([...r.passent], ["1/6"]);
+  assert.ok(r.passent.length >= 1 && [...r.passent].every(v => v === "1/6"), `passent : ${[...r.passent]}`);
 });
 
 test("la progression verrouillée et les étoiles se calculent juste", () => {
@@ -305,7 +317,9 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
     const foretParPitons = mondeDeverrouille('foret'); /* 9 niveaux hors défis : ⌈5×9/8⌉ = 6, aucune découverte aux pitons */
     const volcanFerme = !mondeDeverrouille('volcan'); /* la forêt n'est pas contournable */
     const portes = { canne: portesDeMonde('canne'), pitons: portesDeMonde('pitons'),
-      foret: portesDeMonde('foret'), volcan: portesDeMonde('volcan'), mafate: portesDeMonde('mafate') };
+      foret: portesDeMonde('foret'), volcan: portesDeMonde('volcan'), mafate: portesDeMonde('mafate'), usine: portesDeMonde('usine') };
+    const apres = ['canne', 'mafate', 'usine'].map(w => (mondeSuivant(w) || { id: null }).id);
+    const usineAvant = mondeDeverrouille('usine');
     const ecoles = WORLDS.filter(w => w.ecole).map(w => w.id);
     /* et l'autre chemin marche toujours : la canne seule ouvre les pitons */
     const ctx2 = { done: { ...save.done } };
@@ -314,6 +328,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
     /* LOT D : la canne compte 9 niveaux, son seuil passe à ⌈5×9/8⌉ = 6 */
     canne.slice(0, 6).forEach(i => save.done[LV[i].w + ':' + LV[i].name] = true);
     const pitonsParChamp = mondeDeverrouille('pitons'); /* aucune découverte dans la canne */
+    const usineParCanne = mondeDeverrouille('usine');
     save.done = ctx2.done;
     const zi = LV.findIndex(l => l.name === 'Zigzag dans le corail');
     const k = 'lagon:Zigzag dans le corail';
@@ -323,7 +338,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
     save.pieces[k] = 4; const tropDePieces = etoiles(zi), ditPieces = soleilSuivant(zi);
     const sansFruits = etoiles(0);
     return { seuils, parOk, avant, canneA5, canneSansDec, canneComplete,
-      pitonsParEcole, foretFermee, foretParPitons, pitonsParChamp, volcanFerme, portes, ecoles,
+      pitonsParEcole, foretFermee, foretParPitons, pitonsParChamp, volcanFerme, portes, ecoles, apres, usineAvant, usineParCanne,
       fruitManquant, fruitsComplets, maitrise, tropDePieces, sansFruits, ditFini, ditPieces };
   })()`, context);
 
@@ -331,9 +346,10 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
      forêt 10 · volcan 7 · soleils 8 · marché 6 · tunnels 8 · Mafate 7 */
   /* 17/12/2026 : les niveaux `defi` sortent du seuil — forêt 10 → 8 comptés (volcan à 5),
      tunnels 8 → 7 comptés (Mafate à 5, inchangé) */
-  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 5, 5, 5]);
+  /* 25/12/2026 : un plateau ordinaire de plus aux tunnels (Mafate à 6) ; l'usine attend la canne (6) */
+  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 5, 5, 6, 6]);
   assert.equal(r.parOk, true);
-  assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false]);
+  assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false, false]);
   assert.equal(r.canneA5, false);
   assert.equal(r.canneSansDec, false, "le seuil atteint sans les 5 découvertes : la canne reste fermée");
   assert.equal(r.canneComplete, true);
@@ -349,6 +365,11 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
   assert.deepEqual([...r.portes.foret], ["pitons"], "une seule porte quand le monde d'avant est déjà une école");
   assert.deepEqual([...r.portes.volcan], ["foret"]);
   assert.deepEqual([...r.portes.mafate], ["tunnels", "marche"]);
+  /* la vieille usine (25/12/2026) : à côté du chemin, ouverte par la canne seule, et rien ne l'attend */
+  assert.deepEqual([...r.portes.usine], ["canne"]);
+  assert.equal(r.usineAvant, false, "le lagon et les pitons ne l'ouvrent pas");
+  assert.equal(r.usineParCanne, true);
+  assert.deepEqual([...r.apres], ["pitons", null, null], "on ne passe jamais « au monde suivant » vers l'usine");
   assert.equal(r.fruitManquant, 1);
   assert.equal(r.fruitsComplets, 2);
   assert.equal(r.maitrise, 3);
@@ -424,7 +445,7 @@ test("l’accueil masque réellement le plateau et reprend la charte du site", (
   assert.doesNotMatch(html, /<script[^>]*mention-confidentialite\.js|Sans cookie ni traceur|data-mathsgo-confidentialite/);
   assert.match(html, /aria-label="Recommencer le niveau"/);
   assert.match(js.ui, /class="chip[^"]*"[^>]*aria-pressed=/);
-  assert.match(html, /meta name="description" content="Un jeu de réflexion en 91 niveaux/);
+  assert.match(html, /meta name="description" content="Un jeu de réflexion en 105 niveaux/);
   /* icône des tunnels : une grotte de lave NATURELLE, plus une arche de tunnel routier
      (Gwenael, 17/12/2026 : « un tunnel de lave, c'est un truc naturel, c'est pas construit par l'homme ») */
   assert.match(js.ui, /tunnels:`<path d="M3 43C2 28 6 15 14 9\.5/);
@@ -446,7 +467,8 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
     { ...course, missingLevels: [...course.missingLevels] },
     /* 63 cartes et 106 lignes depuis la refonte du volcan (23/12), 59 et 95 depuis celle de la forêt, 57 et 89 depuis celle des pitons. Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
        (2 lignes) et « La crête des passes » (3 lignes) entrent au coup de pouce. */
-    { cards: 76, lines: 146, missingLevels: [], rendered: true }
+    /* 25/12/2026 : 90 cartes, avec les plateaux refaits et la vieille usine */
+    { cards: 90, lines: 177, missingLevels: [], rendered: true }
   );
   const additions = vm.runInContext(`({
     prisme: CALC["Il manque un prisme"],
@@ -563,7 +585,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   assert.deepEqual([...r.lagon], ["Premier rayon", "Zigzag dans le corail", "Moitié-moitié",
     "Le tour du lagon", "La part perdue", "Partage en tiers", "Les quatre quarts",
     "La moitié de la moitié", "Les six sixièmes", "Le tiers de la moitié",
-    "La moitié du quart"]);
+    "La moitié du quart", "Le détour du corail", "Le cœur"]);
   assert.deepEqual([...r.decs], ["Moitié-moitié:demi", "Partage en tiers:tiers",
     "Les quatre quarts:quart", "Les six sixièmes:sixieme", "La moitié du quart:recouper",
     "Deux tiers:somme", "Trois quarts:denominateur"]);
@@ -1117,7 +1139,8 @@ test("refonte : le fruit se mérite, les portes orientent, les fruits à valeur 
   /* 29 depuis la refonte de la forêt (23/12) : 6 plateaux neufs, dont 3 défis */
   /* 34 depuis la refonte du volcan (23/12) : 5 plateaux, dont 3 défis */
   /* 67 depuis la refonte des tunnels et de Mafate (23/12) : 18 plateaux, dont 10 défis */
-  assert.equal(r.couverts, 67, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 8 des pitons + les 6 de la forêt + les 5 du volcan + ceux des soleils et du marché + les 18 des tunnels et de Mafate");
+  /* 81 depuis le 25/12 : deux défis au lagon, trois plateaux aux tunnels, les neuf de l'usine */
+  assert.equal(r.couverts, 81, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 8 des pitons + les 6 de la forêt + les 5 du volcan + ceux des soleils et du marché + les 21 des tunnels et de Mafate + les 9 de l'usine");
   assert.deepEqual([...r.portes], [true, false, true]);
   assert.equal(r.valWin, true);
   assert.equal(r.valFruits, 0, "le rayon entier ne cueille pas le fruit marqué 1/2");
@@ -1391,7 +1414,7 @@ test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse 
 
 test("essai « recherche » en forêt : le leurre ÷3 est dans la boîte, hors de la solution, jamais en dernier", () => {
   const context = createGameContext();
-  const r = vm.runInContext(`(() => ["La passe étroite", "Les huitièmes"].map(n => {
+  const r = vm.runInContext(`(() => ["Les huitièmes"].map(n => {
     const l = LV.find(x => x.name === n);
     const leurres = l.tools.map((t, i) => t.t === 's3' ? i : -1).filter(i => i >= 0);
     return { n, leurres, dernier: l.tools.length - 1, utilises: l.sol.map(s => s[0]), dec: !!l.dec };
@@ -1434,10 +1457,15 @@ test("une passe ne se traverse que dans son sens, jamais par ses roches", () => 
   assert.deepEqual([...r.couchee], ["false 2 2.5", "true 4 2", "false 2 1.5", "true 0 2"]);
   assert.deepEqual([...r.debout], ["true 2 0", "false 1.5 2", "true 2 4", "false 2.5 2"]);
   assert.deepEqual([...r.tropGros], ["false 1.5 2", "false 2 1.5"], "le sens ne dispense pas de la taille");
-  const roches = (svg) => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
-  const [[haut, bas], [gauche, droite]] = r.dessins.map(roches);
-  assert.ok(haut[1] + haut[3] < 50 && bas[1] > 50, "couchée : une roche en haut, une en bas");
-  assert.ok(gauche[0] + gauche[2] < 50 && droite[0] > 50, "debout : une roche à gauche, une à droite");
+  /* depuis le 25/12/2026 une passe est une mâchoire dessinée en haut (y de 1 à h), puis tournée : h < 50
+     laisse l'ouverture au milieu, et les rotations disent de quels côtés sont les roches */
+  const [couchee, debout] = [...r.dessins];
+  const hauteurs = (svg) => [...svg.matchAll(/<path d="M3 1 H97 L94 [\d.]+ L84 ([\d.]+) H16/g)].map((m) => Number(m[1]));
+  for (const svg of [couchee, debout]) { assert.equal(hauteurs(svg).length, 2); assert.ok(hauteurs(svg).every((h) => h >= 12 && h < 50)); }
+  assert.match(couchee, /^<g transform="translate\(0,0\)"><path d="M3 1 H97/, "couchée : une roche en haut");
+  assert.match(couchee, /translate\(100,100\) rotate\(180\)/, "et une en bas");
+  assert.match(debout, /translate\(0,100\) rotate\(-90\)/, "debout : une roche à gauche");
+  assert.match(debout, /translate\(100,0\) rotate\(90\)/, "et une à droite");
 });
 
 test("aucune solution du jeu ne traverse une passe par ses roches", () => {
