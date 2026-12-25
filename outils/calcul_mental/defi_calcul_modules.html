@@ -7027,7 +7027,31 @@
           bouton.setAttribute("aria-label", `${lu}${etat === "est-juste" ? ", juste" : etat === "est-faux" ? ", pas juste" : ""}`);
           bouton.disabled = fini || state.waitingForContinue;
         });
+        ajusterChoix();
       }
+      // Un nombre long (« 0,00377 ») sortait de son bouton : les cases
+      // prennent ensemble la plus grande écriture qui tient dans la plus serrée
+      // (vu par Gwenaël dans D16-1, 25/12/2026).
+      function ajusterChoix() {
+        const boite = $("choix");
+        if (boite.hidden || !boite.childElementCount) return;
+        const cases = [...boite.children];
+        cases.forEach(c => { c.style.fontSize = ""; });
+        const place = document.createRange();
+        const serre = Math.min(1, ...cases.map(c => {
+          place.selectNodeContents(c);
+          const large = place.getBoundingClientRect().width;
+          // (La carte peut être réduite d'un bloc : les deux largeurs se lisent pareil.)
+          return large ? (c.getBoundingClientRect().width * (c.clientWidth - 14)) / c.offsetWidth / large : 1;
+        }));
+        if (serre >= 1 || serre <= 0) return;
+        const taille = Math.floor(parseFloat(getComputedStyle(cases[0]).fontSize) * serre * 10) / 10;
+        cases.forEach(c => { c.style.fontSize = `${taille}px`; });
+      }
+      // (Le pavé se règle après l'écriture des cases : on remesure quand il a pris sa taille.)
+      if (typeof ResizeObserver === "function") new ResizeObserver(ajusterChoix).observe($("choix"));
+      else window.addEventListener("resize", ajusterChoix);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterChoix);
       function choisirValeur(valeur) {
         if (!state.running || state.waitingForContinue || !choixDuMoment()) return;
         state.effacerAuProchain = false;

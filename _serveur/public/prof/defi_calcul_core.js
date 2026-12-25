@@ -926,7 +926,9 @@
     const trouve = tableauRempli(aide, "trouve");
     const sansEtape = Object.assign({}, aide);
     delete sansEtape.etape;
-    return {dessins: Object.freeze([Object.freeze(sansEtape), trouve, trouve]), revele: tableauRempli(aide, "donne")};
+    // (Le nom de la ligne, « + 80 », est la réponse : il ne s'écrit qu'à la fin.)
+    const pasFini = trouve.lignes && trouve.lignes.some(l => l.trouve) ? Object.freeze(Object.assign({}, trouve, {lignes: Object.freeze(trouve.lignes.map(l => Object.freeze({label: l.label, cells: l.cells})))})) : trouve;
+    return {dessins: Object.freeze([Object.freeze(sansEtape), pasFini, trouve]), revele: tableauRempli(aide, "donne")};
   }
   const signeT = d => (d < 0 ? "−" : "+");
   // + ou − des dizaines (centaines, milliers) entières, compté dans le rang :
@@ -4240,10 +4242,10 @@
         imposes: [ligne("A1", 2, 10, 7)],
         apprends: a1SommesApprends({
           manipule: ligne("A1", 0, 10, 6),
-          represente: ligne("A1", 0, 10, 4),
+          represente: ligne("A1", 0, 10, 6),
           ecris: ligne("A1", 0, 7, 10),
-          consigne: "En bas, 10 et 4. En haut, les deux ensemble.",
-          bilan: "J’ajoute 10, le chiffre des unités ne change pas\u00a0: 10 + 4 = 4 + 10 = 14."
+          consigne: "En bas, 10 et 6. En haut, les deux ensemble.",
+          bilan: "J’ajoute 10, le chiffre des unités ne change pas\u00a0: 10 + 6 = 6 + 10 = 16."
         })
       },
       {
