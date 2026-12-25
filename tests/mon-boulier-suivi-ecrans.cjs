@@ -189,6 +189,24 @@ async function eleve(nav, s, format, vp) {
   if (await page.locator("#suivi-garde").isVisible()) await page.click("#suivi-garde-oui");
   await page.waitForSelector("#suivi-garde", { state: "hidden" });
 
+  // La même question posée pendant un jeu : le code tapé au clavier ne répond pas à la place de l'enfant.
+  await page.locator('main [data-faire="menu"], main [data-faire="classe"]').first().waitFor();
+  if (await page.locator('main [data-faire="classe"]').count()) await page.locator('main [data-faire="classe"]').first().click();
+  await page.locator('main [data-faire="menu"]', { hasText: "Je lis" }).first().click();
+  await page.locator('main [data-faire="activite"]', { hasText: "Je lis" }).first().click();
+  await page.locator('[data-faire="repondre"]').first().waitFor();
+  const notees = await page.evaluate(() => MonBoulierMemoire.reponses().length);
+  await page.evaluate(() => { const vrai = Date.now; Date.now = () => vrai() + 11 * 60000; document.dispatchEvent(new Event("visibilitychange")); });
+  await page.waitForSelector("#suivi-garde:not([hidden])");
+  await page.locator("#suivi-garde-code").focus();
+  await page.keyboard.type("2");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => MonBoulierMemoire.reponses().length), notees, `${format} : le code tapé n'est pas une réponse`);
+  await page.keyboard.press("Backspace");
+  await page.locator("#suivi-garde-code").pressSequentially(s.codes[0]);
+  if (await page.locator("#suivi-garde").isVisible()) await page.click("#suivi-garde-oui");
+  await page.waitForSelector("#suivi-garde", { state: "hidden" });
+
   // La flèche rend Mon espace.
   while (!(await page.locator(".haut a.rond").count())) await page.locator('.haut [data-faire="retour"]').click();
   await page.locator(".haut a.rond").click();

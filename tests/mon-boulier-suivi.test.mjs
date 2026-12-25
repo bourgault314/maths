@@ -66,8 +66,10 @@ test("le bilan de l'enfant est le même, lu dans l'appareil ou dans le suivi", (
   const journal = P.lignes(parcours);
   assert.deepEqual(M.bilan(M.relireJournal(M.ecrireJournal(journal))), M.bilan(journal));
   const r = P.resumeProf(parcours);
-  assert.equal(r.questions, journal.length);
-  assert.equal(r.justes, journal.filter((l) => !l.e.length && !l.h).length);
+  const questions = journal.filter((l) => l.a !== M.COMPTER); // « Je compte » n'est pas une question
+  assert.ok(questions.length < journal.length);
+  assert.equal(r.questions, questions.length);
+  assert.equal(r.justes, questions.filter((l) => !l.e.length && !l.h).length);
   assert.deepEqual([r.jours, r.dernier], [5, "2027-01-02"]);
   assert.equal(P.resumeTuile(parcours).texte, `${r.justes} bonnes réponses`);
   assert.deepEqual(P.resumeTuile(P.creer()), { vide: true, justes: 0, texte: "" });
@@ -160,12 +162,98 @@ test("le bilan du professeur : rien n'est affirmé avec trop peu de réponses ; 
   assert.match(r.suite, /à partir de 10/);
   assert.ok(!r.pasVues.some((x) => x.cle === "calculer"), "le calcul n'est pas annoncé en grande section");
 
-  // Raté deux fois sur trois : souvent raté ; une seule erreur ne suffit pas.
-  const n = P.bilanProf([l(M.LIRE, 7, 1, { e: [6] }), l(M.LIRE, 7, 2, { h: 1 }), l(M.LIRE, 7, 3), l(M.LIRE, 8, 4, { e: [9] }), ...[5, 6, 7].map((i) => l(M.LIRE, 3, i))]).nombres;
+  // Raté deux fois sur trois : souvent raté ; une seule erreur ne suffit pas ; demander l'aide n'est pas se tromper.
+  const n = P.bilanProf([l(M.LIRE, 7, 1, { e: [6] }), l(M.LIRE, 7, 2, { e: [8] }), l(M.LIRE, 7, 3), ...[11, 12].map((i) => l(M.LIRE, 6, i, { h: 1 })), l(M.LIRE, 8, 4, { e: [9] }), ...[5, 6, 7].map((i) => l(M.LIRE, 3, i))]).nombres;
   assert.deepEqual(n, { rates: [{ n: 7, fois: 2, sur: 3 }], reussis: [3] });
 
   assert.equal(P.bilanProf([l(M.MANUSCRIT, 63, 1, { v: 3 }, "billes"), l(M.MANUSCRIT, 13, 2, { v: 1 }, "billes")]).competences[0].mesure, "À l’envers : le 3 (2 fois), le 6.");
   assert.equal(P.enSuites([1, 2, 3, 5, 7, 8]), "1 à 3, 5, 7, 8");
+});
+
+test("un jeu réussi ne dit rien des autres jeux de sa compétence, et un jeu qui bloque se voit toujours", () => {
+  const serie = (a, m, j, debut, justes, sur) => Array.from({ length: sur }, (_, i) => ({ t: new Date(2026, 11, j, 9, 0, debut + i).getTime(), c: 2, a, p: 20, m, n: 5, e: i < justes ? [] : [4] }));
+  const pair = [...serie(M.PARITE, "nombre", 25, 0, 4, 4), ...serie(M.PARITE, "nombre", 26, 0, 6, 6)];
+  const seul = P.bilanProf(pair);
+  assert.deepEqual(seul.sait.map((e) => e.phrase), ["Pair ou impair, jusqu’à 20"]);
+  assert.equal(seul.competences[0].etat, "encours");
+  const deux = P.bilanProf([...serie(M.CACHEES, "billes", 24, 0, 0, 5), ...pair]);
+  assert.deepEqual([deux.competences[0].etat, deux.bloque.map((e) => e.phrase)], ["bloque", ["Billes cachées, jusqu’à 20"]]);
+  assert.equal(deux.suite, "« Billes cachées », avec des nombres plus petits.");
+  const enlever = P.bilanProf(serie(M.ENLEVER, "seul", 26, 0, 1, 1));
+  assert.deepEqual([enlever.suite, enlever.juge], ["Continuer « J’enlève », jusqu’à 20, avec le boulier.", false]);
+});
+
+// Un appareil d'élève sans navigateur : `serveur` répond à chaque lecture ou envoi.
+const CODE = "ABCDEF";
+function stockage(depart = {}) {
+  const m = new Map(Object.entries(depart));
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i], get length() { return m.size; } };
+}
+const reponse = (donnees) => ({ status: 200, headers: { get: () => null }, json: async () => ({ ok: true, version_min: 1, ...donnees }) });
+const attendre = (ms = 5) => new Promise((r) => setTimeout(r, ms));
+const ligneA = (n, i, plus = {}) => ({ t: new Date(2026, 11, 26, 9, 0, i).getTime(), c: 0, a: M.LIRE, p: 10, m: "chiffres", n, e: [], ...plus });
+
+test("deux onglets du même élève : aucun n'efface les réponses de l'autre", () => {
+  const local = stockage();
+  const onglet = () => P.creerClient({ stockage: () => local, stockageSession: () => stockage({ [P.CLE_CODE]: CODE }), fetch: async () => { throw new Error("hors ligne"); }, navigator: {} });
+  const a = onglet();
+  const b = onglet();
+  a.sauverParcours(P.noter(a.parcours, ligneA(5, 1)));
+  b.sauverParcours(P.noter(b.parcours, ligneA(7, 2)));
+  assert.deepEqual(P.lignes(P.charger(local, CODE)).map((l) => l.n), [5, 7]);
+  a.quitterSuivi();
+  b.quitterSuivi();
+});
+
+test("fermer pendant un envoi : la réponse arrivée depuis reste à envoyer, même si le navigateur refuse le paquet", async () => {
+  const envois = [];
+  const c = P.creerClient({
+    stockage: ((s) => () => s)(stockage()), stockageSession: ((s) => () => s)(stockage({ [P.CLE_CODE]: CODE })), navigator: { sendBeacon: () => false },
+    fetch: (url, o) => {
+      const corps = JSON.parse(o.body);
+      if (!corps.parcours) return Promise.resolve(reponse(corps.lire ? { existe: false } : { prenom: "Léa" }));
+      return new Promise((r) => envois.push({ n: P.lignes(corps.parcours).length, finir: (revision) => r(reponse({ revision })) }));
+    },
+  });
+  c.demarrerSuivi();
+  await c.pret();
+  c.sauverParcours(P.noter(c.parcours, ligneA(5, 1)));
+  c.envoyerMaintenant();
+  c.sauverParcours(P.noter(c.parcours, ligneA(7, 2)));
+  c.envoyerAvantDeFermer();
+  assert.deepEqual(envois.map((e) => e.n), [1, 2], "refusé par sendBeacon, le paquet part autrement");
+  envois[0].finir(1);
+  await attendre();
+  assert.equal(c.sync.dirty, true);
+  assert.equal(envois.length, 3, "la page vit encore : la suite repart");
+  c.quitterSuivi();
+});
+
+test("des réponses venues du serveur pendant une question ne prennent pas son deuxième essai", () => {
+  let recu = null;
+  let parcours = P.creer();
+  const fenetre = {
+    MonBoulier: M, MonBoulierParcours: P, localStorage: stockage(),
+    MonBoulierSuivi: { creer: (o) => { recu = o.surParcours; return { actif: () => true, lire: () => parcours, ecrire: (p) => { parcours = p; } }; } },
+  };
+  new Function("window", lire("outils/bouliers/rekenrek/mon_boulier/memoire.js"))(fenetre);
+  const memoire = fenetre.MonBoulierMemoire;
+  const serie = M.nouvelleSerie(10, hasard(3), { activite: M.LIRE, porte: "chiffres" });
+  const contexte = { c: 0, a: M.LIRE, m: "chiffres" };
+  const faux = [0, 1].map((i) => (serie.attendu + 1 + i) % 11);
+  M.repondre(serie, faux[0]);
+  memoire.noterReponse(serie, contexte, faux[0]);
+  const ailleurs = { ...ligneA(4, 0, { e: [3] }), t: Date.now() + 60000 };
+  parcours = P.noter(parcours, ailleurs);
+  recu();
+  M.repondre(serie, faux[1]);
+  memoire.noterReponse(serie, contexte, faux[1]);
+  assert.deepEqual(P.lignes(parcours).map((l) => l.e), [faux, [3]]);
+  // Le professeur a remis à zéro pendant la question : rien ne casse.
+  parcours = P.creer();
+  recu();
+  memoire.noterAide(serie, contexte);
+  assert.equal(P.lignes(parcours).length, 1);
 });
 
 test("chaque activité où l'on répond a sa compétence, une seule", () => {

@@ -72,7 +72,7 @@
   const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris"]);
   const RANG_PORTE = new Map(PORTES.map((porte, i) => [porte, i]));
   // Les numéros d'activité de core.js dont une réponse garde son calcul.
-  const CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;
+  const COMPTER = 0, CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;
 
   // Une réponse fausse tient de 0 à 1000 : au-dessus, un pas de plus dit l'aide (place 5) ou les chiffres à l'envers (place 4).
   const PAS = 1001;
@@ -189,8 +189,11 @@
     const compte = new Map();
     for (const r of triees) {
       const c = compte.get(r[0]) || [r[0], 0, 0];
-      c[1] += 1;
-      if (!(r[4] % PAS) && !r[5]) c[2] += 1;
+      // « Je compte » n'est pas une question : le jour est marqué, le compte ne bouge pas.
+      if (Math.floor(r[2] / 4) % 40 !== COMPTER) {
+        c[1] += 1;
+        if (!(r[4] % PAS) && !r[5]) c[2] += 1;
+      }
       compte.set(r[0], c);
     }
     for (const c of carnets) {
@@ -264,12 +267,13 @@
   const jusqua = (l) => `jusqu’à ${l.p}`;
   const DEPARTS = { cinq: "à partir de 5", dix: "à partir de 10", dizaines: "à partir des dizaines" };
   // Dans l'ordre où l'on apprend. `classe` : la première qui l'a. `jeu` : par où commencer. `aide` : quoi faire quand ça bloque.
+  // `parJeu` : ses jeux demandent des savoirs différents, chacun se juge à part (réussir « Pair ou impair » ne dit rien de « Billes cachées »).
   const COMPETENCES = Object.freeze([
     { cle: "construire", nom: "Construire un nombre", activites: [1], etape: jusqua, jeu: "Je construis",
       aide: "« Je construis » : pousser 5 billes d’un coup, puis compléter." },
     { cle: "lire", nom: "Lire un nombre", activites: [2, 3], etape: jusqua, jeu: "Je lis",
       aide: "« Je lis », en montrant d’abord les 5 billes rouges, puis ce qui dépasse." },
-    { cle: "comptine", nom: "Connaître la suite des nombres", activites: [9, 5, 10], etape: jusqua, jeu: "La comptine",
+    { cle: "comptine", nom: "Connaître la suite des nombres", activites: [9, 5, 10], parJeu: true, etape: jusqua, jeu: "La comptine",
       aide: "« La comptine » : écouter la suite, puis redire à voix haute." },
     { cle: "repartir", nom: "Repartir de 5 ou de 10", activites: [8], jeu: "Je continue",
       etape: (l) => DEPARTS[portesDe(l.m)] + (l.m.endsWith("-cache") ? ", rangée cachée" : ""),
@@ -281,15 +285,15 @@
       aide: "« Flash », avec plus de temps, ou « Je lis » sans limite de temps." },
     { cle: "ecrire", nom: "Écrire les chiffres", activites: [23], etape: jusqua, jeu: "J’écris",
       aide: "« Je trace » pour refaire le geste, puis « J’écris » avec les billes." },
-    { cle: "comparer", nom: "Comparer et ranger", activites: [6, 15, 16, 17], etape: jusqua, jeu: "Je compare",
-      aide: "« Je compare », avec les billes sous les yeux." },
-    { cle: "decomposer", nom: "Décomposer un nombre", activites: [7, 13, 14, 20, 22], etape: jusqua, jeu: "Billes cachées",
-      aide: "« Billes cachées », avec un nombre plus petit." },
+    { cle: "comparer", nom: "Comparer et ranger", activites: [6, 15, 16, 17], parJeu: true, etape: jusqua, jeu: "Je compare",
+      aide: (nom, jeu) => `« ${jeu} », avec les billes sous les yeux.` },
+    { cle: "decomposer", nom: "Décomposer un nombre", activites: [7, 13, 14, 20, 22], parJeu: true, etape: jusqua, jeu: "Billes cachées",
+      aide: (nom, jeu) => `« ${jeu} », avec des nombres plus petits.` },
     { cle: "problemes", nom: "Résoudre un petit problème", activites: [11], etape: jusqua, jeu: "Petits problèmes",
       aide: "« Petits problèmes » : poser l’histoire avec les billes avant de répondre." },
-    { cle: "calculer", nom: "Calculer", activites: [18, 19, 21], classe: 1, jeu: "J’ajoute",
+    { cle: "calculer", nom: "Calculer", activites: [18, 19, 21], parJeu: true, classe: 1, jeu: "J’ajoute",
       etape: (l) => `${jusqua(l)}, ${l.m.endsWith("-tete") ? "sans le boulier" : "avec le boulier"}`,
-      aide: "« J’ajoute », avec le boulier visible : il montre comment couper le nombre." },
+      aide: (nom, jeu) => `« ${jeu} », avec le boulier visible.` },
   ]);
   const NOMBRES_VUS = [1, 2, 3, 4, 23]; // là où l'on construit, lit ou écrit un nombre, comme le bilan de l'appli
   const reussie = (l) => l.e.length === 0 && !l.h;
@@ -332,20 +336,29 @@
     return "";
   }
 
-  // { sait, bloque, suite, competences, pasVues, nombres: { rates, reussis } } ; le journal est dans l'ordre du temps.
+  // { sait, bloque, juge (une étape au moins a assez de réponses), suite, competences, pasVues, nombres: { rates, reussis } } ; le journal est dans l'ordre du temps.
   function bilanProf(journal) {
     const classe = journal.length ? journal.at(-1).c : 0;
     const competences = [];
     const pasVues = [];
-    for (const { cle, nom, activites, etape, classe: des = 0, jeu, aide, phrase = (titre) => `${nom}, ${titre}` } of COMPETENCES) {
+    for (const { cle, nom, activites, etape, classe: des = 0, jeu, aide, parJeu, phrase = (titre) => (parJeu ? titre : `${nom}, ${titre}`) } of COMPETENCES) {
       const siennes = journal.filter((l) => activites.includes(l.a) && !(cle === "comptine" && l.m === "ecoute"));
       if (!siennes.length) { if (classe >= des) pasVues.push({ cle, nom, jeu }); continue; }
       const parEtape = new Map();
-      siennes.forEach((l) => { const e = etape(l); parEtape.set(e, (parEtape.get(e) || []).concat(l)); });
-      // La dernière étape travaillée donne l'état de la compétence, dès qu'elle a assez de réponses.
-      const etapes = [...parEtape].map(([titre, liste]) => ({ nom: titre, phrase: phrase(titre), dernier: liste.at(-1).t, ...etatDe(liste) })).sort((x, y) => x.dernier - y.dernier);
-      const derniere = etapes.filter((e) => e.etat !== "peu").at(-1) || etapes.at(-1);
-      competences.push({ cle, nom, jeu, aide: typeof aide === "function" ? aide(derniere.nom) : aide, etat: derniere.etat, derniere, etapes, mesure: mesureDe(cle, siennes) });
+      siennes.forEach((l) => { const e = (parJeu ? `${ACTIVITES[l.a]}, ` : "") + etape(l); parEtape.set(e, (parEtape.get(e) || []).concat(l)); });
+      const etapes = [...parEtape].map(([titre, liste]) => ({
+        nom: titre, phrase: phrase(titre), jeu: ACTIVITES[liste.at(-1).a], ou: etape(liste.at(-1)), dernier: liste.at(-1).t, ...etatDe(liste),
+      })).sort((x, y) => x.dernier - y.dernier);
+      // La dernière étape travaillée donne l'état, dès qu'elle a assez de réponses ; avec `parJeu`, celle de chaque jeu :
+      // un seul jeu qui bloque se voit, et la compétence n'est acquise que si tous ses jeux le sont.
+      const courantes = [...new Map(etapes.filter((e) => e.etat !== "peu").map((e) => [parJeu ? e.jeu : "", e])).values()].sort((x, y) => x.dernier - y.dernier);
+      const bloquantes = courantes.filter((e) => e.etat === "bloque");
+      const derniere = bloquantes.at(-1) || courantes.at(-1) || etapes.at(-1);
+      const partielle = parJeu && derniere.etat === "acquise" && (courantes.length < activites.length || courantes.some((e) => e.etat !== "acquise"));
+      competences.push({
+        cle, nom, jeu, aide: typeof aide === "function" ? aide(derniere.nom, derniere.jeu) : aide,
+        etat: partielle ? "encours" : derniere.etat, derniere, bloquantes, etapes, mesure: mesureDe(cle, siennes),
+      });
     }
 
     const parNombre = new Map();
@@ -354,20 +367,20 @@
     const reussis = [];
     [...parNombre].sort((x, y) => x[0] - y[0]).forEach(([n, liste]) => {
       const vues = liste.slice(-6);
-      const manques = vues.filter((l) => !reussie(l)).length;
+      const manques = vues.filter((l) => l.e.length > 0).length; // demander l'aide n'est pas se tromper
       if (manques >= 2 && manques * 2 >= vues.length) rates.push({ n, fois: manques, sur: vues.length });
-      else if (vues.length >= 3 && reussie(vues.at(-1)) && manques * 4 <= vues.length) reussis.push(n);
+      else if (vues.length >= 3 && reussie(vues.at(-1)) && vues.filter((l) => !reussie(l)).length * 4 <= vues.length) reussis.push(n);
     });
     rates.sort((x, y) => y.fois / y.sur - x.fois / x.sur || y.fois - x.fois || x.n - y.n);
 
     const sait = competences.flatMap((c) => c.etapes.filter((e) => e.etat === "acquise"));
     const bloquees = competences.filter((c) => c.etat === "bloque");
-    const enCours = competences.find((c) => c.etat === "encours" || c.etat === "peu");
+    const enCours = competences.find((c) => c.derniere.etat === "encours" || c.derniere.etat === "peu");
     const suite = !journal.length ? "" : bloquees.length ? bloquees[0].aide
-      : enCours ? `Continuer « ${enCours.jeu} », ${enCours.derniere.nom}.`
+      : enCours ? `Continuer « ${enCours.derniere.jeu} », ${enCours.derniere.ou}.`
         : pasVues.length ? `Commencer « ${pasVues[0].jeu} ».`
           : "Passer au niveau au-dessus.";
-    return { sait, bloque: bloquees.map((c) => c.derniere), suite, competences, pasVues, nombres: { rates, reussis } };
+    return { sait, bloque: bloquees.flatMap((c) => c.bloquantes), juge: competences.some((c) => c.etapes.some((e) => e.etat !== "peu")), suite, competences, pasVues, nombres: { rates, reussis } };
   }
 
   // « 1, 3 à 7, 10 »
@@ -878,7 +891,9 @@
       sauverSync(stockage(), codeSuivi, sync);
     }
 
+    // Un autre onglet du même élève a pu ranger des réponses depuis : on les garde.
     function sauverCase() {
+      if (suiviActif()) parcours = fusionner(parcours, charger(stockage(), codeSuivi));
       sauver(stockage(), parcours, codeSuivi);
     }
 
@@ -1070,11 +1085,13 @@
     function envoyerAvantDeFermer() {
       if (!envoiPossible() || !sync.dirty || !serveurPret) return;
       annulerEnvoiGroupe();
+      // Un envoi est en route : son accusé ne vaut pas pour ce qui a été répondu depuis.
+      if (envoiEnVol) renvoiDemande = true;
       const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
       try {
         if (nav && typeof nav.sendBeacon === "function") {
-          nav.sendBeacon(SUIVI_URL + "/api/parcours.php", new Blob([paquet], {type: "text/plain;charset=UTF-8"}));
-          return;
+          // Refusé au-delà de 64 Kio : on tente alors l'envoi ordinaire.
+          if (nav.sendBeacon(SUIVI_URL + "/api/parcours.php", new Blob([paquet], {type: "text/plain;charset=UTF-8"}))) return;
         }
       } catch (_) {}
       appelSuivi("/api/parcours.php", {method: "POST", headers: {"Content-Type": "text/plain;charset=UTF-8"}, body: paquet});

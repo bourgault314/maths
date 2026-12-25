@@ -8518,7 +8518,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     };
     const insecables = texte => texte.replace(/« /g, "«\u00a0").replace(/ ([»:])/g, "\u00a0$1");
     case3("su", "Ce qui est su", b.sait.map(x => x.phrase), "Rien de sûr pour l’instant.");
-    case3("bloque", "Ce qui bloque", b.bloque.map(x => `${x.phrase} : ${pluriel(x.justes, "réussite")} sur les ${x.sur} dernières`), "Rien ne bloque pour l’instant.");
+    case3("bloque", "Ce qui bloque", b.bloque.map(x => `${x.phrase} : ${pluriel(x.justes, "réussite")} sur les ${x.sur} dernières`), b.juge ? "Rien ne bloque pour l’instant." : "Pas encore assez de réponses pour le dire.");
     case3("suite", "Quoi faire ensuite", [b.suite].concat(rates.length ? [`Reprendre ${rates.length > 1 ? "les nombres" : "le nombre"} ${rates.slice(0, 4).map(x => x.n).sort((x, y) => x - y).join(", ").replace(/, (\d+)$/, " et $1")}.`] : []), "");
     cellule.append(trois);
 
@@ -8550,11 +8550,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const li = el("li", "pas-vues");
       const dit = el("div", "");
       dit.append(el("span", "", b.pasVues.map(x => x.nom).join(", ")));
-      li.append(dit, el("em", "mb-etat", "Pas encore vues"));
+      li.append(dit, el("em", "mb-etat", lu.questions > BOULIER.REPONSES_MAX ? "Pas vues récemment" : "Pas encore vues"));
       liste.append(li);
     }
     const R = BOULIER.REGLES_BILAN;
-    cellule.append(liste, el("p", "mb-regle", `Réussite : juste du premier coup, sans l’aide. Acquise : ${R.acquise} réussites sur les ${R.regardees} dernières réponses, en travaillant ${R.jours} jours au moins. Bloque : la moitié ou moins. Avant ${R.minimum} réponses, rien n’est jugé.`));
+    cellule.append(liste, el("p", "mb-regle", `Réussite : juste du premier coup, sans l’aide. Acquise : au moins ${R.acquise} réussites dans les ${R.regardees} dernières réponses, en travaillant ${R.jours} jours au moins. Bloque : la moitié ou moins. Avant ${R.minimum} réponses, aucune compétence n’est jugée. Un nombre est réussi à partir de 3 réponses.`));
 
     // 4. Le détail, replié.
     const detail = el("details", "mb-detail");

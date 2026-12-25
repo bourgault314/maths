@@ -36,8 +36,18 @@
     // Appareil plein : on laisse partir la moitié la plus ancienne. Sans mémoire du tout, le bilan dure le temps de la visite.
     if (!ecrire(JOURNAL, M.ecrireJournal(journal))) ecrire(JOURNAL, M.ecrireJournal(journal.slice(-Math.ceil(journal.length / 2))));
   }
+  // La ligne de la question en cours. Des réponses venues du serveur peuvent refaire le journal pendant que l'enfant
+  // cherche : la ligne revient alors à la fin, où core.js note l'essai suivant.
+  let courante = null;
+  function retrouverCourante(serie) {
+    if (serie.essais === 0 || !courante || journal.at(-1) === courante) return;
+    const seconde = (l) => Math.floor(l.t / 1000);
+    journal = journal.filter((l) => !(seconde(l) === seconde(courante) && l.a === courante.a && l.n === courante.n && l.m === courante.m));
+    journal.push(courante);
+  }
   // La dernière ligne du journal vient d'arriver, ou de recevoir une erreur de plus, ou l'aide.
   function garderDerniere() {
+    courante = journal.at(-1);
     if (suivie()) suivi.ecrire(P.noter(suivi.lire(), journal.at(-1)));
     else rangerJournal();
   }
@@ -48,8 +58,8 @@
     reglages: () => M.relire(lire(cleReglages())),
     garderReglages: (reglages) => { const cle = cleReglages(); if (cle) ecrire(cle, JSON.stringify(reglages)); },
     reponses: () => journal,
-    noterReponse(serie, contexte, valeur) { M.noter(journal, serie, contexte, valeur, Date.now()); garderDerniere(); },
-    noterAide(serie, contexte) { M.noterAide(journal, serie, contexte, Date.now()); garderDerniere(); },
+    noterReponse(serie, contexte, valeur) { retrouverCourante(serie); M.noter(journal, serie, contexte, valeur, Date.now()); garderDerniere(); },
+    noterAide(serie, contexte) { retrouverCourante(serie); M.noterAide(journal, serie, contexte, Date.now()); garderDerniere(); },
     noterCompte(classe, palier) { M.noterCompte(journal, classe, palier, Date.now()); garderDerniere(); },
     toutEffacer() { if (suivie()) return; journal = []; rangerJournal(); },
 

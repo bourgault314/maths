@@ -1329,6 +1329,8 @@
 
   // Un vrai clavier marche aussi pour répondre.
   document.addEventListener("keydown", (e) => {
+    // Le code retapé dans « C'est toujours toi ? » n'est pas une réponse.
+    if (e.target.closest?.("[data-suivi-garde]")) return;
     if (etat.ecran !== "jeu" || etat.fete || !etat.serie || e.ctrlKey || e.metaKey || e.altKey) return;
     const genre = clavier();
     if (/^\d$/.test(e.key) && ["chiffres", "nombres", "dix"].includes(genre)) { taper(e.key); e.preventDefault(); }
