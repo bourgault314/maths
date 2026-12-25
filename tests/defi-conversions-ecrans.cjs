@@ -338,6 +338,10 @@ async function scenarioPremierJour(navigateur, base, taille) {
   assert.equal(s.etoiles.R1[E.tentes], 1, "le « Je tente » raté est compté");
   // J'apprends : On te montre (un temps par repère), la liste, À toi.
   await bouton(page, "J'apprends");
+  // La liste (25/12/2026) : la leçon, les paires, « Relie », les questions.
+  assert.deepEqual(await page.locator(".type").evaluateAll(l => l.map(b => b.dataset.ligne)), ["lecon", "paires", "relie", "questions"], `${ou} : la liste d'une étoile par cœur`);
+  await tientEntier(page, `${ou}, la liste`);
+  await bouton(page, "Commencer");
   const nTemps = await page.evaluate(() => window.MATHSGO_CONVERSIONS_CARTE.etape("R1").apprends.length);
   for (let i = 0; i < nTemps; i += 1) {
     await tientEntier(page, `${ou}, on te montre ${i + 1}`);
@@ -348,9 +352,12 @@ async function scenarioPremierJour(navigateur, base, taille) {
   }
   assert.equal(await page.locator(".liste-avant .carte-rep").count(), 11, "la liste des onze repères avant À toi (le petit gobelet, 07/12/2026)");
   await tientEntier(page, `${ou}, la liste à recopier`);
+  await bouton(page, "La liste");
+  assert.equal(await page.locator('.type.ok').count(), 1, `${ou} : la leçon vue a sa coche`);
+  assert.equal(await page.locator('.type.ok[data-ligne="lecon"]').count(), 1);
   // Le jeu de paires (08/12/2026) : deux parties (les longueurs ; les
-  // masses et les contenances), entre la liste et À toi. On le passe.
-  await bouton(page, "Les paires");
+  // masses et les contenances), dans la liste. Passé, il n'a pas sa coche.
+  await choisirType(page, "paires");
   assert.equal(await page.locator(".paires .pcarte").count(), 10, "5 paires de longueurs");
   await tientEntier(page, `${ou}, les paires 1`);
   await capture(page, taille, "06b-paires");
@@ -358,6 +365,8 @@ async function scenarioPremierJour(navigateur, base, taille) {
   assert.equal(await page.locator(".paires .pcarte").count(), 12, "6 paires de masses et de contenances");
   await tientEntier(page, `${ou}, les paires 2`);
   await bouton(page, "Passer");
+  assert.equal(await page.locator('.type.ok[data-ligne="paires"]').count(), 0, `${ou} : les paires passées n'ont pas de coche`);
+  await choisirType(page, "questions");
   const avant = await places(page);
   await tientEntier(page, `${ou}, à toi`);
   await capture(page, taille, "07-a-toi-outil");
@@ -436,10 +445,10 @@ async function scenarioPremierJour(navigateur, base, taille) {
   assert.equal(await page.locator(".ce-case.suivante").getAttribute("data-code"), "P1");
   await tientEntier(page, `${ou}, la carte après`);
   await capture(page, taille, "12-carte-deux-etoiles");
-  // Une étoile gagnée : son panneau, « Revoir la leçon ».
+  // Une étoile gagnée : son panneau, « J'apprends ».
   await toucherEtoile(page, "R1");
   assert.equal(await page.locator("#voile").getByText("Elle revient demain").count(), 1);
-  assert.equal(await page.locator("#voile").getByText("Revoir la leçon").count(), 1);
+  assert.equal(await page.locator("#voile").getByText("J'apprends", {exact: true}).count(), 1);
   assert.equal(await page.locator("#voile").getByText("Je tente").count(), 0);
   await capture(page, taille, "13-panneau-gagnee");
   await page.locator(".ce-fermer").click();
@@ -458,7 +467,7 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, mes boîtes`);
   await capture(page, taille, "14b-mes-boites");
   await page.locator('.bo-etoile[data-code="R1"]').click();
-  assert.equal(await page.locator("#voile").getByText("Revoir la leçon").count(), 1);
+  assert.equal(await page.locator("#voile").getByText("J'apprends", {exact: true}).count(), 1);
   await page.locator(".ce-fermer").click();
   await page.locator(".ce-aide").click();
   assert.equal(await page.getByText("Une carte d'étoiles").count(), 1);
@@ -616,8 +625,9 @@ async function scenarioCeinture(navigateur, base, taille) {
 // ramène l'image sur la même sorte. Une étoile coupée a sa leçon à elle.
 // Le carnet a une page « Mes conversions ».
 // « On te montre » : chaque temps (le premier appui joue le geste), jusqu'à
-// la première question ou au premier exemple de « À toi ».
+// la liste.
 async function passerOnTeMontre(page) {
+  await choisirType(page, "lecon");
   for (let k = 0; k < 12 && !(await ici(page)) && !(await page.locator(".types").count()); k += 1) {
     await page.locator("#cadre .action").click();
     await page.waitForTimeout(k ? 400 : 3500);
@@ -629,7 +639,7 @@ async function phaseAToi(page) {
 // Un type choisi dans la liste (24/12/2026), jusqu'à la liste ou « À retenir ».
 const finDuType = page => page.locator(".types, .retenir").count();
 async function choisirType(page, n) {
-  await page.locator(".type").nth(n - 1).click();
+  await page.locator(`.type[data-ligne="${n}"]`).click();
   await page.waitForTimeout(60);
 }
 // Le retour complet (choix de Gwenaël du 05/12 au soir) : une étoile qui
@@ -809,7 +819,7 @@ async function scenarioAideParSorte(navigateur, base, taille) {
   await toucherEtoile(page, "C5");
   await bouton(page, "J'apprends");
   await passerOnTeMontre(page);
-  assert.equal(await page.locator(".type").count(), 3, `${ou} : les trois types de l'étoile`);
+  assert.equal(await page.locator(".type").count(), 4, `${ou} : la leçon et les trois types de l'étoile`);
   await tientEntier(page, `${ou}, la liste des types`);
   await capture(page, taille, "60-liste-des-types");
   for (const n of [1, 2, 3]) {
@@ -824,7 +834,7 @@ async function scenarioAideParSorte(navigateur, base, taille) {
     }
     assert.equal(phases[0], "outil", `${ou}, type ${n} : l'aide d'abord (${phases.join(" ")})`);
     assert.ok(phases.length >= 3 && phases.slice(1).every(x => x === "aucun"), `${ou}, type ${n} : puis au moins deux sans aide (${phases.join(" ")})`);
-    if (n < 3) assert.equal(await page.locator(".type.ok").count(), n, `${ou} : ${n} type(s) réussi(s)`);
+    if (n < 3) assert.equal(await page.locator(".type.ok").count(), n + 1, `${ou} : la leçon et ${n} type(s) réussi(s)`);
   }
   assert.equal(await page.locator(".retenir").count(), 1, `${ou} : tous les types réussis, « À retenir »`);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
@@ -985,6 +995,7 @@ async function scenarioConcret(navigateur, base, taille) {
   // Les relations des bases : la règle, le verre doseur, la balance.
   await choisir("P1");
   await page.locator("#voile").getByText("J'apprends").click();
+  await choisirType(page, "lecon");
   // Lot A2 ter : « Suivant » sans avoir touché le mètre joue le geste (le
   // mètre s'ouvre tout seul, la case se remplit) ; le second appui passe au
   // temps suivant.
@@ -1041,10 +1052,11 @@ async function scenarioConcret(navigateur, base, taille) {
   await caseRemplie("1");
   await tientEntier(page, `${ou}, l'autre sens`);
   await capture(page, taille, "52-autre-sens");
-  await page.locator(".bseance .rond").click();
+  for (let k = 0; k < 2; k += 1) await page.locator(".bseance .rond").click();
   // Heures et minutes : l'horloge, 4 quarts d'heure.
   await choisir("D1");
   await page.locator("#voile").getByText("J'apprends").click();
+  await choisirType(page, "lecon");
   for (let k = 0; k < 3; k += 1) await page.locator(".dessin.horloge").click();
   assert.equal((await page.locator(".q .case").first().textContent()).trim(), "", `${ou} : 3 quarts d'heure, pas encore`);
   await page.locator(".dessin.horloge").click();
@@ -1109,7 +1121,7 @@ async function scenarioTonnes(navigateur, base, taille) {
   await contexte.close();
 }
 // « Je m'entraîne » sur une étoile gagnée (07/12/2026, comme Défi calcul) :
-// le panneau propose « Je m'entraîne » et « Revoir la leçon » ; une série
+// le panneau propose « Je m'entraîne » et « J'apprends » ; une série
 // au hasard, sans aide ; après une erreur, la correction puis une pareille ;
 // à la fin « Ton étoile ne change pas », et rien n'a bougé dans le parcours.
 async function scenarioEntraine(navigateur, base, taille) {
@@ -1118,7 +1130,7 @@ async function scenarioEntraine(navigateur, base, taille) {
   const ou = `${taille.nom} je m'entraîne`;
   await toucherEtoile(page, "R1");
   const boutons = (await page.locator("#voile .btn").allTextContents()).map(t => t.trim());
-  assert.deepEqual(boutons, ["Je m'entraîne", "Revoir la leçon"], `${ou} : les deux choix d'une étoile gagnée`);
+  assert.deepEqual(boutons, ["Je m'entraîne", "J'apprends"], `${ou} : les deux choix d'une étoile gagnée`);
   await tientEntier(page, `${ou}, le panneau`);
   await capture(page, taille, "80-etoile-gagnee-panneau");
   const avant = JSON.stringify(await stocke(page));
