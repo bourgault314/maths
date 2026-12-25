@@ -226,7 +226,7 @@
     langue: garde.langue || (/^en/i.test(navigator.language || "") ? "en" : "fr"),
     classe: garde.classe ?? 0, palier: garde.palier ?? M.CLASSES[0].paliers[0], bleu: garde.bleu, voix: garde.voix, son: garde.son,
     activite: COMPTER, porte: "seul", menu: "compte", sansBoulier: false,
-    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", defi: null, defisVus: new Set(), flash: "", // flash : « pret » → « attente » → « montre » → « cache »
+    serie: null, rangees: [], tape: "", ratees: [], encre: [], doutes: 0, avis: "", defi: null, flash: "", // flash : « pret » → « attente » → « montre » → « cache »
     fete: false, periode: 2, effacement: false,
   };
   let minuterie = 0;
@@ -457,7 +457,6 @@
     const ici = [etat.activite, porte, etat.palier].join();
     etat.serie = seulement(COMPTER) || ecoute() ? null : M.nouvelleSerie(etat.palier, Math.random, { activite: etat.activite, porte, avant: dernieres[ici] });
     if (etat.serie) dernieres[ici] = etat.serie;
-    etat.defisVus = new Set();
     preparer();
     if (porte === "oreille") dire(...(voixSeule() ? [consigne()] : []), ...enonce());
     else direSeul(...toutLEnonce());
@@ -562,14 +561,16 @@
     dessiner();
   }
 
-  // Je construis : le nombre est bon, mais en beaucoup de poussées. On propose, une fois par nombre, de prendre
-  // le paquet d'un coup. Rien n'est noté, et « Suivant » reste là.
+  // Je construis : le nombre est bon, mais en beaucoup de poussées. On demande alors de prendre
+  // le paquet d'un coup. Rien n'est noté.
   const defiPossible = () => seulement(CONSTRUIRE) && etat.serie.etat === "juste" && !M.estBravo(etat.serie) && !etat.defi
-    && etat.serie.poussees > M.pousseesMini(etat.serie.nombre) && !etat.defisVus.has(etat.serie.nombre);
+    && etat.serie.poussees > M.pousseesMini(etat.serie.nombre);
+  // Pas de « Suivant » tant qu'il reste trop de poussées. Dès le premier raté, le boulier montre où pousser ;
+  // après deux ratés, « Suivant » revient : personne ne reste coincé.
+  const defiAFaire = () => defiPossible() || (etat.defi && etat.defi.etat !== "gagne" && etat.defi.ratees < 2);
   function essayerDefi() {
     if (!defiPossible()) return;
     const { nombre } = etat.serie;
-    etat.defisVus.add(nombre);
     etat.defi = { mini: M.pousseesMini(nombre), faites: 0, ratees: 0, etat: "cherche" };
     etat.rangees = M.ranger(0, etat.palier);
     direSeul(T.defiFais(nombre, etat.defi.mini));
@@ -608,6 +609,7 @@
   function action() {
     if (!etat.serie || M.estBravo(etat.serie)) return null;
     if (etat.serie.aide && etat.serie.etat === "montre") return { nom: T.aToi, faire: refaire };
+    if (defiAFaire()) return null;
     if (fini()) return { nom: T.suivant, faire: questionSuivante, suivant: true };
     if (seulement(CONSTRUIRE) || seulement(CONTINUER)) return { nom: T.verifier, faire: () => repondre(M.somme(etat.rangees)) };
     if (seulement(MANUSCRIT) && etat.encre.every((traits) => traits.length)) return { nom: T.verifier, faire: lireEncre };
