@@ -607,10 +607,28 @@
         return devoile(im, [`Je compte ${pris} parts de ${fraction(1, d)}.`, `1, c’est ${fraction(d, d)}. ${fraction(pris, d)}, c’est plus que ${e} et moins que ${e + 1}.`], chaque(b => (b.y2 <= 46 && b.y1 > 7 && (b.type === "text" || (b.type === "line" && b.y2 - b.y1 < 1)) ? 1 : 0)));
       }
       if (!bas) return null;
+      // (Une addition, une soustraction : la barre se colorie au fur et à
+      // mesure. Tout coloriée dès le début, elle donnait la réponse.)
+      const suivis = haut.every((h, i) => h.de === (i ? haut[i - 1].a : 0));
+      const cacher = (n, plus) => Object.freeze(Object.assign({}, im, {haut: haut.map((h, i) => (i < n ? h : Object.assign({}, h, {masque: true}))), bas: Object.assign({}, bas, {masque: true})}, plus));
+      const calculer = (images, dits) => {
+        const etapes = dits.map((phrase, k) => ({image: images[k] || im, phrase, vus: k === dits.length - 1 ? 9 : 0, seTrace: true}));
+        etapes[etapes.length - 1].tout = im;
+        return etapes;
+      };
+      if (im.retire && haut.length) {
+        if (bas.de || bas.a !== pris - im.retire || !haut.every(h => h.de >= bas.a && h.a <= pris) || somme(haut.map(h => h.a - h.de)) !== im.retire) return null;
+        return calculer([cacher(0, {retire: 0}), cacher(haut.length)],
+          [pris % d ? `Je colorie ${fraction(pris, d)}.` : `${pris / d}, c’est ${fraction(pris, d)}.`, `J’enlève ${haut.map(h => h.texte).join(", puis ")}.`, `Il reste ${bas.texte}.`]);
+      }
+      if (haut.length > 1 && !(im.blocs && haut.length === 4 && bas.de)) {
+        if (!suivis || bas.de || bas.a !== haut[haut.length - 1].a || haut.length > 3) return null;
+        return calculer(haut.map((h, i) => cacher(i + 1, {pris: h.a, entiers: Math.min(im.entiers || 0, Math.floor(h.a / d))})), [`D’abord ${haut[0].texte}.`, ...haut.slice(1).map(h => `J’ajoute ${h.texte}.`), `En tout : ${bas.texte}.`]);
+      }
+      if (haut.length === 4 && suivis && bas.de % d === 0) return calculer([cacher(2, {pris: bas.de}), cacher(4)],
+        [`Les entiers ensemble : ${haut[0].texte} + ${haut[1].texte} = ${bas.de / d}.`, `Puis les morceaux : ${haut[2].texte} + ${haut[3].texte}.`, `En tout : ${bas.de / d} + ${bas.texte}.`]);
+      if (im.gros && haut[0] && (haut[0].de || bas.de || haut[0].a !== bas.a)) return null;
       if (im.blocs && haut.length === 1) phrases = [`1, c’est ${fraction(d, d)}.`, `${fraction(haut[0].a, d)}, c’est ${haut[0].a / d} fois ${fraction(d, d)} : ${haut[0].a / d}.`, `Il reste ${bas.texte} : ${haut[0].a / d} + ${bas.texte}.`];
-      else if (im.blocs && haut.length === 4) phrases = [`Les entiers ensemble : ${haut[0].texte} + ${haut[1].texte} = ${bas.de / d}.`, `Puis les morceaux : ${haut[2].texte} + ${haut[3].texte}.`, `En tout : ${bas.de / d} + ${bas.texte}.`];
-      else if (!im.blocs && im.retire && haut.length === 1) phrases = [`${a}, c’est ${fraction(a * d, d)}.`, `J’enlève ${haut[0].texte}.`, `Il reste ${bas.texte}.`];
-      else if (!im.blocs && haut.length === 2) phrases = [`D’abord ${haut[0].texte}.`, `J’ajoute ${haut[1].texte}.`, `En tout : ${bas.texte}.`];
       else if (!im.blocs && im.gros && haut.length === 1) phrases = [`Je place ${haut[0].texte} sur la barre.`, `Je coupe chaque part en ${im.gros} : ${im.gros} fois plus de parts, plus petites. ${haut[0].texte} = ${bas.texte}.`];
       if (!phrases) return null;
       return devoile(im, phrases, boites => {
@@ -620,11 +638,9 @@
         return boites.map(b => {
           if (b.y > 134) return fin;
           const penche = b.type === "line" && b.x2 - b.x1 > 2 && b.y2 - b.y1 > 2 && b.y1 > 44;
-          if (penche) return im.retire ? 1 : 0;
+          if (penche) return 0;
           if (b.y1 > 44) return im.blocs && haut.length === 1 && b.y2 < 85 && b.x > x(d) + 1 && (b.type === "text" || b.y2 - b.y1 < 1) ? 1 : 0;
-          if (haut.length === 1) return phrases.length === 3 ? 1 : 0;
-          const i = haut.findIndex(h => b.x >= x(h.de) - 1 && b.x <= x(h.a) + 1);
-          return haut.length === 4 ? (i < 2 ? 0 : 1) : Math.max(0, i);
+          return phrases.length === 3 ? 1 : 0;
         });
       });
     },
@@ -867,7 +883,8 @@
       return devoile(im, phrases, boites => {
         const moitie = Math.max(...boites.map(x => x.x2)) / 2;
         return boites.map(x => (x.y < 60 ? 0 : x.y < 162 ? 1 : x.y > 358 ? phrases.length - 1 : x.x < 208 ? 2 : 3)).map((k, i) => (boites[i].y > 162 && boites[i].y < 358 && s.liste.length === 1 ? 2 : k), moitie);
-      });
+        // (Le nombre commun s'entoure quand les deux lignes sont là.)
+      }, [Object.freeze(Object.assign({}, im, {pasEncore: true}))]);
     },
     "fractions-fleches"(im) {
       const f = im.fractions.map(x => x.map(v => (typeof v === "object" ? v.v : v)));
@@ -1197,6 +1214,11 @@
     const etapes = pasAPas(Object.assign({}, image, {blocs: ranges}), Array.from({length: k + 1}, (_, j) => phrases[j] || ""));
     if (rangs) etapes.forEach((e, j) => Object.assign(e, {rangs, devoile: j}));
     etapes[k].tout = pile;
+    // (Les diviseurs communs ne se colorient qu'avec la deuxième liste.)
+    const listes = blocs.map((b, i) => (b.ligne && b.ligne.some(m => m.orange) && /^\d+\s:\s1,/.test(lu(b.ligne)) ? debuts[i] : null)).filter(x => x !== null);
+    if (listes.length === 2) etapes.slice(0, listes[1]).forEach(e => {
+      e.image = Object.freeze(Object.assign({}, e.image, {blocs: e.image.blocs.map(b => (b.ligne ? Object.assign({}, b, {ligne: b.ligne.map(m => (m.orange ? Object.assign({}, m, {orange: false}) : m))}) : b))}));
+    });
     return etapes;
   }
 
@@ -1250,10 +1272,22 @@
   // (Le calcul écrit avec 𝑎, 𝑦 ou 𝑛 : les phrases aussi, comme le dessin.)
   function etapesDe(image) {
     // (Heures et durées : le noyau dit les étapes, avec les nombres du calcul.)
-    if (image && image.film) return image.film;
+    // (Un problème en un seul calcul : l'énoncé dessiné, puis le nombre trouvé.)
+    if (image && (image.film || image.court)) return image.film || image.court;
     const etapes = enEtapes(image) || (image && image.outil === "t3-pile" && (!image.masque || image.fini) ? pileLigneParLigne(image) : seDevoile(image));
     if (!etapes || !image.lettre) return etapes;
     return etapes.map(etape => Object.assign({}, etape, {phrase: etape.phrase.split(X).join(image.lettre)}));
+  }
+
+  // « 4/7 − 2/21 = □/21 » : le calcul une fois tout au même dénominateur,
+  // « 12/21 − 2/21 = 10/21. » ; null si le calcul n'a pas cette forme.
+  function calculDesFractions(texte) {
+    const m = /^(\d+)\/(\d+) ([+−]) (\d+)\/(\d+) = □\/(\d+)$/.exec(String(texte).replace(/\s/g, " "));
+    if (!m) return null;
+    const [a, b, , c, d, e] = m.slice(1).map(Number);
+    if (e % b || e % d) return null;
+    const [x, y] = [a * e / b, c * e / d];
+    return `Je calcule : ${fraction(x, e)} ${m[3]} ${fraction(y, e)} = ${fraction(m[3] === "+" ? x + y : x - y, e)}.`;
   }
 
   // Un dessin qui se transforme sans pièces à déplacer : l'aiguille tourne, le
@@ -1455,7 +1489,7 @@
   // avant un dessin qui se dévoile.
   const faitUnGeste = image => Boolean(image && (image.film || enEtapes(image)));
 
-  const API = Object.freeze({etapesDe, etapesDuCours, faitUnGeste, monter});
+  const API = Object.freeze({etapesDe, calculDesFractions, etapesDuCours, faitUnGeste, monter});
   if (typeof module === "object" && module.exports) module.exports = API;
   else racine.MATHSGO_DEFI_CALCUL_ANIMATIONS = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

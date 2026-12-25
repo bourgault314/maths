@@ -32559,9 +32559,14 @@
         const blocs = schemas => t3bPile([e.equation ? bL([e.equation.ligne]) : null, ...schemas.map(schema => Object.freeze({schema}))]);
         const image = blocs(e.schemas);
         // (Les étapes de la correction, une par une : `deroule`.)
-        const film = e.film && Object.freeze(e.film.map((etape, i) => Object.freeze({
-          image: blocs(etape.schemas), phrase: pbCalculsEntiers(moColle(mcNbsp(etape.phrase))), net: true, vus: i < e.film.length - 1 ? 0 : e.cases ? e.cases.length : 1})));
-        return film ? Object.freeze(Object.assign({}, image, {film, deroule: true})) : image;
+        const etapes = liste => liste && Object.freeze(liste.map((etape, i) => Object.freeze({
+          image: blocs(etape.schemas), phrase: pbCalculsEntiers(moColle(mcNbsp(etape.phrase))), net: true, vus: i < liste.length - 1 ? 0 : e.cases ? e.cases.length : 1})));
+        const film = etapes(e.film);
+        if (film) return Object.freeze(Object.assign({}, image, {film, deroule: true}));
+        // (Un seul calcul : la correction montre le schéma rempli ; « On fait
+        // ensemble » pose d'abord l'énoncé.)
+        const court = etapes(e.filmBref);
+        return court ? Object.freeze(Object.assign({}, image, {court})) : image;
       },
       etapes: [], consigne: mcNbsp(e.rappel), phrase: pbCalculsEntiers(moColle(mcNbsp(e.correction))), rappel: mcNbsp(e.rappel), probleme: e
     };
@@ -34861,7 +34866,8 @@
       // k√𝑥 → k/(2√𝑥).
       const r = k / 2;
       const texte = `${vdPrime(`${f(k)}√${X}`)} = ${CASE}/√${X}`;
-      const blocs = [bL([`√${X} donne 1 ÷ (2√${X}) : ${f(k)}√${X} donne ${f(k)} ÷ (2√${X}).`], "vert"),
+      const blocs = [bL([`√${X} donne 1 ÷ (2√${X}).`], "vert"),
+        bL([`${f(k)}√${X} donne ${f(k)} ÷ (2√${X}).`], "vert"),
         bL([mT(`${f(k)} ÷ 2 = `), scK(f(r), 0)], "bleu"),
         bL(["Le 2 du dénominateur divise le nombre devant."], "controle")];
       const phrase = fr(`Regarde : la dérivée de √${X} est 1 ÷ (2√${X}). ${f(k)}√${X} donne ${f(k)} ÷ (2√${X}), et ${f(k)} ÷ 2 = ${f(r)}.`);
@@ -35745,7 +35751,7 @@
       const blocs = [bL([`${U_} · ${V_} = ‖${U_}‖ × ‖${V_}‖ × cos(angle).`], "vert"),
         bF([mT(`cos(${ang}) = `), scK(trigoLu(code), 0)], "bleu"),
         bF([mT(`${f(a)} × ${f(b)} × `), mC(code < 0 ? `(${trigoLu(code)})` : trigoLu(code), 0, {ensuite: true}), mT(" = "), scK(f(r), 1)], "bleu"),
-        bL([code < 0 ? "Un angle plus grand que l’angle droit : négatif." : code === 1 ? "Un angle droit : 0." : "× 1/2, c’est la moitié."], "controle")];
+        bL([code < 0 ? "Un angle plus grand que l’angle droit : négatif." : code === 1 ? "Un angle droit : 0." : "Multiplier par 1/2, c’est la moitié."], "controle")];
       const phrase = fr(`Regarde : cos(${ang}) = ${trigoLu(code)}. ${f(a)} × ${f(b)} × ${code < 0 ? `(${trigoLu(code)})` : trigoLu(code)} = ${f(r)}.`);
       return trCalcul("W1", 2, forme, texte, r, {a, b, d, image: t3bPile(blocs), phrase, etapes: [[`cos(${ang}) = ?`, code, null, {choix: TR_TOUT}]], consigne: `${f(a)} × ${f(b)} × cos(${ang})`},
         {modele, sansCos: a * b !== Math.abs(r) ? a * b : -999, rare: 0});
