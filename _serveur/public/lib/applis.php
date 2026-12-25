@@ -1137,7 +1137,7 @@ const CATALOGUE_APPLIS = [
             'version' => ['entier', 1, 1],
             'epoque' => ['entier', 0, 1000000],
             'reponses' => ['motif', 0],
-            'reponses.*' => ['places', [[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 4003], [0, 2001]], 'cycle', 2400, 'entiere'],
+            'reponses.*' => ['places', [[1, 99999], [0, 86399], [0, 999999], [0, 102009], [0, 4003], [0, 2001]], 'cycle', 2400, 'entiere'],
             'evaluations' => ['motif', 0],
             'evaluations.*' => ['places', [[1, 99999], [0, 86399], [0, 9999], [0, 440],
                 ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER,

@@ -18,7 +18,8 @@
 //         2 la situation : ((porte × 8 + palier) × 40 + activité) × 4 + classe,
 //           la porte et le palier par leur rang dans PORTES et PALIERS
 //         3 le nombre attendu × 101 + le premier terme du calcul ou, pour « Je
-//           construis », le nombre de poussées, 100 au plus (0 : aucun)
+//           construis », le nombre de poussées, 100 au plus (0 : aucun) ; plus
+//           10 201 × le deuxième terme quand on additionne trois nombres (un chiffre)
 //         4 et 5 les réponses fausses, plus 1 (0 : aucune) ; le 4, plus 1 001 par
 //           chiffre à l'envers (1 : unités, 2 : dizaines, 3 : les deux) ; le 5,
 //           plus 1 001 quand l'enfant a demandé l'aide
@@ -74,30 +75,31 @@
     "suivante-tete", "deux-tete", "melange-tete", "tout-tete", "seul-tete", "grandes", "grandes-tete",
     "table-2", "table-3", "table-4", "table-5", "table-6", "table-7", "table-8", "table-9", "table-10", "toutes",
     "table-2-tete", "table-3-tete", "table-4-tete", "table-5-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "table-10-tete", "toutes-tete",
-    "de", "doigts"
+    "de", "doigts", "posee", "posee-tete", "aposer", "aposer-tete", "trois", "trois-tete"
   ]);
   // Les évaluations de evaluations.js, dans le même ordre.
   const EVALUATIONS = Object.freeze([
     "construis-oreille", "construis-chiffres", "construis-lettres", "lis-chiffres", "lis-lettres", "trouve-oreille", "trouve-lettres",
     "flash", "continue", "comptine-suite", "comptine-rebours", "comptine-deux", "file", "file-vingt", "dizaines", "voisin", "compare", "signes", "range",
     "ligne", "ligne-entre", "cachees", "doubles", "moities", "parite", "problemes", "ajoute", "enleve",
-    "table-2", "table-5", "table-10", "table-3", "table-4", "table-6", "table-7", "table-8", "table-9", "tables", "des", "doigts"
+    "table-2", "table-5", "table-10", "table-3", "table-4", "table-6", "table-7", "table-8", "table-9", "tables", "des", "doigts", "pose"
   ]);
   // Les noms des activités pour Ma classe : ceux de appli.js, à leur numéro (un test compare).
-  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés"]);
+  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés", "Je pose l’addition"]);
   const RANG_PORTE = new Map(PORTES.map((porte, i) => [porte, i]));
   // Les numéros d'activité de core.js dont une réponse garde son calcul.
-  const COMPTER = 0, CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;
+  const COMPTER = 0, CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, COLONNES = 25;
 
   // Une réponse fausse tient de 0 à 1000 : au-dessus, un pas de plus dit l'aide (place 5) ou les chiffres à l'envers (place 4).
   const PAS = 1001;
+  const TROIS = 101 * 101; // au-dessus du nombre attendu et du premier terme : le deuxième de trois nombres
   const LARGEUR = 6; // entiers par réponse
   const PAR_LISTE = 400; // réponses par liste : 2 400 entiers, sous la borne du serveur (2 500)
   const LISTES = 5;
   const REPONSES_MAX = PAR_LISTE * LISTES;
   const JOURS_MAX = 300;
   // Les bornes de chaque place, les mêmes dans _serveur/public/lib/applis.php.
-  const BORNES_REPONSE = Object.freeze([[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 4003], [0, 2001]]);
+  const BORNES_REPONSE = Object.freeze([[1, 99999], [0, 86399], [0, 999999], [0, 102009], [0, 4003], [0, 2001]]);
   const QUESTIONS_MAX = 10; // par évaluation : la règle de Gwenaël
   const LARGEUR_EVALUATION = 4 + 5 * QUESTIONS_MAX;
   const EVALUATIONS_PAR_LISTE = 46;
@@ -133,11 +135,13 @@
     const porte = RANG_PORTE.get(ligne.m);
     const palier = PALIERS.indexOf(ligne.p);
     if (porte === undefined || palier < 0) return null;
-    const garde = ligne.a === CONSTRUIRE ? Math.min(100, ligne.g || 0) : [AJOUTER, ENLEVER, TABLES].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
+    const garde = ligne.a === CONSTRUIRE ? Math.min(100, ligne.g || 0) : [AJOUTER, ENLEVER, TABLES, COLONNES].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
+    const trois = ligne.a === COLONNES ? (ligne.o || "").split("+") : [];
+    const deuxieme = trois.length === 3 ? Number(trois[1]) : 0;
     const rangee = [
       numeroDuJour(ligne.t), secondeDuJour(ligne.t),
       ((porte * 8 + palier) * 40 + ligne.a) * 4 + ligne.c,
-      ligne.n * 101 + garde,
+      deuxieme * TROIS + ligne.n * 101 + garde,
       (ligne.e.length > 0 ? ligne.e[0] + 1 : 0) + (ligne.v || 0) * PAS,
       (ligne.e.length > 1 ? ligne.e[1] + 1 : 0) + (ligne.h ? PAS : 0),
     ];
@@ -150,11 +154,12 @@
   }
 
   // Le calcul se récrit à partir de l'activité, de la porte, de la réponse attendue et du premier terme.
-  function calculDe(a, porte, n, premier) {
+  function calculDe(a, porte, n, premier, deuxieme) {
     if (a === DOUBLES) return `${n / 2}+${n / 2}`;
     if (a === MOITIES) return `${2 * n}÷2`;
     if (!premier) return "";
     const trou = porte.startsWith("trou") || (a === AJOUTER && porte.startsWith("suivante"));
+    if (a === COLONNES) return deuxieme ? `${premier}+${deuxieme}+${n - premier - deuxieme}` : `${premier}+${n - premier}`;
     if (a === AJOUTER) return trou ? `${premier}+?=${premier + n}` : `${premier}+${n - premier}`;
     if (a === ENLEVER) return `${premier}−${premier - n}`;
     if (a === TABLES) return trou ? `${premier}×?=${premier * n}` : `${premier}×${n / premier}`;
@@ -165,9 +170,9 @@
     const [jour, seconde, situation, nombre, e1, e2] = rangee;
     const a = Math.floor(situation / 4) % 40;
     const m = PORTES[Math.floor(situation / 1280)];
-    const n = Math.floor(nombre / 101);
-    const garde = nombre % 101;
-    const o = calculDe(a, m, n, garde);
+    const n = Math.floor((nombre % TROIS) / 101);
+    const garde = (nombre % TROIS) % 101;
+    const o = calculDe(a, m, n, garde, Math.floor(nombre / TROIS));
     return {
       t: instantDe(jour, seconde), c: situation % 4, a, p: PALIERS[Math.floor(situation / 160) % 8], m, n,
       e: [e1 % PAS, e2 % PAS].filter(Boolean).map((e) => e - 1), ...(o ? { o } : {}),
