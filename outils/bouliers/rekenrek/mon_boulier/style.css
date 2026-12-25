@@ -564,6 +564,9 @@ button.point-ligne:active { background: #cfe2f1; }
 
 /* Le nombre du jour : la carte, un nombre au centre et quatre cases autour */
 .bandeau-jour { display: flex; align-items: center; gap: 2rem; padding: 1.2rem 3rem 1.2rem 1.4rem; border-radius: 2.8rem; background: #fff; box-shadow: 0 .6rem 0 #c3d9ea; font-size: 3.2rem; transition: transform .2s ease-out; }
+.bandeau-jour:not(.faite) { outline: .5rem solid var(--orange); }
+.bandeau-jour.faite { background: #f3fbf5; box-shadow: 0 .6rem 0 #a9d9c4; }
+.fait-jour { width: 4.8rem; height: 4.8rem; border-radius: 50%; background: var(--vert); color: #fff; display: grid; place-items: center; }
 .bandeau-jour strong { min-width: 9rem; padding: .4rem 1.4rem; border-radius: 1.8rem; background: var(--encre); color: #fff; font-size: 5rem; line-height: 1.2; }
 .bandeau-jour.lu, .case-jour.lu { transform: scale(1.03); outline: .6rem solid var(--orange); }
 .menu:has(.bandeau-jour) { gap: 2.2rem; }
@@ -594,6 +597,11 @@ button.point-ligne:active { background: #cfe2f1; }
 .case-jour:nth-child(-n + 2) .dans { padding-bottom: 3rem; }
 .calcul-jour .vide, .rond-jour .vide { border-style: dashed; border-color: #8ba0b5; color: #5d7389; }
 .calcul-jour .trouve, .rond-jour .trouve { border-color: #0a8f8a; color: var(--vert); }
+.calcul-jour .petites-billes { display: grid; gap: .6rem; }
+.petites-billes i { min-width: 0; height: auto; padding: .7rem 1rem; }
+.petites-billes i svg { width: 30rem; max-width: 100%; height: auto; }
+.petites-billes .autre { opacity: .5; }
+.image-jour svg { width: 13rem; height: 13rem; }
 .rond-jour { position: relative; width: 28rem; height: 17.6rem; font-size: 3.4rem; }
 .rond-jour svg { position: absolute; inset: 0; }
 .rond-jour i { position: absolute; left: 1.4rem; bottom: 0; min-width: 0; width: 8rem; padding: 0; border-radius: 50%; }
@@ -643,3 +651,24 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .bandeau-jour { font-size: 2.6rem; }
 [data-forme="petite"] .bandeau-jour strong { font-size: 3.6rem; min-width: 7rem; }
 @media (prefers-reduced-motion: reduce) { .bandeau-jour, .case-jour { transition: none; } }
+[data-forme="petite"] .petites-billes i { min-width: 0; height: auto; padding: .4rem .5rem; }
+[data-forme="petite"] .petites-billes i svg { width: 17rem; }
+[data-forme="haute"] .petites-billes i { min-width: 0; height: auto; }
+[data-forme="petite"] .image-jour svg { width: 9rem; height: 9rem; }
+.pied-jour .action.clair { background: #fff; }
+.claps-jour { display: flex; align-items: center; gap: 2rem; font-size: 3.8rem; }
+.claps-jour i { min-width: 8rem; height: 8rem; padding: 0 1rem; border: .4rem solid #a9c6dc; border-radius: 1.8rem; background: #fff; display: grid; place-items: center; font-style: normal; font-weight: 700; }
+.claps-jour .vide { border-style: dashed; border-color: #8ba0b5; color: #5d7389; }
+.claps-jour .trouve { border-color: #0a8f8a; color: var(--vert); }
+.mains-jour { display: flex; justify-content: center; gap: 1.6rem; }
+.mains-jour svg { width: auto; height: 15rem; max-width: 48%; }
+[data-forme="petite"] .claps-jour { gap: .6rem; font-size: 2.4rem; }
+[data-forme="petite"] .claps-jour i { min-width: 5rem; height: 5rem; padding: 0; }
+[data-forme="petite"] .mains-jour svg { height: 10rem; }
+.calcul-jour.phrase-jour i { height: auto; min-height: 8rem; padding: .6rem 1.4rem; white-space: normal; }
+[data-forme="petite"] .calcul-jour.phrase-jour i { min-height: 5rem; padding: .4rem .8rem; }
+[data-forme="petite"] .pied-jour { gap: .8rem; }
+[data-forme="petite"] .pied-jour > :not(button) { display: none; } /* les quatre coches le disent déjà */
+[data-forme="petite"] .pied-jour .action { padding: 0 1.6rem; font-size: 2.2rem; white-space: nowrap; }
+[data-forme="petite"] .case-jour { padding-bottom: 3.8rem; }
+[data-forme="petite"] .calcul-jour:not(.deux-lignes):has(> i:nth-child(4)) i { min-width: 4rem; height: 4.6rem; padding: 0 .2rem; }
