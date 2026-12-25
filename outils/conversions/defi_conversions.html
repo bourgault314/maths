@@ -22,7 +22,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261225-liste">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261225-chasse">
   <link rel="stylesheet" href="./defi_conversions_projeter.css?v=20261225-projeter">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
@@ -113,7 +113,7 @@
   <script src="./conversions_generateurs.js?v=20261225-voisines"></script>
   <script src="./conversions_types.js?v=20261225-liste"></script>
   <script src="./defi_conversions_parcours.js?v=20261225-reglages-4"></script>
-  <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
+  <script src="./defi_conversions_aides.js?v=20261225-chasse"></script>
   <script src="./defi_conversions_retenir.js?v=20261224-erreurs"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
@@ -2574,6 +2574,8 @@
     }
     function aToi(code, {retour, fin, etoile = null, type = null} = {}) {
       const etape = CARTE.etape(code);
+      // (La chasse finie, l'aide remontre l'objet dans la cour.)
+      AIDES.montrerLaCour(CHASSES[etoile] && CHASSES[etoile].every((p, k) => faitsDe(etoile).includes(`chasse${k}`)));
       // Lot R1-refonte (Gwenaël, 18/11 : « Précédent change la question ») :
       // l'élève qui sort de À toi par la flèche et y revient le même jour
       // retrouve sa série là où il l'avait laissée (avant, une nouvelle
@@ -2859,6 +2861,209 @@
       ajouter(defile, cahier, bouton(suite, "", ensuite));
       clavier = ev => { if (ev.key === "Enter") { ev.preventDefault(); ensuite(); } };
     }
+    // ------------------------------------------- La chasse et les cartes
+    // (25/12/2026, Gwenaël) « Mes premiers repères » : l'élève cherche
+    // lui-même ses repères dans une cour d'école (vue en 3D, à l'échelle),
+    // puis les retrouve de tête. Deux parties, les mêmes que celles des
+    // paires. La 3D (three.js, puis la chasse) ne se charge qu'à l'ouverture
+    // de la chasse. Sans 3D, ou sur un appareil trop lent, ses deux lignes ne
+    // sont pas dans la liste : les cartes et la leçon suffisent.
+    const CHASSES = {R1: [
+      {nom: "longueurs", sous: "1 mm, 1 cm, 1 dm, 1 m, 1 km", missions: [0, 1, 2, 3, 4]},
+      {nom: "masses, contenances", sous: "1 g, 1 kg, 1 t, 1 dL, 33 cL, 1 L", missions: [5, 6, 7, 8, 9, 10]}
+    ]};
+    const FICHIERS_CHASSE = ["../../assets/vendor/three-0.128.0/three.min.js", "./defi_conversions_chasse.js?v=20261225-chasse"];
+    const CHASSE_PATIENCE = 20000;
+    // (Un appareil trop lent n'essaie plus de la journée.)
+    const CLE_SANS_3D = "mathsgo-defi-conversions-sans-3d";
+    let trois = null;
+    function chassePossible() {
+      if (trois === null) {
+        try {
+          const g = document.createElement("canvas").getContext("webgl");
+          trois = Boolean(g);
+          const x = g && g.getExtension("WEBGL_lose_context");
+          if (x) x.loseContext();
+        } catch (e) { trois = false; }
+        try { if (stockage().getItem(CLE_SANS_3D) === String(etat.jour)) trois = false; } catch (e) { /* rien */ }
+      }
+      return trois;
+    }
+    function chasseImpossible() {
+      trois = false;
+      try { stockage().setItem(CLE_SANS_3D, String(etat.jour)); } catch (e) { /* rien */ }
+    }
+    let chasseChargee = null;
+    function chargerChasse() {
+      if (window.MATHSGO_CHASSE) return Promise.resolve();
+      if (!chasseChargee) {
+        chasseChargee = FICHIERS_CHASSE.reduce((avant, src) => avant.then(() => new Promise((oui, non) => {
+          const s = document.createElement("script");
+          s.src = src;
+          s.onload = oui;
+          s.onerror = () => { s.remove(); non(new Error(src)); };
+          document.head.appendChild(s);
+        })), Promise.resolve());
+        chasseChargee.catch(() => { chasseChargee = null; });
+      }
+      return chasseChargee;
+    }
+    // Il quitte une activité et il y revient : elle reprend là où il en
+    // était, tant que la page reste ouverte. (Une séance, un élève.)
+    const commencees = {};
+    const cartesRatees = {};
+    const cleCommencee = (code, id) => `${etat.seance ? etat.seance.id : 0} ${code} ${id}`;
+    const commencee = (code, id) => commencees[cleCommencee(code, id)] || (commencees[cleCommencee(code, id)] = {});
+    const enTrain = (code, id) => { const c = commencees[cleCommencee(code, id)]; return Boolean(c && (c.m || c.pile)); };
+    const oublierCommencee = (code, id) => { delete commencees[cleCommencee(code, id)]; };
+    function chasse(code, k) {
+      const revenir = () => ouvrirListe(code);
+      const id = `chasse${k}`;
+      ecranQuestionFin(nomLecon(CARTE.etoile(code).etape), "J'apprends", revenir);
+      cadre.classList.add("chasse-ecran");
+      cadre.querySelector(".bseance .chip").replaceWith(el("span"));
+      const hote = el("div", "chasse");
+      const attend = el("div", "chasse-attend", "La cour arrive…");
+      hote.appendChild(attend);
+      ajouter(hote);
+      const encoreLa = () => hote.isConnected;
+      // Rien n'arrive (réseau coupé ou trop lent) : il le sait, il réessaie
+      // ou il retourne à la liste. Jamais un écran bloqué.
+      const pasArrivee = mots => {
+        if (!encoreLa() || !attend.isConnected) return;
+        attend.textContent = "";
+        attend.append(el("div", "", T(mots)), bouton("Réessayer", "cl", () => chasse(code, k)), bouton("La liste →", "", revenir));
+      };
+      const garde = setTimeout(() => pasArrivee("La cour met trop de temps à arriver."), CHASSE_PATIENCE);
+      chargerChasse().then(() => new Promise(suite => requestAnimationFrame(() => setTimeout(suite, 30)))).then(() => {
+        clearTimeout(garde);
+        if (!encoreLa() || !attend.isConnected) return;
+        const vue = el("div", "chasse");
+        const sans3d = () => {
+          chasseImpossible();
+          if (!cadre.contains(vue)) return;
+          ouvrirListe(code, {mot: "La cour en 3D est trop lourde pour cet appareil. Apprends avec la leçon et les cartes."});
+        };
+        hote.replaceWith(vue);
+        try {
+          window.MATHSGO_CHASSE.monter(vue, {missions: CHASSES[code][k].missions, mot: "J'ai tout trouvé →", reprise: commencee(code, id), impossible: sans3d,
+            fin() { oublierCommencee(code, id); noterFait(code, id); noterSeance(); ouvrirListe(code, {fini: id, reussi: true}); }});
+        } catch (e) { sans3d(); }
+      }).catch(() => { clearTimeout(garde); pasArrivee("La cour n'arrive pas. Vérifie ta connexion."); });
+    }
+    function cartes(code, k) {
+      const e = CARTE.etoile(code);
+      const id = `cartes${k}`;
+      const objets = G.partiePaires(e.etape, k, graine()).cartes.filter(c => c.sorte === "objet").map(c => c.repere);
+      // (Les cartes ratées dans l'autre partie reviennent avec celle-ci.)
+      const autres = (cartesRatees[cleCommencee(code, "")] || []).filter(r => !objets.includes(r));
+      cartesDeTete(e.etape, objets.concat(autres), () => ouvrirListe(code), (rates, toutes) => {
+        oublierCommencee(code, id);
+        cartesRatees[cleCommencee(code, "")] = rates;
+        if (toutes) noterFait(code, id);
+        noterSeance();
+        ouvrirListe(code, {fini: id, reussi: toutes});
+      }, commencee(code, id));
+    }
+
+    // Les cartes à retrouver de tête. Une carte montre l'objet ; l'élève
+    // cherche sa mesure dans sa mémoire et la touche parmi TOUTES celles de
+    // l'étoile (toujours les mêmes, à la même place : rien ne se devine par
+    // élimination) ; la carte se retourne et montre la mesure. Juste : la
+    // carte s'en va. Ratée : elle revient deux cartes plus loin, et encore
+    // une fois à la fin. Trois erreurs : elle attend un autre jour.
+    const CARTE_ECART = 2;
+    const CARTE_ERREURS = 3;
+    function cartesDeTete(code, reperes, retour, ensuite, reprise = {}) {
+      const mesureDe = {};
+      const objetDe = {};
+      const phraseDe = {};
+      const rangs = [];
+      for (let k = 0; k < G.partiesPaires(code).length; k += 1) {
+        const p = G.partiePaires(code, k, 1);
+        p.cartes.forEach(c => { if (c.sorte === "objet") { mesureDe[c.repere] = c.mesure; objetDe[c.repere] = c.texte; } });
+        Object.assign(phraseDe, p.phrases);
+      }
+      [["mm", "cm", "dm", "m", "km"], ["g", "kg", "t"], ["cL", "dL", "L"]].forEach(unites => {
+        rangs.push(Object.values(mesureDe).filter(m => unites.includes(m.split(/\s/)[1])).sort((a, b) => unites.indexOf(a.split(/\s/)[1]) - unites.indexOf(b.split(/\s/)[1])));
+      });
+      let pile = reprise.pile || [...new Set(reperes)];
+      const total = reprise.total || pile.length;
+      const erreurs = reprise.erreurs || {};
+      let sues = reprise.sues || 0;
+      const rates = reprise.rates || [];
+      const poser = () => {
+        ecranQuestionFin(nomLecon(code), "J'apprends", retour);
+        cadre.classList.add("carte-tete");
+        cadre.querySelector(".bseance .chip").replaceWith(el("span"));
+        if (!pile.length) { fini(); return; }
+        const r = pile[0];
+        const consigne = el("div", "consigne2", T("Cherche la mesure dans ta tête, puis touche-la."));
+        const scene = el("div", "tcarte");
+        const recto = el("div", "tface");
+        recto.append(AIDES.imageRepere(r), el("div", "tnom", T(objetDe[r])), el("div", "tquoi", "?"));
+        const verso = el("div", "tface verso");
+        verso.append(AIDES.imageRepere(r), el("div", "tmes", mesureDe[r]), el("div", "tnom", T(phraseDe[r])));
+        scene.append(recto, verso);
+        const compte = el("div", "tcompte", `${sues} ${sues > 1 ? "cartes sues" : "carte sue"} sur ${total}`);
+        const choix = el("div", "tchoix");
+        const bas = el("div", "tbas");
+        const boutons = [];
+        rangs.forEach(ms => {
+          const l = el("div", "trang");
+          ms.forEach(m => {
+            const b = el("button", "", m);
+            b.type = "button";
+            b.addEventListener("click", () => repondre(b, m));
+            boutons.push(b);
+            l.appendChild(b);
+          });
+          choix.appendChild(l);
+        });
+        bas.appendChild(choix);
+        ajouter(consigne, scene, compte, bas);
+        let repondu = false;
+        function repondre(b, m) {
+          if (repondu) return;
+          repondu = true;
+          const juste = m === mesureDe[r];
+          boutons.forEach(x => { x.disabled = true; if (x.textContent === mesureDe[r]) x.classList.add("juste"); });
+          if (!juste) b.classList.add("faux");
+          scene.classList.add("tournee", juste ? "ok" : "ko");
+          recto.setAttribute("aria-hidden", "true");
+          pile.shift();
+          if (juste) {
+            // (Ratée puis retrouvée : encore une fois, à la fin.)
+            if (erreurs[r] && !erreurs[r].revue) { erreurs[r].revue = true; if (pile.length) pile.push(r); else sues += 1; }
+            else sues += 1;
+          } else {
+            const x = erreurs[r] || (erreurs[r] = {n: 0, revue: false});
+            x.n += 1;
+            x.revue = false;
+            if (!rates.includes(r)) rates.push(r);
+            if (x.n < CARTE_ERREURS) { pile = pile.filter(y => y !== r); pile.splice(Math.min(CARTE_ECART, pile.length), 0, r); }
+          }
+          Object.assign(reprise, {pile, total, erreurs, sues, rates});
+          compte.textContent = `${sues} ${sues > 1 ? "cartes sues" : "carte sue"} sur ${total}`;
+          consigne.textContent = juste ? "Oui !" : T(erreurs[r].n < CARTE_ERREURS ? "Pas encore. Regarde bien : cette carte va revenir." : "Pas encore. On la reverra un autre jour.");
+          consigne.classList.add(juste ? "ok" : "ko");
+          if (juste) { apresDelai(poser, 1300); return; }
+          const suite = bouton("Suivant →", "", poser);
+          choix.classList.add("vue");
+          choix.appendChild(suite);
+          clavier = ev => { if (ev.key === "Enter") { ev.preventDefault(); poser(); } };
+        }
+      };
+      const fini = () => {
+        const mots = el("div", "tfin");
+        mots.append(el("b", "", sues === total ? `Tu as retrouvé tes ${total} cartes !` : `Tu as retrouvé ${sues} ${sues > 1 ? "cartes" : "carte"} sur ${total}.`),
+          el("span", "", T(rates.length ? "Ces cartes t'ont fait chercher :" : "Toutes du premier coup.")));
+        rates.forEach(r => mots.appendChild(AIDES.carteRepere(r)));
+        ajouter(mots, bouton("Continuer →", "", () => ensuite(rates, sues === total)));
+      };
+      poser();
+    }
+
     // Le jeu de paires (08/12/2026, Gwenaël : « les cartes qui vont
     // ensemble… pour apprendre, il en faudrait plus, des paires »). Des
     // cartes retournées : un objet, une mesure. On en retourne deux ; si
@@ -3617,6 +3822,14 @@
       const marques = marquesTypes(code);
       TYPES.types(code).forEach(t => lignes.push({id: t.n, nom: t.nom || e.nom, sous: t.exemple, marque: marques[t.n - 1], jouer: jouer(t.n)}));
       if (TYPES.types(code).length) return lignes;
+      // (La chasse, puis les cartes. L'étoile déjà apprise : à revoir s'il
+      // veut, jamais proposées par « Continuer ».)
+      (CHASSES[code] || []).forEach((p, k) => {
+        if (chassePossible()) {
+          lignes.push({id: `chasse${k}`, nom: `Je cherche : ${p.nom}`, sous: `${p.missions.length} mesures à trouver dans la cour`, jeu: finie, marque: faits.includes(`chasse${k}`) ? "ok" : null, jouer: () => chasse(code, k)});
+        }
+        lignes.push({id: `cartes${k}`, nom: `De tête : ${p.nom}`, sous: p.sous, jeu: finie, marque: faits.includes(`cartes${k}`) ? "ok" : null, jouer: () => cartes(code, k)});
+      });
       if (G.partiesPaires(e.etape)) {
         lignes.push({id: "paires", nom: "Les paires", sous: "Un objet et sa mesure", jeu: true, marque: faits.includes("paires") ? "ok" : null,
           jouer: () => jeuPaires(e.etape, tout => { if (tout) noterFait(code, "paires"); noterSeance(); revenir(); }, {retour: revenir})});
@@ -3626,26 +3839,28 @@
       lignes.push({id: "questions", nom: "Les questions", sous: "Avec l'aide, puis tout seul", marque: faits.includes("questions") || finie ? "ok" : null, jouer: jouer(null)});
       return lignes;
     }
-    function ouvrirListe(code, {fini = null, reussi = false} = {}) {
+    function ouvrirListe(code, {fini = null, reussi = false, mot = null} = {}) {
       const e = CARTE.etoile(code);
       const lignes = lignesListe(code);
       etat.lecon = code;
       const g = etat.aToiEnCours;
-      const enCours = !PROF && g && g.etoile === code && g.jour === etat.jour && g.reponses.length ? (g.type ? g.type.n : "questions") : null;
+      const enCours = !PROF && g && g.etoile === code && g.jour === etat.jour && g.reponses.length ? (g.type ? g.type.n : "questions") : (lignes.find(l => enTrain(code, l.id)) || {id: null}).id;
+      const commencee = l => l.id === enCours || enTrain(code, l.id);
       ecranQuestionFin(e.nom, "J'apprends");
       cadre.querySelector(".bseance .chip").replaceWith(el("span"));
+      if (mot) ajouter(el("div", "verd neutre", T(mot)));
       if (fini) {
         const aVoir = !PROF && !reussi && P.etatsDeLaLigne(etat.parcours, [code])[0].aVoir;
         ajouter(el("div", `verd ${reussi ? "ok" : "neutre"}`, T(reussi ? "Réussi !" : aVoir ? "Parles-en à ton professeur : on la reverra en classe." : "Pas encore. Tu pourras y revenir.")));
       }
-      const liste = el("div", `types${lignes.length > 4 ? " cinq" : ""}`);
+      const liste = el("div", `types${lignes.length > 4 ? " cinq" : ""}${lignes.length > 5 ? " huit" : ""}`);
       lignes.forEach(l => {
         const b = el("button", `type${l.marque ? ` ${l.marque}` : ""}`);
         b.type = "button";
         b.dataset.ligne = l.id;
         const nom = el("span", "n");
         nom.append(el("b", "", T(l.nom)), el("small", "", T(l.sous)));
-        b.append(el("i", "rd", l.marque === "ok" ? "✓" : ""), nom, el("em", "", l.marque === "revoir" ? "à revoir" : l.id === enCours ? "en cours" : ""), el("i", "fl"));
+        b.append(el("i", "rd", l.marque === "ok" ? "✓" : ""), nom, el("em", "", l.marque === "revoir" ? "à revoir" : commencee(l) ? "en cours" : ""), el("i", "fl"));
         b.setAttribute("aria-label", `${l.nom}${l.marque === "ok" ? (l.id === "lecon" ? ", vue" : ", réussi") : l.marque === "revoir" ? ", à revoir" : ""}`);
         b.addEventListener("click", l.jouer);
         liste.appendChild(b);

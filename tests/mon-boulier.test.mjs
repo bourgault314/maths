@@ -431,8 +431,9 @@ test("j'écris : le bon chiffre passe, un autre se lit, le miroir et le gribouil
   assert.equal(lire(envers(trois), 3), "envers");
   assert.equal(lire(envers(sept), 7), "envers");
   assert.equal(lire([[[10, 10], [90, 130]], [[90, 10], [10, 130]], [[50, 5], [50, 135]], [[5, 70], [95, 70]]], 4), null);
-  // Un point posé par mégarde ne fait pas d'erreur de calcul.
-  assert.doesNotThrow(() => lire([[[50, 50]]], 5));
+  // Un point posé par mégarde n'est pas un 1, et ne compte pas d'erreur.
+  for (const point of [[[50, 50]], [[50, 50], [53, 58], [51, 61]]]) for (let c = 0; c < 10; c += 1) assert.equal(lire([point], c), null);
+  assert.equal(lire([[[50, 40], [50, 66], [50, 90]]], 1), 1);
 });
 
 test("l'aide : on refait soi-même, rien ne compte, et le nombre revient", () => {
@@ -575,7 +576,8 @@ test("les évaluations : le tirage est équilibré, sans question ni place qui r
       for (const nom of new Set(noms)) fois.set(nom, (fois.get(nom) || 0) + 1);
       q.forEach((s, j) => { if (dur(s)) places[j] += 1; });
     }
-    assert.ok(ordres.size >= passages - 2, `${ou} : toujours dans le même ordre`);
+    // Cinq doubles seulement, chacun deux fois et loin l'un de l'autre : moins d'ordres possibles, mais l'ordre change quand même.
+    assert.ok(ordres.size >= (fois.size > 6 ? passages - 2 : 0.8 * passages), `${ou} : toujours dans le même ordre`);
     assert.ok(Math.max(...places) - Math.min(...places) < 0.3 * passages, `${ou} : les pièges ont une place préférée`);
     // Dès qu'il y a de quoi varier, aucune question ne tombe presque à chaque fois.
     if (fois.size > 20) assert.ok(Math.max(...fois.values()) < 0.92 * passages, `${ou} : ${[...fois].sort((x, y) => y[1] - x[1])[0]}`);
@@ -764,7 +766,7 @@ test("quatre choix : la bonne réponse n'a pas de place préférée", () => {
     for (let i = 0; i < 4000; i += 1) { vues[choix(s).indexOf(s.attendu)] += 1; M.repondre(s, s.attendu); M.questionSuivante(s, suite); }
     return vues;
   };
-  for (const [a, m, choix] of [[LIRE, "lettres", (s) => M.choixVoisins(s.nombre, 100, s.place)], [M.SUITE, "suite", (s) => M.choixVoisins(s.attendu, 100, s.place)], [M.DROITE, "entre", (s) => M.choixDizaines(s.attendu, s.place)]]) {
+  for (const [a, m, choix] of [[LIRE, "lettres", (s) => M.choixVoisins(s.nombre, 100, s.place)], [M.SUITE, "suite", (s) => M.choixVoisins(s.attendu, 100, s.place)], [M.DROITE, "entre", (s) => M.choixDizaines(s.attendu, 100, s.place)]]) {
     const vues = places(a, m, choix);
     assert.ok(Math.min(...vues) > 600 && Math.max(...vues) < 1400, `${a} ${vues}`);
   }
@@ -893,4 +895,47 @@ test("dans un menu, la prochaine activité est la première qui n'est pas faite,
     assert.equal(E.prochaine(evaluations, journal, c, p, menu), null);
     assert.ok(M.activites(p, menu, c).length === 0 || E.groupeFait(evaluations, journal, c, p, menu));
   })));
+});
+
+test("deux questions pareilles dans une évaluation : seulement quand il n'y en a pas assez de différentes", () => {
+  const suite = hasard(31);
+  const paire = (s) => [...(s.termes || s.cartes)].sort((a, b) => a - b).join();
+  for (const e of toutesLesEvaluations()) {
+    const cle = (s) => ([M.SIGNES, M.RANGER].includes(e.activite) ? paire(s) : e.activite === M.COMPARER ? [...s.paire].sort((a, b) => a - b).join() : e.activite === M.PROBLEMES ? `${s.porte} ${s.tire}` : s.tire);
+    const reserve = new Set(e.portes.flatMap((q) => M.tirables(e.activite, e.palier, q.replace("-tete", ""))));
+    for (let i = 0; i < 60; i += 1) {
+      const cles = E.tirer(e, [], suite).map(cle);
+      const ou = `${e.id} ${e.classe} ${e.palier} : ${cles}`;
+      if ([M.SIGNES, M.RANGER, M.COMPARER].includes(e.activite)) assert.equal(new Set(cles).size, 10, ou);
+      // Chacune deux fois : jamais l'une juste après l'autre.
+      if (reserve.size <= 5) cles.forEach((c, k) => assert.ok(k === 0 || c !== cles[k - 1], ou));
+    }
+  }
+});
+
+test("l'addition posée en évaluation : un résultat juste ne cache ni des nombres mal recopiés, ni une retenue fausse", () => {
+  const serie = M.question(100, COLONNES, "aposer", 49005);
+  const juste = { lignes: [["4", "9"], ["", "5"]], u: "4", r: "1", d: "5" };
+  assert.equal(M.valeurJugee(serie, juste), 54);
+  assert.equal(M.valeurJugee(serie, { ...juste, r: "" }), 54, "la retenue peut rester en tête");
+  assert.equal(M.valeurJugee(serie, { ...juste, lignes: [["", "5"], ["4", "9"]] }), 54, "dans l'ordre qu'on veut");
+  for (const faute of [{ lignes: [["", "1"], ["", "1"]] }, { lignes: [["4", "9"], ["5", ""]] }, { r: "9" }, { d: "4" }]) {
+    const v = M.valeurJugee(serie, { ...juste, ...faute });
+    assert.ok(v !== 54 && M.entier(v, 0, 999), JSON.stringify(faute));
+  }
+});
+
+test("les choix restent dans le palier, et la bonne dizaine n'a pas de place préférée", () => {
+  const suite = hasard(5);
+  for (const [palier, dernier] of [[59, 60], [100, 100]]) {
+    const places = [0, 0, 0, 0];
+    for (let i = 0; i < 8000; i += 1) {
+      const n = 11 + Math.floor(suite() * (Math.min(99, palier) - 10));
+      const d = Math.floor(n / 10) * 10;
+      const choix = M.choixDizaines(d, palier, Math.floor(suite() * 4));
+      assert.ok(choix[0] >= 0 && choix[3] <= dernier && choix.includes(d));
+      places[choix.indexOf(d)] += 1;
+    }
+    assert.ok(places.every((x) => x > 0.14 * 8000 && x < 0.36 * 8000), `${palier} : ${places}`);
+  }
 });

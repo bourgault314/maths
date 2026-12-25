@@ -64,8 +64,8 @@
       piste: [
         (a, b) => `Ton pion est sur la case ${a}. Tu avances de ${b}. Sur quelle case arrives-tu ?`,
         (a, b) => `Ton pion est sur la case ${a}. Tu recules de ${b}. Sur quelle case arrives-tu ?`,
-        (a, b) => `Tu es sur la case ${a}. Tu tires la carte ${b} : tu avances. Où arrives-tu ?`,
-        (a, b) => `Tu es sur la case ${a}. Tu tires la carte ${b} : tu recules. Où arrives-tu ?`],
+        (a, b) => `Tu es sur la case ${a}. Tu tires la carte ${b} : tu avances de ${b}. Où arrives-tu ?`,
+        (a, b) => `Tu es sur la case ${a}. Tu tires la carte ${b} : tu recules de ${b}. Où arrives-tu ?`],
       fois: [
         (a, b) => `Il y a ${a} sacs. Dans chaque sac, il y a ${bille(b)}. Combien de billes en tout ?`,
         (a, b) => `Tu achètes ${a} paquets de ${gateau(b)}. Combien de gâteaux as-tu ?`,
@@ -112,8 +112,8 @@
       piste: [
         (a, b) => `Your counter is on square ${a}. You move forward ${b}. Which square do you land on?`,
         (a, b) => `Your counter is on square ${a}. You move back ${b}. Which square do you land on?`,
-        (a, b) => `You are on square ${a}. You draw card ${b}: move forward. Where do you land?`,
-        (a, b) => `You are on square ${a}. You draw card ${b}: move back. Where do you land?`],
+        (a, b) => `You are on square ${a}. You draw card ${b}: move forward ${b}. Where do you land?`,
+        (a, b) => `You are on square ${a}. You draw card ${b}: move back ${b}. Where do you land?`],
       fois: [
         (a, b) => `There are ${a} bags. Each bag has ${b} marbles. How many marbles in all?`,
         (a, b) => `You buy ${a} packs of ${b} cakes. How many cakes do you have?`,

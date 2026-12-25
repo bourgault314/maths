@@ -339,7 +339,11 @@ async function scenarioPremierJour(navigateur, base, taille) {
   // J'apprends : On te montre (un temps par repère), la liste, À toi.
   await bouton(page, "J'apprends");
   // La liste (25/12/2026) : la leçon, les paires, « Relie », les questions.
-  assert.deepEqual(await page.locator(".type").evaluateAll(l => l.map(b => b.dataset.ligne)), ["lecon", "paires", "relie", "questions"], `${ou} : la liste d'une étoile par cœur`);
+  // « Mes premiers repères » a en plus la chasse dans la cour en 3D et les
+  // cartes de tête ; sans 3D sur l'appareil, les deux chasses ne se proposent pas.
+  const en3D = await page.evaluate(() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl") || c.getContext("experimental-webgl")); } catch (e) { return false; } });
+  assert.deepEqual(await page.locator(".type").evaluateAll(l => l.map(b => b.dataset.ligne)),
+    ["lecon", "chasse0", "cartes0", "chasse1", "cartes1", "paires", "relie", "questions"].filter(l => en3D || !l.startsWith("chasse")), `${ou} : la liste de la première étoile`);
   await tientEntier(page, `${ou}, la liste`);
   await bouton(page, "Commencer");
   const nTemps = await page.evaluate(() => window.MATHSGO_CONVERSIONS_CARTE.etape("R1").apprends.length);
