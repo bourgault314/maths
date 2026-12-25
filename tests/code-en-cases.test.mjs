@@ -246,6 +246,13 @@ test("à l'ordinateur : le trait est là tout de suite, comme avant", t => {
   assert.ok(boite.classList.contains("actif"));
 });
 
+test("tablette : la carte monte juste assez pour rester au-dessus du clavier, jamais plus haut que l'écran", () => {
+  assert.equal(CEC.montee(320, 554, 0, 412), 152, "la carte dépasse sous le clavier : elle monte de ce qui manque");
+  assert.equal(CEC.montee(100, 300, 0, 700), 0, "elle est déjà au-dessus : rien ne bouge");
+  assert.equal(CEC.montee(150, 600, 0, 300), 140, "carte plus grande que la place : son haut reste à l'écran");
+  assert.equal(CEC.montee(320, 554, 50, 462), 102, "page déjà remontée par l'élève : on en tient compte");
+});
+
 // ----------------------------------------------------- la copie et les pages
 
 test("la copie du serveur est identique, octet pour octet", () => {

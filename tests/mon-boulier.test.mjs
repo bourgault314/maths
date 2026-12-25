@@ -173,7 +173,7 @@ test("sans le boulier : à partir du CP seulement ; chaque palier a ses activit�
   assert.deepEqual(M.activites(100, "calcule", 2), M.MENUS.calcule);
   assert.deepEqual(M.activites(59, "cherche", 1), [DOUBLES, MOITIES, PROBLEMES]);
   // Aucune activité n'est oubliée ni rangée deux fois, et un groupe n'est jamais réduit à une case.
-  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 23 }, (_, a) => a));
+  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 24 }, (_, a) => a));
   M.CLASSES.forEach((c, classe) => c.paliers.forEach((p) => M.groupes(p, classe).forEach((g) => assert.ok(M.activites(p, g, classe).length >= 2, `${classe} ${p} ${g}`))));
 });
 
@@ -365,7 +365,7 @@ test("comparer : une seule erreur, puis la réponse ; le bilan des nombres n'en 
 
 test("une mémoire abîmée ne casse rien", () => {
   for (const texte of [null, "", "{", "[]", "3", '{"classe":9,"palier":4,"langue":"es"}']) assert.equal(M.relire(texte).classe, null);
-  assert.deepEqual(M.relire('{"classe":1,"palier":5,"langue":"en","bleu":true}'), { langue: "en", classe: 1, palier: 10, bleu: true, voix: null });
+  assert.deepEqual(M.relire('{"classe":1,"palier":5,"langue":"en","bleu":true}'), { langue: "en", classe: 1, palier: 10, bleu: true, voix: null, son: true });
   assert.equal(M.relire('{"voix":false}').voix, false);
   assert.equal(M.relire('{"voix":"oui"}').voix, null);
   for (const texte of [null, "{}", "[null,3,{}]", '[[1,0,2,10,"<b>",3,[]]]', '[[1,0,2,10,"chiffres",3,["x"]]]']) assert.deepEqual(M.relireJournal(texte), []);
@@ -380,4 +380,87 @@ test("la page est au plan du site et n'appelle aucun autre site", () => {
     assert.doesNotMatch(readFileSync(new URL(f, dossier), "utf8"), /https?:\/\//, f);
   }
   assert.match(readFileSync(new URL("../sitemap.xml", import.meta.url), "utf8"), /mon_boulier/);
+});
+
+test("la voix : les voix robotiques d'Apple passent après toutes les autres", () => {
+  const v = (name, lang, localService = true) => ({ name, lang, localService, voiceURI: name });
+  const ipad = [v("Eddy (Français (France))", "fr-FR"), v("Mamie (Français (France))", "fr-FR"), v("Jacques", "fr-FR"), v("Thomas", "fr-FR"), v("Amélie", "fr-CA"), v("Daniel", "en-GB")];
+  assert.equal(M.meilleureVoix(ipad, "fr").name, "Thomas");
+  assert.equal(M.meilleureVoix([...ipad, v("Marie", "fr-FR")], "fr").name, "Marie");
+  assert.equal(M.meilleureVoix(ipad, "en").name, "Daniel");
+  assert.equal(M.meilleureVoix([ipad[0], v("Amélie", "fr-CA")], "fr").name, "Amélie");
+  assert.equal(M.meilleureVoix([ipad[0]], "fr").name, "Eddy (Français (France))", "plutôt une voix robotique que rien");
+  assert.equal(M.meilleureVoix([v("Google français", "fr-FR", false), v("Microsoft Paul", "fr-FR")], "fr").name, "Microsoft Paul");
+  assert.equal(M.meilleureVoix([], "fr"), null);
+});
+
+test("rouvrir une activité continue le même paquet", () => {
+  const h = hasard(5);
+  let avant = null;
+  const vus = [];
+  for (let i = 0; i < 40; i += 1) {
+    avant = M.nouvelleSerie(5, h, { activite: CONSTRUIRE, porte: "chiffres", avant });
+    assert.notEqual(avant.nombre, vus.at(-1));
+    vus.push(avant.nombre);
+  }
+  for (let n = 1; n <= 5; n += 1) assert.ok(vus.filter((x) => x === n).length >= 5, `${n} revient assez souvent`);
+});
+
+test("j'écris : le bon chiffre passe, un autre se lit, le miroir et le gribouillis ne comptent pas d'erreur", async () => {
+  await import("../outils/bouliers/rekenrek/mon_boulier/ecriture.js");
+  const { lire } = globalThis.MonBoulierEcriture;
+  const arc = (cx, cy, rx, ry, a, b) => Array.from({ length: 25 }, (_, i) => { const t = ((a + ((b - a) * i) / 24) * Math.PI) / 180; return [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]; });
+  const zero = [arc(50, 70, 30, 52, -90, 270)];
+  const un = [[[26, 48], [54, 16], [54, 124]]];
+  const trois = [[...arc(48, 40, 28, 25, -150, 90), ...arc(48, 95, 32, 30, -90, 140)]];
+  const sept = [[[20, 16], [80, 16], [42, 126]], [[36, 70], [72, 70]]];
+  const envers = (traits) => traits.map((t) => t.map(([x, y]) => [100 - x, y]));
+  assert.equal(lire(zero, 0), 0);
+  assert.equal(lire(un, 1), 1);
+  assert.equal(lire(trois, 3), 3);
+  assert.equal(lire(sept, 7), 7);
+  assert.equal(lire(zero, 7), 0);
+  assert.equal(lire(trois, 7), 3);
+  assert.equal(lire(envers(trois), 3), "envers");
+  assert.equal(lire(envers(sept), 7), "envers");
+  assert.equal(lire([[[10, 10], [90, 130]], [[90, 10], [10, 130]], [[50, 5], [50, 135]], [[5, 70], [95, 70]]], 4), null);
+  // Un point posé par mégarde ne fait pas d'erreur de calcul.
+  assert.doesNotThrow(() => lire([[[50, 50]]], 5));
+});
+
+test("l'aide : on refait soi-même, rien ne compte, et le nombre revient", () => {
+  const serie = M.nouvelleSerie(10, hasard(4), { activite: CONSTRUIRE, porte: "chiffres" });
+  const aide = serie.nombre;
+  assert.equal(M.aider(serie), "montre");
+  assert.equal(M.repondre(serie, aide), "montre", "la réponse montrée ne se valide pas");
+  M.refaire(serie);
+  assert.equal(M.repondre(serie, aide === 10 ? 9 : aide + 1), "encore");
+  assert.equal(M.repondre(serie, aide), "refait");
+  assert.deepEqual([serie.bonnes, serie.erreurs, M.estBravo(serie)], [0, 0, false]);
+  const suite = Array.from({ length: 3 }, () => M.questionSuivante(serie).nombre);
+  assert.ok(suite.includes(aide));
+  M.repondre(serie, serie.attendu);
+  assert.equal(serie.bonnes, 1, "la question suivante compte de nouveau");
+});
+
+test("le journal garde l'aide et les poussées", () => {
+  const journal = [];
+  const contexte = { c: 0, a: CONSTRUIRE, m: "chiffres" };
+  const serie = M.nouvelleSerie(10, hasard(4), { activite: CONSTRUIRE, porte: "chiffres" });
+  M.noterAide(journal, serie, contexte, 1000);
+  M.questionSuivante(serie);
+  serie.poussees = 4;
+  M.repondre(serie, serie.nombre);
+  M.noter(journal, serie, contexte, serie.nombre, 2000);
+  M.questionSuivante(serie);
+  assert.equal(serie.poussees, 0);
+  M.repondre(serie, 0);
+  M.noter(journal, serie, contexte, 0, 3000);
+  M.noterAide(journal, serie, contexte, 3000);
+  assert.deepEqual(journal.map((l) => [l.e, l.g, l.h]), [[[], undefined, 1], [[], 4, undefined], [[0], undefined, 1]]);
+  assert.deepEqual(M.relireJournal(M.ecrireJournal(journal)), journal);
+  assert.equal(M.ecrireJournal(journal.slice(1, 2)), `[[2,0,1,10,"chiffres",${journal[1].n},[],null,4]]`);
+  const b = M.bilan(journal);
+  assert.deepEqual([b.total, b.justes, b.fausses, b.aidees], [3, 1, 0, 2]);
+  assert.deepEqual([1, 7, 10, 13, 36, 100].map(M.pousseesMini), [1, 1, 1, 2, 4, 10]);
 });

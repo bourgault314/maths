@@ -36,7 +36,7 @@
     // Appareil plein : on laisse partir la moitié la plus ancienne. Sans mémoire du tout, le bilan dure le temps de la visite.
     if (!ecrire(JOURNAL, M.ecrireJournal(journal))) ecrire(JOURNAL, M.ecrireJournal(journal.slice(-Math.ceil(journal.length / 2))));
   }
-  // La dernière ligne du journal vient d'arriver, ou de recevoir une erreur de plus.
+  // La dernière ligne du journal vient d'arriver, ou de recevoir une erreur de plus, ou l'aide.
   function garderDerniere() {
     if (suivie()) suivi.ecrire(P.noter(suivi.lire(), journal.at(-1)));
     else rangerJournal();
@@ -49,6 +49,7 @@
     garderReglages: (reglages) => { const cle = cleReglages(); if (cle) ecrire(cle, JSON.stringify(reglages)); },
     reponses: () => journal,
     noterReponse(serie, contexte, valeur) { M.noter(journal, serie, contexte, valeur, Date.now()); garderDerniere(); },
+    noterAide(serie, contexte) { M.noterAide(journal, serie, contexte, Date.now()); garderDerniere(); },
     noterCompte(classe, palier) { M.noterCompte(journal, classe, palier, Date.now()); garderDerniere(); },
     toutEffacer() { if (suivie()) return; journal = []; rangerJournal(); },
 

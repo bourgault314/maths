@@ -17,8 +17,10 @@
 //           réponse venue de deux appareils
 //         2 la situation : ((porte × 8 + palier) × 40 + activité) × 4 + classe,
 //           la porte et le palier par leur rang dans PORTES et PALIERS
-//         3 le nombre attendu × 101 + le premier terme du calcul (0 : aucun)
-//         4 et 5 les réponses fausses, plus 1 (0 : aucune)
+//         3 le nombre attendu × 101 + le premier terme du calcul ou, pour « Je
+//           construis », le nombre de poussées, 100 au plus (0 : aucun)
+//         4 et 5 les réponses fausses, plus 1 (0 : aucune) ; le 5, plus 1 001
+//           quand l'enfant a demandé l'aide
 //     - `carnet` : [questions, justes du premier coup] sous le numéro de chaque
 //       jour de travail, 300 jours : il reste quand les réponses anciennes sortent.
 //     Ni prénom, ni texte, ni durée, ni voix, ni tracé du doigt.
@@ -66,18 +68,19 @@
     "table-2-tete", "table-3-tete", "table-4-tete", "table-5-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "table-10-tete", "toutes-tete"
   ]);
   // Les noms des activités pour Ma classe : ceux de appli.js, à leur numéro (un test compare).
-  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair"]);
+  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris"]);
   const RANG_PORTE = new Map(PORTES.map((porte, i) => [porte, i]));
   // Les numéros d'activité de core.js dont une réponse garde son calcul.
-  const DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;
+  const CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;
 
+  const AIDE = 1001; // s'ajoute à la dernière place : la réponse avec l'aide n'est ni juste ni fausse
   const LARGEUR = 6; // entiers par réponse
   const PAR_LISTE = 400; // réponses par liste : 2 400 entiers, sous la borne du serveur (2 500)
   const LISTES = 5;
   const REPONSES_MAX = PAR_LISTE * LISTES;
   const JOURS_MAX = 300;
   // Les bornes de chaque place, les mêmes dans _serveur/public/lib/applis.php.
-  const BORNES_REPONSE = Object.freeze([[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 1000], [0, 1000]]);
+  const BORNES_REPONSE = Object.freeze([[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 1000], [0, 2001]]);
   const BORNES_CARNET = Object.freeze([[0, 99999], [0, 99999]]);
 
   function entier(valeur, minimum, maximum, defaut) {
@@ -107,13 +110,13 @@
     const porte = RANG_PORTE.get(ligne.m);
     const palier = PALIERS.indexOf(ligne.p);
     if (porte === undefined || palier < 0) return null;
-    const garde = [AJOUTER, ENLEVER, TABLES].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
+    const garde = ligne.a === CONSTRUIRE ? Math.min(100, ligne.g || 0) : [AJOUTER, ENLEVER, TABLES].includes(ligne.a) ? parseInt(ligne.o, 10) || 0 : 0;
     const rangee = [
       numeroDuJour(ligne.t), secondeDuJour(ligne.t),
       ((porte * 8 + palier) * 40 + ligne.a) * 4 + ligne.c,
       ligne.n * 101 + garde,
       ligne.e.length > 0 ? ligne.e[0] + 1 : 0,
-      ligne.e.length > 1 ? ligne.e[1] + 1 : 0,
+      (ligne.e.length > 1 ? ligne.e[1] + 1 : 0) + (ligne.h ? AIDE : 0),
     ];
     return rangeeValide(rangee) ? rangee : null;
   }
@@ -140,10 +143,12 @@
     const a = Math.floor(situation / 4) % 40;
     const m = PORTES[Math.floor(situation / 1280)];
     const n = Math.floor(nombre / 101);
-    const o = calculDe(a, m, n, nombre % 101);
+    const garde = nombre % 101;
+    const o = calculDe(a, m, n, garde);
     return {
       t: instantDe(jour, seconde), c: situation % 4, a, p: PALIERS[Math.floor(situation / 160) % 8], m, n,
-      e: [e1, e2].filter(Boolean).map((e) => e - 1), ...(o ? { o } : {}),
+      e: [e1, e2 % AIDE].filter(Boolean).map((e) => e - 1), ...(o ? { o } : {}),
+      ...(a === CONSTRUIRE && garde ? { g: garde } : {}), ...(e2 >= AIDE ? { h: 1 } : {}),
     };
   }
 
@@ -168,8 +173,8 @@
     return 0;
   };
 
-  // Range des réponses propres : une par (jour, seconde, situation, nombre) — celle qui a le plus
-  // d'erreurs notées, l'état d'après —, dans l'ordre du temps, les plus récentes. Le carnet compte
+  // Range des réponses propres : une par (jour, seconde, situation, nombre) — celle qui a l'aide
+  // ou le plus d'erreurs notées, l'état d'après —, dans l'ordre du temps, les plus récentes. Le carnet compte
   // toutes les réponses reçues ; pour un jour déjà compté, le plus grand compte reste.
   function ranger(epoque, liste, carnets) {
     const parCle = new Map();
@@ -183,7 +188,7 @@
     for (const r of triees) {
       const c = compte.get(r[0]) || [r[0], 0, 0];
       c[1] += 1;
-      if (!r[4]) c[2] += 1;
+      if (!r[4] && !r[5]) c[2] += 1;
       compte.set(r[0], c);
     }
     for (const c of carnets) {
@@ -235,7 +240,7 @@
     return normaliser(parcours);
   }
 
-  // Une ligne du journal entre dans le parcours ; la même ligne avec une erreur de plus remplace la première.
+  // Une ligne du journal entre dans le parcours ; la même ligne avec une erreur de plus, ou l'aide, remplace la première.
   function noter(parcours, ligne) {
     const rangee = rangeeDe(ligne);
     const lu = lire(parcours);

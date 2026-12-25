@@ -22,14 +22,19 @@ export function hasard(graine) {
   return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; };
 }
 
-// Une question posée puis répondue, comme le fait la page ; `fautes` réponses fausses d'abord.
-export function jouer(journal, serie, classe, fautes, instant, h) {
+// Une question posée puis répondue, comme le fait la page ; `fautes` réponses fausses d'abord, puis l'aide si `aide`.
+export function jouer(journal, serie, classe, fautes, instant, h, aide = false) {
+  if (serie.activite === M.CONSTRUIRE) serie.poussees = 1 + Math.floor(h() * 4);
   for (let i = 0; i < fautes && !["juste", "montre"].includes(serie.etat); i += 1) {
     const valeur = serie.attendu > 0 && h() < 0.5 ? serie.attendu - 1 : serie.attendu + 1;
     M.repondre(serie, valeur);
     M.noter(journal, serie, { c: classe, a: serie.activite, m: serie.porte }, valeur, instant);
   }
-  if (!["juste", "montre"].includes(serie.etat)) {
+  if (aide && !M.estFinie(serie)) {
+    M.noterAide(journal, serie, { c: classe, a: serie.activite, m: serie.porte }, instant);
+    M.aider(serie);
+  }
+  if (!M.estFinie(serie)) {
     const attendu = serie.attendu;
     M.repondre(serie, attendu);
     M.noter(journal, serie, { c: classe, a: serie.activite, m: serie.porte }, attendu, instant);
@@ -55,7 +60,7 @@ export function parcoursComplet() {
     instant = Math.max(instant + 60000, minuit(jour));
     const serie = M.nouvelleSerie(palier, h, { activite, porte });
     for (let q = 0; q < questions; q += 1) {
-      jouer(lignes, serie, 0, q % 5 === 2 ? 1 + (q % 2) : 0, instant, h);
+      jouer(lignes, serie, 0, q % 5 === 2 ? 1 + (q % 2) : 0, instant, h, q % 6 === 2);
       M.questionSuivante(serie, h);
       instant += 9000;
     }
@@ -73,7 +78,7 @@ export function parcoursPire() {
   const rangees = Array.from({ length: P.REPONSES_MAX }, () => {
     seconde += 1;
     if (seconde > 86399) { seconde = 80000; jour += 1; }
-    return [jour, seconde, situation, 10200, 1000, 1000];
+    return [jour, seconde, situation, 10200, 1000, 2001];
   });
   for (let i = 0; i < P.REPONSES_MAX / P.PAR_LISTE; i += 1) reponses[i + 1] = rangees.slice(i * P.PAR_LISTE, (i + 1) * P.PAR_LISTE).flat();
   const carnet = Object.fromEntries(Array.from({ length: P.JOURS_MAX }, (_, i) => [20814 - P.JOURS_MAX + 1 + i, [99999, 99999]]));

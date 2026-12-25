@@ -47,10 +47,10 @@ test("aller et retour : le journal de chaque activité revient à l'identique, c
     // La page garde la porte « -tete » dans le journal, la série ne la reçoit que sans le suffixe pour les calculs.
     const tete = M.SANS_BOULIER.includes(a);
     const serie = M.nouvelleSerie(p, h, { activite: a, porte: tete ? m.replace("-tete", "") : m });
-    for (let q = 0; q < 3; q += 1) {
+    for (let q = 0; q < 5; q += 1) {
       instant += 5000;
       const journal = [];
-      jouer(journal, serie, c, q, instant, h);
+      jouer(journal, serie, c, q % 3, instant, h, q > 2); // les deux dernières fois, l'aide
       journal.forEach((l) => { l.m = m; });
       const rendu = P.lignes(journal.reduce(P.noter, P.creer()));
       assert.deepEqual(rendu, journal, JSON.stringify(journal));
@@ -67,7 +67,7 @@ test("le bilan de l'enfant est le même, lu dans l'appareil ou dans le suivi", (
   assert.deepEqual(M.bilan(M.relireJournal(M.ecrireJournal(journal))), M.bilan(journal));
   const r = P.resumeProf(parcours);
   assert.equal(r.questions, journal.length);
-  assert.equal(r.justes, journal.filter((l) => !l.e.length).length);
+  assert.equal(r.justes, journal.filter((l) => !l.e.length && !l.h).length);
   assert.deepEqual([r.jours, r.dernier], [5, "2027-01-02"]);
   assert.equal(P.resumeTuile(parcours).texte, `${r.justes} bonnes réponses`);
   assert.deepEqual(P.resumeTuile(P.creer()), { vide: true, justes: 0, texte: "" });
@@ -90,6 +90,10 @@ test("deux appareils : la fusion ne perd rien, ne double rien, et ne dépend pas
   const une = { t: lignes[0].t, c: 0, a: M.LIRE, p: 10, m: "chiffres", n: 7, e: [6] };
   const deux = { ...une, e: [6, 8] };
   assert.deepEqual(P.lignes(P.fusionner(de([deux]), de([une]))), [deux]);
+  // L'aide demandée après une erreur : la même question, comptée une fois, ni juste ni fausse.
+  const aidee = { ...une, h: 1 };
+  assert.deepEqual(P.lignes(P.fusionner(de([aidee]), de([une]))), [aidee]);
+  assert.deepEqual(Object.values(de([{ ...une, e: [], h: 1 }]).carnet), [[1, 0]]);
   // Le professeur a remis à zéro : son époque gagne en bloc.
   assert.deepEqual(P.fusionner({ ...P.creer(), epoque: 3 }, tout), { ...P.creer(), epoque: 3 });
 });
@@ -132,7 +136,7 @@ test("rien d'autre que des nombres ne part : ni prénom, ni texte, ni voix, ni t
 test("les noms des activités de Ma classe sont ceux de l'appli, à leur numéro", () => {
   const noms = JSON.parse(lire("outils/bouliers/rekenrek/mon_boulier/appli.js").match(/^ {6}activites: (\[.*\]),$/m)[1]);
   assert.deepEqual([...P.ACTIVITES], noms);
-  assert.equal(noms.length, M.PARITE + 1);
+  assert.equal(noms.length, M.MANUSCRIT + 1);
 });
 
 test("la page lit le billet avant tout, puis charge le moteur du suivi avant la mémoire", () => {

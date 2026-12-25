@@ -113,8 +113,20 @@ svg { display: block; flex: none; }
 .touches .mots { font-size: 2.8rem; padding: 0 .8rem; }
 .bas { display: flex; align-items: center; justify-content: center; gap: 2.2rem; min-height: 8rem; }
 .message { font-size: 3rem; font-weight: 700; color: var(--vert); }
+.cacher + .bas { min-height: 4rem; }
+.bas > div { min-width: 0; }
 .message.encore { color: var(--brun); }
+.message.reussite { display: flex; align-items: center; gap: 1.2rem; min-height: 7.2rem; padding: .8rem 2.6rem .8rem 2rem; border-radius: 3.6rem; background: var(--vert); color: #fff; font-size: 4.2rem; line-height: 1.1; animation: bravo .45s ease-out; }
+.bas:has(.defi) { flex-wrap: wrap; }
+.reussite > span, .action { white-space: nowrap; }
+.reussite small { white-space: normal; display: block; font-size: 2.4rem; }
+.boulier.reussi { box-shadow: 0 0 0 .8rem #2fa79f; }
+.but { display: flex; align-items: center; gap: .4rem; font-size: 4rem; font-weight: 700; color: var(--gris); }
 .action { min-width: 20rem; height: 8rem; padding: 0 3.8rem; border-radius: 4rem; background: var(--bleu); color: #fff; font-size: 3.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
+.action.defi { min-width: 0; background: #fff; color: var(--bleu); box-shadow: inset 0 0 0 .4rem var(--bleu); }
+.action.defi.lu { outline: .6rem solid var(--orange); }
+.rond.aide { background: #fdf0d2; }
+.rond.aide:disabled { visibility: hidden; }
 .action.suivant { background: var(--orange); color: var(--encre); }
 @keyframes bravo { from { transform: scale(.6); } 60% { transform: scale(1.08); } to { transform: none; } }
 
@@ -204,6 +216,18 @@ button.point-ligne:active { background: #cfe2f1; }
 .guide { stroke: var(--encre); stroke-width: 2.6; }
 .depart-trait { fill: var(--orange); }
 
+/* J'écris */
+.feuilles { display: flex; gap: 2rem; }
+.feuille { position: relative; text-align: center; }
+.feuille svg[data-case] { width: 21rem; height: 29.4rem; border-radius: 2.4rem; background: #fff; touch-action: none; cursor: crosshair; box-shadow: inset 0 0 0 .3rem #a9c6dc; }
+.feuille polyline, .feuille path { fill: none; stroke: var(--encre); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.feuille .gomme path { stroke: currentColor; stroke-width: 3.5; }
+.feuille.juste polyline { stroke: #0a8f8a; }
+.feuille small { display: block; margin-top: .4rem; font-size: 2.2rem; color: var(--gris); }
+.gomme { position: absolute; right: -1.2rem; top: -1.2rem; width: 5.2rem; height: 5.2rem; border-radius: 50%; background: var(--ciel); border: .3rem solid #a9c6dc; display: grid; place-items: center; }
+.jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 25rem; height: 35rem; }
+[data-forme="large"] .jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 22rem; height: 30.8rem; }
+
 /* Le bravo */
 .fete { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(22 48 79 / .55); padding: 2rem; }
 .carton { display: flex; flex-direction: column; align-items: center; gap: 2.6rem; padding: 4rem 5rem; border-radius: 4rem; background: #fff; text-align: center; animation: bravo .45s ease-out; }
@@ -252,7 +276,9 @@ button.point-ligne:active { background: #cfe2f1; }
 /* Le grand boulier, tablette couchée : la réponse se tape à côté */
 [data-forme="large"] .jeu.grand { flex-direction: row; gap: 3.6rem; }
 [data-forme="large"] .jeu.grand .panneau { width: 38rem; }
-[data-forme="large"] .jeu.grand .bas { flex-direction: column; gap: 1.2rem; min-height: 13rem; justify-content: flex-start; }
+[data-forme="large"] .jeu.grand .bas { flex-direction: column; gap: 1.2rem; min-height: 5rem; justify-content: flex-start; }
+.jeu.grand .bas { min-height: 5rem; }
+[data-forme="large"] .jeu.grand .panneau { gap: 1.2rem; }
 .jeu.grand .touches button { min-height: 6.2rem; }
 [data-forme="large"] .jeu.grand .rangee:has(.signe) .nombre { min-width: 9rem; padding: .4rem 1rem; }
 [data-forme="large"] .jeu.grand .rangee:has(.signe) { gap: 1rem; font-size: 4.4rem; }
@@ -311,6 +337,10 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .point-ligne b { font-size: 2.2rem; }
 [data-forme="petite"] .bande .point-ligne { margin: 0 .15rem; }
 [data-forme="petite"] .bande .point-ligne b { font-size: 2.6rem; }
+[data-forme="large"] .jeu.grand .feuilles { gap: 1.4rem; }
+[data-forme="large"] .jeu.grand .feuille svg[data-case] { width: 17rem; height: 23.8rem; }
+[data-forme="petite"] .jeu .feuille svg[data-case] { width: 15rem; height: 21rem; }
+[data-forme="petite"] .jeu:not(:has(.boulier)) .feuille svg[data-case] { width: 20rem; height: 28rem; }
 [data-forme="petite"] .cacher { height: 4.4rem; font-size: 1.9rem; }
 [data-forme="petite"] .canard { width: 4.1rem; padding: .6rem 0 .2rem; border-width: .2rem; border-radius: 1rem; }
 [data-forme="petite"] .canard small { font-size: 2.2rem; min-height: 3.2rem; }
@@ -376,8 +406,10 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .bas { min-height: 6.4rem; gap: 1.2rem; }
 [data-forme="petite"] .action { height: 6.4rem; min-width: 15rem; padding: 0 2.4rem; font-size: 2.5rem; }
 [data-forme="petite"] .message { font-size: 2.3rem; }
+[data-forme="petite"] .message.reussite { min-height: 6rem; padding: .6rem 1.8rem .6rem 1.4rem; gap: .8rem; font-size: 3rem; }
+[data-forme="petite"] .reussite small { font-size: 1.9rem; }
 
-@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite { animation: none; } }
 
 /* Le suivi (suivi.js, code-en-cases.js) compte en rem de 16 px ; ici le rem suit l'écran : ses tailles sont redites en px. */
 #suivi-repere { flex: none; margin: 0; padding: 0 12px 8px; background: #fff; font-size: 14px; }

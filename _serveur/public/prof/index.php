@@ -696,6 +696,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .partie-en-cours { margin: 0 0 8px; color: var(--ink); font-size: .9rem; }
   .partie-en-cours b { color: var(--ink); }
   .mb-tableau { overflow-x: auto; margin-bottom: 14px; }
+  .mb-tableau th:not(:first-child) { text-align: right; }
   .tableau-operations { width: auto; min-width: min(100%, 560px); margin: 0; }
   .tableau-operations th, .tableau-operations td { padding: 7px 12px; font-size: .88rem; white-space: nowrap; }
   .tableau-operations th { background: #eef2f7; color: var(--ink); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
@@ -8498,17 +8499,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const activites = new Map();
     lu.bilan.activites.forEach(x => {
       const cle = `${x.a}|${x.p}`;
-      const deja = activites.get(cle) || {a: x.a, p: x.p, total: 0, justes: 0};
+      const deja = activites.get(cle) || {a: x.a, p: x.p, total: 0, justes: 0, aidees: 0};
       deja.total += x.total;
       deja.justes += x.justes;
+      deja.aidees += x.aidees;
       activites.set(cle, deja);
     });
     cellule.append(el("h3", "", "Par exercice"));
-    cellule.append(tableau(["Exercice", "Jusqu’à", "Questions", "Du premier coup"],
-      [...activites.values()].map(x => [nomActivite(x.a), x.p, x.total, x.justes])));
+    cellule.append(tableau(["Exercice", "Jusqu’à", "Questions", "Du premier coup", "Avec l’aide"],
+      [...activites.values()].map(x => [nomActivite(x.a), x.p, x.total, x.justes, x.aidees])));
+    const poussees = lu.bilan.poussees;
+    if (poussees.total) cellule.append(el("p", "", `Je construis : le moins de poussées possible ${poussees.mini} fois sur ${poussees.total}.`));
     const nombres = etat => lu.bilan.nombres.filter(x => x.etat === etat).map(x => x.n).join(", ") || "Aucun pour l’instant.";
     cellule.append(el("h3", "", "Nombres à revoir"), el("p", "", nombres("revoir")));
     cellule.append(el("h3", "", "Nombres bien connus"), el("p", "", nombres("connu")));
+    if (lu.bilan.aides.length) cellule.append(el("h3", "", "Avec l’aide"), el("p", "", lu.bilan.aides.map(([quoi, fois]) => fois > 1 ? `${quoi} (${fois} fois)` : quoi).join(", ")));
     const ERREURS_MONTREES = 20;
     const erreurs = lu.bilan.confusions.slice(0, ERREURS_MONTREES);
     if (erreurs.length) {

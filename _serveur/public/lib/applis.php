@@ -1131,7 +1131,7 @@ const CATALOGUE_APPLIS = [
             'version' => ['entier', 1, 1],
             'epoque' => ['entier', 0, 1000000],
             'reponses' => ['motif', 0],
-            'reponses.*' => ['places', [[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 1000], [0, 1000]], 'cycle', 2400, 'entiere'],
+            'reponses.*' => ['places', [[1, 99999], [0, 86399], [0, 999999], [0, 10200], [0, 1000], [0, 2001]], 'cycle', 2400, 'entiere'],
             'carnet' => ['motif', 0],
             'carnet.*' => ['places', [[0, 99999], [0, 99999]]],
         ],
