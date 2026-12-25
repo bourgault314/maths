@@ -452,14 +452,20 @@
   const DEVOILER = {
     // Double, moitié : la barre coupée en deux morceaux.
     barres(im) {
-      const [a, b] = im.morceaux;
-      const coupe = `${virgule(im.n)}, c’est ${virgule(a)} + ${virgule(b)}.`;
-      if (im.sorte === "moitie") {
-        return devoile(im, [coupe, `La moitié de ${virgule(a)}, c’est ${virgule(a / 2)}. La moitié de ${virgule(b)}, c’est ${virgule(b / 2)}.`, `Une moitié : ${virgule(a / 2)} + ${virgule(b / 2)} = ${virgule(im.n / 2)}.`],
-          chaque(b2 => (b2.y < 97 ? 0 : b2.y < 143 ? 1 : 2)));
+      const {n, morceaux: m} = im;
+      const v = virgule;
+      const plus = liste => liste.map(v).join(" + ");
+      if (m.length === 1) {
+        return im.sorte === "moitie" ? devoile(im, [`Je coupe ${v(n)} en deux parts égales.`, `Une moitié, c’est ${v(n / 2)}.`], chaque(b => (b.y < 97 ? 0 : 1)))
+          : devoile(im, [`Deux fois ${v(n)}.`, `${v(n)} + ${v(n)} = ${v(2 * n)}.`], chaque(b => (b.y < 95 ? 0 : 1)));
       }
-      return devoile(im, [`Deux fois ${virgule(im.n)}. ${coupe}`, "Je mets côte à côte les morceaux pareils.", `${virgule(a)} + ${virgule(a)} = ${virgule(2 * a)}. ${virgule(b)} + ${virgule(b)} = ${virgule(2 * b)}.`, `En tout : ${virgule(2 * a)} + ${virgule(2 * b)} = ${virgule(2 * im.n)}.`],
-        chaque(b2 => (b2.y < 95 ? 0 : b2.y < 143 ? 1 : b2.y < 189 ? 2 : 3)));
+      const coupe = `${v(n)}, c’est ${plus(m)}.`;
+      if (im.sorte === "moitie") {
+        return devoile(im, [coupe, m.map(x => `La moitié de ${v(x)}, c’est ${v(x / 2)}.`).join(" "), `Une moitié : ${plus(m.map(x => x / 2))} = ${v(n / 2)}.`],
+          chaque(b => (b.y < 97 ? 0 : b.y < 143 ? 1 : 2)));
+      }
+      return devoile(im, [`Deux fois ${v(n)}. ${coupe}`, "Je mets côte à côte les morceaux pareils.", m.map(x => `${v(x)} + ${v(x)} = ${v(2 * x)}.`).join(" "), `En tout : ${plus(m.map(x => 2 * x))} = ${v(2 * n)}.`],
+        chaque(b => (b.y < 95 ? 0 : b.y < 143 ? 1 : b.y < 189 ? 2 : 3)));
     },
     bande(im) {
       const {table: t, cherche: c} = im;
@@ -533,10 +539,16 @@
       const moins = /^−/.test(im.lignes[1].label);
       const j = im.res.cells.findIndex(c => c && c.e === "trouve");
       if (j < 0) return null;
-      const [haut, bas] = im.lignes.map(l => (l.cells[j] ? Number(l.cells[j].t) : 0));
+      const [haut, bas] = im.lignes.map(l => (l.cells[j] ? valeurDe(l.cells[j].t) : 0));
       const noms = {"d. de mille": "dizaines de mille", "c. de mille": "centaines de mille"};
       const nom = v => { const mot = noms[im.cols[j].nom] || im.cols[j].nom; return v > 1 ? mot : mot.replace(/s(?= |$)/g, ""); };
-      return devoile(im, [`J’écris ${net(im.lignes[0].label)} dans le tableau.`, `${moins ? "J’enlève" : "J’ajoute"} ${bas} ${nom(bas)}.`, `${haut} ${moins ? "−" : "+"} ${bas} = ${im.res.cells[j].t}. Les autres chiffres ne changent pas.`], chaque(b => (b.y < 98 ? 0 : b.y < 166 ? 1 : 2)));
+      const fois = /^([×÷])\s*(.+)$/.exec(im.lignes[1].label);
+      if (fois) {
+        const total = valeurDe(im.res.cells[j].t);
+        const nombreDit = `${virgule(haut)} ${nom(haut)}`;
+        return devoile(im, [`J’écris ${im.lignes[0].label} dans le tableau : ${nombreDit}.`, `${nombreDit} ${fois[1]} ${fois[2]} = ${virgule(total)} ${nom(total)}.`], chaque(b => (b.y < 98 ? 0 : 1)));
+      }
+      return devoile(im, [`J’écris ${net(im.lignes[0].label)} dans le tableau.`, `${moins ? "J’enlève" : "J’ajoute"} ${virgule(bas)} ${nom(bas)}.`, `${virgule(haut)} ${moins ? "−" : "+"} ${virgule(bas)} = ${im.res.cells[j].t}. Les autres chiffres ne changent pas.`], chaque(b => (b.y < 98 ? 0 : b.y < 166 ? 1 : 2)));
     },
     "carre-quadrille"(im) {
       const {n} = im;
@@ -569,6 +581,14 @@
     },
     "barre-droite"(im) {
       const {d, haut, bas, a, pris} = im;
+      // Une barre, puis la droite des fractions et celle des décimaux.
+      if (im.deux) {
+        const f = fraction(pris, d);
+        const dabord = im.cherche === "decimal" ? 0 : 1;
+        return devoile(im, dabord ? [`Je place ${virgule(im.v)} sur la droite.`, `${pris} part${pris > 1 ? "s" : ""} de ${fraction(1, d)} : ${virgule(im.v)} = ${f}.`] : [`${pris} part${pris > 1 ? "s" : ""} de ${fraction(1, d)} : ${f}.`, `Au même endroit : ${f} = ${virgule(im.v)}.`],
+          chaque(b => (b.y < 52 || (b.y1 < 60 && b.y2 > 150) ? 0 : (b.y > 134) === Boolean(dabord) ? 0 : 1)));
+      }
+      if (!haut) return null;
       const dernier = haut.length + (bas ? 1 : 0);
       let phrases = null;
       if (im.blocs && !haut.length && !bas) {
@@ -951,6 +971,19 @@
       }
       if (im.barre) {
         const {unites: u, d} = im.barre;
+        if (u === undefined) {
+          // (4/5 ÷ 1/10 : la barre de 4/5, coupée en dixièmes.)
+          const {num, den} = im.barre;
+          const fois = rond(num * d / den);
+          const partage = fraction(num, den);
+          return devoile(im, [`Une barre de ${partage}. Combien de fois ${fraction(1, d)} dedans ?`, `Je coupe en parts de ${fraction(1, d)} : ${partage} = ${fraction(fois, d)}.`, `Il y a ${fois} fois ${fraction(1, d)} : ${partage} ÷ ${fraction(1, d)} = ${fois}.`], boites => {
+            const barre = boites.filter(x => x.type === "rect").sort((p, q) => q.x2 - q.x1 - p.x2 + p.x1)[0];
+            const part = (barre.x2 - barre.x1) / d;
+            return boites.map(x => (x.y > barre.y2 + 175 ? 2 : x.y > barre.y2 + 90 ? 1 : x.y > barre.y2 + 26 ? 2 : x.y > barre.y2 ? 0
+              : x.y < barre.y1 ? (x.x < barre.x1 + part && x.y2 < barre.y1 - 1 ? 1 : 0)
+                : x.type === "text" || x.type === "line" || (x.type === "rect" && x.x2 - x.x1 < part + 2 && fois > 1) ? 1 : 0));
+          });
+        }
         return devoile(im, [`Une barre de ${u} unité${u > 1 ? "s" : ""}. Combien de fois ${fraction(1, d)} dedans ?`, `Dans chaque unité, il y a ${d} parts de ${fraction(1, d)}.`, `Dans ${u}, il y en a ${u} × ${d} = ${u * d}.`, `${u} ÷ ${fraction(1, d)} = ${u} × ${d} = ${u * d}.`], boites => {
           const egal = Math.min(...textesDe(boites).filter(x => x.texte === "=").map(x => x.x));
           const y0 = Math.min(...boites.filter(x => x.type === "rect").map(x => x.y1));

@@ -40712,6 +40712,56 @@
     const {a, cible} = c.donnees;
     return Number.isFinite(a) && Number.isFinite(cible) && cible > a ? Object.freeze({outil: "droite-sauts", depart: a, sauts: Object.freeze([Object.freeze({val: cible - a, masque: true})]), gras: 0, masque: true}) : null;
   };
+  // La dizaine à finir, 248 + □ = 250 : 2 jetons de 100, 4 de 10, et une
+  // boîte de dix places où il y a 8 jetons de 1. (25/12/2026, à la place du
+  // tableau, qui ressemblait à une addition posée : les 2 qui manquent se
+  // voient, comme les amis de 10 du CP.)
+  const estAFinir = c => Boolean(c && c.donnees) && `${c.module}-${c.niveau > 0 ? c.niveau : c.deNiveau}` === "A2-6" && c.donnees.a > 100 && c.donnees.cible <= 1000 && c.donnees.cible - c.donnees.a < 10;
+  // `mis` : les jetons ajoutés ; `echange` : 0, 1 (dix 1 font un 10), 2 (et
+  // dix 10 font un 100) ; `touche` : ce que l'élève doit toucher.
+  function acBoiteDeDix(c, {mis = 0, echange = 0, touche = null} = {}) {
+    const {a} = c.donnees;
+    const u = a % 10, cent = Math.floor(a / 100) + (echange > 1 ? 1 : 0), dix = echange > 1 ? 0 : Math.floor(a / 10) % 10 + (echange ? 1 : 0);
+    const pas = 29, r = 13;
+    const pion = (x, y, nom, ton, piece, de) => ({o: [x, y, r], nom, ton, piece, de});
+    const place = (x0, i) => [x0 + (i % 5) * pas, 20 + Math.floor(i / 5) * pas];
+    const formes = [];
+    // (Les colonnes ne prennent que leur place, la même à chaque étape : le
+    // dessin est plus gros quand il y a peu de jetons.)
+    const colonnes = Math.min(3, Math.max(1, Math.floor(c.donnees.cible / 100))), colonnesD = Math.min(3, Math.floor(a / 10) % 10 + 1);
+    const rangees = Math.max(2, Math.ceil(Math.floor(c.donnees.cible / 100) / 3), Math.ceil((Math.floor(a / 10) % 10 + 1) / 3));
+    const gC = 18, gD = gC + colonnes * pas + 10, gU = gD + colonnesD * pas + 14;
+    for (let i = 0; i < cent; i += 1) formes.push(pion(gC + (i % 3) * pas, 20 + Math.floor(i / 3) * pas, "100", "fort", `c${i}`, "d0"));
+    for (let i = 0; i < dix; i += 1) formes.push(pion(gD + (i % 3) * pas, 20 + Math.floor(i / 3) * pas, "10", "bleu", `d${i}`, "u0"));
+    formes.push({r: [gU - 16, 4, 5 * pas + 3, 2 * pas + 3], fond: "blanc"});
+    for (let i = 0; i < 10; i += 1) {
+      const [x, y] = place(gU, i);
+      const la = !echange && i < u + mis;
+      if (la) formes.push(pion(x, y, "1", i < u ? "bleu" : "orange", `u${i}`, null));
+      else formes.push({vide: [x, y, r]});
+    }
+    if (touche === "vides") formes.push({touche: [gU - 16, 4, 5 * pas + 3, 2 * pas + 3], nom: "Finir la dizaine"});
+    if (touche === "boite") formes.push({touche: [gU - 16, 4, 5 * pas + 3, 2 * pas + 3], nom: "Échanger dix jetons de 1"});
+    if (touche === "dizaines") formes.push({touche: [gD - 16, 4, 3 * pas + 3, Math.ceil(dix / 3) * pas + 3], nom: "Échanger dix jetons de 10"});
+    const n = echange ? c.donnees.cible : a + mis;
+    return acSchema(gU + 5 * pas - 6, rangees * pas + 10, `${f(n)} en jetons : ${cent} de 100, ${dix} de 10, ${echange ? 0 : u + mis} de 1, dans une boîte de 10 places`, formes);
+  }
+  function acDizaine(c, montre = false) {
+    if (!estAFinir(c)) return null;
+    const {a, cible} = c.donnees;
+    const u = a % 10, k = cible - a;
+    const pile = (etat, trouve) => Object.freeze(Object.assign(acPile("Jetons", acBoiteDeDix(c, etat), acLigne("bleu", `${u} + `, acCase(k), " = 10")), trouve ? {masque: false} : {}));
+    if (!montre) return pile({});
+    const seul = etat => Object.freeze(Object.assign(acPile("Jetons", acBoiteDeDix(c, etat)), {masque: false}));
+    const jetons = n => `${n} jeton${n > 1 ? "s" : ""}`;
+    const cent = cible % 100 === 0;
+    const film = [
+      {image: seul({touche: "vides"}), phrase: fr(`Dans la boîte, il y a ${jetons(u)} de 1. Touche les places vides.`), vus: 0},
+      {image: seul({mis: k, touche: "boite"}), phrase: fr(`J’ajoute ${jetons(k)} : ${u} + ${k} = 10. La boîte est pleine. Touche-la.`), vus: 1},
+      {image: seul(Object.assign({mis: k, echange: 1}, cent ? {touche: "dizaines"} : {})), phrase: fr(`10 jetons de 1, c’est 1 jeton de 10. ${cent ? "Et j’ai dix jetons de 10. Touche-les." : `J’arrive à ${f(cible)}.`}`), vus: 1}
+    ].concat(cent ? [{image: seul({mis: k, echange: 2}), phrase: fr(`10 jetons de 10, c’est 1 jeton de 100. J’arrive à ${f(cible)}.`), vus: 1}] : []);
+    return Object.freeze(Object.assign({}, pile({mis: k}, true), {film: Object.freeze(film)}));
+  }
   // Le double : deux morceaux pareils, et le tout.
   function acDouble(c) {
     const n = Number((sansEspace(c.texte).replace(/[\s\u00a0\u202f]/g, "").match(/[1-9]\d?00/) || [])[0]);
@@ -41297,6 +41347,7 @@
   // de l'annonce, quand le module en a un (M1 : la moitié découpée, chaque
   // morceau déjà coupé en deux ; reste à les réunir).
   function aideDe(calcul, {nouveau = false} = {}) {
+    if (estAFinir(calcul)) return acDizaine(calcul);
     const fiche = calcul ? moduleDe(calcul.module) : null;
     if (nouveau && fiche && typeof fiche.aideNouveau === "function") {
       const aide = fiche.aideNouveau(calcul);
@@ -42793,7 +42844,14 @@
   }
 
   // L'image d'un calcul, réponse montrée (après une erreur, à la phrase-bilan).
+  // Le dessin de « À retenir », quand ce n'est plus celui de la leçon.
+  function imageDuCours(cle) {
+    if (cle !== "A2-6") return null;
+    const {montre} = niveauDe(cle).niveau.apprends.calculs;
+    return acDizaine(Object.assign({}, montre, {module: "A2", niveau: 6}), true);
+  }
   function imageDe(calcul, gras = 0) {
+    if (estAFinir(calcul)) return acDizaine(calcul, true);
     const fiche = calcul ? moduleDe(calcul.module) : null;
     return fiche && typeof fiche.image === "function" ? fiche.image(calcul, gras) : null;
   }
@@ -44500,7 +44558,7 @@
     virguleDuTexte,
     signeDuTexte,
     diagnostiquer,
-    imageDe,
+    imageDe, imageDuCours,
     // Lot « la 6e complète » : la phrase de méthode d'un calcul (la correction
     // d'une réponse à choisir).
     phraseDe: calcul => { const fiche = calcul && moduleDe(calcul.module); return fiche && typeof fiche.phrase === "function" ? fiche.phrase(calcul) : ""; },

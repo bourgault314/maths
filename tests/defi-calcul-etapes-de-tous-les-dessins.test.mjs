@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";
+import {dirname, join} from "node:path";
+import {createRequire} from "node:module";
+
+// Défi calcul, « On te montre » étape par étape (25/12/2026) : le dessin de
+// chaque étoile se dévoile avec « Suivant ». Ici, sur beaucoup de tirages : des
+// étapes complètes, des phrases sans trou, et des calculs justes.
+
+const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
+const exiger = createRequire(import.meta.url);
+const module = nom => exiger(join(racine, "outils/calcul_mental", nom));
+const CORE = module("defi_calcul_core.js");
+const AIDES = module("defi_calcul_aides.js");
+const ANIMATIONS = module("defi_calcul_animations.js");
+
+const GRAINES = 6;
+const TOUS = [];
+for (const cle of CORE.carte().lignes.flatMap(l => l.cles)) {
+  const vus = new Set();
+  for (let graine = 1; graine <= GRAINES; graine += 1) {
+    for (const cas of CORE.casDApprendre(cle, {graine}) || []) for (const calcul of cas.calculs) {
+      if (vus.has(calcul.texte)) continue;
+      vus.add(calcul.texte);
+      const image = CORE.imageDe(calcul);
+      if (!image) continue;
+      const etapes = ANIMATIONS.etapesDe(image);
+      if (Array.isArray(etapes) && etapes.length > 1) TOUS.push({cle, calcul, image, etapes});
+    }
+  }
+}
+
+const nombre = t => Number(t.replace(/[\s\u00a0\u202f()]/g, "").replace(",", ".").replace("−", "-"));
+// « 12 × 3 = 36 » : juste ? (Seulement un calcul entier, sans rien autour.)
+const NU = "−?\\d[\\d\\u202f\\u00a0]*(?:,\\d+)?";
+const N = `(?:\\(${NU}\\)|${NU})`;
+const CALCUL = new RegExp(`(^|[.:;,] |c’est |donc )(${N})((?: [+−×÷] ${N})+) = (${N})(?=[.,;: ]|$)(?! ?[/+−×÷=<>%])`, "gu");
+function faux(phrase) {
+  const pas = [];
+  for (const [tout, , debut, suite, fin] of phrase.matchAll(CALCUL)) {
+    const termes = [...suite.matchAll(new RegExp(` ([+−×÷]) (${N})`, "gu"))];
+    let [somme, terme] = [0, nombre(debut)];
+    termes.forEach(([, op, x]) => {
+      if (op === "×") terme *= nombre(x);
+      else if (op === "÷") terme /= nombre(x);
+      else { somme += terme; terme = op === "+" ? nombre(x) : -nombre(x); }
+    });
+    if (Math.abs(somme + terme - nombre(fin)) > 1e-9) pas.push(tout);
+  }
+  return pas;
+}
+
+test("presque toutes les étoiles ont un dessin qui avance", () => {
+  assert.ok(new Set(TOUS.map(t => t.cle)).size > 250, String(new Set(TOUS.map(t => t.cle)).size));
+});
+
+test("deux à huit étapes, un dessin à chacune, rien d'indéfini", () => {
+  for (const {cle, calcul, etapes} of TOUS) {
+    const nom = `${cle} ${calcul.texte}`;
+    assert.ok(etapes.length <= 8, `${nom} : ${etapes.length} étapes`);
+    for (const {image, phrase} of etapes) {
+      const svg = AIDES.dessinerImage(image);
+      assert.match(svg, /<svg/, nom);
+      assert.doesNotMatch(svg + phrase, /NaN|undefined|\bnull\b|\[object/, `${nom} : ${phrase}`);
+    }
+  }
+});
+
+test("les phrases : finies par un point, courtes, et leurs calculs sont justes", () => {
+  let combien = 0;
+  for (const {cle, calcul, etapes} of TOUS) for (const {phrase} of etapes) {
+    if (!phrase) continue;
+    const nom = `${cle} ${calcul.texte} : ${phrase}`;
+    assert.match(phrase, /[.?!…]$/, nom);
+    assert.doesNotMatch(phrase, / {2}|\+ −|− −|× −|÷ −/, nom);
+    assert.ok(phrase.length <= 120, nom);
+    assert.deepEqual(faux(phrase), [], nom);
+    combien += [...phrase.matchAll(CALCUL)].length;
+  }
+  assert.ok(combien > 500, String(combien));
+});
+
+test("à la dernière étape d'une pile, rien ne manque du dessin", () => {
+  const textes = svg => [...svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map(m => m[1].replace(/<[^>]+>/g, "")).sort();
+  for (const {cle, calcul, image, etapes} of TOUS) {
+    if (image.outil !== "t3-pile" || !etapes.at(-1).tout || image.film || image.masque || etapes.at(-1).image.blocs.length !== image.blocs.length) continue;
+    assert.deepEqual(textes(AIDES.dessinerImage(etapes.at(-1).image)), textes(AIDES.dessinerImage(image)), `${cle} ${calcul.texte}`);
+  }
+});
