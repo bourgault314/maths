@@ -75,7 +75,7 @@ test("dix étoiles, leurs noms, leurs paliers ; les lignes de la carte ; la vers
   assert.deepEqual(ligne(6, "Fractions"), ["F1-3", "F11-2", "N1-8", "F11-3", "F11-4", "F10-1"]);
   assert.deepEqual(ligne(6, "Proportionnalité et pourcentages"), ["P7-1", "P1-1", "P1-4", "P2-1"]);
   assert.deepEqual(ligne(7, "Relatifs : + et −").slice(0, 3), ["R1-1", "R2-1", "N1-2"]);
-  assert.deepEqual(ligne(7, "Fractions et pourcentages"), ["N1-3", "F10-2", "P1-2", "P2-2", "P7-2"]);
+  assert.deepEqual(ligne(7, "Fractions, pourcentages, proportionnalité"), ["N1-3", "F10-2", "P1-2", "P2-2", "P7-2"]);
   assert.deepEqual(ligne(8, "Fractions : × et ÷").slice(-1), ["N1-4"]);
   // (Quatre étages gagnent des étoiles ; aucune autre n'a bougé d'étage.)
   assert.deepEqual([5, 6, 7, 8].map(e => etage(e).length), [49, 35, 38, 41]); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */

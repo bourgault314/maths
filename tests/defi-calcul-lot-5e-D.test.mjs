@@ -162,7 +162,7 @@ test("les numéros des sortes de la 5e ne changent pas : les écritures neuves p
   assert.ok(CORE.sortesNumerotees("R3-1").some(p => p.forme === "r-pos-moins-pos"));
 });
 
-test("« Le nombre manquant » : « 5 − □ = 8 » dans « un trou dans une soustraction », les deux écritures dans chaque « Je tente »", () => {
+test("« Relatifs : égalités à trou » : « 5 − □ = 8 » dans « un trou dans une soustraction », les deux écritures dans chaque « Je tente »", () => {
   assert.equal(CORE.sortesDe("R4-2")[1].nom, "un trou dans une soustraction");
   const retire = tous("R4-2").filter(c => c.forme === "r-trou-retire");
   assert.ok(retire.length >= 30, `${retire.length} calculs`);
@@ -188,7 +188,7 @@ test("l'aide de « 5 − □ = 8 » (planche du 04/12) : le saut + 3, « − □
   const fin = AIDES.droiteRelatifs(R4.image(c));
   assert.match(fin, />− □ = \+ 3, donc □ = −3</);
   assert.doesNotMatch(fin, /en tout/);
-  assert.equal(R4.phrase(c), "Regarde : de 5 à 8, j’avance de 3. Retirer □, c’est avancer de 3 : □ = −3. 5 − (−3) = 8.");
+  assert.equal(R4.phrase(c), "Regarde : de 5 à 8, j’avance de 3. Soustraire □, c’est avancer de 3 : □ = −3. 5 − (−3) = 8.");
   // (Les autres trous gardent leur dessin.)
   const plus = tous("R4-2").find(x => x.forme === "r-trou-plus");
   assert.match(AIDES.droiteRelatifs(R4.image(plus)), /en tout/);
@@ -229,7 +229,7 @@ test("« Diviser par un décimal » : un quotient de 11 à 20 par « Je tente »
   });
 });
 
-test("« Dizaines × décimal » en 2-2-2", () => {
+test("« Multiplier 20, 300… par un décimal » en 2-2-2", () => {
   for (let g = 1; g <= TIRAGES; g += 1) {
     const t = tenter("D11-2", g);
     CORE.sortesTentative("D11-2").forEach(s => assert.equal(t.filter(c => CORE.sorteDeTentative("D11-2", c) === s.n).length, 2, `#${g} ${s.nom}`));
@@ -247,7 +247,7 @@ test("« Équations » : la solution en fraction deux fois (choix de Gwenaël du
   });
 });
 
-test("« Plusieurs relatifs » : des décimaux relatifs enchaînés, un au moins par « Je tente » ; la touche « , » pour toute l'étoile", () => {
+test("« Ajouter, soustraire plusieurs relatifs » : des décimaux relatifs enchaînés, un au moins par « Je tente » ; la touche « , » pour toute l'étoile", () => {
   assert.equal(CORE.niveauDe("R4-1").niveau.virgule, true);
   const dec = tous("R4-1").filter(c => c.forme === "r-trois-dec");
   assert.ok(dec.length >= 40);
@@ -273,7 +273,7 @@ test("le correcteur de fractions compare en exact : une fraction égale est just
   assert.ok(CORE.estJuste(fictif, 1 / 3, "3/9"));
 });
 
-test("« On te montre » : un calcul moyen de sa sorte ; « Dénominateurs plus grands » : 5/6 + 3/8, les multiples font trouver 24", () => {
+test("« On te montre » : un calcul moyen de sa sorte ; « Fractions + et − : dénominateurs plus grands » : 5/6 + 3/8, les multiples font trouver 24", () => {
   const montre = cle => CORE.niveauDe(cle).niveau.apprends.calculs.montre;
   // (« On te montre » garde une case : le jumeau, les multiples font trouver 24.)
   assert.equal(espaces(montre("F10-2").texte), "5/6 + 3/8 = □/24");
@@ -291,7 +291,7 @@ test("« On te montre » : un calcul moyen de sa sorte ; « Dénominateurs plus 
   });
 });
 
-test("« Parenthèses et produit » : les quatre combinaisons avec la division tournent dans « avec une division » ; « (13 − 5) ÷ 4 », « 54 ÷ (2 + 4) »", () => {
+test("« Les parenthèses d’abord » : les quatre combinaisons avec la division tournent dans « avec une division » ; « (13 − 5) ÷ 4 », « 54 ÷ (2 + 4) »", () => {
   // (La parenthèse au dividende et au diviseur : les deux écritures, à
   // chaque fois ; la somme et la différence y tournent.)
   const vues = new Set();

@@ -48,7 +48,7 @@ test("la liste des puissances de tête : 2¹⁰, 3⁴, les cubes de 4 à 6, les 
   assert.deepEqual([...CORE.PX_LONGUES], ["3,5", "4,4", "5,4"]);
 });
 
-test("« Puissance et produit » et « le signe » : seulement des puissances de la liste, une longue au plus (2 000 tirages), les trois longues tombent", () => {
+test("« Écrire et calculer une puissance » et « le signe » : seulement des puissances de la liste, une longue au plus (2 000 tirages), les trois longues tombent", () => {
   const longuesVues = new Set();
   ["X2-1", "X2-2"].forEach(cle => chaque(cle, (t, g) => {
     t.forEach(c => {
@@ -70,7 +70,7 @@ test("les calculs signalés par Gwenaël ne tombent plus : 5⁵, 3⁷, 7⁴, 8^�
 
 // ------------------------------------------------------------- 2 à 4. les pourcentages
 
-test("« Composer un pourcentage » : 15/35/45 % jusqu'à 200, 55/65 % sur 20 à 80, une virgule avec 5 % ou 15 % jusqu'à 150", seul(2, () => {
+test("« 5 %, 15 %, 40 %… d’un nombre » : 15/35/45 % jusqu'à 200, 55/65 % sur 20 à 80, une virgule avec 5 % ou 15 % jusqu'à 150", seul(2, () => {
   const vus = new Set();
   chaque("P3-1", (t, g) => t.forEach(c => {
     const {t: taux, N} = c.b2;
@@ -82,7 +82,7 @@ test("« Composer un pourcentage » : 15/35/45 % jusqu'à 200, 55/65 % sur 20 à
   [5, 15, 35, 45, 55, 65].forEach(taux => assert.ok(vus.has(taux), `${taux} %`));
 }));
 
-test("« Augmenter » : le taux en deux morceaux, 15 % seulement, jusqu'à 200 ; « Diminuer » : une virgule seulement avec 5 %", seul(2, () => {
+test("« Augmenter d’un pourcentage » : le taux en deux morceaux, 15 % seulement, jusqu'à 200 ; « Diminuer » : une virgule seulement avec 5 %", seul(2, () => {
   chaque("P4-2", (t, g) => t.forEach(c => {
     assert.ok(![35, 45, 55, 65].includes(c.b2.t), `#${g} : ${c.texte}`);
     if (c.b2.t === 15) assert.ok(c.b2.N <= 200, `#${g} : ${c.texte}`);
@@ -103,7 +103,7 @@ test("CM2, « Fraction d'une quantité : résultat décimal » : « 3/4 de » ju
 
 // ------------------------------------------------------------- 6. « Dénominateurs plus grands »
 
-test("5e « Dénominateurs plus grands » : la moitié avec le dénominateur donné (une par sorte), jamais au-delà de 36, jamais deux fois les mêmes fractions", seul(3, () => {
+test("5e « Fractions + et − : dénominateurs plus grands » : la moitié avec le dénominateur donné (une par sorte), jamais au-delà de 36, jamais deux fois les mêmes fractions", seul(3, () => {
   chaque("F10-2", (t, g) => {
     const donnes = t.filter(c => c.f102.donne);
     assert.equal(donnes.length, t.length / 2, `#${g} : ${t.map(c => c.texte).join(" | ")}`);
@@ -188,7 +188,7 @@ test("relecture Codex : la correction écrit « −8 », jamais « + -8 » ; le 
   assert.ok(cas.some(g => g.rate && g.calculs.some(c => c.forme === "dn-bx")));
 });
 
-test("relecture Codex : « Dénominateurs plus grands » — un tour de huit retours passe par les huit cas ; l'entraînement donne la moitié, jamais la même somme des deux façons", () => {
+test("relecture Codex : « Fractions + et − : dénominateurs plus grands » — un tour de huit retours passe par les huit cas ; l'entraînement donne la moitié, jamais la même somme des deux façons", () => {
   assert.equal(CORE.tourDeRetour("F10-2"), 8);
   [1, 4, 17, 99, 1234].forEach(empreinte => ["2026-12-07", "2027-01-15"].forEach(jour => {
     const vus = new Set();
@@ -235,7 +235,7 @@ test("relecture Codex : J'écris de « Composer » ne demande pas deux fois la m
 
 test("la livraison : l'adresse de cache montée ; les copies du professeur identiques ; VERSION du lot", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261225-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261225-3/);
   assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:noms-des-etoiles|cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

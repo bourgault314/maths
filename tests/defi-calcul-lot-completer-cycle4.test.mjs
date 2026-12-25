@@ -72,9 +72,9 @@ test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", 
   assert.deepEqual([...decimaux], ["D11-2", "D13-1", "D15-1", "D15-2", "D14-2"]);
   const fractions = CORE.LIGNES[8].find(([n]) => espaces(n) === "Fractions : × et ÷")[1];
   assert.equal(fractions[fractions.length - 2], "F15-2"); // (lot « les manques du collège » : « Comparer des rationnels » au bout, après elle)
-  const lettre = CORE.LIGNES[8].find(([n]) => espaces(n) === "La lettre et les équations")[1];
+  const lettre = CORE.LIGNES[8].find(([n]) => espaces(n) === "Calcul littéral et équations")[1];
   assert.deepEqual([...lettre], ["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"]);
-  assert.deepEqual(NEUVES.map(nom), ["Les quatre opérations", "Les quatre opérations sur les fractions", "Décimaux : les quatre opérations", "Réduire avec des négatifs"]);
+  assert.deepEqual(NEUVES.map(nom), ["Relatifs : les quatre opérations", "Les quatre opérations sur les fractions", "Décimaux : les quatre opérations", "Réduire avec des négatifs"]);
   assert.equal(CORE.niveauDe("D14-2").niveau.palier, 7);
   ["R6-1", "F15-2", "L2-6"].forEach(cle => assert.equal(CORE.niveauDe(cle).niveau.palier, 8, cle));
   const carte = CORE.carte();
@@ -109,7 +109,7 @@ test("règle 32 : 8, 8, 9, 8, 8, 6 calculs ; chaque sorte deux fois ; chaque cas
   Object.values(LONGUEURS).forEach(n => assert.equal(CORE.fauxPermisTentative(n), 1));
 });
 
-test("« Les quatre opérations » : les huit cas, et un piège — les mêmes nombres qu'un autre calcul, dans une autre opération, une autre réponse", () => {
+test("« Relatifs : les quatre opérations » : les huit cas, et un piège — les mêmes nombres qu'un autre calcul, dans une autre opération, une autre réponse", () => {
   for (let g = 1; g <= TIRAGES; g += 1) {
     const t = tenter("R6-1", g);
     const pieges = t.filter(c => c.donnees && c.donnees.piege);
@@ -137,7 +137,7 @@ test("règle 37 : le signe ne se devine pas — « − » partout, ou jamais, ne
   });
 });
 
-test("« Multiplier deux relatifs » : un résultat entier et un décimal ; « Diviser, le facteur manquant » : des décimaux, la virgule", () => {
+test("« Multiplier deux relatifs » : un résultat entier et un décimal ; « Diviser deux relatifs » : des décimaux, la virgule", () => {
   for (let g = 1; g <= TIRAGES; g += 1) {
     const m = tenter("R5-1", g);
     assert.ok(m.some(c => Number.isInteger(c.reponse)) && m.some(c => !Number.isInteger(c.reponse)), `R5-1 graine ${g}`);
@@ -170,7 +170,7 @@ test("« Les quatre opérations sur les fractions » : chaque opération deux fo
 
 test("deux étoiles d'une même ligne n'ont aucun calcul commun", () => {
   const lignes = [CORE.LIGNES[7].find(([n]) => espaces(n) === "Décimaux : × et ÷")[1], CORE.LIGNES[8].find(([n]) => espaces(n) === "Fractions : × et ÷")[1],
-    CORE.LIGNES[8].find(([n]) => espaces(n) === "La lettre et les équations")[1], CORE.LIGNES[8].find(([n]) => espaces(n) === "Relatifs : × et ÷")[1]];
+    CORE.LIGNES[8].find(([n]) => espaces(n) === "Calcul littéral et équations")[1], CORE.LIGNES[8].find(([n]) => espaces(n) === "Relatifs : × et ÷")[1]];
   lignes.forEach(ligne => {
     const textes = new Map();
     // (Les étoiles neuves ou changées de ce lot contre les autres de la ligne.)

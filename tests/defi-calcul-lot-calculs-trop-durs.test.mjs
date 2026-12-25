@@ -84,7 +84,7 @@ test("P7-2 : avec un nombre à virgule, partir de 2, 4 ou 5, ou un prix simple p
   varie("P7-2", "pu-coef", 60);
 });
 
-test("P3-2 : la règle de « Composer un pourcentage », 65 % jusqu'à 100, 35 et 45 % jusqu'à 200, ou des centaines", () => {
+test("P3-2 : la règle de « 5 %, 15 %, 40 %… d’un nombre », 65 % jusqu'à 100, 35 et 45 % jusqu'à 200, ou des centaines", () => {
   [...tirage("P3-2").values()].forEach(c => {
     const N = Number(net(c.texte).match(/(\d+)$/)[1]);
     if ([35, 45, 65].includes(c.reponse)) assert.ok(N !== 1500 && N !== 2400, c.texte);

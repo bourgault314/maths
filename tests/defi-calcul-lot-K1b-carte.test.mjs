@@ -105,20 +105,20 @@ test("les lignes : 37, quatre au CP, sept au CE1, six au CE2 ; leurs noms d'él�
   assert.deepEqual(lignes(1), [
     ["Jusqu’à 20", "A1-1 A1-4 A1-5 A1-6 A1-2 M1-1 A1-7 A1-8 A1-9 A1-3"], // (lot CP « Jusqu’à 20 »)
     ["J’additionne", "A10-1 A10-2 A4-1 A4-2 A5-1"],
-    ["Dizaines et compléments", "A2-1 A11-2 A3-1"],
+    ["Avec les dizaines", "A2-1 A11-2 A3-1"],
     ["Doubles et moitiés", "M1-2 M1-10 M1-4"]]);
   assert.deepEqual(lignes(2), [
     ["J’additionne", "A10-4 A10-5 A4-3"],
     ["Je soustrais", "A11-1 A11-4 A7-1"],
-    ["Dizaines et compléments", "A2-6 A3-5 A2-2 A2-3 A3-2"],
-    ["J’ajoute 9, je retire 9", "A5-5 A5-6 A6-1"],
+    ["Avec les dizaines et les centaines", "A2-6 A3-5 A2-2 A2-3 A3-2"],
+    ["J’ajoute 9, je soustrais 9", "A5-5 A5-6 A6-1"],
     ["Doubles et moitiés", "M1-3 M1-9 M1-14"],
     ["Les tables", "M4-3 M4-4 M4-5 M4-6 M4-1 M4-7 M4-8 M2-3 M4-2 M8-1"],
     ["Fractions", "F8-1 F8-2 N1-5"],
     ["Heures et durées", "H1-1 H1-2"]]);
   assert.deepEqual(lignes(3), [
     ["J’additionne, je soustrais", "A10-3 A11-3 A7-2 A8-1"],
-    ["J’ajoute 9, je retire 9", "A5-2 A6-2 A5-3"],
+    ["J’ajoute 19, je soustrais 19", "A5-2 A6-2 A5-3"],
     ["Doubles et moitiés", "M1-7 M1-8 M1-5 M1-11 M1-12 M1-6 M1-13"],
     ["Les tables", "M4-10 M2-1 M3-1 M5-1 M5-2"],
     ["Je multiplie", "M6-1 M6-2 M8-2"],
@@ -236,7 +236,7 @@ test("doubles et moitiés : les faits du CP (jusqu'à 10, jusqu'à 20, les dizai
 
 // ------------------------------------------------------------ les trois défauts de l'audit
 
-test("audit des additions, défaut 1 : « Ajouter un chiffre sans passage » n'arrive jamais pile sur une centaine", () => {
+test("audit des additions, défaut 1 : « Ajouter 1, 2… 9 sans passer la dizaine » n'arrive jamais pile sur une centaine", () => {
   // 95 + 5 = 100, 196 + 4 = 200 : la dizaine ET la centaine changent — ce n'est pas « sans passage ».
   ["A10-1", "A10-4"].forEach(cle => {
     vivier(cle, 200).forEach(c => assert.ok(c.reponse % 100 !== 0, `${cle} : ${espaces(c.texte)} arrive sur une centaine`));
@@ -249,23 +249,23 @@ test("audit des additions, défaut 1 : « Ajouter un chiffre sans passage » n'a
   assert.ok(vivier("A10-3").some(c => Math.floor(c.donnees.n / 100) !== Math.floor(c.reponse / 100)));
 });
 
-test("audit des additions, défaut 2 : « Compléments à une centaine, à 1 000 : dizaines » porte son nom ; aucun nom en double", () => {
-  assert.equal(espaces(niveau("A2-4").nom), "Compléments à une centaine, à 1 000 : dizaines");
+test("audit des additions, défaut 2 : « Compléter : de 450 à 1 000 » porte son nom ; aucun nom en double", () => {
+  assert.equal(espaces(niveau("A2-4").nom), "Compléter : de 450 à 1 000");
   assert.ok(vivier("A2-4").some(c => c.donnees.cible === 1000) && vivier("A2-4").some(c => c.donnees.cible < 1000 && c.donnees.cible % 100 === 0), "une centaine, et 1 000");
   const noms = CORE.ORDRE.map(cle => espaces(niveau(cle).nom || `${CORE.niveauDe(cle).module.nom} ${niveau(cle).titre}`));
   assert.equal(new Set(noms).size, noms.length, "deux étoiles n'ont jamais le même nom");
   // Les noms des dix-huit étoiles touchées par la coupe.
   assert.deepEqual(["A10-1", "A10-4", "A10-2", "A10-5", "A11-2", "A11-4", "A2-1", "A2-6", "A3-1", "A3-5"].map(cle => espaces(niveau(cle).nom)), [
-    "Ajouter un chiffre sans passage", "Ajouter un chiffre sans passage : à 3 chiffres",
-    "Ajouter un chiffre en passant la dizaine", "Ajouter un chiffre en passant la dizaine : à 3 chiffres",
-    "Retrancher un chiffre d’une dizaine", "Retrancher un chiffre en passant la dizaine",
-    "Compléments à la dizaine", "Compléments à la dizaine : à 3 chiffres",
-    "Ajouter, retirer des dizaines", "Dizaines, centaines entières sans passage"]);
-  assert.deepEqual(["A5-1", "A5-5"].map(cle => espaces(niveau(cle).titre)), ["ajouter 9", "ajouter 9 : à 3 chiffres"]);
+    "Ajouter 1, 2… 9 sans passer la dizaine", "Ajouter jusqu’à 1 000, sans passer la dizaine",
+    "Ajouter 2, 3… 9 en passant la dizaine", "Ajouter jusqu’à 1 000, en passant la dizaine",
+    "Soustraire 1, 2… 9", "Soustraire 1, 2… 9 en passant la dizaine",
+    "Compléter : de 73 à 80", "Compléter : de 161 à 170",
+    "Ajouter, soustraire 10, 20… 90", "Ajouter, soustraire 10, 20… ou 100, 200…"]);
+  assert.deepEqual(["A5-1", "A5-5"].map(cle => espaces(niveau(cle).titre)), ["ajouter 9", "Ajouter 9 jusqu’à 1 000"]);
   // (Lot V2 : treize étoiles, chacune son nom.)
-  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(nv => espaces(nv.nom)), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20", "Doubles en découpant",
-    "Moitiés en découpant", "Doubles de 25 à 90", "Moitiés des centaines paires et des milliers", "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90",
-    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires", "Doubles et moitiés à savoir"]);
+  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(nv => espaces(nv.nom)), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20", "Double d’un nombre à 2 ou 3 chiffres",
+    "Moitié d’un nombre pair", "Doubles de 25 à 90", "Moitiés de 200, 400… 2 000", "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitié d’un nombre pair jusqu’à 1 000",
+    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 140, 300, 3 000…", "Doubles et moitiés à savoir"]);
 });
 
 test("audit des additions, défaut 3 : « Ajouter 9 » depuis un nombre qui finit par 0 ou par 1 — le tableau, pas « + 10 puis − 1 »", () => {
@@ -316,7 +316,7 @@ test("audit des additions, défaut 3 : « Ajouter 9 » depuis un nombre qui fini
 
 // ------------------------------------------------------------ les fractions du CE1
 
-test("fractions du CE1 (« même dénominateur », « 1 moins une fraction ») : les dénominateurs 2, 3, 4, 5, 6, 8 et 10 du programme, eux seuls", () => {
+test("fractions du CE1 (« même dénominateur », « Compléter une fraction à 1 ») : les dénominateurs 2, 3, 4, 5, 6, 8 et 10 du programme, eux seuls", () => {
   const fractions = c => [...espaces(c.texte).matchAll(/(\d+)\/(\d+)/g)].map(m => Number(m[2]));
   ["F8-1", "F8-2"].forEach(cle => {
     const dens = new Set(vivier(cle).flatMap(fractions));

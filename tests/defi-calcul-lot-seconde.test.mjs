@@ -26,11 +26,11 @@ const SERIES = 2000;
 const ETOILES = ["X8-1", "X8-2", "X9-1", "X9-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "E2-4", "L3-1", "L3-2", "P6-1", "P6-2", "P6-3", "P6-4",
   // (Lot « la seconde complète », 15/12 : sept étoiles de plus.)
   "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"];
-const NOMS = ["Puissance d’une puissance", "Les règles ensemble", "Multiplier des racines", "Sortir un carré de la racine", "Distance entre deux nombres",
-  "Intervalle autour d’un centre", "𝑥 des deux côtés : la solution en fraction", "La lettre en bas", "Inéquations", "Une formule, une inconnue",
-  "Identités : les coefficients", "Réduire avec des fractions", "Deux évolutions", "Revenir au départ", "Retrouver la valeur de départ", "La partie et le tout",
-  "Racines et identités", "𝑥² = a : la réponse en racine", "La lettre en bas : même dénominateur", "Milieu et vecteur", "Vecteurs : somme, × k, déterminant",
-  "Distance dans un repère", "Coefficient directeur et ordonnée à l’origine"]; // (lot « les mots des programmes » : « Pente et ordonnée à l’origine »)
+const NOMS = ["Puissance d’une puissance", "Puissances : toutes les règles", "Multiplier, diviser des racines carrées", "Racines carrées : √50 = 5√2", "Distance entre deux nombres",
+  "Intervalle autour d’un centre", "Équations : solution en fraction", "Équations : 𝑥 au dénominateur", "Inéquations", "Une formule, une inconnue",
+  "Identités remarquables avec 5𝑥, 7𝑥…", "Réduire avec des fractions", "Deux évolutions successives", "Évolution réciproque", "Retrouver la valeur de départ", "Pourcentage d’un pourcentage",
+  "Développer avec des racines carrées", "𝑥² = a : solutions avec une racine carrée", "Fractions + et − : 𝑥 au dénominateur", "Coordonnées d’un milieu, d’un vecteur", "Vecteurs : somme, × k, déterminant",
+  "Distance et norme dans un repère", "Coefficient directeur et ordonnée à l’origine"]; // (lot « les mots des programmes » : « Pente et ordonnée à l’origine »)
 const LONGUEURS = {"X8-1": 7, "X8-2": 6, "X9-1": 7, "X9-2": 7, "R7-1": 6, "R7-2": 6, "E2-1": 6, "E2-2": 6, "E2-3": 6, "E2-4": 6, "L3-1": 7, "L3-2": 6,
   "P6-1": 7, "P6-2": 6, "P6-3": 6, "P6-4": 6,
   "X9-3": 6, "E2-5": 6, "L3-3": 6, "G1-1": 6, "G1-2": 7, "G1-3": 7, "G1-4": 7};
@@ -65,7 +65,7 @@ const nombresCherches = c => reponsesDe(c).filter((r, i) => !CORE.caseDeSens(c.t
 
 test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la version 26", () => {
   assert.deepEqual(CORE.LIGNES[10].map(([nom]) => espaces(nom)),
-    ["Puissances", "Racines", "Distances et intervalles", "Dans un repère", "Équations et inéquations", "Calcul littéral", "Évolutions et pourcentages"]);
+    ["Puissances", "Racines carrées", "Distances et intervalles", "Dans un repère", "Équations et inéquations", "Calcul littéral", "Évolutions et pourcentages"]);
   assert.deepEqual(CORE.LIGNES[10].map(([, cles]) => [...cles]), [["X8-1", "X8-2"], ["X9-1", "X9-2", "X9-3"], ["R7-1", "R7-2"], ["G1-1", "G1-2", "G1-3", "G1-4"],
     ["E2-1", "E2-2", "E2-3", "E2-4", "E2-5"], ["L3-1", "L3-2", "L3-3"], ["P6-1", "P6-2", "P6-3", "P6-4"]]);
   assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c)).slice(-47, -24) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */, ETOILES);
@@ -99,12 +99,12 @@ test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois ét
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 10", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-3`)));
   assert.match(page, /defi_calcul\.css\?v=20261225-7/);
   assert.match(page, /id="touches-sens"/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:noms-des-etoiles|cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /\[11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10\]/); /* (lot « la première ») */ // (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.match(applis, /'version_min' => 29/);

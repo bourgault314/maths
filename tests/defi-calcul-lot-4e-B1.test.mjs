@@ -35,8 +35,8 @@ const espaces = t => String(t).replace(/[  ]/g, " ");
 const TIRAGES = 400;
 const ETOILES = ["X2-1", "X2-2", "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2"];
 const PROCEDURES = ETOILES.filter(cle => cle !== "X3-1");
-const NOMS = ["Puissance et produit", "Petites puissances, le signe", "Même nombre : multiplier", "Même exposant : multiplier",
-  "Les puissances de 10", "Un nombre × 10ⁿ", "Racines des carrés parfaits", "Encadrer une racine"];
+const NOMS = ["Écrire et calculer une puissance", "Puissances et signe −", "Multiplier des puissances d’un même nombre", "Multiplier des puissances de même exposant",
+  "Les puissances de 10", "Un nombre × 10ⁿ", "Racines carrées des carrés parfaits", "Encadrer une racine carrée"];
 const LONGUEURS = {"X2-1": 6, "X2-2": 6, "X7-1": 8, "X7-2": 6, "X4-1": 8, "X4-2": 7, "X3-1": 10, "X3-2": 6};
 const RARES = {"X2-1": "le produit écrit en puissance", "X4-2": "la puissance de 10 cherchée"};
 const DEJA = new Map();
@@ -60,7 +60,7 @@ const cleReponse = c => JSON.stringify(c.reponse);
 // ------------------------------------------------------------- les lignes
 
 test("« La 4e » : « Puissances » et « Puissances de 10 et racines » après « Fractions : × et ÷ », huit étoiles, palier 8 ; X7-3 en réserve", () => {
-  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations", "Mots et problèmes"]); // (lot 4e-B2 : deux lignes après)
+  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages et proportionnalité", "Calcul littéral et équations", "Mots et problèmes"]); // (lot 4e-B2 : deux lignes après)
   assert.deepEqual([...CORE.LIGNES[8][2][1]], ETOILES.slice(0, 4));
   assert.deepEqual([...CORE.LIGNES[8][3][1]], ETOILES.slice(4));
   assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c)).slice(-91, -83) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 4e-B2 : onze de plus après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
@@ -94,11 +94,11 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-3`)));
   assert.match(page, /defi_calcul\.css\?v=20261225-7/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:noms-des-etoiles|cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 // ------------------------------------------------------------- les écritures
@@ -239,7 +239,7 @@ test("la variété : les bases ET les exposants changent (règle 39)", () => {
   const bases = cle => new Set(tous(cle).map(c => c.px.a).filter(a => a !== undefined));
   const exposants = cle => new Set(tous(cle).map(c => c.px.n).filter(n => n !== undefined));
   // (Lot « plages de tête » : 7, 8 et 9 restent dans le produit écrit.)
-  assert.ok(bases("X2-1").size >= 8 && exposants("X2-1").size >= 6, "Puissance et produit");
+  assert.ok(bases("X2-1").size >= 8 && exposants("X2-1").size >= 6, "Écrire et calculer une puissance");
   assert.ok(bases("X2-2").size >= 10 && exposants("X2-2").size >= 4, "le signe");
   assert.ok(bases("X7-1").size >= 6, "Même nombre");
   assert.ok(new Set(tous("X7-1").map(c => c.px.s)).size >= 6, "Même nombre : les exposants trouvés");
@@ -261,7 +261,7 @@ test("la variété : les bases ET les exposants changent (règle 39)", () => {
 
 // ------------------------------------------------------------- le signe
 
-test("règle 37 : dans « Petites puissances, le signe », deux réponses positives et quatre négatives ; la touche « − » seulement là", () => {
+test("règle 37 : dans « Puissances et signe − », deux réponses positives et quatre négatives ; la touche « − » seulement là", () => {
   for (let g = 1; g <= TIRAGES; g += 1) {
     const t = tenter("X2-2", g);
     assert.equal(t.filter(c => c.reponse > 0).length, 2, `#${g}`);

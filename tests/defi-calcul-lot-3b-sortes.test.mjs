@@ -29,8 +29,8 @@ test("chaque sorte annoncée a sa phrase, et la sorte de la leçon n'est jamais 
     // casse une centaine depuis une centaine ronde.)
     // (Lot K1b : au CP, A3-1 n'a que des dizaines ; les trois annonces d'avant
     // sont dans sa moitié du CE1, A3-5.)
-    "A3-1": ["on retire des dizaines"],
-    "A3-5": ["on ajoute des centaines", "on retire des dizaines", "on retire des centaines"],
+    "A3-1": ["on soustrait des dizaines"],
+    "A3-5": ["on ajoute des centaines", "on soustrait des dizaines", "on soustrait des centaines"],
     // (Lot « aides de la recherche » V8, 18/12 : A3-2 et A3-3 ne « cassent »
     // plus ; leurs soustractions ont une consigne à chaque calcul — testée
     // dans defi-calcul-aides-recherche.test.mjs —, plus d'annonce « Nouveau ».)

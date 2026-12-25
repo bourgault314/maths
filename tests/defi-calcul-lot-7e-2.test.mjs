@@ -276,10 +276,10 @@ test("4. × 4, × 8 : chaque double sur le résultat d'avant ; × 5, × 50 : la 
 
 // ----------------------------------------------------- 5. les fractions au-delà de 1
 
-test("5. « Fractions au-delà de 1 » au CM1 : sommes et différences au-delà de 1, sur la barre ; les bases, pile sur 1", () => {
+test("5. « Fractions + et − : au-delà de 1 » au CM1 : sommes et différences au-delà de 1, sur la barre ; les bases, pile sur 1", () => {
   const f83 = CORE.niveauDe("F8-3").niveau;
   assert.equal(f83.palier, 4); // (lot K1b : le CM1 est l'étage 4)
-  assert.equal(espaces(f83.nom), "Fractions au-delà de 1");
+  assert.equal(espaces(f83.nom), "Fractions + et − : au-delà de 1");
   assert.ok(CORE.ORDRE.indexOf("F8-3") > CORE.ORDRE.indexOf("F5-2") && CORE.ORDRE.indexOf("F8-3") < CORE.ORDRE.indexOf("A5-4"), "dans le palier 2 de l'ordre");
   assert.deepEqual(CORE.sortesDe("F8-3").map(s => s.nom), ["a/b + c/b", "a/b − c/b", "entier − a/b", "a/b − entier"]);
   const vus = tirages("F8-3", 60);
@@ -352,8 +352,8 @@ function avantM12() {
 
 test("les adresses : le cœur, le moteur et la feuille changent d'adresse (cache) ; le manifeste du serveur nomme le lot", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261225-2/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261225-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261225-3/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261225-3/);
   assert.match(page, /defi_calcul\.css\?v=20261225-7/);
   const version = await lire("../_serveur/public/VERSION");
   // (Lot 7b : le manifeste nomme le lot suivant.)
