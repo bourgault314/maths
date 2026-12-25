@@ -699,9 +699,9 @@ verifier("le manifeste connaît la page Infos", function () {
     // lib/series_calcul.php.
     // 171 depuis oublier.php (25/12/2026) : l'appli fait oublier l'élève à Mon espace.
     // 174 depuis Mon boulier (25/12/2026) : ses quatre fichiers prof/mon_boulier_*.js
-    // et son image ; 176 avec les évaluations.
-    vrai((bool)preg_match('/^fichiers 176$/m', $manifeste),
-        "le serveur compte 176 fichiers depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
+    // et son image ; 176 avec les évaluations ; 179 avec les trois images de l'effet de SPLAT! (26/12/2026).
+    vrai((bool)preg_match('/^fichiers 179$/m', $manifeste),
+        "le serveur compte 179 fichiers avec l'effet des portes (trois images de SPLAT!) ; 176 depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
     foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'lib/lancement.php', 'images/lancement/1206x2622.png', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
