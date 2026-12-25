@@ -22,7 +22,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261224-erreurs">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261224-types">
   <link rel="stylesheet" href="./defi_conversions_projeter.css?v=20261225-projeter">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
@@ -111,6 +111,7 @@
 
   <script src="./conversions_carte.js?v=20261224-prix"></script>
   <script src="./conversions_generateurs.js?v=20261225-reunion"></script>
+  <script src="./conversions_types.js?v=20261224-types"></script>
   <script src="./defi_conversions_parcours.js?v=20261224-journal-prix"></script>
   <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
   <script src="./defi_conversions_retenir.js?v=20261224-erreurs"></script>
@@ -125,6 +126,8 @@
     "use strict";
     const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
     const G = window.MATHSGO_CONVERSIONS;
+    // Les types de questions de chaque étoile (24/12/2026).
+    const TYPES = window.MATHSGO_CONVERSIONS_TYPES;
     const P = window.MATHSGO_DEFI_CONVERSIONS_PARCOURS;
     const AIDES = window.MATHSGO_DEFI_CONVERSIONS_AIDES;
     const RETENIR = window.MATHSGO_DEFI_CONVERSIONS_RETENIR;
@@ -944,7 +947,7 @@
         boite.appendChild(el("p", "ce-phrase", T(`Étoile gagnée. Elle revient ${dansCombien(x.echeance)} dans tes conversions du jour.`)));
         // (07/12/2026 : « Je m'entraîne », une série au hasard, comme Défi
         // calcul ; « Revoir la leçon », J'apprends en entier.)
-        boite.appendChild(choix(["Je m'entraîne", "", () => jeMEntraine(code), "Sans risque pour ton étoile."], ["Revoir la leçon", "cl", () => jApprends(code), "On te montre, puis tu t'entraînes."]));
+        boite.appendChild(choix(["Je m'entraîne", "", () => jeMEntraine(code), "Sans risque pour ton étoile."], TYPES.types(code).length ? ["J'apprends", "cl", () => jApprends(code), "Tu choisis ce que tu revois."] : ["Revoir la leçon", "cl", () => jApprends(code), "On te montre, puis tu t'entraînes."]));
       } else {
         if (x.perdue) boite.appendChild(el("p", "ce-phrase", "Cette étoile est partie. Tu peux la regagner."));
         boite.appendChild(choix(tente, apprends));
@@ -957,7 +960,8 @@
       if (PROF) {
         const l = el("div", "liens2");
         l.appendChild(lien("Voir une série et ses réponses", () => { fermerPanneau(); etat.profSerie = {code, usage: "tente", graine: graine()}; voirSerie(); }));
-        l.appendChild(lien(T("Aller à « À toi »"), () => { fermerPanneau(); etat.lecon = code; aToi(e.etape, {etoile: code}); }));
+        l.appendChild(TYPES.types(code).length ? lien(T("Aller à la liste des types"), () => { fermerPanneau(); ouvrirTypes(code); })
+          : lien(T("Aller à « À toi »"), () => { fermerPanneau(); etat.lecon = code; aToi(e.etape, {etoile: code}); }));
         boite.appendChild(l);
       }
       voile.appendChild(boite);
@@ -2303,7 +2307,7 @@
     // toi (`suite` : le texte de son bouton).
     // `seuls` (05/12) : pour une étoile coupée, les temps de la leçon de
     // l'étape qui sont à elle (CARTE.etoile(...).montre).
-    function onTeMontre(code, ensuite, {retour, suite = "À toi →", seuls = null} = {}) {
+    function onTeMontre(code, ensuite, {retour, suite = "À toi →", seuls = null, passer = null} = {}) {
       const etape = seuls ? Object.assign({}, CARTE.etape(code), {apprends: seuls.map(k => CARTE.etape(code).apprends[k]).filter(Boolean)}) : CARTE.etape(code);
       const n = etape.apprends.length;
       if (!n) { ensuite(); return; }
@@ -2311,8 +2315,10 @@
       const temps = () => {
         const ex = etape.apprends[i];
         const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `${i + 1} / ${n}`,
-          retour, hauteur: ex.question.support ? 176 : ex.question.enonce ? 160 : ex.question.cases || (ex.question.avant || "").length > 14 ? 112 : 70, zone: "montre"});
+          retour, hauteur: ex.question.support ? 176 : ex.question.enonce ? 160 : ex.question.cases || (ex.question.avant || "").length > 14 ? 112 : 70, zone: "montre", jnsp: Boolean(passer)});
         ui.bas.remove();
+        // (24/12/2026 : la leçon ouverte la première fois peut se passer.)
+        if (passer) { ui.jnsp.textContent = "Passer la leçon"; ui.jnsp.onclick = passer; }
         // La question, sa case remplie quand le geste est fait.
         const q = ui.q;
         let caseEl = null;
@@ -2534,22 +2540,27 @@
       cadre.style.setProperty("--z-h", `${hauteurZone}px`);
       return {hauteurQ, hauteurZone};
     }
-    function aToi(code, {retour, fin, etoile = null} = {}) {
+    function aToi(code, {retour, fin, etoile = null, type = null} = {}) {
       const etape = CARTE.etape(code);
       // Lot R1-refonte (Gwenaël, 18/11 : « Précédent change la question ») :
       // l'élève qui sort de À toi par la flèche et y revient le même jour
       // retrouve sa série là où il l'avait laissée (avant, une nouvelle
       // série était tirée, sans les questions déjà vues : ce n'était pas
       // voulu). Gardée en mémoire le temps de l'onglet.
-      const garde = !PROF && etat.aToiEnCours && etat.aToiEnCours.code === code && etat.aToiEnCours.etoile === etoile && etat.aToiEnCours.jour === etat.jour ? etat.aToiEnCours : null;
+      const garde = !PROF && etat.aToiEnCours && etat.aToiEnCours.code === code && etat.aToiEnCours.etoile === etoile && etat.aToiEnCours.jour === etat.jour
+        && (etat.aToiEnCours.type ? etat.aToiEnCours.type.n : null) === type ? etat.aToiEnCours : null;
       // Lot 3 de la reprise : les questions de l'étoile (G.apprends), toutes
       // ses sortes dans les premières.
       // (05/12, « l'outil une fois par sorte » : les questions de l'étoile
       // rangées par sorte, G.lecon ; P.suivreLecon dit la sorte à poser.)
-      const lecon = garde ? null : etoile ? G.lecon(etoile, {graine: graine()}) : null;
+      // (24/12/2026 : `type`, le numéro du type que l'élève a choisi dans la
+      // liste ; une question avec l'aide, puis quelques-unes sans.)
+      const choisiT = !garde && type ? TYPES.leconType(etoile, type, {graine: graine(), exclure: [...etat.vues]}) : null;
+      const lecon = garde ? null : choisiT ? {questions: choisiT.questions, sortes: ["type"]} : etoile ? G.lecon(etoile, {graine: graine()}) : null;
       const enCours = garde || {code, etoile, jour: etat.jour, serie: lecon ? lecon.questions : serieSure(code, {usage: "entraine", graine: graine()}),
-        sortes: lecon ? lecon.sortes : null, posees: [], courante: null, reponses: [], i: 0};
-      const suivre = () => (enCours.sortes ? P.suivreLecon(enCours.reponses, enCours.sortes) : P.suivreEntrainement(enCours.reponses));
+        sortes: lecon ? lecon.sortes : null, posees: [], courante: null, reponses: [], i: 0,
+        type: choisiT ? {n: type, nom: choisiT.nom || CARTE.etoile(etoile).nom, seules: choisiT.seules} : null};
+      const suivre = () => (enCours.type ? TYPES.suivreType(enCours.reponses, enCours.type.seules) : enCours.sortes ? P.suivreLecon(enCours.reponses, enCours.sortes) : P.suivreEntrainement(enCours.reponses));
       // La question à poser : la première pas encore posée de la sorte
       // voulue (toutes posées : elles resservent) ; gardée tant qu'on n'y a
       // pas répondu (un exemple, « Je prévois », un retour dans la leçon).
@@ -2575,6 +2586,7 @@
       const question = () => {
         const suivi = suivre();
         const i = suivi.reussi || suivi.fini ? enCours.i : choisirQuestion(suivi);
+        if (enCours.type && suivi.fini) { finType(etoile, enCours.type.n, suivi.reussi); return; }
         if (suivi.reussi) {
           etat.aToiEnCours = null;
           // La leçon est finie. Elle ne donne plus l'étoile (choix de
@@ -2585,7 +2597,7 @@
           aRetenir(code, {retour, fin, etoile});
           return;
         }
-        if (suivi.fini || i >= serie.length) {
+        if (suivi.fini || (!enCours.type && i >= serie.length)) {
           etat.aToiEnCours = null;
           // (Lot R1-refonte : les repères ratés, à revoir.)
           const rates = [...new Set(reponses.filter(r => !r.juste).flatMap(r => r.reperes || []))];
@@ -2595,8 +2607,9 @@
           return;
         }
         const qn = serie[i];
-        const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `Question ${reponses.length + 1}`,
+        const ui = ecranQuestion({petit: enCours.type ? T(enCours.type.nom) : nomLecon(code), titre: "J'apprends", chip: `Question ${reponses.length + 1}`,
           retour, hauteurPx: hauteurQ, hauteurZone, jnsp: true});
+        if (enCours.type) cadre.querySelector(".bseance .rond").setAttribute("aria-label", "Retour à la liste");
         if (!hauteurQ) ({hauteurQ, hauteurZone} = mesurerAToi(ui, code, serie, exemplesListe));
         const so = G.sorte(qn).id;
         if (enCours.exemples[so] && !enCours.exemplesVus[so]) {
@@ -3195,13 +3208,13 @@
       let arrete = false;
       const arreter = () => {
         arrete = true;
-        if (resultats.length) finTente(code, resultats, erreurs, total);
+        if (resultats.length) finTente(code, resultats, erreurs, total, questions);
         else accueil();
       };
       const question = () => {
         if (arrete) return;
         const i = resultats.length;
-        if (i >= total) { finTente(code, resultats, erreurs, total); return; }
+        if (i >= total) { finTente(code, resultats, erreurs, total, questions); return; }
         const qn = questions[i];
         const ui = ecranQuestion({petit: e.nom, titre: "Je tente", chip: `${i + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
         cadre.classList.add("bas-court");
@@ -3251,8 +3264,20 @@
     // Arrêté avant la fin (« J'arrête ») : l'étoile est à lui s'il a déjà
     // assez de réponses justes ; c'est un « Je tente » raté seulement s'il a
     // déjà trop d'erreurs pour la gagner ; sinon, rien n'est compté.
-    function finTente(code, resultats, erreurs, total) {
+    function finTente(code, resultats, erreurs, total, questions = []) {
       const e = CARTE.etoile(code);
+      // (24/12/2026 : chaque type posé est réussi, ou à revoir ; « J'apprends »
+      // le montre. Un type appris reste appris. Arrêté avant la fin : un type
+      // dont il reste une question n'est pas encore réussi.)
+      const parType = {};
+      questions.forEach((q, i) => {
+        const n = TYPES.typeDe(code, q);
+        if (!n) return;
+        if (i < resultats.length && !resultats[i]) parType[n] = "revoir";
+        else if (parType[n] !== "revoir") parType[n] = i < resultats.length ? "ok" : null;
+      });
+      Object.keys(parType).forEach(n => { if (!parType[n]) delete parType[n]; });
+      noterMarques(code, parType);
       const suivi = P.suivreTente(resultats, total, e.fauxPermis);
       if (suivi.justes >= suivi.pourGagner) {
         const gain = gagnerEtoile(code, true);
@@ -3441,17 +3466,120 @@
     // « À toi » avec les questions de l'étoile (G.apprends). La leçon ne se
     // rate pas : réussie (5 justes parmi les 6 dernières sans aide), elle
     // mène à « Je tente » ; après 25 questions, « On continue demain ».
+    // (24/12/2026, choix de Gwenaël : « c'est lui qui choisit ce qu'il veut
+    // apprendre ».) Une étoile qui a des types s'ouvre sur leur liste. La
+    // leçon passe d'abord la première fois, et peut se passer ; ensuite, elle
+    // est derrière le livre. Rien n'est obligatoire : ni tous les types, ni
+    // leur ordre ; « Je tente » reste ouvert.
     function jApprends(code) {
       const e = CARTE.etoile(code);
       etat.lecon = code;
       top();
       const tenue = !PROF && P.estTenue(etat.parcours, code);
+      const types = TYPES.types(code);
+      const premiere = PROF || (!tenue && !P.etatsDeLaLigne(etat.parcours, [code])[0].lecon && !marquesTypes(code).some(Boolean));
       if (!tenue) changer(p => P.noterLecon(p, code, "commencee", etat.jour));
       if (!PROF && !tenue) noterEtoileNeuve();
       noterSeance();
+      if (types.length) {
+        const liste = () => ouvrirTypes(code);
+        if (premiere) onTeMontre(e.etape, liste, {seuls: e.montre, passer: liste});
+        else liste();
+        return;
+      }
       const enCours = etat.aToiEnCours;
       if (!PROF && enCours && enCours.etoile === code && enCours.jour === etat.jour) { aToi(e.etape, {etoile: code}); return; }
       onTeMontre(e.etape, () => aToi(e.etape, {etoile: code}), {seuls: e.montre});
+    }
+
+    // Le livre : « Revoir la leçon ».
+    function poserLivre(ui, ouvrir) {
+      const b = el("button", "livre");
+      b.type = "button";
+      b.setAttribute("aria-label", "Revoir la leçon");
+      b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>';
+      b.addEventListener("click", ouvrir);
+      ui.chip.replaceWith(b);
+    }
+    // Les marques des types d'une étoile : "ok", "revoir" ou null, une par
+    // type. (Mode professeur : rien n'est enregistré, elles durent le temps de
+    // la page.)
+    const marquesProf = {};
+    function marquesTypes(code) {
+      const m = PROF ? marquesProf[code] || [] : P.marquesDe(etat.parcours, code);
+      return TYPES.types(code).map((_, i) => m[i] || null);
+    }
+    function noterMarques(code, marques) {
+      if (!Object.keys(marques).length) return;
+      if (PROF) {
+        const m = marquesTypes(code);
+        Object.keys(marques).forEach(n => { m[n - 1] = marques[n] === "revoir" ? "revoir" : "ok"; });
+        marquesProf[code] = m;
+      } else changer(p => P.noterTypes(p, code, marques));
+    }
+    // Un type fini. Le dernier qui manquait : la leçon est finie, « À
+    // retenir » propose « Je tente ». Sinon, la liste.
+    function finType(code, n, reussi) {
+      const e = CARTE.etoile(code);
+      const tenue = !PROF && P.estTenue(etat.parcours, code);
+      const avant = marquesTypes(code);
+      etat.aToiEnCours = null;
+      noterMarques(code, {[n]: reussi ? "appris" : "revoir"});
+      const complet = marquesTypes(code).every(m => m === "ok") && !avant.every(m => m === "ok");
+      if (complet) {
+        if (!tenue) changer(p => P.noterLecon(p, code, "finie", etat.jour));
+        noterSeance({lecons: 1});
+        aRetenir(e.etape, {etoile: code});
+        return;
+      }
+      // (Une fois par jour et par étoile : deux types difficiles le même jour
+      // ne comptent pas pour deux jours.)
+      if (!reussi && !tenue && etat.arretee !== `${code} ${etat.jour}`) {
+        etat.arretee = `${code} ${etat.jour}`;
+        changer(p => P.noterLecon(p, code, "arretee", etat.jour));
+      }
+      noterSeance();
+      ouvrirTypes(code, {fini: n, reussi});
+    }
+    // La liste des types de l'étoile (l'écran accepté le 24/12/2026).
+    function ouvrirTypes(code, {fini = null, reussi = false} = {}) {
+      const e = CARTE.etoile(code);
+      const types = TYPES.types(code);
+      const marques = marquesTypes(code);
+      etat.lecon = code;
+      const enCours = !PROF && etat.aToiEnCours && etat.aToiEnCours.etoile === code && etat.aToiEnCours.jour === etat.jour && etat.aToiEnCours.type && etat.aToiEnCours.reponses.length
+        ? etat.aToiEnCours.type.n : null;
+      const jouer = n => aToi(e.etape, {etoile: code, type: n, retour: () => ouvrirTypes(code)});
+      ecranQuestionFin(e.nom, "J'apprends");
+      const chip = cadre.querySelector(".bseance .chip");
+      const revenir = () => ouvrirTypes(code);
+      // (Une étoile sans leçon à elle, comme Q9b : pas de livre.)
+      if ((e.montre || CARTE.etape(e.etape).apprends).length) poserLivre({chip}, () => onTeMontre(e.etape, revenir, {seuls: e.montre, retour: revenir, suite: "Reprendre →"}));
+      else chip.replaceWith(el("span"));
+      if (fini) {
+        const aVoir = !PROF && !reussi && P.etatsDeLaLigne(etat.parcours, [code])[0].aVoir;
+        ajouter(el("div", `verd ${reussi ? "ok" : "neutre"}`, T(reussi ? "Réussi !" : aVoir ? "Parles-en à ton professeur : on la reverra en classe." : "Pas encore. Tu pourras y revenir.")));
+      }
+      const liste = el("div", "types");
+      types.forEach(t => {
+        const m = marques[t.n - 1];
+        const b = el("button", `type${m ? ` ${m}` : ""}`);
+        b.type = "button";
+        const nom = el("span", "n");
+        nom.append(el("b", "", T(t.nom || e.nom)), el("small", "", T(t.exemple)));
+        b.append(el("i", "rd", m === "ok" ? "✓" : ""), nom, el("em", "", m === "revoir" ? "à revoir" : t.n === enCours ? "en cours" : ""), el("i", "fl"));
+        b.setAttribute("aria-label", `${t.nom || e.nom}${m === "ok" ? ", réussi" : m === "revoir" ? ", à revoir" : ""}`);
+        b.addEventListener("click", () => jouer(t.n));
+        liste.appendChild(b);
+      });
+      ajouter(liste, espace());
+      const suivant = enCours || TYPES.typeAProposer(marques, types.length, reussi ? null : fini);
+      const tenue = !PROF && P.estTenue(etat.parcours, code);
+      // (25/12/2026, choix de Gwenaël, comme Défi calcul : « Je tente » ne
+      // vient ici que quand tous les types sont réussis. Avant, il reste
+      // ouvert depuis la carte, en touchant l'étoile.)
+      if (suivant) { ajouter(bouton(marques.some(Boolean) || enCours ? "Continuer →" : "Commencer →", "", () => jouer(suivant))); return; }
+      ajouter(bouton(tenue ? "Je m'entraîne →" : "Je tente →", "", suiteOuFin(() => (tenue ? jeMEntraine(code) : jeTente(code)))));
     }
 
     // ---------------------------------------------- Mes conversions du jour
