@@ -2210,7 +2210,7 @@ html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed
 /* (Petit téléphone : le nom seul.) */
 @media (max-height: 600px) { .types.huit .type { min-height: 2.5rem; } .types.huit .type small { display: none; } }
 /* Ordinateur : la leçon, puis deux colonnes (je cherche, de tête). */
-@media (min-width: 900px) and (max-height: 1000px) {
+@media (min-width: 900px) {
   .types.huit { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
   .types.huit .type[data-ligne="lecon"] { grid-column: 1 / -1; }
   .types.huit .type .n b { font-size: 1rem; }
