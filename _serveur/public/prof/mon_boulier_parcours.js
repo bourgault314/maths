@@ -73,17 +73,18 @@
     "petits-tete", "cinq-tete", "dix-tete", "passage-tete", "presque-tete", "neuf-tete", "dixneuf-tete", "trou-tete", "unites-tete", "dizaines-tete",
     "suivante-tete", "deux-tete", "melange-tete", "tout-tete", "seul-tete", "grandes", "grandes-tete",
     "table-2", "table-3", "table-4", "table-5", "table-6", "table-7", "table-8", "table-9", "table-10", "toutes",
-    "table-2-tete", "table-3-tete", "table-4-tete", "table-5-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "table-10-tete", "toutes-tete"
+    "table-2-tete", "table-3-tete", "table-4-tete", "table-5-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "table-10-tete", "toutes-tete",
+    "de", "doigts"
   ]);
   // Les évaluations de evaluations.js, dans le même ordre.
   const EVALUATIONS = Object.freeze([
     "construis-oreille", "construis-chiffres", "construis-lettres", "lis-chiffres", "lis-lettres", "trouve-oreille", "trouve-lettres",
     "flash", "continue", "comptine-suite", "comptine-rebours", "comptine-deux", "file", "file-vingt", "dizaines", "voisin", "compare", "signes", "range",
     "ligne", "ligne-entre", "cachees", "doubles", "moities", "parite", "problemes", "ajoute", "enleve",
-    "table-2", "table-5", "table-10", "table-3", "table-4", "table-6", "table-7", "table-8", "table-9", "tables"
+    "table-2", "table-5", "table-10", "table-3", "table-4", "table-6", "table-7", "table-8", "table-9", "tables", "des", "doigts"
   ]);
   // Les noms des activités pour Ma classe : ceux de appli.js, à leur numéro (un test compare).
-  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris"]);
+  const ACTIVITES = Object.freeze(["Je compte", "Je construis", "Je lis", "Je trouve le nombre", "Flash", "Le voisin", "Je compare", "Billes cachées", "Je continue", "La comptine", "Dans la file", "Petits problèmes", "Je trace", "Les doubles", "Dizaines et unités", "Plus petit, plus grand", "Je range", "La ligne", "J’ajoute", "J’enlève", "Les moitiés", "Les tables", "Pair ou impair", "J’écris", "Doigts et dés"]);
   const RANG_PORTE = new Map(PORTES.map((porte, i) => [porte, i]));
   // Les numéros d'activité de core.js dont une réponse garde son calcul.
   const COMPTER = 0, CONSTRUIRE = 1, DOUBLES = 13, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21;

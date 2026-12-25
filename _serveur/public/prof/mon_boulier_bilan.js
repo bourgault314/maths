@@ -19,7 +19,7 @@
   "use strict";
 
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, COMPTER, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER } = M;
 
   const REGLES = Object.freeze({
     regardees: 10, minimum: 5, // les 10 dernières réponses d'une façon de jouer ; aucune affirmation avant 5
@@ -44,6 +44,7 @@
     [PROBLEMES]: { ajoute: "on ajoute", enleve: "on enlève", partage: "on partage", cherche: "qu’est-ce qui a changé", ecart: "combien de plus", fois: "plusieurs fois", deplus: "de plus, de moins", piste: "avance, recule", tout: "tout mélangé" },
     [DIZAINES]: { nombre: "trouver le nombre", dedans: "combien dedans" },
     [RANGER]: { croissant: "du plus petit au plus grand", decroissant: "du plus grand au plus petit" },
+    [MONTRER]: { de: "les dés", doigts: "les doigts" },
     [DROITE]: { lire: "lire", placer: "placer", entre: "entre deux dizaines" },
   };
   const CALCULS = { petits: "jusqu’à 10", cinq: "avec 5", dix: "avec 10", passage: "je passe la dizaine", presque: "presque doubles", neuf: "avec 8 ou 9", dixneuf: "avec 9, 19 ou 29",
@@ -144,6 +145,7 @@
       case MOITIES: return "Partager les billes en deux rangées égales.";
       case TABLES: return "Montrer les rangées sur le boulier, puis compter de rangée en rangée.";
       case PARITE: return p > 20 ? "Regarder seulement le chiffre des unités." : "Mettre les billes deux par deux.";
+      case MONTRER: return p <= 5 || b === "de" ? "Dire le nombre d’un coup d’œil, puis vérifier en comptant." : "Montrer une main entière, dire « cinq », puis compter les autres doigts.";
       case MANUSCRIT: return "Refaire le geste dans « Je trace », puis écrire le nombre avec les billes.";
       default: return "";
     }
