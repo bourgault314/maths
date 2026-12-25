@@ -2090,7 +2090,9 @@ try {
     if (cle === "defi-conversions") {
       const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
       if (!CARTE || typeof P.etatsDeLaLigne !== "function") return "";
-      const etats = P.CODES.map(code => P.etatsDeLaLigne(brut, [code])[0]).filter(e => e && e.etat === "aGagner" && !e.aVoir && (e.perdue || e.tentes > 0));
+      // (Jusqu'à la dernière ceinture que son professeur lui montre.)
+      const jusqua = typeof P.reglagesDeSeance === "function" ? P.reglagesDeSeance(reglages).palier : 6;
+      const etats = P.CODES.filter(code => CARTE.etoile(code).palier <= jusqua).map(code => P.etatsDeLaLigne(brut, [code])[0]).filter(e => e && e.etat === "aGagner" && !e.aVoir && (e.perdue || e.tentes > 0));
       const choisi = etats.find(e => e.perdue) || etats[0];
       const etoile = choisi ? CARTE.etoile(choisi.code) : null;
       return etoile && typeof etoile.nom === "string" ? etoile.nom : "";

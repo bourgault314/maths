@@ -377,7 +377,8 @@ test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (
   assert.match(prof, /haut = Math\.max\(6, c\.palier, \.\.\.c\.elevePalier\.values\(\)\);/);
   // (Lot 4e-A1 : « le défaut » et « le plus haut » se séparent — la 4e est
   // en préparation : le défaut reste la 5e, le plus haut devient 8.)
-  assert.match(prof, /const PALIER_CALCUL_HAUT = PALIERS_CALCUL\.length;\s+const PALIER_CALCUL_DEFAUT = Math\.max\(\.\.\.PALIERS_CALCUL\.filter\(ligne => !ligne\[3\]\)\.map\(\(\[n\]\) => n\)\);\s+const palierValable = n => \(Number\.isInteger\(n\) && n >= 1 && n <= PALIER_CALCUL_HAUT \? n : PALIER_CALCUL_DEFAUT\);/);
+  assert.match(prof, /const PALIER_CALCUL_HAUT = PALIERS_CALCUL\.length;\s+const PALIER_CALCUL_DEFAUT = Math\.max\(\.\.\.PALIERS_CALCUL\.filter\(ligne => !ligne\[3\]\)\.map\(\(\[n\]\) => n\)\);/);
+  assert.match(prof, /"defi-calcul": \{paliers: PALIERS_CALCUL, defaut: PALIER_CALCUL_DEFAUT, point: true,/); // (les réglages de Défi conversions, 25/12/2026)
 });
 
 test("les ceintures du collège : violette, marron, noire, le nom écrit à côté ; la page du professeur les nomme", async () => {

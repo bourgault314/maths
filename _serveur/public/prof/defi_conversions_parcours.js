@@ -186,6 +186,8 @@
     carnet: Object.freeze({garder: 300, minutes: 999, questions: 9999})
   });
 
+  // Le nombre de ceintures (PALIERS de conversions_carte.js).
+  const CEINTURES = 6;
   const ID_MAX = 999999;
   const ORDRE_MAX = 1000000;
   const LONGUEUR = 11;
@@ -723,9 +725,13 @@
 
   // Les étoiles qui reviennent ce jour-là : la plus anciennement due
   // d'abord, puis dans l'ordre des rangs.
-  function retoursDus(parcours, jour) {
+  // `garder` : les codes que le professeur laisse à l'élève (« Jusqu'à quelle
+  // ceinture ») ; sans elle, tous. Une étoile au-delà ne revient pas : elle
+  // garde sa boîte et sa date, et reviendra si la ceinture se rouvre.
+  function retoursDus(parcours, jour, garder = null) {
     const p = normaliser(parcours);
     return CODES_MONTRES.filter(c => {
+      if (garder && !garder(c)) return false;
       const d = dueLe(etoileDe(p, c), jour);
       return d && d <= jour;
     }).sort((x, y) => {
@@ -739,9 +745,9 @@
   // reste après lui. Pour chaque étoile : {code, numero (ses retours déjà
   // finis : la sorte à tour de rôle), sorte (le rang, à partir de 1, de la
   // sorte ratée la dernière fois, 0 sinon), attente (la 2e question attend)}.
-  function paquetDuJour(parcours, jour) {
+  function paquetDuJour(parcours, jour, garder = null) {
     const p = normaliser(parcours);
-    const dus = retoursDus(p, jour);
+    const dus = retoursDus(p, jour, garder);
     const item = code => {
       const e = etoileDe(p, code);
       // (Une étoile par cœur : ses faits dus, le plus anciennement dû d'abord.)
@@ -1613,7 +1619,9 @@
   // total, tenues, gagnee, jour}], courant (la première ceinture pas
   // gagnée, sinon la dernière), portee (la plus haute ceinture gagnée, 0
   // sinon), tenues, total, dues (les étoiles qui reviennent `aujourdhui`)}.
-  function carteEleve(parcours, carte, {aujourdhui} = {}) {
+  // `palier`, `depart` : les réglages du professeur (reglagesDeSeance) ;
+  // `courant` et `dues` les suivent, la liste des ceintures reste entière.
+  function carteEleve(parcours, carte, {aujourdhui, palier = CEINTURES, depart = 1} = {}) {
     const p = normaliser(parcours);
     const paliers = carte && Array.isArray(carte.PALIERS) ? carte.PALIERS.filter(x => typeof carte.palierPret !== "function" || carte.palierPret(x.n)) : [];
     const liste = paliers.map(x => {
@@ -1621,7 +1629,9 @@
       const jour = p.ceintures[x.n - 1] || null;
       return {n: x.n, nom: x.ceinture, classes: x.classes, total: codes.length, tenues: codes.filter(c => estTenue(p, c)).length, gagnee: Boolean(jour), jour};
     });
-    const courant = liste.find(c => !c.gagnee) || liste[liste.length - 1] || null;
+    const suivies = ordreDesCeintures(palier, depart).map(n => liste.find(c => c.n === n)).filter(Boolean);
+    const permises = new Set(paliers.filter(x => x.n <= palier && typeof carte.etoilesDuPalier === "function").flatMap(x => carte.etoilesDuPalier(x.n).map(e => e.code)));
+    const courant = suivies.find(c => !c.gagnee) || suivies.sort((x, y) => x.n - y.n)[suivies.length - 1] || null;
     const gagnees = liste.filter(c => c.gagnee);
     return {
       ceintures: liste,
@@ -1629,7 +1639,7 @@
       portee: gagnees.length ? gagnees[gagnees.length - 1].n : 0,
       tenues: liste.reduce((t, c) => t + c.tenues, 0),
       total: liste.reduce((t, c) => t + c.total, 0),
-      dues: dateOuNull(aujourdhui) ? retoursDus(p, aujourdhui).length : 0
+      dues: dateOuNull(aujourdhui) ? retoursDus(p, aujourdhui, palier < CEINTURES ? c => permises.has(c) : null).length : 0
     };
   }
 
@@ -1876,6 +1886,7 @@
       if (stockage) {
         stockage.removeItem(CLE_CODE);
         stockage.removeItem(CLE_IDENTITE);
+        stockage.removeItem(CLE_REGLAGES);
       }
       return true;
     } catch (_) {
@@ -1916,6 +1927,61 @@
     } catch (_) {
       return false;
     }
+  }
+
+  // ------------------------------------------------ les réglages du professeur
+  // (25/12/2026, comme Défi calcul.) La durée d'une séance (10 ou 15
+  // minutes), la dernière ceinture montrée et la ceinture de départ : ceux de
+  // la classe et ceux de l'élève, déjà réunis par le serveur (api/eleve.php,
+  // « reglages » : {"defi-conversions": {"minutes": 15, "etage": 4, "depart":
+  // 2}} ; rien = 10 minutes, tout, le CE1). Rangés dans l'ONGLET, liés au
+  // code, comme l'identité ; sans code, ou illisibles : les défauts.
+  const CLE_REGLAGES = "mathsgo-defi-conversions-reglages";
+
+  function reglagesLus(lu) {
+    const ceinture = (n, defaut) => (Number.isInteger(n) && n >= 1 && n <= CEINTURES ? n : defaut);
+    const r = lu && typeof lu === "object" && !Array.isArray(lu) ? lu : {};
+    const palier = ceinture(r.etage, CEINTURES);
+    return {minutes: r.minutes === 15 ? 15 : SEUILS.minutes, palier, depart: Math.min(ceinture(r.depart, 1), palier)};
+  }
+
+  function reglagesParDefaut() {
+    return reglagesLus(null);
+  }
+
+  function reglagesDeSeance(reglages) {
+    return reglagesLus(reglages && typeof reglages === "object" && !Array.isArray(reglages) ? reglages[APPLI] : null);
+  }
+
+  function chargerReglagesOnglet(stockage, code) {
+    try {
+      const propre = normaliserCode(code || "");
+      const lu = JSON.parse((stockage && codeValide(propre) && stockage.getItem(CLE_REGLAGES)) || "null");
+      return reglagesLus(lu && lu.code === propre ? lu : null);
+    } catch (_) {
+      return reglagesParDefaut();
+    }
+  }
+
+  // `reglages` : ce que le serveur a rendu.
+  function sauverReglagesOnglet(stockage, code, reglages) {
+    try {
+      const propre = normaliserCode(code || "");
+      if (!stockage || !codeValide(propre)) return false;
+      const {minutes, palier, depart} = reglagesDeSeance(reglages);
+      stockage.setItem(CLE_REGLAGES, JSON.stringify({code: propre, minutes, etage: palier, depart}));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // L'ordre dans lequel « Continuer » parcourt les ceintures : de celle du
+  // départ vers la dernière montrée, puis celles d'avant, du bas vers le haut.
+  function ordreDesCeintures(palier = CEINTURES, depart = 1) {
+    const haut = Math.min(CEINTURES, palier);
+    const premiere = Math.min(depart, haut);
+    return Array.from({length: haut}, (_, i) => i + 1).sort((x, y) => Number(x < premiere) - Number(y < premiere) || x - y);
   }
 
   // ------------------------------------------------------- les cases locales
@@ -2291,6 +2357,23 @@
     let parcours = ouvrir(stockage(), codeSuivi);
     let sync = chargerSync(stockage(), codeSuivi);
     let suiviIdentite = chargerIdentiteOnglet(stockageSession(), codeSuivi);
+    // Les réglages du professeur : ceux de l'onglet en attendant le serveur.
+    let reglagesEleve = chargerReglagesOnglet(stockageSession(), codeSuivi);
+    let reglagesLusLe = 0;
+    // La dernière lecture a échoué ; le code dont l'identité est demandée en ce
+    // moment (une seule à la fois : une réponse tardive ne remet pas l'ancien
+    // réglage) ; le démarrage a-t-il eu lieu (avant lui, la carte ne lit rien).
+    let reglagesRates = false;
+    let identiteEnVol = "";
+    let demarre = false;
+    // Le réseau est revenu pendant une lecture : si elle échoue, on refait.
+    let retourEnAttente = false;
+    // Une réponse sans « reglages » ne touche à rien.
+    function noterReglages(code, reglages) {
+      if (!reglages || typeof reglages !== "object" || Array.isArray(reglages)) return;
+      reglagesEleve = reglagesDeSeance(reglages);
+      sauverReglagesOnglet(stockageSession(), code, reglages);
+    }
     // « Prêt » : le serveur a été lu (ou n'a pas pu l'être, ou personne n'est
     // suivi) — l'appli attend ce moment pour connaître les réglages du compte
     // et l'historique. Résolu une seule fois, avec {actif, lu}.
@@ -2588,17 +2671,49 @@
       if (envoiPossible() && sync.dirty) envoyerMaintenant();
     }
 
+    // Les réglages relus au serveur (le professeur a pu les changer depuis
+    // l'ouverture de la page) : au retour sur la page et sur la carte, une fois
+    // par minute au plus. Rien quand la question « C'est toujours toi ? » est due.
+    // Le serveur n'avait pas pu être lu à l'ouverture (hors ligne) : le parcours
+    // est relu aussi (relecture Codex du 25/12/2026).
+    function rafraichirReglages() {
+      if (!demarre || !suiviActif() || sync.detache || serveurAncien || envoisRetenus() || maintenant() - reglagesLusLe < 60000) return;
+      if (!serveurPret && !lectureEnVol) lireEtFusionner(codeSuivi, false);
+      chargerIdentite(codeSuivi);
+    }
+
+    // Le réseau revient : ce qui attendait part, et une ouverture faite hors
+    // ligne se rattrape tout de suite, sans attendre la minute.
+    function reprendreEnLigne() {
+      retourEnAttente = lectureEnVol || Boolean(identiteEnVol);
+      if (!serveurPret || reglagesRates) reglagesLusLe = 0;
+      reprendreLesEnvois();
+      rafraichirReglages();
+    }
+    function apresLecture() {
+      if (!retourEnAttente || lectureEnVol || identiteEnVol) return;
+      retourEnAttente = false;
+      if (!serveurPret || reglagesRates) reprendreEnLigne();
+    }
+
     async function chargerIdentite(code) {
+      if (identiteEnVol === code) return;
+      identiteEnVol = code;
+      reglagesLusLe = maintenant();
       const reponse = await lireIdentiteDuServeur(code);
+      if (identiteEnVol === code) identiteEnVol = "";
       if (code !== codeSuivi) return;
+      reglagesRates = reponse.statut !== 404 && !(reponse.statut === 200 && reponse.donnees && reponse.donnees.ok);
       if (reponse.statut === 200 && reponse.donnees && reponse.donnees.ok) {
         suiviIdentite = {prenom: reponse.donnees.prenom || "", classe: reponse.donnees.classe || ""};
         sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
+        noterReglages(code, reponse.donnees.reglages);
       } else if (reponse.statut === 404) {
         suiviIdentite = null;
       }
       rendre.repere();
       if (!enJeu()) rendre.parcours();
+      apresLecture();
     }
 
     // L'état du repère, pour que chaque page le dessine : etat ∈ cache
@@ -2624,6 +2739,7 @@
       noterDernierGeste(maintenant());
       entreeRefusee = null;
       suiviIdentite = null;
+      reglagesEleve = chargerReglagesOnglet(stockageSession(), codeSuivi);
       suiviHorsLigne = false;
       erreurDefinitive = false;
       echecsSuccessifs = 0;
@@ -2653,6 +2769,7 @@
       adopterCode(code);
       suiviIdentite = {prenom: donnees.prenom || "", classe: donnees.classe || ""};
       sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
+      noterReglages(code, donnees.reglages);
       demarrerSuivi();
       return true;
     }
@@ -2667,6 +2784,7 @@
       codeSuivi = "";
       entreeRefusee = null;
       suiviIdentite = null;
+      reglagesEleve = chargerReglagesOnglet(stockageSession(), codeSuivi);
       suiviHorsLigne = false;
       erreurDefinitive = false;
       echecsSuccessifs = 0;
@@ -2772,8 +2890,13 @@
         rendre.garde();
         // Ce qui attendait pendant la question part maintenant (le démarrage
         // remis à après la question relit le serveur et envoie lui-même).
+        // Le réseau a pu revenir pendant la question.
         if (demarrageEnAttente) demarrerSuivi();
-        else if (sync.dirty) envoyerParcours();
+        else {
+          if (sync.dirty) envoyerParcours();
+          if (!serveurPret || reglagesRates) reglagesLusLe = 0;
+          rafraichirReglages();
+        }
         return true;
       }
       gardeEssais += 1;
@@ -2797,14 +2920,14 @@
       branche = true;
       try {
         if (fenetre && typeof fenetre.addEventListener === "function") {
-          fenetre.addEventListener("online", reprendreLesEnvois);
+          fenetre.addEventListener("online", reprendreEnLigne);
           fenetre.addEventListener("pageshow", evenement => { if (evenement && evenement.persisted) reprendreLesEnvois(); });
           fenetre.addEventListener("pagehide", envoyerAvantDeFermer);
         }
         if (doc && typeof doc.addEventListener === "function") {
           doc.addEventListener("visibilitychange", () => {
             if (doc.visibilityState === "hidden") envoyerAvantDeFermer();
-            if (doc.visibilityState === "visible") verifierGarde();
+            if (doc.visibilityState === "visible") { verifierGarde(); rafraichirReglages(); }
           });
           // Lot « code en cases » : le clic et le clic du milieu aussi (un lien
       // s'ouvre parfois sans « pointerdown » ; repris de l'audit GPT).
@@ -2843,6 +2966,7 @@
       // bon code (repondreGarde le relance).
       if (envoisRetenus()) { demarrageEnAttente = true; direPret(false); return; }
       demarrageEnAttente = false;
+      demarre = true;
       chargerIdentite(codeSuivi);
       lireEtFusionner(codeSuivi, false);
     }
@@ -2872,7 +2996,12 @@
           suiviHorsLigne = true;
           try { console.warn("Défi conversions : le serveur de suivi n'est pas encore à jour, rien n'est envoyé."); } catch (_) {}
         }
-        if (!suiviHorsLigne) serveurPret = true;
+        if (!suiviHorsLigne) {
+          serveurPret = true;
+          // La case de l'appareil est relue : un autre onglet a pu y ranger du
+          // travail depuis (relecture Codex du 25/12/2026), comme pour un 409.
+          parcours = fusionner(parcours, charger(stockage(), codeSuivi));
+        }
         if (!suiviHorsLigne && reponse.donnees.existe) {
           const distant = normaliser(reponse.donnees.parcours);
           const fusion = fusionner(parcours, distant);
@@ -2890,6 +3019,7 @@
           if (sync.dirty) partir();
         } else if (!suiviHorsLigne) {
           sync.revision = 0;
+          sauverCase();
           ecrireSync();
           if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); partir(); }
         } else if (sync.dirty && !serveurAncien) {
@@ -2901,6 +3031,7 @@
         }
         rendre.repere();
         if (!enJeu()) rendre.parcours();
+        apresLecture();
         direPret(!suiviHorsLigne);
       });
     }
@@ -2921,6 +3052,8 @@
       get sync() { return sync; },
       get suiviHorsLigne() { return suiviHorsLigne; },
       get suiviIdentite() { return suiviIdentite; },
+      get reglages() { return reglagesEleve; },
+      rafraichirReglages,
       get erreurDefinitive() { return erreurDefinitive; },
       get entreeRefusee() { return entreeRefusee; },
       get billetEnCours() { return billetEnCours; },
@@ -2999,6 +3132,11 @@
     faitsDeLEtoile,
     retoursDus,
     paquetDuJour,
+    reglagesParDefaut,
+    reglagesDeSeance,
+    chargerReglagesOnglet,
+    sauverReglagesOnglet,
+    ordreDesCeintures,
     noterRetour,
     majCeintures,
     ceintures,
@@ -3022,6 +3160,7 @@
     CLE_SEL,
     CLE_CODE,
     CLE_IDENTITE,
+    CLE_REGLAGES,
     CLE_DERNIER_GESTE,
     LONGUEUR_CODE,
     LONGUEUR_EMPREINTE,
