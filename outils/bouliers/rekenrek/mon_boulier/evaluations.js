@@ -10,7 +10,7 @@
 
   const M = typeof module === "object" && module.exports ? require("./core.js") : global.MonBoulier;
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER, COLONNES } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER, COLONNES, RETRAIT } = M;
   const REGLE = M.REGLES.evaluation;
 
   const u = (n) => n % 10;
@@ -112,6 +112,10 @@
   // Des claquements de mains : rien à voir, rien à recompter.
   ajouter("construis-claps", CONSTRUIRE, [10], ["claps"], mots);
   ajouter("trouve-claps", ECRIRE, [10], ["claps"], mots);
+  // La soustraction posée, boulier caché : casser une dizaine, ne pas en casser pour rien, et bien placer 43 − 7.
+  const deChiffres = (s) => s.termes[1] > 9;
+  ajouter("pose-moins", RETRAIT, [100], ["aposer"], () => [F(["aposer"], 4, (s) => M.casse(s.termes) && deChiffres(s), PIEGE),
+    F(["aposer"], 3, (s) => M.casse(s.termes) && !deChiffres(s), PIEGE), F(["aposer"], 3, (s) => !M.casse(s.termes) && deChiffres(s), PIEGE)], { ...CE, pause: 5 });
 
   // Toutes les façons de jouer que le journal et les évaluations peuvent noter (« m »). Le suivi n'enregistre que
   // leur numéro dans cette liste, et celui de l'évaluation dans EVALUATIONS : ajouter à la fin, ne rien déplacer.
@@ -236,6 +240,7 @@
     if (activite === VOISIN) return nombres.filter((n) => !u(n));
     if ((activite === AJOUTER || activite === ENLEVER) && ["tout", "melange"].includes(porte)) return M.calculs(activite, palier, "passage");
     if (activite === COLONNES && porte === "aposer") return nombres.filter((n) => n < 10000 || n % 1000 < 10); // 28 + 6
+    if (activite === RETRAIT) return porte === "aposer" ? nombres.filter((n) => n % 1000 < 10) : []; // 43 − 7
     if (activite === TABLES && porte === "toutes") return nombres.filter((n) => difficile({ termes: [Math.floor(n / 1000), n % 1000] }));
     const e = pour(classe, palier, activite).find((x) => x.portes.includes(porte)) || pour(classe, palier, activite)[0];
     const durs = e ? e.familles.filter((f) => f.piege && f.nombre) : [];
