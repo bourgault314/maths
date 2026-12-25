@@ -13772,7 +13772,11 @@ verifier("soley-3 — Solèy s'enregistre et se relit par l'API ; la tuile, le b
     egal(200, $t['code'], 'le tableau de la classe se demande pour Solèy');
     $lu = null;
     foreach ($t['json']['eleves'] as $el) if ((int)$el['id'] === (int)$eleves[0]['id']) $lu = $el;
-    egal($reference, $lu['parcours'] ?? null, 'le tableau rend son parcours');
+    // À côté d'un prénom, le parcours part sans les mesures des niveaux.
+    $sansMesures = $reference;
+    foreach ($sansMesures['n'] as &$niveau) unset($niveau['e'], $niveau['t'], $niveau['g'], $niveau['s']);
+    unset($niveau);
+    egal($sansMesures, $lu['parcours'] ?? null, 'le tableau rend son parcours, sans les mesures');
 });
 
 // Une séance de Défi calcul finie tel jour, écrite directement en base (la
@@ -14490,7 +14494,7 @@ verifier("soley-6 — les mesures : le travail des élèves de ce professeur, sa
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'zz-totaux', 'applis' => ['soley']], ['jeton' => $ns['admin']])['json']['id'];
     $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $ns['admin']])['json']['eleves'][0];
-    $n = ['lg02' => ['o' => '2026-12-20', 'd' => '2026-12-21', 'j' => ['2026-12-20'], 'r' => '2026-12-21', 'f' => 1, 'p' => 3, 'e' => 12, 't' => 95]];
+    $n = ['lg02' => ['o' => '2026-12-20', 'd' => '2026-12-21', 'j' => ['2026-12-20'], 'r' => '2026-12-21', 'f' => 1, 'p' => 3, 'e' => 12, 't' => 95, 's' => 0]];
     $r = appel('/api/parcours.php', ['code' => $eleve['code'], 'appli' => 'soley', 'version' => 1, 'base_revision' => 0, 'parcours' => ['version' => 1, 'epoque' => 0, 'n' => $n, 'c' => (object)[], 'jours' => ['2026-12-21'], 'journal' => ['victoires' => [1], 'nouveaux' => [1]]]]);
     egal(200, $r['code'], $r['texte']);
     bd_test()->exec("DELETE FROM progressions WHERE appli = 'soley' AND eleve_id <> {$eleve['id']}");
@@ -14498,22 +14502,25 @@ verifier("soley-6 — les mesures : le travail des élèves de ce professeur, sa
     egal(200, $r['code'], $r['texte']);
     $lg02 = $r['json']['niveaux']['lg02'];
     egal([1, 1, 1, null, null, [1], [3]], [$lg02['eleves'], $lg02['reussis'], $lg02['mesures'], $lg02['poses'], $lg02['secondes'], $lg02['fruits'], $lg02['pieces']], 'moins de trois élèves mesurés : pas de durée');
-    foreach ([[13, 100], [20, 300]] as [$poses, $secondes]) {
+    egal(['1' => ['directs' => 1, 'revenus' => 0, 'poses' => null, 'secondes' => null]], $lg02['apres'], 'ses fruits du premier coup');
+    foreach ([[13, 100, 4, 50], [20, 300, 6, 70], [13, 100, 9, 777]] as [$poses, $secondes, $g, $s]) {
         $autre = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $ns['admin']])['json']['eleves'][0];
-        $n['lg02'] = ['e' => $poses, 't' => $secondes] + $n['lg02'];
+        $n['lg02'] = ['e' => $poses, 't' => $secondes, 'g' => $g, 's' => $s] + $n['lg02'];
         egal(200, appel('/api/parcours.php', ['code' => $autre['code'], 'appli' => 'soley', 'version' => 1, 'base_revision' => 0, 'parcours' => ['version' => 1, 'epoque' => 0, 'n' => $n, 'c' => (object)[], 'jours' => ['2026-12-21'], 'journal' => ['victoires' => [1], 'nouveaux' => [1]]]])['code']);
     }
     $trois = boite_soley($ns['admin'], 'mesures')['json']['niveaux']['lg02'];
-    egal([3, 13, 100], [$trois['mesures'], $trois['poses'], $trois['secondes']], 'l’élève du milieu');
+    egal([4, 13, 100], [$trois['mesures'], $trois['poses'], $trois['secondes']], 'l’élève du milieu');
+    egal(['1' => ['directs' => 1, 'revenus' => 3, 'poses' => 6, 'secondes' => 70]], $trois['apres'], 'les fruits : du premier coup, ou en y revenant');
     // Une page d'avant les mesures renvoie le parcours sans e ni t : rien n'est perdu.
     $lu = appel('/api/parcours.php', ['code' => $eleve['code'], 'appli' => 'soley', 'lire' => true])['json'];
-    unset($n['lg02']['e'], $n['lg02']['t']);
+    unset($n['lg02']['e'], $n['lg02']['t'], $n['lg02']['g'], $n['lg02']['s']);
     egal(200, appel('/api/parcours.php', ['code' => $eleve['code'], 'appli' => 'soley', 'version' => 1, 'base_revision' => $lu['revision'], 'parcours' => ['version' => 1, 'epoque' => 0, 'n' => $n, 'c' => (object)[], 'jours' => ['2026-12-21'], 'journal' => ['victoires' => [1], 'nouveaux' => [1]]]])['code']);
-    egal(3, boite_soley($ns['admin'], 'mesures')['json']['niveaux']['lg02']['mesures'], 'une vieille page n’efface pas les mesures');
+    $garde = boite_soley($ns['admin'], 'mesures')['json']['niveaux']['lg02'];
+    egal([4, 1, 3], [$garde['mesures'], $garde['apres']['1']['directs'], $garde['apres']['1']['revenus']], 'une vieille page n’efface pas les mesures, même le zéro');
     foreach (['tableau' => ['classe_id' => $classe, 'appli' => 'soley']] as $action => $corps) {
         $t = appel('/api/prof.php', ['action' => $action] + $corps, ['jeton' => $ns['admin']]);
         egal(200, $t['code'], $t['texte']);
-        vrai(str_contains($t['texte'], 'lg02') && !str_contains($t['texte'], '"t":95'), "$action : jamais la durée d’un élève nommé");
+        vrai(str_contains($t['texte'], 'lg02') && !str_contains($t['texte'], '"t":95') && !str_contains($t['texte'], '"s":'), "$action : jamais la durée d’un élève nommé");
     }
     $fiche = appel('/api/eleve.php', ['code' => $eleve['code']]);
     vrai(!str_contains($fiche['texte'], '"t":95'), 'ni dans la fiche');

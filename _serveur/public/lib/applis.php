@@ -1062,7 +1062,7 @@ const CATALOGUE_APPLIS = [
         'ancre' => null,
         'disponible' => true,
         'cles' => ['version', 'epoque', 'n', 'r', 'f', 'p', 'o', 'd', 'j', 'i', 'c',
-            'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre', 'v', 'e', 't'],
+            'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre', 'v', 'e', 't', 'g', 's'],
         'mots' => [],
         'motifs' => ['/^(?:lg|cn|pi|fo|vo|so|ma|tu|mf)(?:0[1-9]|[1-9][0-9])\z/', '/^c(?:0[1-9]|[1-9][0-9])\z/'],
         // « Revenir à… » nomme une version par ce compte : les niveaux joués
@@ -1235,21 +1235,22 @@ function seances_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour
         fn($cle) => !seance_finie($cle, json_decode((string)($parcours[$cle] ?? ''), false), $jour)));
 }
 
-// Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu)
+// Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu ;
+// « g » et « s » : les mêmes, de la réussite jusqu'à tous les fruits)
 // jugent les NIVEAUX, jamais un élève (infos.php le promet) : elles quittent
 // tout parcours envoyé à un professeur à côté d'un prénom.
 function soley_sans_mesures(string $appli, mixed $parcours): mixed
 {
     if ($appli !== 'soley' || !is_object($parcours) || !is_object($parcours->n ?? null)) return $parcours;
     foreach ($parcours->n as $niveau) {
-        if (is_object($niveau)) unset($niveau->e, $niveau->t);
+        if (is_object($niveau)) unset($niveau->e, $niveau->t, $niveau->g, $niveau->s);
     }
     return $parcours;
 }
 
-// Une page d'avant les mesures ne connaît pas « e » et « t » : en réécrivant
-// le parcours, elle les effacerait. À époque égale, le plus grand reste (la
-// règle de fusion du moteur). Rend le JSON à ranger.
+// Une page d'avant les mesures ne les connaît pas : en réécrivant le parcours,
+// elle les effacerait. À époque égale, le plus grand reste (la règle de fusion
+// du moteur) ; le zéro de « s » compte. Rend le JSON à ranger.
 function soley_garder_mesures(string $nouveau, string $ancien): string
 {
     $n = json_decode($nouveau, false);
@@ -1260,8 +1261,8 @@ function soley_garder_mesures(string $nouveau, string $ancien): string
     foreach ($a->n as $id => $avant) {
         $apres = $n->n->{$id} ?? null;
         if (!is_object($avant) || !is_object($apres)) continue;
-        foreach (['e', 't'] as $cle) {
-            if (is_int($avant->{$cle} ?? null) && $avant->{$cle} > ($apres->{$cle} ?? 0)) {
+        foreach (['e', 't', 'g', 's'] as $cle) {
+            if (is_int($avant->{$cle} ?? null) && $avant->{$cle} > ($apres->{$cle} ?? -1)) {
                 $apres->{$cle} = $avant->{$cle};
                 $change = true;
             }

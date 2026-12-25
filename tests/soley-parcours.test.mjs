@@ -335,7 +335,7 @@ test("le pire parcours tient sous les plafonds du serveur (2 000 clés, 40 000 o
   assert.equal(M.depasse(p), null);
   // Le vrai pire cas (relecture de Codex) : chaque niveau rempli au maximum (dix jours
   // d'essai, tous les champs), deux copies fusionnées. Mesuré ainsi, le format tient
-  // jusqu'à 150 niveaux — le double d'aujourd'hui. Ce test rougira quand la carte en
+  // jusqu'à 149 niveaux (150 avant le temps des fruits). Ce test rougira quand la carte en
   // approchera : il faudra alors des plafonds déclarés pour Solèy (lib/applis.php,
   // « cles_max », « octets_max »), pas une coupe des données.
   const plein = (nombre, debut) => {
@@ -343,14 +343,14 @@ test("le pire parcours tient sous les plafonds du serveur (2 000 clés, 40 000 o
     const ids = M.CARTE_NIVEAUX.map((l) => l[0]);
     M.MONDES.forEach((m) => { for (let k = 1; k <= 99; k++) ids.push(m.code + String(k).padStart(2, "0")); });
     Array.from(new Set(ids)).slice(0, nombre).forEach((id, k) => {
-      if (k % 2 === debut) q.n[id] = { r: "2026-11-30", f: 20, p: 99, o: "2026-09-01", d: "2026-11-30", j: JOURS_ESSAI, i: true };
+      if (k % 2 === debut) q.n[id] = { r: "2026-11-30", f: 20, p: 99, o: "2026-09-01", d: "2026-11-30", j: JOURS_ESSAI, i: true, e: 9999, t: 86400, g: 9999, s: 86400 };
     });
     M.COURS.forEach((c) => { q.c[c[0]] = "2026-11-09"; });
     return q;
   };
-  assert.ok(M.CARTE_NIVEAUX.length <= 150, "la carte approche du plafond mesuré : déclarer des plafonds pour Solèy");
-  const fusion = M.fusionner(plein(150, 0), plein(150, 1));
-  assert.equal(Object.keys(fusion.n).length, 150);
+  assert.ok(M.CARTE_NIVEAUX.length <= 149, "la carte approche du plafond mesuré : déclarer des plafonds pour Solèy");
+  const fusion = M.fusionner(plein(149, 0), plein(149, 1));
+  assert.equal(Object.keys(fusion.n).length, 149);
   assert.equal(M.depasse(fusion), null, JSON.stringify(M.mesurer(fusion)));
   // Et le jour où ça dépasse, le moteur le DIT (le client n'enverra pas), il ne coupe rien.
   const trop = M.fusionner(plein(400, 0), plein(400, 1));
@@ -479,7 +479,7 @@ test("un niveau joué trois jours sans réussite compte 3 jours d'essai ; la ré
   p = M.noterVictoire(p, "fo03", { fruits: 1, pieces: 7 }, "2026-12-17");
   p = M.noterOuverture(p, "fo03", "2026-12-18");
   // Le jour de la réussite n'est pas un jour « sans réussite ».
-  assert.deepEqual(p.n.fo03, { r: "2026-12-17", f: 1, p: 7, o: "2026-12-15", d: "2026-12-18", j: ["2026-12-15", "2026-12-16"] });
+  assert.deepEqual(p.n.fo03, { r: "2026-12-17", f: 1, p: 7, o: "2026-12-15", d: "2026-12-18", j: ["2026-12-15", "2026-12-16"], s: 0 });
   assert.deepEqual(p.journal, { victoires: [0, 0, 1, 0], nouveaux: [0, 0, 1, 0] });
   // Un meilleur score se garde, un moins bon ne fait rien reculer.
   p = M.noterVictoire(p, "fo03", { fruits: 0, pieces: 9 }, "2026-12-18");
@@ -715,7 +715,8 @@ test("le travail s'ajoute jusqu'à la première réussite, puis il est figé ; b
   p = M.noterTravail(p, "lg02", { essais: 2, secondes: 15 });
   assert.deepEqual([p.n.lg02.e, p.n.lg02.t], [5, 35]);
   p = M.noterVictoire(p, "lg02", { fruits: 1, pieces: 3 }, "2026-12-20");
-  assert.deepEqual(M.noterTravail(p, "lg02", { essais: 9, secondes: 99 }), p, "figé");
+  const g2 = M.noterTravail(p, "lg02", { essais: 9, secondes: 99 }).n.lg02;
+  assert.deepEqual([g2.e, g2.t], [5, 35], "figé");
   let g = M.noterOuverture(M.creer(), "lg03", "2026-12-20");
   g = M.noterTravail(g, "lg03", { essais: 1e9, secondes: 1e9 });
   assert.deepEqual([g.n.lg03.e, g.n.lg03.t], [9999, 86400]);
@@ -729,6 +730,43 @@ test("la fusion garde le plus grand travail, dans les deux sens, sans jamais le 
   assert.deepEqual([f.n.lg02.e, f.n.lg02.t], [8, 90]);
   assert.deepEqual(M.fusionner(b, a), f);
   assert.deepEqual(M.fusionner(f, a), f);
+});
+
+test("après la réussite, le travail se compte à part jusqu'à tous les fruits, puis il est figé", () => {
+  const [id, , , max] = M.CARTE_NIVEAUX.find((l) => l[3] >= 2 && !l[7]);
+  const jour = "2026-12-24";
+  const joue = (p, essais, secondes) => M.noterTravail(p, id, { essais, secondes });
+  const gagne = (p, fruits) => M.noterVictoire(p, id, { fruits, pieces: 4 }, jour);
+  const suite = (p) => [p.n[id].e, p.n[id].t, p.n[id].g, p.n[id].s];
+  let p = gagne(joue(M.noterOuverture(M.creer(), id, jour), 5, 60), max - 1);
+  assert.deepEqual(suite(p), [5, 60, undefined, 0], "le compte s'ouvre à zéro");
+  p = joue(p, 3, 40);
+  p = joue(gagne(p, max - 1), 2, 20);
+  assert.deepEqual(suite(p), [5, 60, 5, 60], "regagner sans tous les fruits n'arrête rien");
+  p = joue(gagne(p, max), 9, 99);
+  assert.deepEqual(suite(p), [5, 60, 5, 60], "tous les fruits : figé");
+  const direct = joue(gagne(joue(M.noterOuverture(M.creer(), id, jour), 5, 60), max), 9, 99);
+  assert.deepEqual(suite(direct), [5, 60, undefined, 0], "du premier coup");
+  // Réussi avant cette mesure : on ne sait pas, on ne compte pas.
+  const ancien = M.normaliser({ n: { [id]: { r: jour, f: 0, p: 4, e: 5, t: 60 } } });
+  assert.deepEqual(suite(joue(ancien, 3, 40)), [5, 60, undefined, undefined]);
+  assert.deepEqual(M.fusionner(p, ancien), M.fusionner(ancien, p));
+  assert.deepEqual(suite(M.fusionner(ancien, direct)), [5, 60, undefined, 0], "le zéro survit à la fusion");
+  assert.deepEqual(suite(M.fusionner(p, direct)), [5, 60, 5, 60]);
+  assert.equal(M.normaliser({ n: { [id]: { o: jour, g: 2, s: 3 } } }).n[id].s, undefined, "pas de suite sans réussite");
+  const sans = M.CARTE_NIVEAUX.find((l) => l[3] === 0);
+  if (sans) assert.equal(M.noterVictoire(M.creer(), sans[0], { fruits: 0, pieces: 4 }, jour).n[sans[0]].s, undefined, "sans fruits, pas de suite");
+});
+
+test("mesuresDesNiveaux : les fruits, du premier coup ou en y revenant", () => {
+  const [id, , , max] = M.CARTE_NIVEAUX.find((l) => l[3] >= 2 && !l[7]);
+  const lire = (apres) => M.mesuresDesNiveaux({ eleves: 10, niveaux: { [id]: { eleves: 10, reussis: 10, fruits: [], pieces: [], apres } } }).mondes.flatMap((m) => m.niveaux).find((n) => n.id === id);
+  const n = lire({ [max]: { directs: 2, revenus: 3, poses: 12, secondes: 240 }, 0: { directs: 4, revenus: 1, poses: null, secondes: null } });
+  assert.deepEqual([n.suivis, n.duPremierCoup, n.ensuite, n.fruitsPoses, n.fruitsSecondes, n.cherchent], [10, 0.2, 3, 12, 240, 1]);
+  for (const rien of [undefined, {}, [], "x"]) {
+    const v = lire(rien);
+    assert.deepEqual([v.suivis, v.duPremierCoup, v.fruitsSecondes, v.cherchent], [0, null, null, 0], "serveur d'avant");
+  }
 });
 
 test("mesuresDesNiveaux : des totaux du serveur aux avis, seulement à partir de huit élèves", () => {
