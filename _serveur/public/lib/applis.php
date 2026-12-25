@@ -8,6 +8,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/cours.php';
 
+// Mon boulier, une question d'évaluation : la façon de jouer et l'attendu, le nombre
+// tiré, la réponse fausse, les nombres de la question (voir « mon-boulier », plus bas).
+const QUESTION_MON_BOULIER = [[0, 99999], [0, 100100], [0, 1000], [0, 10403], [0, 10403]];
+
 const CATALOGUE_APPLIS = [
     'defi-tables' => [
         'nom' => 'Défi tables',
@@ -1103,6 +1107,49 @@ const CATALOGUE_APPLIS = [
         // désordonnées ou en double, qu'aucun client du jeu n'envoie — et le
         // moteur relit et écarte (normaliser) partout où il lit le parcours.
         'par_la_fin' => ['jours' => ['journal.victoires', 'journal.nouveaux']],
+    ],
+    // Mon boulier (25/12/2026) : le rekenrek de la grande section au CE1. Une
+    // ligne par élève, version 1 (outils/bouliers/rekenrek/mon_boulier/parcours.js) :
+    //   { version, epoque, reponses: { "1": [entiers] … "5" }, evaluations: { "1" … "3" }, carnet: { "20813": [questions, justes] } }
+    // `reponses` : les 2 000 dernières questions, six entiers chacune (le jour,
+    // la seconde du jour, l'activité et sa classe, le nombre attendu, deux
+    // réponses fausses au plus) ; `evaluations` : 138 au plus, 54 entiers chacune
+    // (le jour, la seconde, laquelle, le seuil, puis cinq entiers par question) ;
+    // `carnet` : le compte de chaque jour, 300 jours.
+    // Que des entiers : ni texte, ni voix, ni tracé du doigt. Une rangée abîmée
+    // devient des zéros, que le moteur écarte. Le pire cas : 118 877 octets
+    // (_serveur/tests/parcours-pire-mon-boulier.json).
+    'mon-boulier' => [
+        'nom' => 'Mon boulier',
+        'description' => 'Les nombres et les calculs, avec les billes.',
+        'url' => 'https://mathsgo.re/outils/bouliers/rekenrek/mon_boulier.html',
+        'ancre' => null,
+        'disponible' => true,
+        'cles' => ['version', 'epoque', 'reponses', 'evaluations', 'carnet'],
+        'octets_max' => 120000,
+        'mots' => [],
+        'motifs' => ['/^[1-9]\d{0,4}\z/'],
+        'listes' => ['1' => ['entier', -1, 999999], '2' => ['entier', -1, 999999], '3' => ['entier', -1, 999999],
+            '4' => ['entier', -1, 999999], '5' => ['entier', -1, 999999]],
+        'longueurs' => ['1' => 2484, '2' => 2484, '3' => 2484, '4' => 2400, '5' => 2400],
+        'emplacements' => [
+            '' => ['objet'],
+            'version' => ['entier', 1, 1],
+            'epoque' => ['entier', 0, 1000000],
+            'reponses' => ['motif', 0],
+            'reponses.*' => ['places', [[1, 99999], [0, 86399], [0, 999999], [0, 102009], [0, 4003], [0, 2001]], 'cycle', 2400, 'entiere'],
+            'evaluations' => ['motif', 0],
+            'evaluations.*' => ['places', [[1, 99999], [0, 86399], [0, 9999], [0, 440],
+                ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER,
+                ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER, ...QUESTION_MON_BOULIER], 'cycle', 2484, 'entiere'],
+            'carnet' => ['motif', 0],
+            'carnet.*' => ['places', [[0, 99999], [0, 99999]]],
+        ],
+        // « Revenir à… » nomme une version par ses jours de travail.
+        'compteur' => 'carnet',
+        'version_min' => 1,
+        'version_sans_declaration' => 1,
+        'version_max' => 1,
     ],
 ];
 

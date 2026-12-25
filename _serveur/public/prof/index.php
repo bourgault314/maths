@@ -26,6 +26,17 @@ $versionCoffres = is_file($moteurCoffres) ? substr(md5_file($moteurCoffres), 0, 
 // l'onglet Solèy d'une classe.
 $moteurSoley = __DIR__ . '/soley-parcours.js';
 $versionSoley = is_file($moteurSoley) ? substr(md5_file($moteurSoley), 0, 10) : '0';
+// Mon boulier (25/12/2026) : trois copies de outils/bouliers/rekenrek/mon_boulier/
+// (core.js, evaluations.js, parcours.js) et mon_boulier_bilan.js, la page d'un
+// élève, qui ne vit qu'ici ; chargés seulement quand on ouvre l'onglet Mon boulier.
+$moteurMonBoulierCore = __DIR__ . '/mon_boulier_core.js';
+$versionMonBoulierCore = is_file($moteurMonBoulierCore) ? substr(md5_file($moteurMonBoulierCore), 0, 10) : '0';
+$moteurMonBoulier = __DIR__ . '/mon_boulier_parcours.js';
+$versionMonBoulier = is_file($moteurMonBoulier) ? substr(md5_file($moteurMonBoulier), 0, 10) : '0';
+$moteurMonBoulierEvaluations = __DIR__ . '/mon_boulier_evaluations.js';
+$versionMonBoulierEvaluations = is_file($moteurMonBoulierEvaluations) ? substr(md5_file($moteurMonBoulierEvaluations), 0, 10) : '0';
+$moteurMonBoulierBilan = __DIR__ . '/mon_boulier_bilan.js';
+$versionMonBoulierBilan = is_file($moteurMonBoulierBilan) ? substr(md5_file($moteurMonBoulierBilan), 0, 10) : '0';
 // Les images des applis (celles du menu des élèves, ../images/menu), pour les
 // colonnes de « La classe » : la même version que Mon espace (index.php).
 $versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/../images/menu/*.webp') ?: []))), 0, 10);
@@ -688,6 +699,111 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .tresors small { display: block; margin-top: 1px; color: var(--muted); font-size: .8rem; }
   .partie-en-cours { margin: 0 0 8px; color: var(--ink); font-size: .9rem; }
   .partie-en-cours b { color: var(--ink); }
+  .mb-tableau { overflow-x: auto; margin-bottom: 14px; }
+  .mb-tableau th:not(:first-child) { text-align: right; }
+  .mb-fiche { color: var(--ink); }
+  .mb-fiche h3 { margin: 0; font-size: 1.08rem; }
+  .mb-fiche p { margin: 0; }
+  .mb-fiche a { color: var(--blue-dark); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .mb-fiche a:hover { text-decoration: underline; }
+  .mb-haut { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 2px 0 16px; }
+  .mb-haut small { display: block; margin-top: 2px; color: var(--muted); font-size: .92rem; }
+  .mb-haut a { padding: 9px 14px; border: 1px solid var(--filet-doux); border-radius: 10px; background: var(--paper); font-size: .95rem; }
+  .mb-une, .mb-corps { display: grid; grid-template-columns: minmax(0, 1fr) 318px; gap: 26px; }
+  .mb-corps { margin-top: 22px; align-items: start; }
+  .mb-reprendre { padding: 14px 18px 6px; border: 1px solid var(--rouge-bord); border-radius: 14px; background: #fff9f8; }
+  .mb-reprendre h3, .mb-reprendre strong { color: var(--rouge); }
+  .mb-reprendre > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rouge-bord); }
+  .mb-reprendre h3 + div { border-top: 0; }
+  .mb-reprendre b { font-size: 1.05rem; }
+  .mb-reprendre p { margin-top: 3px; color: var(--muted); }
+  .mb-reprendre a { padding: 11px 16px; border-radius: 10px; background: var(--blue-dark); color: #fff; }
+  .mb-reprendre.rien { border-color: var(--filet-doux); background: var(--page); padding-bottom: 14px; }
+  .mb-reprendre.rien h3 { color: var(--ink); }
+  .mb-bien { display: flex; flex-direction: column; gap: 12px; }
+  .mb-bien section { flex: 1; padding: 13px 16px; border-radius: 14px; }
+  .mb-bien .prets { border: 1px solid #cfe0f6; background: #eef4fd; }
+  .mb-bien .prets h3 { color: var(--blue-dark); }
+  .mb-bien .progres { border: 1px solid #cbe6d5; background: #eff8f2; }
+  .mb-bien .progres h3 { color: #146c3e; }
+  .mb-bien p { margin-top: 7px; font-size: .97rem; }
+  .mb-bien span, .mb-bien .vide { color: var(--muted); }
+  .mb-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .mb-paliers { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: #eaf0f7; }
+  .mb-paliers button { padding: 8px 14px; border: 0; border-radius: 9px; background: none; color: #41566e; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .mb-paliers button[aria-pressed="true"] { background: #fff; color: var(--blue-dark); box-shadow: 0 1px 3px rgba(20, 52, 81, .18); }
+  .mb-paliers small { margin-left: 5px; font-weight: 500; }
+  .mb-groupes { margin-top: 10px; border: 1px solid var(--filet-doux); border-radius: 14px; overflow: hidden; }
+  .mb-groupes details + details, .mb-rangee, .mb-non { border-top: 1px solid var(--filet-doux); }
+  .mb-groupes summary { display: grid; grid-template-columns: minmax(0, 1fr) auto 128px; gap: 14px; align-items: center; padding: 12px 14px; background: var(--page); font-weight: 700; cursor: pointer; list-style: none; }
+  .mb-groupes summary::-webkit-details-marker { display: none; }
+  .mb-groupes summary > span:first-child::before, .mb-rangee button::before { content: "▸ "; color: var(--muted); font-size: .8rem; }
+  .mb-groupes details[open] > summary > span:first-child::before, .mb-rangee button[aria-expanded="true"]::before { content: "▾ "; }
+  .mb-groupes summary em { color: var(--muted); font-size: .92rem; font-style: normal; font-weight: 500; text-align: right; }
+  .mb-pastilles { display: flex; flex-wrap: wrap; gap: 5px; }
+  .mb-pastilles i, .mb-legende i { display: inline-block; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; background: #dbe3ec; }
+  .mb-pastilles .reussie, .mb-legende .reussie { background: #2c8a57; }
+  .mb-pastilles .refaire, .mb-legende .refaire { background: #fff; border: 3px solid #d0433a; }
+  .mb-pastilles .prete, .mb-legende .prete { background: #fff; border: 3px solid #2f6fd0; }
+  .mb-fiche .mb-legende { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 2px 0; color: var(--muted); font-size: .88rem; }
+  .mb-legende span { display: flex; align-items: center; gap: 6px; }
+  .mb-rangee { display: grid; grid-template-columns: minmax(0, 1fr) 176px 128px 62px; gap: 12px; align-items: center; padding: 3px 14px; }
+  .mb-rangee button { justify-content: flex-start; min-height: 40px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .mb-rangee a { justify-self: end; font-size: .93rem; }
+  .mb-reponses { display: flex; gap: 4px; }
+  .mb-reponses i { box-sizing: border-box; width: 13px; height: 13px; border-radius: 4px; background: #e8edf3; }
+  .mb-reponses .juste { background: #2c8a57; }
+  .mb-reponses .ratee { background: #fff; border: 2px solid #d0433a; }
+  .mb-reponses .aidee { background: #fff; border: 2px solid #e0a12e; }
+  .mb-note { justify-self: start; color: var(--muted); font-size: .94rem; white-space: nowrap; }
+  .mb-note.reussie { color: #146c3e; font-weight: 700; }
+  .mb-note.refaire, .mb-note.bloque { color: var(--rouge); font-weight: 700; }
+  .mb-note.prete { padding: 4px 11px; border-radius: 999px; background: #e4eefb; color: var(--blue-dark); font-weight: 700; }
+  .mb-plus { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 5px 12px; margin: 0; padding: 4px 14px 13px 32px; background: #fbfcfe; font-size: .95rem; }
+  .mb-plus dt { color: var(--muted); }
+  .mb-plus dd { margin: 0; }
+  .mb-non { padding: 9px 14px; color: var(--muted); font-size: .92rem; }
+  .mb-nombres { margin: 12px 0 9px; }
+  .mb-nombres div { display: grid; grid-template-columns: repeat(5, 1fr) 6px repeat(5, 1fr); gap: 4px; margin-bottom: 5px; }
+  .mb-nombres b { padding: 7px 0; border-radius: 7px; background: #eef1f5; color: #5c6b7c; font-size: .95rem; text-align: center; }
+  .mb-nombres b.reussi { background: #dff2e6; color: #146c3e; }
+  .mb-nombres b.revoir { background: #fdeccb; color: #7d4b00; }
+  .mb-nombres b.rate { background: #fbdcd8; color: #a3201a; box-shadow: inset 0 0 0 2px #d0433a; }
+  .mb-couleurs { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: .86rem; }
+  .mb-couleurs span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; background: #d5dce4; }
+  .mb-couleurs .reussi::before { background: #9fd5b5; }
+  .mb-couleurs .revoir::before { background: #f5c566; }
+  .mb-couleurs .rate::before { background: #d0433a; }
+  .mb-fiche .mb-confusion { margin-top: 8px; font-size: .95rem; }
+  .mb-seances { margin-top: 26px; }
+  .mb-seances ul { margin: 8px 0 0; padding: 0; list-style: none; }
+  .mb-seances li { padding: 9px 0; border-top: 1px solid var(--filet-doux); font-size: .95rem; }
+  .mb-seances li:first-child { border-top: 0; }
+  .mb-seances li span { display: block; color: var(--muted); font-size: .88rem; }
+  .mb-bas { margin-top: 18px; }
+  .mb-bas details { margin-top: 8px; }
+  .mb-bas details h3 { margin: 18px 0 8px; }
+  .mb-bas details p { margin-top: 8px; line-height: 1.5; }
+  .mb-bas summary { color: var(--blue-dark); font-weight: 700; cursor: pointer; }
+  @media (max-width: 860px) {
+    .mb-une, .mb-corps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .mb-corps { gap: 24px; }
+  }
+  @media (max-width: 700px) {
+    .mb-haut, .mb-reprendre > div { display: block; }
+    .mb-haut a, .mb-reprendre a { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 10px; }
+    .mb-paliers { display: flex; }
+    .mb-paliers button { flex: 1; min-height: 40px; padding: 8px 6px; }
+    .mb-groupes summary { grid-template-columns: minmax(0, 1fr) auto; }
+    .mb-groupes summary em { display: none; }
+    .mb-pastilles { max-width: 171px; justify-content: flex-end; }
+    .mb-rangee { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding-bottom: 4px; }
+    .mb-rangee .mb-reponses { grid-row: 2; grid-column: 1; }
+    .mb-rangee .mb-note { grid-row: 1; grid-column: 2; justify-self: end; }
+    .mb-rangee a { display: flex; align-items: center; min-height: 40px; }
+    .mb-plus { grid-template-columns: minmax(0, 1fr); gap: 0; padding-left: 14px; }
+    .mb-plus dt:not(:first-child) { margin-top: 5px; }
+  }
   .tableau-operations { width: auto; min-width: min(100%, 560px); margin: 0; }
   .tableau-operations th, .tableau-operations td { padding: 7px 12px; font-size: .88rem; white-space: nowrap; }
   .tableau-operations th { background: #eef2f7; color: var(--ink); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
@@ -1383,6 +1499,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   [data-appli="splat"], [data-onglet="splat"] { --appli: #ffd23f; --sur-appli: #3a2a00; --dessin: url("../images/menu/splat.webp?v=<?= $versionImages ?>"); }
   [data-appli="cours"], [data-onglet="cours"] { --appli: #0b72b8; --dessin: url("../images/menu/cours.webp?v=<?= $versionImages ?>"); }
   [data-appli="soley"], [data-onglet="soley"] { --appli: #3d25a3; --dessin: url("../images/menu/soley.webp?v=<?= $versionImages ?>"); }
+  [data-appli="mon-boulier"], [data-onglet="mon-boulier"] { --appli: #3f7a12; --dessin: url("../images/menu/mon-boulier.webp?v=<?= $versionImages ?>"); }
   .fe-onglets > button[aria-selected="true"], .fe-onglets > button[aria-selected="true"]:hover {
     color: var(--sur-appli, #fff); background: var(--appli, var(--blue-dark)); border-bottom-color: var(--appli, var(--blue-dark));
     border-radius: 12px 12px 0 0; }
@@ -2266,6 +2383,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <button type="button" data-appli="splat" aria-pressed="false">SPLAT!</button>
           <button type="button" data-appli="cours" aria-pressed="false">Cours</button>
           <button type="button" data-appli="soley" aria-pressed="false">Solèy</button>
+          <button type="button" data-appli="mon-boulier" aria-pressed="false">Mon boulier</button>
         </div>
         <hr>
         <!-- Séance en direct : l'écran du tableau (prof/direct.php), dans le même onglet. -->
@@ -2699,6 +2817,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="soley-reussis">Niveaux réussis</button></th>
             <th class="large"><button type="button" data-tri="soley-soleils">Soleils</button></th>
             <th class="large"><button type="button" data-tri="soley-bloque">Bloque sur</button></th>
+            <th><button type="button" data-tri="date">Dernière fois</button></th>
+            <th></th>
+            <th class="fin"></th>
+          </tr>
+          <!-- L'onglet Mon boulier (25/12/2026) : les questions, celles réussies
+               du premier coup, les jours de travail, le dernier jour. -->
+          <tr id="entete-mon-boulier" hidden>
+            <th><button type="button" data-tri="prenom">Élève</button></th>
+            <th><button type="button" data-tri="b-justes">Du premier coup</button></th>
+            <th class="large"><button type="button" data-tri="b-bloque">Bloque sur</button></th>
+            <th class="large"><button type="button" data-tri="b-jours">Jours</button></th>
             <th><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
@@ -3256,7 +3385,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // comme un jour de travail (resumeSuivi de son moteur).
     // (Apostrophes courbes ici : les tests lisent ce tableau en sautant les
     // textes entre apostrophes droites.)
-    {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"]}
+    {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"]},
+    // Mon boulier (25/12/2026) : le serveur compte les jours de travail (son
+    // compteur, « carnet »).
+    {cle: "mon-boulier", nom: "Mon boulier", unite: ["jour de travail", "jours de travail"]}
   ];
   // Le dernier choix, retenu le temps de l'onglet.
   const CLE_APPLI = "mathsgo-suivi-prof-appli";
@@ -3270,6 +3402,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Le moteur de Solèy, de même (étape 3) : chargé à la première ouverture
   // de son onglet.
   const MOTEUR_SOLEY = "soley-parcours.js?v=<?= htmlspecialchars($versionSoley, ENT_QUOTES) ?>";
+  // Les deux fichiers de Mon boulier, de même.
+  const MOTEUR_MON_BOULIER_CORE = "mon_boulier_core.js?v=<?= htmlspecialchars($versionMonBoulierCore, ENT_QUOTES) ?>";
+  const MOTEUR_MON_BOULIER_EVALUATIONS = "mon_boulier_evaluations.js?v=<?= htmlspecialchars($versionMonBoulierEvaluations, ENT_QUOTES) ?>";
+  const MOTEUR_MON_BOULIER_BILAN = "mon_boulier_bilan.js?v=<?= htmlspecialchars($versionMonBoulierBilan, ENT_QUOTES) ?>";
+  const MOTEUR_MON_BOULIER = "mon_boulier_parcours.js?v=<?= htmlspecialchars($versionMonBoulier, ENT_QUOTES) ?>";
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
   // Le moteur d'Anzan, de même (lot 4b) : chargé à la première ouverture de
   // son onglet.
@@ -3308,7 +3445,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "cours": ["prenom"],
     // Solèy (étape 3) : les niveaux réussis, les soleils, le dernier jour.
     // Étape 4 (19/12/2026) : « Bloque sur » — les élèves bloqués en premier.
-    "soley": ["prenom", "soley-reussis", "soley-soleils", "soley-bloque", "date"]
+    "soley": ["prenom", "soley-reussis", "soley-soleils", "soley-bloque", "date"],
+    "mon-boulier": ["prenom", "b-justes", "b-bloque", "b-jours", "date"]
   };
   let SPLAT = window.MathsGoSplatParcours || null;
   let chargementSplat = null;
@@ -3316,6 +3454,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let chargementCoffres = null;
   let SOLEY = window.MathsGoSoleyParcours || null;
   let chargementSoley = null;
+  // Mon boulier : son moteur (le bilan) et celui de la progression.
+  let BOULIER_CORE = window.MonBoulier || null;
+  let BOULIER = window.MonBoulierParcours || null;
+  let BOULIER_BILAN = window.MonBoulierBilan || null;
+  let chargementMonBoulier = null;
   let ANZAN = window.MathsGoFlashAnzanParcours || null;
   let chargementAnzan = null;
   // Défi calcul (lot 2b) : le noyau et le moteur de progression, et la carte
@@ -3941,6 +4084,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     } catch (_) { return vide; }
   }
 
+  // Mon boulier (25/12/2026) : le compte de l'année et le bilan des réponses
+  // gardées, lus par ses moteurs et par eux seuls ; ils relisent et bornent tout.
+  function lireMonBoulier(brut) {
+    const vide = {questions: 0, justes: 0, jours: 0, dernier: null, commence: false, parJour: [], bilan: null, page: null, lisible: false};
+    if (!BOULIER || !BOULIER_CORE || !BOULIER_BILAN) return vide;
+    try {
+      return Object.assign({}, BOULIER.resumeProf(brut || null), {bilan: BOULIER_CORE.bilan(BOULIER.lignes(brut || null)), page: BOULIER_BILAN.page(brut || null), lisible: true});
+    } catch (_) { return vide; }
+  }
+
   // Lot « Qui voit quoi », lot 4b (24/10/2026) : la ligne Anzan d'un élève,
   // lue par le moteur (prof/flash_anzan_parcours.js) et par lui seul — la page
   // ne touche jamais aux séances du parcours. resumeProf rend le compte (les
@@ -4184,7 +4337,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // quoi » : classe + ajouts, eleve.acces), les autres lecteurs l'ignorent.
   function elevesLus(cle, liste) {
     const lire = cle === "splat" ? lireSplat : cle === "coffres" ? lireCoffres : cle === "flash-anzan" ? lireAnzan
-      : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : cle === "soley" ? lireSoley : lireProgression;
+      : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : cle === "soley" ? lireSoley : cle === "mon-boulier" ? lireMonBoulier : lireProgression;
     return (liste || []).map(eleve => Object.assign({}, eleve, {lu: lire(eleve.parcours, eleve)}));
   }
 
@@ -4304,6 +4457,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         return eleve.lu.commence ? "1" : "0";
       }
       if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
+      // Mon boulier : les réponses justes du premier coup, les questions, les jours.
+      if (tri.colonne === "b-justes") return eleve.lu.commence ? eleve.lu.justes : -1;
+      if (tri.colonne === "b-bloque") return eleve.lu.commence ? (eleve.lu.page ? eleve.lu.page.aReprendre : 0) : -1;
+      if (tri.colonne === "b-jours") return eleve.lu.commence ? eleve.lu.jours : -1;
+      if (tri.colonne === "date" && appliAffichee === "mon-boulier") return eleve.lu.dernier || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
       if (tri.colonne === "encours") return eleve.lu.enCours.ordre;
       if (tri.colonne === "semaine") return eleve.lu.ordreSemaines;
@@ -7176,6 +7334,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (appliAffichee === "defi-conversions") { if (vue === "appli") dessinerTableauConversions(corps, ecriture, lignes); fin(); return; }
     // Solèy (étape 3) : son onglet simple.
     if (appliAffichee === "soley") { dessinerTableauSoley(corps, ecriture, lignes); fin(); return; }
+    if (appliAffichee === "mon-boulier") { dessinerTableauMonBoulier(corps, ecriture, lignes); fin(); return; }
 
     lignes.forEach(eleve => {
       const ligne = document.createElement("tr");
@@ -7592,6 +7751,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else if (appli === "defi-calcul") zone.append(contenuCalcul(eleve));
       else if (appli === "defi-conversions") zone.append(contenuConversions(eleve));
       else if (appli === "soley") zone.append(contenuSoley(eleve));
+      else if (appli === "mon-boulier") zone.append(contenuMonBoulier(eleve));
       else if (appli === "flash-anzan") zone.append(paragrapheVide("Le moteur d’Anzan n’a pas pu être chargé."));
       else montrerParcours(eleve, zone);
     }
@@ -8380,6 +8540,294 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         "La progression Solèy ne peut pas être détaillée : le moteur (prof/soley-parcours.js) n’a pas pu être chargé — vérifie qu’il est bien déposé sur le serveur.",
         "erreur");
     }
+  }
+
+  // ------------------------------------------------ l'onglet Mon boulier (25/12/2026)
+
+  function dessinerTableauMonBoulier(corps, ecriture, lignes = eleves) {
+    $("fragiles").hidden = true;
+    $("objectif").hidden = true;
+    lignes.forEach(eleve => {
+      const ligne = document.createElement("tr");
+      const cNom = celluleNomTexte(eleve);
+      const lu = eleve.lu || {};
+      const cellule = texte => {
+        const td = document.createElement("td");
+        td.textContent = lu.commence && texte ? texte : "—";
+        if (!lu.commence || !texte) td.className = "sans";
+        return td;
+      };
+      const cJustes = cellule(`${lu.justes} sur ${lu.questions}`);
+      const bloque = lu.page ? lu.page.reprendre : [];
+      const cBloque = cellule(bloque.length ? `${bloque[0].nom}${lu.page.aReprendre > 1 ? ` et ${pluriel(lu.page.aReprendre - 1, "autre")}` : ""}` : "");
+      const cJours = cellule(`${lu.jours} jour${lu.jours > 1 ? "s" : ""}`);
+      large(cBloque);
+      large(cJours);
+      ligne.append(cNom, cJustes, cBloque, cJours, cellule(jourCourt(lu.dernier)));
+      finirLigne(ligne, eleve, cNom);
+      if (bloque.length) indiceTelephone(cNom, `bloque : ${bloque[0].nom}`, "fort soley-indice");
+      corps.appendChild(ligne);
+    });
+    $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
+    if (!BOULIER || !BOULIER_CORE || !BOULIER_BILAN) {
+      messager("message-appli",
+        "La progression Mon boulier ne peut pas être détaillée : ses moteurs (prof/mon_boulier_core.js, mon_boulier_evaluations.js, mon_boulier_parcours.js et mon_boulier_bilan.js) n’ont pas pu être chargés — vérifie qu’ils sont bien déposés sur le serveur.",
+        "erreur");
+    }
+  }
+
+  // « Ouvrir ↗ » : l'exercice exact dans l'appli, qui n'enregistre alors rien. L'adresse vient du moteur (lienDe).
+  function lienMonBoulier(adresse, texte, quoi) {
+    if (typeof adresse !== "string" || !/^https:\/\/mathsgo\.re\//.test(adresse)) return document.createTextNode("");
+    const lien = el("a", "", `${texte}\u00a0↗`);
+    lien.href = adresse;
+    lien.target = "_blank";
+    lien.rel = "noopener";
+    lien.title = "S’ouvre dans un nouvel onglet. Rien n’est enregistré pour l’élève.";
+    lien.setAttribute("aria-label", `${texte} : ${quoi} (nouvel onglet)`);
+    lien.addEventListener("click", evenement => { if (evenement && typeof evenement.stopPropagation === "function") evenement.stopPropagation(); });
+    return lien;
+  }
+
+  // Ce qui est ouvert dans la fiche reste ouvert quand la page se redessine.
+  let vueMonBoulier = {eleve: null, niveau: "", ouverts: new Map()};
+
+  // La fiche d'un élève, onglet Mon boulier (maquette validée le 25/12/2026) :
+  // quoi reprendre, ce qui est prêt et ce qui progresse ; où il en est, niveau
+  // par niveau ; les nombres et les séances ; puis, repliés, toutes ses réponses
+  // et les règles. Tout est jugé par mon_boulier_bilan.js ; ici, le dessin.
+  function contenuMonBoulier(eleve) {
+    const cellule = el("div", "mb-fiche");
+    const lu = eleve.lu || {};
+    if (!BOULIER || !BOULIER_CORE || !BOULIER_BILAN) { cellule.append(paragrapheVide("Les moteurs de Mon boulier n’ont pas pu être chargés.")); return cellule; }
+    if (!lu.lisible || !lu.page) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
+    const b = lu.page;
+    if (vueMonBoulier.eleve !== eleve.id) vueMonBoulier = {eleve: eleve.id, niveau: "", ouverts: new Map()};
+    const vue = vueMonBoulier;
+    const dire = texte => String(texte).replace(/« /g, "«\u00a0").replace(/ ([»:?])/g, "\u00a0$1").replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0");
+    const prenom = eleve.prenom || "";
+    const aujourdhui = BOULIER.jourDe(Date.now());
+    const quand = jour => jour === aujourdhui ? "aujourd’hui" : jour === jourPlus(aujourdhui, -1) ? "hier" : jourCourt(jour);
+    const majuscule = texte => texte.charAt(0).toUpperCase() + texte.slice(1);
+    const sur = (n, total) => `${n} sur ${total}`;
+
+    // 1. La dernière séance, et l'appli.
+    const haut = el("div", "mb-haut");
+    const phrase = el("p", "");
+    const lundi = jourPlus(aujourdhui, -((new Date(`${aujourdhui}T12:00:00Z`).getUTCDay() + 6) % 7));
+    const semaine = lu.parJour.filter(j => j.jour >= lundi && j.jour <= aujourdhui).length;
+    phrase.append(el("b", "", `Dernière séance ${quand(b.derniere.jour)}`), document.createTextNode(dire(`, sur « ${b.derniere.nom.split(", ")[0]} ».`)),
+      el("small", "", semaine ? `${pluriel(semaine, "jour")} de travail cette semaine` : "Pas de travail cette semaine"));
+    haut.append(phrase, lienMonBoulier(b.lien, "Ouvrir Mon boulier", "l’appli"));
+    cellule.append(haut);
+
+    // 2. Ce qui demande quelque chose au professeur.
+    const une = el("div", "mb-une");
+    const reprendre = el("section", `mb-reprendre${b.reprendre.length ? "" : " rien"}`);
+    reprendre.append(el("h3", "", prenom ? `À reprendre avec ${prenom}` : "À reprendre ensemble"));
+    if (!b.reprendre.length) reprendre.append(el("p", "", b.juge ? "Rien ne bloque pour l’instant." : "Pas encore assez de réponses pour le dire."));
+    b.reprendre.forEach(x => {
+      const bloc = el("div", "");
+      const dit = el("div", "");
+      const fait = el("p", "");
+      fait.append(el("strong", "", x.evaluation ? `Évaluation à refaire, ${sur(x.justes, x.sur)}.` : `${pluriel(x.justes, "réussite")} sur ${x.sur}.`), document.createTextNode(x.precis ? ` ${dire(x.precis)}` : ""));
+      dit.append(el("b", "", x.nom), fait, el("p", "", dire(x.conseil)));
+      bloc.append(dit, lienMonBoulier(x.lien, "Faire ensemble", x.nom));
+      reprendre.append(bloc);
+    });
+    if (b.aReprendre > b.reprendre.length) reprendre.append(el("p", "vide", `Et ${pluriel(b.aReprendre - b.reprendre.length, "autre")}, dans le tableau.`));
+    const bien = el("div", "mb-bien");
+    const prets = el("section", "prets");
+    prets.append(el("h3", "", "Prêt à évaluer"));
+    b.prets.slice(0, BOULIER_BILAN.REGLES.prets).forEach(x => prets.append(el("p", "", x.p === b.palier ? x.nom : `${x.nom}, jusqu’à ${x.p}`)));
+    if (b.prets.length > BOULIER_BILAN.REGLES.prets) prets.append(el("p", "vide", `et ${pluriel(b.prets.length - BOULIER_BILAN.REGLES.prets, "autre")}`));
+    if (!b.prets.length) prets.append(el("p", "vide", "Rien pour l’instant."));
+    const progres = el("section", "progres");
+    progres.append(el("h3", "", "En progrès"));
+    b.progres.forEach(x => { const p = el("p", "", x.nom); p.append(el("span", "", `\u00a0: de ${x.avant} à ${sur(x.apres, 10)}`)); progres.append(p); });
+    if (!b.progres.length) progres.append(el("p", "vide", "Rien de net pour l’instant."));
+    bien.append(prets, progres);
+    une.append(reprendre, bien);
+    cellule.append(une);
+
+    // 3. Où il en est, un niveau à la fois.
+    const corps = el("div", "mb-corps");
+    const parcours = el("section", "");
+    const titre = el("div", "mb-titre");
+    titre.append(el("h3", "", prenom ? `Où en est ${prenom}` : "Le parcours"));
+    const paliers = el("div", "mb-paliers");
+    const groupes = el("div", "mb-groupes");
+    const montrer = cle => {
+      const niveau = b.niveaux.find(n => n.cle === cle) || b.niveaux.find(n => n.courant) || b.niveaux[0];
+      if (!niveau) return;
+      vue.niveau = niveau.cle;
+      Array.from(paliers.children).forEach(bouton => bouton.setAttribute("aria-pressed", String(bouton.dataset.niveau === niveau.cle)));
+      groupes.replaceChildren(...niveau.groupes.map(g => dessinerGroupe(niveau, g)));
+    };
+    b.niveaux.forEach(n => {
+      const bouton = el("button", "", n.nom);
+      bouton.type = "button";
+      bouton.dataset.niveau = n.cle;
+      if (n.total) bouton.append(el("small", "", `${n.reussies} / ${n.total}`));
+      bouton.addEventListener("click", () => montrer(n.cle));
+      paliers.append(bouton);
+    });
+    titre.append(paliers);
+
+    const ETATS = {reussie: "réussie", refaire: "à refaire", prete: "prête à passer", non: "pas encore"};
+    function dessinerGroupe(niveau, g) {
+      const bloc = document.createElement("details");
+      const cle = `${niveau.cle}|${g.menu}`;
+      bloc.open = vue.ouverts.has(cle) ? vue.ouverts.get(cle) : g.ouvert;
+      bloc.addEventListener("toggle", () => vue.ouverts.set(cle, bloc.open));
+      const tete = document.createElement("summary");
+      const pastilles = el("span", "mb-pastilles");
+      const compte = g.reussies ? `${pluriel(g.reussies, "réussie")} sur ${g.total}` : g.rangees.length ? "en entraînement" : "pas commencé";
+      pastilles.setAttribute("role", "img");
+      pastilles.setAttribute("aria-label", `Évaluations : ${Object.keys(ETATS).map(x => [x, g.pastilles.filter(y => y === x).length]).filter(([, n]) => n).map(([x, n]) => `${ETATS[x]} ${n}`).join(", ")}`);
+      g.pastilles.forEach(etat => pastilles.append(el("i", etat)));
+      tete.append(el("span", "", g.nom), pastilles, el("em", "", compte));
+      bloc.append(tete);
+      const premier = g.rangees.find(r => r.etat === "refaire") || null;
+      g.rangees.forEach(r => bloc.append(...dessinerRangee(r, `${cle}|${r.id || r.activite}`, r === premier)));
+      if (g.pasCommence.length) bloc.append(el("p", "mb-non", `Pas commencé\u00a0: ${g.pasCommence.join(", ")}`));
+      return bloc;
+    }
+    function dessinerRangee(r, cle, dabord) {
+      const ligne = el("div", "mb-rangee");
+      const bouton = el("button", "", r.nom);
+      bouton.type = "button";
+      const reponses = el("span", "mb-reponses");
+      if (r.dernieres.length) {
+        reponses.setAttribute("role", "img");
+        reponses.setAttribute("aria-label", `${pluriel(r.dernieres.filter(Boolean).length, "réussite")} sur ${pluriel(r.dernieres.length, "réponse")}${r.aidees.some(Boolean) ? `, ${r.aidees.filter(Boolean).length} avec l’aide` : ""}`);
+        if (r.aidees.some(Boolean)) reponses.title = "Vert : du premier coup. Orange : avec l’aide. Rouge : raté.";
+      }
+      for (let i = 0; i < 10; i += 1) reponses.append(el("i", i < r.dernieres.length ? (r.dernieres[i] ? "juste" : r.aidees[i] ? "aidee" : "ratee") : ""));
+      const note = r.etat === "reussie" ? `✓ ${sur(r.note.justes, r.note.sur)}` : r.etat === "refaire" ? `✗ ${sur(r.note.justes, r.note.sur)}` : r.etat === "prete" ? "Prêt à évaluer" : r.etat === "bloque" ? "À reprendre" : "";
+      ligne.append(bouton, reponses, el("span", `mb-note ${r.etat}`, note), lienMonBoulier(r.lien, "Ouvrir", r.nom));
+      const plus = el("dl", "mb-plus");
+      const dernierEssai = r.passages[0];
+      r.passages.slice(0, 3).forEach(x => {
+        const dd = el("dd", "", x === dernierEssai && r.etat !== "reussie" ? "" : `${sur(x.justes, x.sur)}${x.erreurs.length ? "\u00a0: " : ""}`);
+        dd.append(document.createTextNode(x.erreurs.length ? dire(x.erreurs.join(" · ")) : x.justes === x.sur ? "" : "sans détail"));
+        plus.append(el("dt", "", `Évaluation ${x.jour === aujourdhui ? "d’aujourd’hui" : x.jour === jourPlus(aujourdhui, -1) ? "d’hier" : `du ${jourCourt(x.jour)}`}`), dd);
+      });
+      if (r.passages.length > 3) plus.append(el("dt", "", "Avant"), el("dd", "", `${pluriel(r.passages.length - 3, "autre")} évaluation${r.passages.length > 4 ? "s" : ""}`));
+      const t = r.entrainement;
+      const aides = t.aides ? `, ${t.aides} avec l’aide` : "";
+      plus.append(el("dt", "", "Entraînement"), el("dd", "", t.questions ? `${pluriel(t.questions, "question")}, ${pluriel(t.reussies, "réussie")} du premier coup${aides}` : "aucun gardé"));
+      if (t.erreurs.length) plus.append(el("dt", "", "Erreurs qui reviennent"), el("dd", "", dire(t.erreurs.join(" · "))));
+      const ouvrir = oui => { plus.hidden = !oui; bouton.setAttribute("aria-expanded", String(oui)); };
+      ouvrir(vue.ouverts.has(cle) ? vue.ouverts.get(cle) : dabord);
+      bouton.addEventListener("click", () => { ouvrir(plus.hidden); vue.ouverts.set(cle, !plus.hidden); });
+      return [ligne, plus];
+    }
+    const legende = el("p", "mb-legende");
+    Object.entries(ETATS).forEach(([etat, mot]) => { const x = el("span", ""); x.append(el("i", etat), document.createTextNode(mot)); legende.append(x); });
+    parcours.append(titre, groupes, legende);
+    montrer(vue.niveau);
+
+    // 4. Les nombres, rangés comme sur le boulier, et les dernières séances.
+    const cote = el("div", "");
+    const nombres = el("section", "");
+    nombres.append(el("h3", "", "Les nombres"));
+    const grille = el("div", "mb-nombres");
+    const MOTS = {reussi: "Réussi", revoir: "À revoir", rate: "Souvent raté", non: "Pas assez vu"};
+    for (let i = 0; i < b.nombres.cases.length; i += 10) {
+      const rang = el("div", "");
+      b.nombres.cases.slice(i, i + 10).forEach((x, k) => {
+        if (k === 5) rang.append(el("span", ""));
+        const c = el("b", x.etat, x.max ? String(x.n) : "");
+        c.title = MOTS[x.etat];
+        c.setAttribute("aria-label", `${x.n} : ${MOTS[x.etat].toLowerCase()}`);
+        rang.append(c);
+      });
+      grille.append(rang);
+    }
+    const couleurs = el("p", "mb-couleurs");
+    Object.entries(MOTS).forEach(([etat, mot]) => couleurs.append(el("span", etat, mot)));
+    nombres.append(grille, couleurs);
+    b.nombres.confusions.forEach(x => { const p = el("p", "mb-confusion"); p.append(el("b", "", String(x.attendu)), document.createTextNode(`\u00a0: a répondu ${x.repondu}, ${x.fois} fois.`)); nombres.append(p); });
+    if (b.nombres.envers.length) { const p = el("p", "mb-confusion"); p.append(el("b", "", "Écrit à l’envers"), document.createTextNode(`\u00a0: ${b.nombres.envers.join(", ")}.`)); nombres.append(p); }
+    const seances = el("section", "mb-seances");
+    seances.append(el("h3", "", "Ses dernières séances"));
+    const liste = document.createElement("ul");
+    b.seances.slice(0, BOULIER_BILAN.REGLES.seances).forEach(s => {
+      const li = document.createElement("li");
+      li.append(el("b", "", majuscule(quand(s.jour))), document.createTextNode(` · ${s.evaluation ? "Évaluation, " : ""}${s.nom}`),
+        el("span", "", s.evaluation ? `${sur(s.justes, s.sur)}, ${s.reussie ? "réussie" : "à refaire"}` : s.compte ? "a compté jusqu’au bout" : `${pluriel(s.questions, "question")}, ${pluriel(s.reussies, "réussie")}`));
+      liste.append(li);
+    });
+    seances.append(liste);
+    cote.append(nombres, seances);
+    corps.append(parcours, cote);
+    cellule.append(corps);
+
+    // 5. Repliés : toutes les réponses, et les règles.
+    const bas = el("div", "mb-bas");
+    const replier = (nom, ...contenu) => { const d = document.createElement("details"); d.append(el("summary", "", nom), ...contenu); bas.append(d); };
+    replier("Toutes ses réponses", detailMonBoulier(lu));
+    replier("Comment c’est jugé",
+      el("p", "", "Évaluation : dix questions, un seul essai par question, réussie à 8 sur 10. Elle seule dit qu’une compétence est acquise ; une évaluation ratée ensuite n’enlève rien."),
+      el("p", "", "Entraînement : une réponse est réussie quand elle est juste du premier coup, sans l’aide. Les carrés sont les dix dernières réponses."),
+      el("p", "", "À reprendre : une évaluation ratée, ou la moitié de réussites ou moins sur les dix dernières réponses. Avant cinq réponses, rien n’est jugé."),
+      el("p", "", "Prêt à évaluer : huit réussites sur les dix dernières réponses, dans chaque façon de jouer que l’évaluation demande."),
+      el("p", "", "Un nombre est jugé sur ses six dernières réponses, à partir de trois."),
+      el("p", "", "« Ouvrir » et « Faire ensemble » mènent à l’exercice exact. Rien n’y est enregistré pour l’élève."));
+    cellule.append(bas);
+    return cellule;
+  }
+
+  // Les chiffres et les tableaux, comme « Détail » dans l'appli.
+  function detailMonBoulier(lu) {
+    const cellule = document.createElement("div");
+    cellule.append(ficheChiffres([
+      ["Questions", String(lu.questions)],
+      ["Du premier coup", String(lu.justes), `${Math.round(100 * lu.justes / Math.max(1, lu.questions))}\u00a0%`],
+      ["Jours", String(lu.jours)],
+      ["Dernière fois", jourCourt(lu.dernier) || "—"]
+    ]));
+    const nomActivite = a => BOULIER.ACTIVITES[a] || `Activité ${a}`;
+    const tableau = (titres, lignes) => {
+      const cadre = el("div", "mb-tableau");
+      const table = el("table", "tableau-operations");
+      const enTete = document.createElement("tr");
+      titres.forEach(titre => enTete.append(el("th", "", titre)));
+      const tete = document.createElement("thead");
+      tete.append(enTete);
+      const tbody = document.createElement("tbody");
+      lignes.forEach(valeurs => {
+        const tr = document.createElement("tr");
+        valeurs.forEach((valeur, i) => tr.append(el("td", i ? "nombre" : "", String(valeur))));
+        tbody.append(tr);
+      });
+      table.append(tete, tbody);
+      cadre.append(table);
+      return cadre;
+    };
+    // Une ligne par activité et par nombre le plus grand (« jusqu'à 20 »).
+    const activites = new Map();
+    lu.bilan.activites.filter(x => x.a !== BOULIER_CORE.COMPTER).forEach(x => { // « Je compte » n'est pas une question
+      const cle = `${x.a}|${x.p}`;
+      const deja = activites.get(cle) || {a: x.a, p: x.p, total: 0, justes: 0, aidees: 0};
+      deja.total += x.total;
+      deja.justes += x.justes;
+      deja.aidees += x.aidees;
+      activites.set(cle, deja);
+    });
+    cellule.append(el("h3", "", "Par exercice"));
+    cellule.append(tableau(["Exercice", "Jusqu’à", "Questions", "Du premier coup", "Avec l’aide"],
+      [...activites.values()].map(x => [nomActivite(x.a), x.p, x.total, x.justes, x.aidees])));
+    if (lu.bilan.aides.length) cellule.append(el("h3", "", "Avec l’aide"), el("p", "", lu.bilan.aides.map(([quoi, fois]) => fois > 1 ? `${quoi} (${fois} fois)` : quoi).join(", ")));
+    const ERREURS_MONTREES = 20;
+    const erreurs = lu.bilan.confusions.slice(0, ERREURS_MONTREES);
+    if (erreurs.length) {
+      cellule.append(el("h3", "", "Ses erreurs"));
+      cellule.append(tableau(["Exercice", "Attendu", "Répondu", "Fois"],
+        erreurs.map(x => [x.activites.map(nomActivite).join(", "), x.o ? `${x.o} : ${x.n}` : x.n, x.reponse, x.fois])));
+    }
+    return cellule;
   }
 
   // La fiche d'un élève, onglet Solèy : ses chiffres, puis chaque monde et
@@ -12699,6 +13147,30 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return chargementConv;
   }
 
+  // Mon boulier, de même : son moteur (le bilan), puis la progression.
+  function chargerMoteurMonBoulier() {
+    if (!BOULIER_CORE && window.MonBoulier) BOULIER_CORE = window.MonBoulier;
+    if (!BOULIER && window.MonBoulierParcours) BOULIER = window.MonBoulierParcours;
+    if (!BOULIER_BILAN && window.MonBoulierBilan) BOULIER_BILAN = window.MonBoulierBilan;
+    if (BOULIER && BOULIER_CORE && BOULIER_BILAN) return Promise.resolve(BOULIER);
+    if (!chargementMonBoulier) {
+      const charger = (adresse, global) => new Promise(resolve => {
+        if (window[global]) { resolve(window[global]); return; }
+        const script = document.createElement("script");
+        script.src = adresse;
+        script.addEventListener("load", () => resolve(window[global] || null));
+        script.addEventListener("error", () => resolve(null));
+        document.head.appendChild(script);
+      });
+      chargementMonBoulier = charger(MOTEUR_MON_BOULIER_CORE, "MonBoulier")
+        .then(core => { BOULIER_CORE = core; return core ? charger(MOTEUR_MON_BOULIER_EVALUATIONS, "MonBoulierEvaluations") : null; })
+        .then(evaluations => evaluations ? charger(MOTEUR_MON_BOULIER, "MonBoulierParcours") : null)
+        .then(moteur => { BOULIER = moteur; return moteur ? charger(MOTEUR_MON_BOULIER_BILAN, "MonBoulierBilan") : null; })
+        .then(bilan => { BOULIER_BILAN = bilan; if (!bilan) chargementMonBoulier = null; return BOULIER; });
+    }
+    return chargementMonBoulier;
+  }
+
   // Le moteur qu'il faut à une activité (Défi tables : déjà dans la page).
   function chargerMoteurDe(cle) {
     if (cle === "splat") return chargerMoteurSplat();
@@ -12707,6 +13179,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "defi-calcul") return chargerMoteurCalcul();
     if (cle === "defi-conversions") return chargerMoteurConversions();
     if (cle === "soley") return chargerMoteurSoley();
+    if (cle === "mon-boulier") return chargerMoteurMonBoulier();
     return Promise.resolve(null);
   }
 
@@ -12724,7 +13197,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const calcul = appliAffichee === "defi-calcul";
     const conv = appliAffichee === "defi-conversions";
     const soley = appliAffichee === "soley";
-    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul || conv || soley;
+    const monBoulier = appliAffichee === "mon-boulier";
+    $("entete-mon-boulier").hidden = !monBoulier;
+    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul || conv || soley || monBoulier;
     $("entete-splat").hidden = !splat;
     $("entete-soley").hidden = !soley;
     $("entete-coffres").hidden = !coffres || periodeCoffres === "semaine";
@@ -12734,9 +13209,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("entete-defi-calcul").hidden = !calcul;
     $("entete-defi-conversions").hidden = !conv;
     $("note-coffres").hidden = !coffres;
-    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul || conv || soley;
-    if (splat || coffres || anzan || calcul || conv || soley) $("fragiles").hidden = true;
-    if (coffres || anzan || conv || soley) $("objectif").hidden = true;
+    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul || conv || soley || monBoulier;
+    if (splat || coffres || anzan || calcul || conv || soley || monBoulier) $("fragiles").hidden = true;
+    if (coffres || anzan || conv || soley || monBoulier) $("objectif").hidden = true;
     if (!splat) $("splat-mondes").hidden = true;
     // Défi calcul (lot 2b) : sa carte « À reprendre en classe » et son bouton
     // « Imprimer la grille » n'existent que dans son onglet.
@@ -13018,7 +13493,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // SPLAT! (déjà dans cette page) pour Anzan.
   const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#0a7a6a",
     // (Solèy, étape 3 : le violet de son ciel.)
-    "soley": "#241b4d"};
+    "soley": "#241b4d", "mon-boulier": "#58a01c"};
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
   // « À aider », « À féliciter » : 6 lignes au plus (décision du 07/11).
   const LIGNES_CARTE = 6;
@@ -13123,7 +13598,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // (Défi conversions, lot 5 : son moteur, s'il est déjà chargé.)
     const conv = typeof CONV === "undefined" ? null : CONV;
     const soley = typeof SOLEY === "undefined" ? null : SOLEY;
-    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv, "soley": soley}[cle];
+    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv, "soley": soley, "mon-boulier": typeof BOULIER === "undefined" ? null : BOULIER}[cle];
     return moteur && typeof moteur.resumeSuivi === "function" ? moteur : null;
   }
 
@@ -13485,6 +13960,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             "La reprendre ensemble : la leçon « On te montre », puis deux ou trois questions avec l’outil.");
         }
       }
+      // Mon boulier : ce qui est à reprendre et le conseil de sa fiche (mon_boulier_bilan.js), avec « Faire ensemble ↗ ».
+      if (cle === "mon-boulier" && eleve.lu && eleve.lu.page && eleve.lu.page.reprendre.length) {
+        const x = eleve.lu.page.reprendre[0];
+        const autres = eleve.lu.page.aReprendre - 1;
+        ajouter("bloque", cle, `${x.nom}${autres ? ` et ${pluriel(autres, "autre")}` : ""} : ${x.evaluation ? "évaluation à refaire, " : ""}${x.evaluation ? x.justes : pluriel(x.justes, "réussite")} sur ${x.sur}`, x.conseil, {boulier: x.lien, nom: x.nom});
+      }
     });
     // Solèy, étape 4 (19/12/2026) : comme Défi conversions, la page lit le blocage dans ce que l'onglet a
     // déjà lu — « Bloque sur » du moteur (un niveau joué au moins deux jours
@@ -13572,6 +14053,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
           .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.nouveaux) && l.nouveaux > 0 ? l.nouveaux : 0), 0), 0);
         if (n >= FELICITER_NIVEAUX) liste.push({appli: cle, texte: `${n} nouveaux niveaux réussis cette semaine`, rang: 4, nombre: n});
+      } else if (cle === "mon-boulier") {
+        // Mon boulier : cinq bravos de dix bonnes réponses dans la semaine.
+        const FELICITER_JUSTES = 50;
+        const depuis = lundi ? jourPlus(bilan.lundi, -7) : bilan.lundi;
+        const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
+          .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.justes) && l.justes > 0 ? l.justes : 0), 0), 0);
+        const evaluees = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
+          .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.reussies) ? l.reussies : 0), 0), 0);
+        if (evaluees) liste.push({appli: cle, texte: `${pluriel(evaluees, "évaluation réussie", "évaluations réussies")} cette semaine`, rang: 3, nombre: evaluees});
+        else if (n >= FELICITER_JUSTES) liste.push({appli: cle, texte: `${n} bonnes réponses cette semaine`, rang: 4, nombre: n});
       }
     });
     return liste.sort((p, q) => p.rang - q.rang);
@@ -14049,6 +14540,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Solèy : les niveaux réussis, comme son onglet (23/12/2026 : il manquait
     // ici, et la fiche disait « pas commencé » à côté de 39 niveaux réussis).
     if (cle === "soley") return lu.commence ? {fait: lu.reussis, total: lu.total, unite: "niveaux"} : null;
+    if (cle === "mon-boulier") return lu.commence ? {fait: lu.justes, total: null, unite: lu.justes > 1 ? "réponses justes" : "réponse juste"} : null;
     return null;
   }
 
@@ -14076,7 +14568,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // classes ; une appli que la classe n'a pas laisse sa place à la suivante.
   const CLE_COLONNES = "mathsgo-suivi-prof-colonnes";
   const COLONNES_MAX = 4;
-  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "defi-conversions", "coffres", "soley", "splat", "flash-anzan"];
+  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "defi-conversions", "coffres", "soley", "splat", "flash-anzan", "mon-boulier"];
   let colonnesRetenues = null;
   function lireColonnes() {
     if (colonnesRetenues) return colonnesRetenues;
@@ -14423,6 +14915,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // (Solèy, étape 5 : « Voir ce niveau ↗ », le niveau où l'élève bloque.)
       const voirSoley = raison.lien && raison.lien.soley ? lienVoirNiveauSoley(raison.lien.soley) : null;
       if (voirSoley) faire.append(document.createTextNode(" "), voirSoley);
+      else if (raison.lien && raison.lien.boulier) faire.append(document.createTextNode(" "), lienMonBoulier(raison.lien.boulier, "Faire ensemble", raison.lien.nom));
       else if (raison.lien && !raison.lien.soley) faire.append(document.createTextNode(" "), lienOuvrirEnClasse(raison.lien.module, raison.lien.niveau));
       li.append(el("span", `pastille ${couleur}`, mot), texte, faire);
       aVoir.append(li);
@@ -14716,6 +15209,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const refaits = connu(l.victoires) ? Math.max(0, l.victoires - nouveaux) : 0;
       if (nouveaux > 0) morceaux.push(pluriel(nouveaux, "niveau réussi", "niveaux réussis"));
       if (refaits > 0) morceaux.push(pluriel(refaits, "niveau refait", "niveaux refaits"));
+    } else if (cle === "mon-boulier") {
+      if (connu(l.questions) && l.questions > 0) morceaux.push(pluriel(l.questions, "question"));
+      if (connu(l.evaluations)) morceaux.push(`${pluriel(l.evaluations, "évaluation")}, ${pluriel(l.reussies, "réussie")}`);
+      if (!morceaux.length) morceaux.push("a compté les billes");
+      if (connu(l.justes) && l.questions > 0) chiffres = `${l.justes} du premier coup`;
     } else if (cle === "cours") {
       // Lot « cours-appli-2 » : « Pourcentages : ouverture des fiches 2 et 5 »
       // (le nom, pas le participe : aucun accord à faire, et jamais « lue »).
