@@ -48,7 +48,7 @@ test("La phrase dit le chemin du dessin : elle avance, recule ou revient comme l
       if (!image || !image.sauts || !phrase) continue;
       vus += 1;
       const detour = new Set(image.sauts.map(s => Math.sign(s.val))).size > 1;
-      if (/de trop|je rends|je redonne|je retire 1|je retire 2/i.test(phrase)) assert.ok(detour, `${calcul.texte} : « ${phrase} »`);
+      if (/de trop|je rends|je redonne|je soustrais 1|je soustrais 2/i.test(phrase)) assert.ok(detour, `${calcul.texte} : « ${phrase} »`);
       if (/^J’enlève/.test(phrase) && !detour) assert.ok(image.sauts.every(s => s.val < 0), `${calcul.texte} : « ${phrase} »`);
       if (/j’avance/i.test(phrase)) assert.ok(image.sauts.every(s => s.val > 0), `${calcul.texte} : « ${phrase} »`);
     }

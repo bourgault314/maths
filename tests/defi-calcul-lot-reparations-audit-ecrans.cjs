@@ -158,7 +158,7 @@ async function cliquer(p, re) {
       assert.match(t, /Tes étoiles du jour 6 gardées sur 7/);
       const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
       assert.equal(lignes.length, 6);
-      assert.match(lignes[0], /^Compléments à la dizaine Un calcul raté : il revient demain$/);
+      assert.match(lignes[0], /^Compléter : de 73 à 80 Un calcul raté : il revient demain$/);
       assert.equal(lignes.filter(l => / A tenu 1 semaine, revient dans 2 semaines$/.test(l)).length, 5);
       const pointilles = await p.evaluate(() => document.querySelector(".ck-ligne-partie svg path").getAttribute("stroke-dasharray"));
       assert.equal(pointilles, "2.6 2.2", "l'étoile partie, en pointillés");

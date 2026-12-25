@@ -42,12 +42,12 @@ test("la carte : 169 compétences en six étages (lot V2 ; 151 avant) ; M1 en tr
   // 150… 2 500, les moitiés de 120 à 180 et des centaines impaires (CE2).)
   assert.deepEqual([P.NIVEAUX.M1, P.NIVEAUX.D8], [14, 5]);
   assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => espaces(n.nom)), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20",
-    "Doubles en découpant", "Moitiés en découpant", "Doubles de 25 à 90", "Moitiés des centaines paires et des milliers",
-    "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90",
-    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires", "Doubles et moitiés à savoir"]); // (lot « les étoiles qui manquent »)
+    "Double d’un nombre à 2 ou 3 chiffres", "Moitié d’un nombre pair", "Doubles de 25 à 90", "Moitiés de 200, 400… 2 000",
+    "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitié d’un nombre pair jusqu’à 1 000",
+    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 140, 300, 3 000…", "Doubles et moitiés à savoir"]); // (lot « les étoiles qui manquent »)
   assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => n.palier), [1, 1, 2, 1, 3, 3, 3, 3, 2, 1, 3, 3, 3, 2]);
-  assert.deepEqual(CORE.moduleDe("D8").niveaux.map(n => espaces(n.nom)), ["Moitié des impairs jusqu’à 15", "Doubles : dixièmes", "Moitiés : dixièmes",
-    "Doubles : centièmes", "Moitiés : centièmes"]);
+  assert.deepEqual(CORE.moduleDe("D8").niveaux.map(n => espaces(n.nom)), ["Moitiés des nombres impairs jusqu’à 15", "Double d’un décimal : dixièmes", "Moitié d’un décimal : dixièmes",
+    "Double d’un décimal : centièmes", "Moitié d’un décimal : centièmes"]);
   // Chaque niveau : seulement des doubles, ou seulement des moitiés
   // (« double de □ = 12 » et « 2 × □ = 300 » cherchent un nombre qu'on a
   // doublé : l'écriture à l'envers, dans le niveau de son écriture).
@@ -149,7 +149,7 @@ const ancien = (id, n) => {
   return -1;
 };
 
-test("le piège de l'évaluation de 6e (moitié de 8,10 = 4,05) est dans chaque série de « Moitiés : centièmes »", () => {
+test("le piège de l'évaluation de 6e (moitié de 8,10 = 4,05) est dans chaque série de « Moitié d’un décimal : centièmes »", () => {
   const piege = c => /^moitié de [2468],10 = □$/.test(espaces(c.texte));
   for (let graine = 1; graine <= 40; graine += 1) {
     assert.ok(CORE.genererSerie("D8-5", {graine, genre: "entraine", total: 10, ordonne: false}).some(piege), `graine ${graine}`);

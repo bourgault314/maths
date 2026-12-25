@@ -114,10 +114,11 @@ try {
      24/12/2026 : sur ANDROID, app-android.webmanifest (« standalone ») — le seul
      moyen que le téléphone propose lui-même « Installer » ; Mon espace s'ouvre
      alors en plein écran, et les applis de mathsgo.re dans la même fenêtre, sous
-     une barre d'adresse. Partout ailleurs, app.webmanifest reste en « browser » :
-     un iPhone ouvrirait les applis à part, sans la mémoire de l'onglet. -->
+     une barre d'adresse. Le même pour Safari d'avant iOS 26 (25/12/2026), qui
+     sinon ouvre l'icône dans un onglet : voir lib/lancement.php. Partout
+     ailleurs, app.webmanifest reste en « browser ». -->
 <meta name="apple-mobile-web-app-title" content="maths&amp;go">
-<link rel="manifest" href="<?= str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'Android') ? 'app-android.webmanifest' : 'app.webmanifest' ?>">
+<link rel="manifest" href="<?= manifeste_icone((string)($_SERVER['HTTP_USER_AGENT'] ?? '')) ?>">
 <?= images_lancement((string)($_SERVER['HTTP_USER_AGENT'] ?? '')) ?><title>Mon espace | maths&amp;go</title>
 <link rel="stylesheet" href="suivi.css?v=<?= htmlspecialchars($versionCharte, ENT_QUOTES) ?>">
 <link rel="preload" href="polices/nunito-latin-wght-normal.woff2?v=<?= htmlspecialchars($versionNunito, ENT_QUOTES) ?>" as="font" type="font/woff2" crossorigin>

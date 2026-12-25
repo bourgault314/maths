@@ -126,7 +126,7 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
       await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet")[6].click());
       await pause(s.p, 300);
       const lignes = await s.p.evaluate(() => [...document.querySelectorAll(".ck-ligne")].map(l => [l.querySelector("h3").textContent.trim(), [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle)]));
-      const voulues = {"Fractions et pourcentages": ATTENDU.ligne(CORE, 7, "Fractions et pourcentages"), "La lettre": ATTENDU.ligne(CORE, 7, "La lettre")}; // (lot 5e-C2a : les équations au bout)
+      const voulues = {"Fractions, pourcentages, proportionnalité": ATTENDU.ligne(CORE, 7, "Fractions, pourcentages, proportionnalité"), "Calcul littéral et équations": ATTENDU.ligne(CORE, 7, "Calcul littéral et équations")}; // (lot 5e-C2a : les équations au bout)
       Object.entries(voulues).forEach(([nom, cles]) => {
         const l = lignes.find(([h]) => espaces(h).includes(nom));
         assert.ok(l, `${nom} : ${JSON.stringify(lignes)}`);
@@ -135,7 +135,7 @@ const bulle = async p => espaces(await p.evaluate(() => document.getElementById(
       assert.equal(lignes.length, ATTENDU.lignes(CORE, 7).length);
       const porteur = await s.p.evaluate(() => document.querySelector("#carte-porteur .txt span").textContent);
       assert.equal(espaces(porteur), ATTENDU.compte(CORE, 7));
-      await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("La lettre")); if (l) l.scrollIntoView({block: "center"}); });
+      await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.textContent.includes("Calcul littéral")); if (l) l.scrollIntoView({block: "center"}); });
       await pause(s.p, 200);
       await photo(s.p, `${f}-carte-5e-bas`);
       await tient(s.p, largeur, hauteur, "la carte");

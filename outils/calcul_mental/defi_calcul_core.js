@@ -2762,14 +2762,14 @@
       // « Passer 10 avec 7 et 6 » est neuve.)
       Object.freeze(["Jusqu’à 20", Object.freeze(["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1", "A1-7", "A1-8", "A1-9", "A1-3"])]),
       Object.freeze(["J’additionne", Object.freeze(["A10-1", "A10-2", "A4-1", "A4-2", "A5-1"])]),
-      Object.freeze(["Dizaines et compléments", Object.freeze(["A2-1", "A11-2", "A3-1"])]),
+      Object.freeze(["Avec les dizaines", Object.freeze(["A2-1", "A11-2", "A3-1"])]),
       Object.freeze(["Doubles et moitiés", Object.freeze(["M1-2", "M1-10", "M1-4"])])
     ]),
     2: Object.freeze([
       Object.freeze(["J’additionne", Object.freeze(["A10-4", "A10-5", "A4-3"])]),
       Object.freeze(["Je soustrais", Object.freeze(["A11-1", "A11-4", "A7-1"])]),
-      Object.freeze(["Dizaines et compléments", Object.freeze(["A2-6", "A3-5", "A2-2", "A2-3", "A3-2"])]),
-      Object.freeze(["J’ajoute 9, je retire 9", Object.freeze(["A5-5", "A5-6", "A6-1"])]),
+      Object.freeze(["Avec les dizaines et les centaines", Object.freeze(["A2-6", "A3-5", "A2-2", "A2-3", "A3-2"])]),
+      Object.freeze(["J’ajoute 9, je soustrais 9", Object.freeze(["A5-5", "A5-6", "A6-1"])]),
       Object.freeze(["Doubles et moitiés", Object.freeze(["M1-3", "M1-9", "M1-14"])]),
       Object.freeze(["Les tables", Object.freeze(["M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "M4-7", "M4-8", "M2-3", "M4-2", "M8-1"])]),
       Object.freeze(["Fractions", Object.freeze(["F8-1", "F8-2", "N1-5"])]),
@@ -2778,7 +2778,7 @@
     ]),
     3: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A10-3", "A11-3", "A7-2", "A8-1"])]),
-      Object.freeze(["J’ajoute 9, je retire 9", Object.freeze(["A5-2", "A6-2", "A5-3"])]),
+      Object.freeze(["J’ajoute 19, je soustrais 19", Object.freeze(["A5-2", "A6-2", "A5-3"])]),
       Object.freeze(["Doubles et moitiés", Object.freeze(["M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M1-6", "M1-13"])]),
       Object.freeze(["Les tables", Object.freeze(["M4-10", "M2-1", "M3-1", "M5-1", "M5-2"])]),
       Object.freeze(["Je multiplie", Object.freeze(["M6-1", "M6-2", "M8-2"])]),
@@ -2795,8 +2795,8 @@
       Object.freeze(["Je divise", Object.freeze(["M11-1", "M12-1", "M11-2"])]),
       Object.freeze(["Décimaux", Object.freeze(["D1-1", "D2-1", "D3-1", "F1-1", "F1-4", "D1-2", "D4-1", "N1-7", "N2-1"])]),
       Object.freeze(["Fractions", Object.freeze(["F2-1", "F5-1", "F6-2", "F5-2"])]),
-      Object.freeze(["Je calcule avec des fractions", Object.freeze(["F3-1", "F3-2", "F8-3", "F9-2"])]),
-      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-1", "C3-1", "C3-2"])]),
+      Object.freeze(["Fractions\u00a0: quantités, +\u00a0et\u00a0−", Object.freeze(["F3-1", "F3-2", "F8-3", "F9-2"])]),
+      Object.freeze(["Parenthèses et égalités à trou", Object.freeze(["C1-1", "C3-1", "C3-2"])]),
       Object.freeze(["Mots et problèmes", Object.freeze(["O1-2", "O2-2", ...pbCles(4)])]),
       // (Lot « heures et durées ».)
       Object.freeze(["Heures et durées", Object.freeze(["H1-5", "H1-6"])])
@@ -2805,12 +2805,12 @@
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A5-4", "A6-4", "A3-4", "A9-1"])]),
       Object.freeze(["Je multiplie", Object.freeze(["M3-3", "M7-3", "M10-2", "D9-1", "D9-2", "M15-1"])]),
       Object.freeze(["Je divise", Object.freeze(["M13-1", "M13-2", "M12-2", "M13-3", "P7-4", "M15-2"])]),
-      Object.freeze(["Décimaux\u00a0: × 10, ÷ 10", Object.freeze(["D2-2", "D3-2", "D1-3", "D2-3", "D3-3", "F1-2"])]),
+      Object.freeze(["Décimaux\u00a0: écriture, × 10, ÷ 10", Object.freeze(["D2-2", "D3-2", "D1-3", "D2-3", "D3-3", "F1-2"])]),
       Object.freeze(["Décimaux\u00a0: + et −", Object.freeze(["D6-1", "D4-2", "D5-1", "D6-2", "D4-3", "D7-1"])]),
       Object.freeze(["Décimaux\u00a0: doubles et moitiés", Object.freeze(["D8-1", "D8-2", "D8-3", "D8-4", "D8-5"])]),
       Object.freeze(["Fractions", Object.freeze(["F2-2", "F6-3", "F6-4", "F9-3"])]),
       Object.freeze(["Fraction d’une quantité", Object.freeze(["F3-3", "F4-1", "F11-1", "F4-2"])]),
-      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-2", "C3-3", "C1-3", "C4-1", "C4-2"])]),
+      Object.freeze(["Parenthèses et égalités à trou", Object.freeze(["C1-2", "C3-3", "C1-3", "C4-1", "C4-2"])]),
       ...pbLigne(5),
       // (Lot « heures et durées ».)
       Object.freeze(["Heures et durées", Object.freeze(["H1-7"])])
@@ -2844,10 +2844,10 @@
       Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-2", "D13-1", "D15-1", "D15-2", "D14-2"])]),
       // (Lot 5e-C1 : les fractions et les pourcentages ; la lettre — ses
       // équations et son calcul littéral viendront au lot 5e-C2.)
-      Object.freeze(["Fractions et pourcentages", Object.freeze(["N1-3", "F10-2", "P1-2", "P2-2", "P7-2"])]),
+      Object.freeze(["Fractions, pourcentages, proportionnalité", Object.freeze(["N1-3", "F10-2", "P1-2", "P2-2", "P7-2"])]),
       // (Lot 5e-C2a : les équations ; le calcul littéral viendra au lot
       // 5e-C2b.)
-      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2", "E1-1", "E4-1", "E4-2", "L2-1", "L2-2", "L2-3"])]),
+      Object.freeze(["Calcul littéral et équations", Object.freeze(["L1-1", "L1-2", "E1-1", "E4-1", "E4-2", "L2-1", "L2-2", "L2-3"])]),
       Object.freeze(["Mots et problèmes", Object.freeze(["O1-3", "O2-3", ...pbCles(7)])])
     ]),
     // Lot 4e-A1 (04/12/2026, carte v3 du collège) : « La 4e », sa première
@@ -2860,8 +2860,8 @@
       Object.freeze(["Puissances", Object.freeze(["X2-1", "X2-2", "X7-1", "X7-2"])]),
       Object.freeze(["Puissances de 10 et racines", Object.freeze(["X4-1", "X4-2", "X3-1", "X3-2"])]),
       // (Lot 4e-B2 : la fin de la 4e.)
-      Object.freeze(["Pourcentages", Object.freeze(["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"])]),
-      Object.freeze(["La lettre et les équations", Object.freeze(["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"])]),
+      Object.freeze(["Pourcentages et proportionnalité", Object.freeze(["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"])]),
+      Object.freeze(["Calcul littéral et équations", Object.freeze(["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"])]),
       Object.freeze(["Mots et problèmes", Object.freeze(["O1-4", ...pbCles(8)])])
     ]),
     // Lot 3e-A (08/12/2026, conception de la 3e du 06-07/12) : « La 3e »,
@@ -2874,7 +2874,7 @@
       Object.freeze(["Notation scientifique", Object.freeze(["X6-1", "X6-2"])]),
       // (Lot « ajouts de la 3e » : « produit nul » avant « 𝑥² = a », qui
       // s'en sert ; « Équations avec des parenthèses » après les relatifs.)
-      Object.freeze(["Racines et équations", Object.freeze(["E1-4", "E3-1", "E4-3", "E1-6", "E1-5"])]),
+      Object.freeze(["Équations et inéquations", Object.freeze(["E1-4", "E3-1", "E4-3", "E1-6", "E1-5"])]),
       Object.freeze(["Calcul littéral", Object.freeze(["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"])]),
       Object.freeze(["Pourcentages et ratios", Object.freeze(["P4-4", "P5-1", "P8-1"])]),
       ...pbLigne(9)
@@ -2884,7 +2884,7 @@
     // ne choisit pas « jusqu'à la seconde ».
     10: Object.freeze([
       Object.freeze(["Puissances", Object.freeze(["X8-1", "X8-2"])]),
-      Object.freeze(["Racines", Object.freeze(["X9-1", "X9-2", "X9-3"])]),
+      Object.freeze(["Racines carrées", Object.freeze(["X9-1", "X9-2", "X9-3"])]),
       Object.freeze(["Distances et intervalles", Object.freeze(["R7-1", "R7-2"])]),
       // (Lot « la seconde complète », 15/12/2026 : la ligne « Dans un
       // repère » après les distances ; « Racines et identités », « 𝑥² = a :
@@ -3105,7 +3105,7 @@
         // Lot 7e-2 : une procédure (calcul mental CP, p. 4), plus une carte.
         // Lot K1b : au CP, des nombres à 2 chiffres (les nombres à 3
         // chiffres sont au niveau 6, CE1).
-        n: 1, titre: "à la dizaine suivante, à 2 chiffres", nom: "Compléments à la dizaine", palier: 1, type: "P",
+        n: 1, titre: "à la dizaine suivante, à 2 chiffres", nom: "Compléter\u00a0: de 73 à 80", palier: 1, type: "P",
         composer: a2Niveau1,
         imposes: [a2Complement(1, 26, 30, {suivante: true})],
         apprends: a2Apprends({
@@ -3121,7 +3121,7 @@
         // Lot C4a (choix de Gwenaël, planche 7) : les dizaines seules,
         // comptées dans le tableau (7 + □ = 10) ; les nombres en 5 sont dans
         // « Compléments à 100 ».
-        n: 2, titre: "à 100\u00a0: dizaines", nom: "Compléments à 100\u00a0: dizaines", palier: 2, type: "P",
+        n: 2, titre: "à 100\u00a0: dizaines", nom: "Compléter\u00a0: de 30 à 100", palier: 2, type: "P",
         composer: a2Niveau2,
         imposes: [a2Complement(2, 30, 100), a2Difference(2, 60, 100)],
         apprends: a2Apprends({
@@ -3136,7 +3136,7 @@
         })
       },
       {
-        n: 3, titre: "à 100\u00a0: tous les nombres", nom: "Compléments à 100", palier: 2, type: "P",
+        n: 3, titre: "à 100\u00a0: tous les nombres", nom: "Compléter\u00a0: de 38 à 100", palier: 2, type: "P",
         composer: a2Niveau3,
         imposes: [a2Complement(3, 61, 100), a2Complement(3, 29, 100), a2Complement(3, 13, 100)],
         apprends: a2Apprends({
@@ -3149,7 +3149,7 @@
       {
         // (Lot K1b, audit du 24/11, choix de Gwenaël du 26/11 : le nom dit
         // ce que le niveau pose — 470 + □ = 800, pas seulement 1 000.)
-        n: 4, titre: "à 1\u00a0000 et à la centaine suivante", nom: "Compléments à une centaine, à 1\u00a0000\u00a0: dizaines", palier: 4, type: "P",
+        n: 4, titre: "à 1\u00a0000 et à la centaine suivante", nom: "Compléter\u00a0: de 450 à 1\u00a0000", palier: 4, type: "P",
         composer: a2Niveau4,
         imposes: [a2Complement(4, 650, 1000), a2Complement(4, 230, 300, {suivante: true})],
         apprends: a2Apprends({
@@ -3162,7 +3162,7 @@
         // Lot « couverture » (06/11/2026) : le niveau qui manquait (programme
         // de cycle 3, CM1). Les identifiants sont définitifs : il vient à la
         // fin du module, son palier le range au CM1.
-        n: 5, titre: "de n’importe quel nombre jusqu’à une centaine, un millier", nom: "Compléter jusqu’à une centaine, un millier", palier: 4, type: "P",
+        n: 5, titre: "de n’importe quel nombre jusqu’à une centaine, un millier", nom: "Compléter\u00a0: de 383 à 1\u00a0000", palier: 4, type: "P",
         composer: a2Niveau5,
         imposes: [a2Complement(5, 266, 300), a2Complement(5, 748, 1200)],
         apprends: a2Apprends({
@@ -3177,7 +3177,7 @@
         // Lot K1b (26/11/2026) : la moitié CE1 de « Compléments à la
         // dizaine », à 3 chiffres — à la fin du module, son palier le range
         // au CE1.
-        n: 6, titre: "à la dizaine suivante, à 3 chiffres", nom: "Compléments à la dizaine\u00a0: à 3 chiffres", palier: 2, type: "P",
+        n: 6, titre: "à la dizaine suivante, à 3 chiffres", nom: "Compléter\u00a0: de 161 à 170", palier: 2, type: "P",
         composer: a2Niveau6,
         imposes: [a2Complement(6, 567, 570, {suivante: true})],
         apprends: a2Apprends({
@@ -3211,25 +3211,25 @@
         n: 2, titre: "ajouter 19, 29, 39", palier: 3, type: "P",
         composer: a5Niveau(2, [19, 29, 39]),
         imposes: [a5Somme(2, 31, 19), a5Somme(2, 285, 19)],
-        apprends: a5Apprends(47, 38, 26, 19, "Pour ajouter 19, 29 ou 39, j’ajoute la dizaine d’après, puis je retranche 1 : 47 + 19 = 47 + 20 − 1 = 66.")
+        apprends: a5Apprends(47, 38, 26, 19, "Pour ajouter 19, 29 ou 39, j’ajoute la dizaine d’après, puis je soustrais 1 : 47 + 19 = 47 + 20 − 1 = 66.")
       },
       {
         n: 3, titre: "ajouter 8, 18, 28, 38", palier: 3, type: "P",
         composer: a5Niveau(3, [8, 18, 28, 38]),
         imposes: [a5Somme(3, 53, 38), a5Somme(3, 147, 18)],
-        apprends: a5Apprends(53, 47, 65, 38, "Pour ajouter 8, 18, 28 ou 38, j’ajoute la dizaine d’après, puis je retranche 2 : 53 + 38 = 53 + 40 − 2 = 91.")
+        apprends: a5Apprends(53, 47, 65, 38, "Pour ajouter 8, 18, 28 ou 38, j’ajoute la dizaine d’après, puis je soustrais 2 : 53 + 38 = 53 + 40 − 2 = 91.")
       },
       {
         n: 4, titre: "ajouter 48, 49… 98, 99", palier: 5, type: "P",
         composer: a5Niveau(4, [48, 49, 58, 59, 68, 69, 78, 79, 88, 89, 98, 99]),
         imposes: [a5Somme(4, 152, 98), a5Somme(4, 126, 99)],
-        apprends: a5Apprends(23, 126, 347, 99, "Pour ajouter 99, j’ajoute 100, puis je retranche 1 (pour 98, je retranche 2) : 126 + 99 = 126 + 100 − 1 = 225.")
+        apprends: a5Apprends(23, 126, 347, 99, "Pour ajouter 99, j’ajoute 100, puis je soustrais 1 (pour 98, je soustrais 2) : 126 + 99 = 126 + 100 − 1 = 225.")
       },
       {
         // Lot K1b (26/11/2026) : la moitié CE1 de « Ajouter 9 », à 3
         // chiffres — à la fin du module, son palier le range au CE1. (Pas
         // de perles au-delà de 100 : la leçon commence par la droite.)
-        n: 5, titre: "ajouter 9\u00a0: à 3 chiffres", palier: 2, type: "P",
+        n: 5, titre: "Ajouter 9 jusqu’à 1\u00a0000", palier: 2, type: "P",
         composer: a5Niveau(5, [9]),
         imposes: [a5Somme(5, 231, 9), a5Somme(5, 194, 9)],
         apprends: a5Apprends(247, 365, 128, 9, "+ 9, c’est + 10 puis − 1 : 365 + 9 = 365 + 10 − 1 = 374.",
@@ -3242,7 +3242,7 @@
         n: 6, titre: "ajouter 19, ajouter 29", nom: "Ajouter 19, ajouter 29", palier: 2, type: "P",
         composer: a5Niveau(6, [19, 29]),
         imposes: [a5Somme(6, 52, 19), a5Somme(6, 36, 29)],
-        apprends: a5Apprends(43, 34, 26, 19, "Pour ajouter 19 ou 29, j’ajoute la dizaine d’après, puis je retranche 1 : 43 + 19 = 43 + 20 − 1 = 62.")
+        apprends: a5Apprends(43, 34, 26, 19, "Pour ajouter 19 ou 29, j’ajoute la dizaine d’après, puis je soustrais 1 : 43 + 19 = 43 + 20 − 1 = 62.")
       }
     ]
   };
@@ -3275,7 +3275,7 @@
         })
       },
       {
-        n: 2, titre: "× 1 000, nombres en 0, nombre manquant, divisions", nom: "× 1\u00a0000, trous, divisions", palier: 4, type: "P",
+        n: 2, titre: "× 1 000, nombres en 0, nombre manquant, divisions", nom: "Multiplier, diviser par 10, 100, 1\u00a0000", palier: 4, type: "P",
         composer: m2Niveau2,
         imposes: [produit("M2", 2, 30, 100), trouFacteur("M2", 2, 35, 100), division("M2", 2, 48, 10)],
         // Lot C4c (tri C4-0 ; calcul mental CP-CM2, p. 14 du PDF : « lors d'une
@@ -3348,7 +3348,7 @@
         })
       },
       {
-        n: 3, titre: "des zéros à écrire", nom: "Décimal\u00a0: zéros à écrire", palier: 5, type: "P",
+        n: 3, titre: "des zéros à écrire", nom: "Décimal × 100, × 1\u00a0000\u00a0: zéros à écrire", palier: 5, type: "P",
         composer: d2Niveau3,
         imposes: [produit("D2", 3, 3.6, 100), produit("D2", 3, 72.4, 100), produit("D2", 3, 0.2, 100)],
         apprends: glisseApprends({
@@ -3365,7 +3365,7 @@
         })
       },
       {
-        n: 4, titre: "le nombre manquant", nom: "Décimal\u00a0: trous", palier: 6, type: "P",
+        n: 4, titre: "le nombre manquant", nom: "× 10, × 100, × 1\u00a0000\u00a0: égalités à trou", palier: 6, type: "P",
         composer: d2Niveau4,
         imposes: [trouFacteur("D2", 4, 3.6, 100), trouNombre("D2", 4, 0.45, 100), trouEgal("D2", 4, 1.2, 1000)],
         apprends: glisseApprends({
@@ -3629,7 +3629,7 @@
       gras: 0
     }),
     ajoute: Object.freeze({
-      nom: "ajouté au lieu de retrancher",
+      nom: "ajouté au lieu de soustraire",
       test: (calcul, reponse) => {
         const {n, d, m} = calcul.donnees;
         if (calcul.forme === "difference") return memeNombre(reponse, n - d);
@@ -3637,21 +3637,21 @@
       },
       retour: (calcul, reponse) => {
         const {n, d, m} = calcul.donnees;
-        if (calcul.forme === "difference" && a1DiffBarres(calcul)) return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${-d}. Ici, on retire\u00a0: ${formaterNombre(n)}, c’est ${-d} et ce qui reste.`;
-        if (calcul.forme === "difference") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${-d}. Ici, on retire : on recule.`;
+        if (calcul.forme === "difference" && a1DiffBarres(calcul)) return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${-d}. Ici, on soustrait\u00a0: ${formaterNombre(n)}, c’est ${-d} et ce qui reste.`;
+        if (calcul.forme === "difference") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${-d}. Ici, on soustrait : on recule.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${formaterNombre(m)}. On cherche ce qui manque pour aller de ${formaterNombre(n)} à ${formaterNombre(m)}.`;
       },
       gras: 0
     }),
     inverse: Object.freeze({
-      nom: "le petit chiffre retiré du grand",
+      nom: "le petit chiffre soustrait du grand",
       test: (calcul, reponse) => calcul.donnees.inverse !== undefined && memeNombre(reponse, calcul.donnees.inverse),
       retour: calcul => {
         const {n, d} = calcul.donnees;
         const {palier} = sautsDuCalcul(calcul);
         const u = n % 10;
-        if (palier === null) return `Tu as fait ${-d} − ${u}. Mais on retire ${-d} à ${formaterNombre(n)} : recule de ${-d}.`;
-        return `Tu as fait ${-d} − ${u}. Mais on retire ${-d} à ${formaterNombre(n)} : recule jusqu’à ${formaterNombre(palier)}, puis encore.`;
+        if (palier === null) return `Tu as fait ${-d} − ${u}. Mais on soustrait ${-d} à ${formaterNombre(n)} : recule de ${-d}.`;
+        return `Tu as fait ${-d} − ${u}. Mais on soustrait ${-d} à ${formaterNombre(n)} : recule jusqu’à ${formaterNombre(palier)}, puis encore.`;
       },
       gras: 1
     }),
@@ -4237,7 +4237,7 @@
         // Lot V2 (point 7 du 29/11) : « Sommes jusqu'à 20 » garde sa clé et
         // devient « 10 + un chiffre » ; les doubles et presque-doubles vont
         // au niveau 7, « passer 10 » au niveau 8, avec sa leçon d'avant.
-        n: 2, titre: "10 + un chiffre, et 10 + 10", nom: "10 + un chiffre", palier: 1, type: "F",
+        n: 2, titre: "10 + un chiffre, et 10 + 10", nom: "Ajouter un nombre à 10", palier: 1, type: "F",
         composer: a1Faits(2, [{forme: "somme", liste: A1_DIX_PLUS}, {forme: "complement", liste: A1_DIX_TROUS}], [2, 1]),
         imposes: [ligne("A1", 2, 10, 7)],
         apprends: a1SommesApprends({
@@ -4253,7 +4253,7 @@
       {
         // Lot 7e-2 : une procédure (calcul mental CP, p. 3 : les égalités
         // avec « − » ne sont pas des faits mémorisés), plus une carte.
-        n: 3, titre: "différences et nombre manquant", nom: "Différences et trous jusqu’à 20", palier: 1, type: "P",
+        n: 3, titre: "différences et nombre manquant", nom: "Soustraire et compléter jusqu’à 20", palier: 1, type: "P",
         composer: a1Niveau3,
         imposes: [ligne("A1", 3, 14, -6), lignePlus("A1", 3, "complement", 7, 5)],
         apprends: plusApprends({
@@ -4262,8 +4262,8 @@
           ecris: ligne("A1", 0, 14, -6),
           etapes: etapesDe(["14 − 4 = ?", 10], ["10 − 2 = ?", 8], ["14 − 6 = ?", 8]),
           consigneEcris: "14 − 6 = 14 − 4 − 2",
-          consigne: "Je recule jusqu’à 10, puis je retire le reste.",
-          bilan: "Pour passer 10 en reculant, je recule d’abord jusqu’à 10, puis je retire le reste\u00a0: 15 − 7 = 15 − 5 − 2 = 8."
+          consigne: "Je recule jusqu’à 10, puis je soustrais le reste.",
+          bilan: "Pour passer 10 en reculant, je recule d’abord jusqu’à 10, puis je soustrais le reste\u00a0: 15 − 7 = 15 − 5 − 2 = 8."
         })
       },
       {
@@ -4365,7 +4365,7 @@
       {
         // Lot K1b : au CP, des nombres à 2 chiffres (les nombres à 3
         // chiffres sont au niveau 4, CE1).
-        n: 1, titre: "sans passage, à 2 chiffres", nom: "Ajouter un chiffre sans passage", palier: 1, type: "P",
+        n: 1, titre: "sans passage, à 2 chiffres", nom: "Ajouter 1, 2… 9 sans passer la dizaine", palier: 1, type: "P",
         composer: a10Niveau1,
         imposes: [ligne("A10", 1, 43, 5)],
         apprends: plusApprends({
@@ -4382,7 +4382,7 @@
       {
         // Lot K1b : au CP, des nombres à 2 chiffres (les nombres à 3
         // chiffres sont au niveau 5, CE1).
-        n: 2, titre: "passage de la dizaine, à 2 chiffres", nom: "Ajouter un chiffre en passant la dizaine", palier: 1, type: "P",
+        n: 2, titre: "passage de la dizaine, à 2 chiffres", nom: "Ajouter 2, 3… 9 en passant la dizaine", palier: 1, type: "P",
         composer: a10Niveau2,
         imposes: [ligne("A10", 2, 58, 6), ligne("A10", 2, 25, 9)],
         apprends: plusApprends({
@@ -4396,7 +4396,7 @@
         })
       },
       {
-        n: 3, titre: "passage de la centaine", nom: "Ajouter un chiffre en passant la centaine", palier: 3, type: "P",
+        n: 3, titre: "passage de la centaine", nom: "Ajouter 1, 2… 9\u00a0: la centaine change", palier: 3, type: "P",
         composer: a10Niveau3,
         imposes: [ligne("A10", 3, 996, 7), ligne("A10", 3, 297, 6)],
         apprends: plusApprends({
@@ -4414,7 +4414,7 @@
         // passage », à 3 chiffres — à la fin du module, son palier le range
         // au CE1. (Pas de perles au-delà de 100 : la leçon commence par le
         // tableau.)
-        n: 4, titre: "sans passage, à 3 chiffres", nom: "Ajouter un chiffre sans passage\u00a0: à 3 chiffres", palier: 2, type: "P",
+        n: 4, titre: "sans passage, à 3 chiffres", nom: "Ajouter jusqu’à 1\u00a0000, sans passer la dizaine", palier: 2, type: "P",
         composer: a10Niveau4,
         imposes: [ligne("A10", 4, 153, 5)],
         apprends: plusApprends({
@@ -4430,7 +4430,7 @@
       {
         // Lot K1b : la moitié CE1 de « Ajouter un chiffre en passant la
         // dizaine », à 3 chiffres.
-        n: 5, titre: "passage de la dizaine, à 3 chiffres", nom: "Ajouter un chiffre en passant la dizaine\u00a0: à 3 chiffres", palier: 2, type: "P",
+        n: 5, titre: "passage de la dizaine, à 3 chiffres", nom: "Ajouter jusqu’à 1\u00a0000, en passant la dizaine", palier: 2, type: "P",
         composer: a10Niveau5,
         imposes: [ligne("A10", 5, 358, 6), ligne("A10", 5, 425, 9)],
         apprends: plusApprends({
@@ -4447,13 +4447,13 @@
   };
 
   const A11 = {
-    id: "A11", nom: "Retrancher un nombre à un chiffre", exemple: "523 − 7",
+    id: "A11", nom: "Soustraire un nombre à un chiffre", exemple: "523 − 7",
     famille: "A", construit: true,
     aide_entraine: "droite-sauts",
     erreurs: A11_ERREURS, image: a10Image, aide: a10Aide, manipulation: plusPerles, difficulte: plusDifficulte,
     niveaux: [
       {
-        n: 1, titre: "sans passage", nom: "Retrancher un chiffre sans passage", palier: 2, type: "P",
+        n: 1, titre: "sans passage", nom: "Soustraire 1, 2… 8 sans passer la dizaine", palier: 2, type: "P",
         composer: a11Niveau1,
         imposes: [ligne("A11", 1, 157, -5)],
         apprends: plusApprends({
@@ -4471,7 +4471,7 @@
         // à 2 chiffres (50 − 6) — je casse une dizaine (calcul mental CP,
         // p. 5 ; le tableau en dizaines du lot C4b). « 45 − 8 » et les
         // nombres à 3 chiffres sont au niveau 4 (CE1).
-        n: 2, titre: "depuis une dizaine entière (50 − 6)", nom: "Retrancher un chiffre d’une dizaine", palier: 1, type: "P",
+        n: 2, titre: "depuis une dizaine entière (50 − 6)", nom: "Soustraire 1, 2… 9", palier: 1, type: "P",
         composer: a11Niveau2,
         imposes: [ligne("A11", 2, 30, -8)],
         apprends: plusApprends({
@@ -4490,7 +4490,7 @@
         })
       },
       {
-        n: 3, titre: "passage de la centaine", nom: "Retrancher un chiffre en passant la centaine", palier: 3, type: "P",
+        n: 3, titre: "passage de la centaine", nom: "Soustraire 2, 3… 9\u00a0: la centaine change", palier: 3, type: "P",
         composer: a11Niveau3,
         imposes: [ligne("A11", 3, 601, -4), ligne("A11", 3, 3005, -8)],
         apprends: plusApprends({
@@ -4499,8 +4499,8 @@
           ecris: ligne("A11", 0, 1002, -7),
           etapes: etapesDe([`1${ESPACE_FINE}002 − 2 = ?`, 1000], [`1${ESPACE_FINE}000 − 5 = ?`, 995], [`1${ESPACE_FINE}002 − 7 = ?`, 995]),
           consigneEcris: `1${ESPACE_FINE}002 − 7 = 1${ESPACE_FINE}002 − 2 − 5`,
-          consigne: "Je recule jusqu’à la centaine, puis je retire le reste.",
-          bilan: "Pour passer la centaine en reculant, je recule d’abord jusqu’à la centaine, puis je retire le reste : 403 − 5 = 403 − 3 − 2 = 398."
+          consigne: "Je recule jusqu’à la centaine, puis je soustrais le reste.",
+          bilan: "Pour passer la centaine en reculant, je recule d’abord jusqu’à la centaine, puis je soustrais le reste : 403 − 5 = 403 − 3 − 2 = 398."
         })
       },
       {
@@ -4508,7 +4508,7 @@
         // passant la dizaine » — 45 − 8, 866 − 8, et depuis une dizaine
         // entière à 3 chiffres (730 − 4, une sorte annoncée). À la fin du
         // module, son palier le range au CE1. La leçon est celle d'avant.
-        n: 4, titre: "passage de la dizaine (et 730 − 4)", nom: "Retrancher un chiffre en passant la dizaine", palier: 2, type: "P",
+        n: 4, titre: "passage de la dizaine (et 730 − 4)", nom: "Soustraire 1, 2… 9 en passant la dizaine", palier: 2, type: "P",
         composer: a11Niveau4,
         imposes: [ligne("A11", 4, 470, -4), ligne("A11", 4, 734, -8)],
         apprends: plusApprends({
@@ -4520,8 +4520,8 @@
           ecris: ligne("A11", 0, 532, -7),
           etapes: etapesDe(["532 − 2 = ?", 530], ["530 − 5 = ?", 525], ["532 − 7 = ?", 525]),
           consigneEcris: "532 − 7 = 532 − 2 − 5",
-          consigne: "Je recule jusqu’à la dizaine, puis je retire le reste.",
-          bilan: "Pour passer la dizaine en reculant, je recule d’abord jusqu’à la dizaine, puis je retire le reste : 42 − 8 = 42 − 2 − 6 = 34.",
+          consigne: "Je recule jusqu’à la dizaine, puis je soustrais le reste.",
+          bilan: "Pour passer la dizaine en reculant, je recule d’abord jusqu’à la dizaine, puis je soustrais le reste : 42 − 8 = 42 − 2 − 6 = 34.",
           // Lot 6 « programmes 2 » (relecture de Codex : CM, p. 5).
           autre: {phrase: "Depuis 730, je casse une dizaine en 10 unités\u00a0:", calcul: "730 − 4 = 720 + 10 − 4 = 726"}
         })
@@ -4829,7 +4829,7 @@
       retour: (calcul, reponse) => {
         const {n, d} = calcul.donnees;
         const dz = dizainesDe(d);
-        return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} ${signe(d)} ${Math.abs(dz)}. Il reste à ${d > 0 ? "ajouter" : "retirer"} ${Math.abs(d - dz)}.`;
+        return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} ${signe(d)} ${Math.abs(dz)}. Il reste à ${d > 0 ? "ajouter" : "soustraire"} ${Math.abs(d - dz)}.`;
       },
       gras: 2
     }),
@@ -4839,20 +4839,20 @@
       retour: (calcul, reponse) => {
         const {n, d} = calcul.donnees;
         const dz = dizainesDe(d);
-        return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} ${signe(d)} ${Math.abs(d - dz)}. Il faut d’abord ${d > 0 ? "ajouter" : "retirer"} les dizaines : ${formaterNombre(n)} ${signe(d)} ${Math.abs(dz)}.`;
+        return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} ${signe(d)} ${Math.abs(d - dz)}. Il faut d’abord ${d > 0 ? "ajouter" : "soustraire"} les dizaines : ${formaterNombre(n)} ${signe(d)} ${Math.abs(dz)}.`;
       },
       gras: 1
     }),
     // 63 − 27 → 44 : 7 − 3 au lieu de passer la dizaine.
     inverse: Object.freeze({
-      nom: "le petit chiffre retiré du grand",
+      nom: "le petit chiffre soustrait du grand",
       test: (calcul, reponse) => calcul.donnees.inverse !== undefined && memeNombre(reponse, calcul.donnees.inverse),
       retour: calcul => {
         const {n, d} = calcul.donnees;
         const x = n + dizainesDe(d);
         const u = x % 10;
         const v = Math.abs(d) % 10;
-        return `Tu as fait ${v} − ${u}. Mais on retire ${v} : après − ${Math.abs(dizainesDe(d))}, recule jusqu’à ${formaterNombre(x - u)}, puis encore.`;
+        return `Tu as fait ${v} − ${u}. Mais on soustrait ${v} : après − ${Math.abs(dizainesDe(d))}, recule jusqu’à ${formaterNombre(x - u)}, puis encore.`;
       },
       gras: 2
     }),
@@ -4872,7 +4872,7 @@
         if (repere === null) return `${formaterNombre(reponse)}\u00a0: la dizaine n’a pas changé. En reculant depuis ${formaterNombre(x)}, on passe sous ${formaterNombre(x)}.`;
         return d > 0
           ? `${formaterNombre(reponse)}\u00a0: la dizaine n’a pas changé. En ajoutant ${u} à ${formaterNombre(x)}, on passe ${formaterNombre(repere)}.`
-          : `${formaterNombre(reponse)}\u00a0: la dizaine n’a pas changé. En retirant ${u} de ${formaterNombre(x)}, on passe sous ${formaterNombre(repere)}.`;
+          : `${formaterNombre(reponse)}\u00a0: la dizaine n’a pas changé. En soustrayant ${u} à ${formaterNombre(x)}, on passe sous ${formaterNombre(repere)}.`;
       },
       gras: 2
     }),
@@ -4914,13 +4914,13 @@
   }
   const A3_ERREURS = Object.freeze([
     Object.freeze({
-      c: 1, nom: "le petit chiffre retiré du grand",
+      c: 1, nom: "le petit chiffre soustrait du grand",
       test: (calcul, reponse) => calcul.donnees.inverse !== undefined && memeNombre(reponse, calcul.donnees.inverse),
       retour: calcul => {
         const {n, d} = calcul.donnees;
         const u = rangDe(d);
         const k = Math.abs(d) / u;
-        return `Tu as fait ${k} − ${chiffreDe(n, u)}. Mais on retire ${k} ${NOMS_UNITE[u][k > 1 ? 1 : 0]}. ${a3Rappel(calcul)}`;
+        return `Tu as fait ${k} − ${chiffreDe(n, u)}. Mais on soustrait ${k} ${NOMS_UNITE[u][k > 1 ? 1 : 0]}. ${a3Rappel(calcul)}`;
       },
       gras: 0
     }),
@@ -4934,7 +4934,7 @@
         const {n, d} = calcul.donnees;
         const u = rangDe(d);
         const k = Math.abs(d) / u;
-        return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} ${signe(d)} ${formaterNombre(Math.abs(reponse - n))}. Ici, on ${d > 0 ? "ajoute" : "retire"} ${k} ${NOMS_UNITE[u][k > 1 ? 1 : 0]}\u00a0: ${signe(d)} ${formaterNombre(Math.abs(d))}.`;
+        return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} ${signe(d)} ${formaterNombre(Math.abs(reponse - n))}. Ici, on ${d > 0 ? "ajoute" : "soustrait"} ${k} ${NOMS_UNITE[u][k > 1 ? 1 : 0]}\u00a0: ${signe(d)} ${formaterNombre(Math.abs(d))}.`;
       },
       gras: 0
     }),
@@ -5135,13 +5135,13 @@
   const commun = {famille: "A", construit: true, aide_entraine: "droite-sauts", image: cheminImage, aide: cheminAide, manipulation: cheminPerles, difficulte: cheminDifficulte};
 
   const A3 = Object.assign({
-    id: "A3", nom: "Ajouter, retrancher des dizaines, des centaines entières", exemple: "76 − 30",
+    id: "A3", nom: "Ajouter, soustraire des dizaines, des centaines entières", exemple: "76 − 30",
     erreurs: A3_ERREURS,
     niveaux: [
       {
         // Lot K1b : au CP, des dizaines entières sur des nombres jusqu'à 100
         // (les nombres à 3 chiffres et les centaines sont au niveau 5, CE1).
-        n: 1, titre: "des dizaines entières, jusqu’à 100", nom: "Ajouter, retirer des dizaines", palier: 1, type: "P",
+        n: 1, titre: "des dizaines entières, jusqu’à 100", nom: "Ajouter, soustraire 10, 20… 90", palier: 1, type: "P",
         composer: a3Niveau1,
         imposes: [ligneChemin("A3", 1, 54, -20), ligneChemin("A3", 1, 27, 60)],
         apprends: cheminApprends({
@@ -5155,7 +5155,7 @@
         })
       },
       {
-        n: 2, titre: "passage de la centaine", nom: "Dizaines entières en passant la centaine", palier: 2, type: "P",
+        n: 2, titre: "passage de la centaine", nom: "Ajouter, soustraire 10, 20… en passant la centaine", palier: 2, type: "P",
         composer: a3Niveau2,
         imposes: [ligneChemin("A3", 2, 792, 10), ligneChemin("A3", 2, 534, -70)],
         // Lot C4a (choix de Gwenaël du 22/11, planche 2) : je compte en
@@ -5174,7 +5174,7 @@
       {
         // Lot 7e : le nom suit les calculs (depuis le lot 3a, on passe toujours le millier).
         // Lot 6 « programmes 2 » (choix de Gwenaël) : les nombres à 4 chiffres, en passant le millier ou non.
-        n: 3, titre: "nombres à 4 chiffres, en passant le millier ou non", nom: "Dizaines, centaines\u00a0: nombres à 4 chiffres", palier: 4, type: "P",
+        n: 3, titre: "nombres à 4 chiffres, en passant le millier ou non", nom: "Jusqu’à 10\u00a0000\u00a0: ajouter, soustraire 90, 500…", palier: 4, type: "P",
         composer: a3Niveau3,
         imposes: [ligneChemin("A3", 3, 1030, -50), ligneChemin("A3", 3, 2657, 500), ligneChemin("A3", 3, 1462, 300)],
         // Lot C4a (planche 3) : je compte en dizaines (en centaines).
@@ -5189,7 +5189,7 @@
         })
       },
       {
-        n: 4, titre: "milliers dans les grands nombres", nom: "Milliers dans les grands nombres", palier: 5, type: "P",
+        n: 4, titre: "milliers dans les grands nombres", nom: "Grands nombres\u00a0: ajouter, soustraire 600, 4\u00a0000…", palier: 5, type: "P",
         composer: a3Niveau4,
         imposes: [ligneChemin("A3", 4, 31462, 4000), ligneChemin("A3", 4, 16780, -50), ligneChemin("A3", 4, 47530, 6000)],
         apprends: cheminApprends({
@@ -5211,7 +5211,7 @@
         // 100 : la leçon commence par le tableau, sur des dizaines comme
         // J'écris — 234 + 60, le calcul d'avant ; les centaines s'annoncent
         // à l'entraînement, comme avant le lot.)
-        n: 5, titre: "sans passage, à 3 chiffres", nom: "Dizaines, centaines entières sans passage", palier: 2, type: "P",
+        n: 5, titre: "sans passage, à 3 chiffres", nom: "Ajouter, soustraire 10, 20… ou 100, 200…", palier: 2, type: "P",
         composer: a3Niveau5,
         imposes: [ligneChemin("A3", 5, 541, -20), ligneChemin("A3", 5, 765, -200)],
         apprends: cheminApprends({
@@ -5275,7 +5275,7 @@
         })
       },
       {
-        n: 4, titre: "trois chiffres + deux chiffres", nom: "Trois chiffres + deux chiffres", palier: 4, type: "P",
+        n: 4, titre: "trois chiffres + deux chiffres", nom: "Ajouter un nombre à 2 chiffres", palier: 4, type: "P",
         composer: a4Niveau4,
         imposes: [ligneChemin("A4", 4, 168, 18), ligneChemin("A4", 4, 482, 35)],
         apprends: cheminApprends({
@@ -5305,8 +5305,8 @@
           ecris: chemin("A7", 89, -46),
           etapes: [["89 − 40 = ?", 49], ["49 − 6 = ?", 43], ["89 − 46 = ?", 43]],
           consigneEcris: "89 − 46 = 89 − 40 − 6",
-          consigne: "Je garde 486 : je retire les dizaines, puis les unités.",
-          bilan: "Je retire les dizaines, puis les unités : 78 − 35 = 78 − 30 − 5 = 43."
+          consigne: "Je garde 486 : je soustrais les dizaines, puis les unités.",
+          bilan: "Je soustrais les dizaines, puis les unités : 78 − 35 = 78 − 30 − 5 = 43."
         })
       },
       {
@@ -5319,9 +5319,9 @@
           ecris: chemin("A7", 74, -38),
           etapes: [["74 − 30 = ?", 44], ["44 − 8 = ?", 36], ["74 − 38 = ?", 36]],
           consigneEcris: "74 − 38 = 74 − 30 − 8",
-          consigne: "Je garde 81 : je retire les dizaines, puis je passe la dizaine.",
+          consigne: "Je garde 81 : je soustrais les dizaines, puis je passe la dizaine.",
           // (Lot C4a : deux sauts, les unités d'un coup.)
-          bilan: "Je retire les dizaines, puis les unités\u00a0: 63 − 27 = 63 − 20 − 7 = 36."
+          bilan: "Je soustrais les dizaines, puis les unités\u00a0: 63 − 27 = 63 − 20 − 7 = 36."
         })
       },
       {
@@ -5334,8 +5334,8 @@
           ecris: chemin("A7", 615, -38),
           etapes: [["615 − 30 = ?", 585], ["585 − 8 = ?", 577], ["615 − 38 = ?", 577]],
           consigneEcris: "615 − 38 = 615 − 30 − 8",
-          consigne: "Je garde 523 : je retire les dizaines, puis les unités.",
-          bilan: "Je retire les dizaines, puis les unités, même en passant la centaine : 523 − 67 = 523 − 60 − 7 = 456."
+          consigne: "Je garde 523 : je soustrais les dizaines, puis les unités.",
+          bilan: "Je soustrais les dizaines, puis les unités, même en passant la centaine : 523 − 67 = 523 − 60 − 7 = 456."
         })
       }
     ]
@@ -5542,34 +5542,34 @@
   }
 
   const A6 = {
-    id: "A6", nom: "Retrancher 9, 19, 29… et 8, 18, 28…", exemple: "63 − 9",
+    id: "A6", nom: "Soustraire 9, 19, 29… et 8, 18, 28…", exemple: "63 − 9",
     famille: "A", construit: true,
     aide_entraine: "droite-sauts",
     erreurs: A6_ERREURS, image: a6Image, aide: a6Aide, manipulation: a6Perles, difficulte: a6Difficulte,
     niveaux: [
       {
-        n: 1, titre: "retirer 9", palier: 2, type: "P",
+        n: 1, titre: "Soustraire 9", palier: 2, type: "P",
         composer: a6Niveau(1, [9]),
         imposes: [a6Difference(1, 105, 9), a6Difference(1, 31, 9)],
         apprends: a6Apprends(63, 85, 142, 9, "− 9, c’est − 10 puis + 1 : 63 − 9 = 63 − 10 + 1 = 54.")
       },
       {
-        n: 2, titre: "retirer 19, 29, 39", palier: 3, type: "P",
+        n: 2, titre: "Soustraire 19, 29, 39", palier: 3, type: "P",
         composer: a6Niveau(2, [19, 29, 39]),
         imposes: [a6Difference(2, 143, 29), a6Difference(2, 86, 39)],
-        apprends: a6Apprends(72, 154, 86, 29, "Pour retrancher 19, 29 ou 39, je retranche la dizaine d’après, puis j’ajoute 1 : 72 − 29 = 72 − 30 + 1 = 43.")
+        apprends: a6Apprends(72, 154, 86, 29, "Pour soustraire 19, 29 ou 39, je soustrais la dizaine d’après, puis j’ajoute 1 : 72 − 29 = 72 − 30 + 1 = 43.")
       },
       {
-        n: 3, titre: "retirer 8, 18, 28, 38", palier: 4, type: "P",
+        n: 3, titre: "Soustraire 8, 18, 28, 38", palier: 4, type: "P",
         composer: a6Niveau(3, [8, 18, 28, 38]),
         imposes: [a6Difference(3, 71, 18), a6Difference(3, 250, 38)],
-        apprends: a6Apprends(73, 145, 92, 18, "Pour retrancher 8, 18, 28 ou 38, je retranche la dizaine d’après, puis j’ajoute 2 : 73 − 18 = 73 − 20 + 2 = 55.")
+        apprends: a6Apprends(73, 145, 92, 18, "Pour soustraire 8, 18, 28 ou 38, je soustrais la dizaine d’après, puis j’ajoute 2 : 73 − 18 = 73 − 20 + 2 = 55.")
       },
       {
-        n: 4, titre: "retirer 48, 49… 98, 99", palier: 5, type: "P",
+        n: 4, titre: "Soustraire 48, 49… 98, 99", palier: 5, type: "P",
         composer: a6Niveau(4, [48, 49, 58, 59, 68, 69, 78, 79, 88, 89, 98, 99]),
         imposes: [a6Difference(4, 210, 98), a6Difference(4, 1040, 99)],
-        apprends: a6Apprends(250, 432, 710, 99, "Pour retrancher 99, je retranche 100, puis j’ajoute 1 (pour 98, j’ajoute 2) : 432 − 99 = 432 − 100 + 1 = 333.")
+        apprends: a6Apprends(250, 432, 710, 99, "Pour soustraire 99, je soustrais 100, puis j’ajoute 1 (pour 98, j’ajoute 2) : 432 − 99 = 432 − 100 + 1 = 333.")
       }
     ]
   };
@@ -5604,7 +5604,7 @@
       test: (calcul, reponse) => memeNombre(reponse, calcul.donnees.chiffres),
       retour: (calcul, reponse) => {
         const {n, m} = calcul.donnees;
-        return `${formaterNombre(reponse)} : tu as retiré chiffre par chiffre, le petit du grand. Les nombres sont proches : pars de ${formaterNombre(n)} et avance jusqu’à ${formaterNombre(m)}.`;
+        return `${formaterNombre(reponse)} : tu as soustrait chiffre par chiffre, le petit du grand. Les nombres sont proches : pars de ${formaterNombre(n)} et avance jusqu’à ${formaterNombre(m)}.`;
       },
       gras: 0
     }),
@@ -5761,7 +5761,7 @@
     erreurs: A8_ERREURS, image: a8Image, aide: a8Aide, manipulation: a8Perles, difficulte: a8Difficulte,
     niveaux: [
       {
-        n: 1, titre: "deux chiffres proches", nom: "Écart entre deux nombres proches", palier: 3, type: "P",
+        n: 1, titre: "deux chiffres proches", nom: "Soustraire deux nombres proches", palier: 3, type: "P",
         composer: a8Niveau1,
         imposes: [ligneEcart(1, "ecart", 86, 91), ligneEcart(1, "ecart", 58, 62)],
         apprends: a8Apprends({
@@ -5773,7 +5773,7 @@
         })
       },
       {
-        n: 2, titre: "de part et d’autre d’une centaine, d’un millier", nom: "Écart de part et d’autre d’une centaine, d’un millier", palier: 4, type: "P",
+        n: 2, titre: "de part et d’autre d’une centaine, d’un millier", nom: "Soustraire autour d’une centaine, d’un millier", palier: 4, type: "P",
         composer: a8Niveau2,
         imposes: [ligneEcart(2, "ecart", 296, 305), ligneEcart(2, "ecart-trou", 3999, 4000)],
         apprends: a8Apprends({
@@ -6213,7 +6213,7 @@
         })
       },
       {
-        n: 3, titre: "n’importe quel nombre (46, 136, 470…)", nom: "Doubles en découpant", palier: 2, type: "P",
+        n: 3, titre: "n’importe quel nombre (46, 136, 470…)", nom: "Double d’un nombre à 2 ou 3 chiffres", palier: 2, type: "P",
         composer: m1Niveau(3, [1]),
         imposes: [m1Calcul(3, "double", 136)],
         apprends: m1Apprends({
@@ -6237,7 +6237,7 @@
         // Lot K1b (26/11/2026) : au CP, un nombre à deux chiffres pairs — la
         // moitié de 40, la moitié de 6 (l'exemple du CP), en mots : le signe
         // ÷ n'est pas encore vu. 58, 470 et « ÷ 2 » sont au niveau 9 (CE1).
-        n: 4, titre: "un nombre à deux chiffres pairs (46, 68…)", nom: "Moitiés en découpant", palier: 1, type: "P",
+        n: 4, titre: "un nombre à deux chiffres pairs (46, 68…)", nom: "Moitié d’un nombre pair", palier: 1, type: "P",
         composer: m1Niveau(4, [3, 1]),
         imposes: [m1Calcul(4, "moitie", 84)],
         apprends: m1Apprends({
@@ -6276,7 +6276,7 @@
         // sa clé et devient « Moitiés des centaines paires et des milliers » ;
         // de 120 à 180 et les centaines impaires vont au niveau 13 (avec son
         // « On te montre » d'avant, moitié de 150).
-        n: 6, titre: "moitiés de 200, 400… 2 000", nom: "Moitiés des centaines paires et des milliers", palier: 3, type: "F",
+        n: 6, titre: "moitiés de 200, 400… 2 000", nom: "Moitiés de 200, 400… 2\u00a0000", palier: 3, type: "F",
         composer: m1Niveau(6, [5, 2]),
         imposes: [m1Calcul(6, "moitie", 1200)],
         apprends: m1Apprends({
@@ -6335,7 +6335,7 @@
         // calcul mental CE1, p. 7), puis à 3 chiffres (470, l'exemple du
         // CE1, p. 9). La leçon est celle d'avant, en mots depuis le lot
         // « faisable de tête » (23/12/2026) : le signe ÷ vient au CE2.
-        n: 9, titre: "avec 50, 70, 90, et à 3 chiffres (58, 470…)", nom: "Moitiés en découpant\u00a0: avec 50, 70, 90", palier: 2, type: "P",
+        n: 9, titre: "avec 50, 70, 90, et à 3 chiffres (58, 470…)", nom: "Moitié d’un nombre pair jusqu’à 1\u00a0000", palier: 2, type: "P",
         composer: m1Niveau(9, [1]),
         imposes: [m1Calcul(9, "moitie", 470), m1Calcul(9, "moitie", 92)],
         apprends: m1Apprends({
@@ -6404,7 +6404,7 @@
         // Lot V2 (point 12) : de 120 à 180 et les centaines impaires — le
         // « On te montre » d'avant des moitiés des nombres usuels (moitié de
         // 150).
-        n: 13, titre: "moitiés de 120 à 180, et des centaines impaires", nom: "Moitiés de 120 à 180 et des centaines impaires", palier: 3, type: "F",
+        n: 13, titre: "moitiés de 120 à 180, et des centaines impaires", nom: "Moitiés de 140, 300, 3\u00a0000…", palier: 3, type: "F",
         composer: m1Niveau(13, [5, 1]),
         imposes: [m1Calcul(13, "moitie", 700)],
         apprends: m1Apprends({
@@ -7152,7 +7152,7 @@
   };
   M5.niveaux = [
     {
-      n: 1, titre: "décompositions de 60 et de 100", nom: "Faire 60 et 100", palier: 3, type: "F",
+      n: 1, titre: "décompositions de 60 et de 100", nom: "60 et 100\u00a0: les produits à connaître", palier: 3, type: "F",
       composer: vivierNiveau(M5_VIVIERS[1], [2, 1, 1]),
       imposes: [m5Fait("trou-egal", 4, 15), m5Fait("division", 25, 4)],
       apprends: apprendsSansManip({
@@ -7445,7 +7445,7 @@
   };
   M8.niveaux = [
     {
-      n: 1, titre: "un chiffre × 11 à 19", nom: "Un chiffre × 11 à 19", palier: 2, type: "P",
+      n: 1, titre: "un chiffre × 11 à 19", nom: "Multiplier par 11, 12… 19", palier: 2, type: "P",
       composer: vivierNiveau(() => M8_VIVIERS[1], [6, 4]),
       imposes: [m8Calcul(1, 6, 14, true), m8Calcul(1, 7, 17)],
       apprends: apprendsSansManip({
@@ -7460,7 +7460,7 @@
       })
     },
     {
-      n: 2, titre: "un chiffre × deux chiffres", nom: "Un chiffre × deux chiffres", palier: 3, type: "P",
+      n: 2, titre: "un chiffre × deux chiffres", nom: "Multiplier un nombre à 2 chiffres", palier: 3, type: "P",
       composer: vivierNiveau(() => M8_VIVIERS[2], [6, 4]),
       imposes: [m8Calcul(2, 7, 23), m8Calcul(2, 6, 47, true)],
       apprends: apprendsSansManip({
@@ -7671,7 +7671,7 @@
     erreurs: M3_ERREURS, image: m3Image, aide: m3Aide, phrase: m3Phrase, manipulation: m3Manipulation, difficulte: m3Difficulte,
     niveaux: [
       {
-        n: 1, titre: "un chiffre × dizaines", nom: "Un chiffre × dizaines", palier: 3, type: "P",
+        n: 1, titre: "un chiffre × dizaines", nom: "Multiplier par 20, 30… 90", palier: 3, type: "P",
         composer: vivierNiveau(() => M3_VIVIERS[1], [7, 3]),
         imposes: [m3Calcul(1, 6, 70), m3Calcul(1, 80, 7)],
         apprends: m3Apprends({
@@ -7685,7 +7685,7 @@
         })
       },
       {
-        n: 2, titre: "un chiffre × centaines, milliers", nom: "Un chiffre × centaines, milliers", palier: 4, type: "P",
+        n: 2, titre: "un chiffre × centaines, milliers", nom: "Multiplier par 200, 300… 9\u00a0000", palier: 4, type: "P",
         composer: vivierNiveau(() => M3_VIVIERS[2], [7, 3]),
         imposes: [m3Calcul(2, 9, 400), m3Calcul(2, 6, 3000)],
         apprends: m3Apprends({
@@ -7699,7 +7699,7 @@
         })
       },
       {
-        n: 3, titre: "dizaines, centaines, milliers entre eux", nom: "Dizaines, centaines, milliers entre eux", palier: 5, type: "P",
+        n: 3, titre: "dizaines, centaines, milliers entre eux", nom: "Produits comme 40\u00a0×\u00a030 ou 900\u00a0×\u00a0700", palier: 5, type: "P",
         composer: vivierNiveau(() => M3_VIVIERS[3], [8, 2]),
         imposes: [m3Calcul(3, 90, 20), m3Calcul(3, 900, 700), m3Calcul(3, 3000, 20)],
         apprends: m3Apprends({
@@ -7883,7 +7883,7 @@
     erreurs: M7_ERREURS, image: m7Image, aide: m7Aide, phrase: m7Phrase, manipulation: m7Manipulation, difficulte: m7Difficulte,
     niveaux: [
       {
-        n: 1, titre: "× 5, nombre pair", nom: "× 5 d’un nombre pair", palier: 4, type: "P",
+        n: 1, titre: "× 5, nombre pair", nom: "Multiplier par 5 un nombre pair", palier: 4, type: "P",
         composer: vivierNiveau(M7_VIVIERS[1], [7, 3]),
         imposes: [m7Calcul(1, 52, 5), m7Calcul(1, 36, 5, true)],
         apprends: m7Apprends({
@@ -7899,7 +7899,7 @@
         })
       },
       {
-        n: 2, titre: "× 5, tout nombre jusqu’à 200", nom: "× 5 de tout nombre jusqu’à 200", palier: 4, type: "P",
+        n: 2, titre: "× 5, tout nombre jusqu’à 200", nom: "Multiplier par 5 jusqu’à 200", palier: 4, type: "P",
         composer: vivierNiveau(M7_VIVIERS[2], [7, 3]),
         imposes: [m7Calcul(2, 47, 5), m7Calcul(2, 126, 5, true)],
         apprends: m7Apprends({
@@ -8156,7 +8156,7 @@
   // Les calculs de J'apprends : au niveau 0, hors de tout vivier.
   M10.niveaux = [
     {
-      n: 1, titre: "avec 2 et 5", nom: "Regrouper 2 et 5", palier: 4, type: "P",
+      n: 1, titre: "avec 2 et 5", nom: "Multiplier en faisant 2\u00a0×\u00a05", palier: 4, type: "P",
       composer: vivierNiveau(() => M10_VIVIERS[1], [5, 2, 1, 2]),
       // (Lot V2b : « 2 × 137 × 5 = 137 × □ » n'est plus imposé — l'écriture est retirée.)
       imposes: [m10Trois(1, 64, [5, 2], 1), m10Couper(1, 23, 20), m10MoitieDouble(1, 24)],
@@ -8174,7 +8174,7 @@
       })
     },
     {
-      n: 2, titre: "avec 4 et 25", nom: "Regrouper 4 et 25", palier: 5, type: "P",
+      n: 2, titre: "avec 4 et 25", nom: "Multiplier en faisant 4\u00a0×\u00a025", palier: 5, type: "P",
       composer: vivierNiveau(() => M10_VIVIERS[2], [6, 2, 2]),
       imposes: [m10Trois(2, 37, [4, 25], 0), m10Couper(2, 25, 400)],
       apprends: apprendsSansManip({
@@ -8189,7 +8189,7 @@
       })
     },
     {
-      n: 3, titre: "multiplier par 25", nom: "× 25 seul", palier: 6, type: "P",
+      n: 3, titre: "multiplier par 25", nom: "Multiplier par 25", palier: 6, type: "P",
       composer: vivierNiveau(() => M10_VIVIERS[3], [5, 5]),
       imposes: [m10Quart(3, 36), m10Quart(3, 52, true)],
       apprends: apprendsSansManip({
@@ -8336,7 +8336,7 @@
   };
   M12.niveaux = [
     {
-      n: 1, titre: "dizaines, centaines entières ÷ un chiffre", nom: "Dizaines, centaines entières ÷ un chiffre", palier: 4, type: "P",
+      n: 1, titre: "dizaines, centaines entières ÷ un chiffre", nom: "Diviser 90, 240, 3\u00a0600…", palier: 4, type: "P",
       composer: vivierNiveau(() => M12_VIVIERS[1], [8, 2]),
       imposes: [m12Calcul(1, "division", 420, 7), m12Calcul(1, "trou-facteur", 320, 8)],
       apprends: apprendsSansManip({
@@ -8352,7 +8352,7 @@
       })
     },
     {
-      n: 2, titre: "quotient à deux chiffres", nom: "Quotient à deux chiffres", palier: 5, type: "P",
+      n: 2, titre: "quotient à deux chiffres", nom: "Diviser au-delà des tables, jusqu’à 200", palier: 5, type: "P",
       composer: vivierNiveau(() => M12_VIVIERS[2], [8, 2]),
       imposes: [m12Calcul(2, "division", 84, 6), m12Calcul(2, "trou-facteur", 98, 7)],
       apprends: apprendsSansManip({
@@ -8367,7 +8367,7 @@
       })
     },
     {
-      n: 3, titre: "dividende à trois chiffres", nom: "Dividende à trois chiffres", palier: 6, type: "P",
+      n: 3, titre: "dividende à trois chiffres", nom: "Diviser au-delà des tables, de 200 à 300", palier: 6, type: "P",
       composer: vivierNiveau(() => M12_VIVIERS[3], [8, 2]),
       imposes: [m12Calcul(3, "division", 252, 7), m12Calcul(3, "division", 285, 5)],
       apprends: apprendsSansManip({
@@ -8769,7 +8769,7 @@
         const {a, b, c, d, ecart} = calcul.donnees;
         if (calcul.forme === "egalite-somme") return fr(`${f(reponse)} : ${f(c)}, c’est ${f(Math.abs(ecart))} de ${ecart > 0 ? "moins" : "plus"} que ${f(a)}. De l’autre côté, il faut ${f(Math.abs(ecart))} de ${ecart > 0 ? "plus" : "moins"}.`);
         if (calcul.forme === "egalite-somme-grande") return fr(`${f(reponse)} : ${f(d)}, c’est ${f(Math.abs(ecart))} de ${ecart > 0 ? "plus" : "moins"} que ${f(b)}. De l’autre côté, il faut ${f(Math.abs(ecart))} de ${ecart > 0 ? "moins" : "plus"}.`);
-        return fr(`${f(reponse)} : on retire ${f(Math.abs(ecart))} de ${ecart > 0 ? "plus" : "moins"}. Il faut partir de ${f(Math.abs(ecart))} de ${ecart > 0 ? "plus" : "moins"}.`);
+        return fr(`${f(reponse)} : on soustrait ${f(Math.abs(ecart))} de ${ecart > 0 ? "plus" : "moins"}. Il faut partir de ${f(Math.abs(ecart))} de ${ecart > 0 ? "plus" : "moins"}.`);
       },
       gras: 0
     }),
@@ -8778,7 +8778,7 @@
       test: sauf((calcul, reponse) => calcul.donnees.cote >= 0 && memeNombre(reponse, calcul.donnees.cote)),
       retour: (calcul, reponse) => {
         const {a, b} = calcul.donnees;
-        if (calcul.forme === "retire-produit") return fr(`${f(reponse)}, c’est ${f(a)} × ${f(b)} : ce que vaut le côté droit. Il manque le nombre qu’on retire à ${f(calcul.donnees.n)}.`);
+        if (calcul.forme === "retire-produit") return fr(`${f(reponse)}, c’est ${f(a)} × ${f(b)} : ce que vaut le côté droit. Il manque le nombre qu’on soustrait à ${f(calcul.donnees.n)}.`);
         if (calcul.forme === "difference-quotient") return fr(`${f(reponse)}, c’est ${f(calcul.donnees.x)} − ${f(calcul.donnees.y)} : ce que vaut le côté gauche. Le nombre cherché, divisé par ${calcul.donnees.k}, doit faire ${f(reponse)}.`);
         const signe = calcul.forme.startsWith("egalite-somme") ? "+" : "−";
         return fr(`${f(reponse)}, c’est ${f(a)} ${signe} ${f(b)} : ce que vaut chaque côté. Il manque le nombre de l’autre côté.`);
@@ -8792,7 +8792,7 @@
         const {n, a, m} = calcul.donnees;
         if (calcul.forme === "egal") return fr(`${f(reponse)}, c’est ${f(n)} + ${f(a)}. Ici, ${f(a)} et le nombre cherché font ${f(n)} : on enlève ${f(a)}.`);
         if (calcul.forme === "retire") return fr(`${f(reponse)}, c’est ${f(n)} + ${f(m)}. Ici, on cherche l’écart entre ${f(n)} et ${f(m)}.`);
-        return fr(`${f(reponse)}, c’est ${f(m)} − ${f(a)}. On a retiré ${f(a)} au nombre cherché : il est plus grand que ${f(m)}.`);
+        return fr(`${f(reponse)}, c’est ${f(m)} − ${f(a)}. On a soustrait ${f(a)} au nombre cherché : il est plus grand que ${f(m)}.`);
       },
       gras: 0
     })
@@ -8881,7 +8881,7 @@
       })
     },
     {
-      n: 2, titre: "garder l’égalité", nom: "Garder l’égalité", palier: 4, type: "P",
+      n: 2, titre: "garder l’égalité", nom: "Égalité à trou, sans tout calculer", palier: 4, type: "P",
       composer: vivierNiveau(() => C3_VIVIERS[2], [6, 4]),
       imposes: [c3Somme(2, 236, 8, 233, null, false), c3Difference(2, 175, 26, 28, false)],
       apprends: apprendsSansManip({
@@ -8898,7 +8898,7 @@
       })
     },
     {
-      n: 3, titre: "garder l’égalité, grands nombres", nom: "Garder l’égalité, grands nombres", palier: 5, type: "P",
+      n: 3, titre: "garder l’égalité, grands nombres", nom: "Égalité à trou, grands nombres", palier: 5, type: "P",
       composer: vivierNiveau(() => C3_VIVIERS[3], [5, 5]),
       imposes: [c3Somme(3, 258, 145, null, 148, true), c3Difference(3, 431, 67, 65, true)],
       apprends: apprendsSansManip({
@@ -9363,7 +9363,7 @@
         })
       },
       {
-        n: 3, titre: "millièmes, sommes en désordre", nom: "Millièmes, sommes en désordre", palier: 5, type: "P",
+        n: 3, titre: "millièmes, sommes en désordre", nom: "Millièmes\u00a0: fraction et décimal", palier: 5, type: "P",
         composer: vivierEquilibre(() => D1_VIVIERS[3], [3, 3, 2, 1, 1]),
         imposes: [d1Fractions(3, [5, 3], [2, 1]), d1EntierFraction(3, 3, 46, 3)],
         apprends: d1Apprends({
@@ -9517,7 +9517,7 @@
         })
       },
       {
-        n: 3, titre: "des zéros à écrire", nom: "Diviser : zéros à écrire", palier: 5, type: "P",
+        n: 3, titre: "des zéros à écrire", nom: "Décimal ÷ 10, ÷ 100…\u00a0: zéros à écrire", palier: 5, type: "P",
         composer: d3Niveau3,
         // Lot 6 « programmes 2 » : 0,8 ÷ 10, 0,6 ÷ 10 et 0,9 ÷ 10 sont au CM1
         // (niveau 1) ; la leçon passe aux centièmes (0,45 ÷ 10 = 0,045).
@@ -9669,7 +9669,7 @@
       retour: (calcul, reponse) => {
         const {n, chiffre, rang} = calcul.donnees;
         return calcul.signe < 0
-          ? fr(`${f(reponse)}, c’est ${f(n)} + ${calcul.ecritD}. Ici, on retranche : ${enRang(chiffre, -rang)} de moins.`)
+          ? fr(`${f(reponse)}, c’est ${f(n)} + ${calcul.ecritD}. Ici, on soustrait : ${enRang(chiffre, -rang)} de moins.`)
           : fr(`${f(reponse)}, c’est ${f(n)} − ${calcul.ecritD}. Ici, on ajoute : ${enRang(chiffre, -rang)} de plus.`);
       },
       gras: 0
@@ -9791,13 +9791,13 @@
   }
 
   const D4 = {
-    id: "D4", nom: "Ajouter ou retrancher des unités d’un rang", exemple: "4,45 + 0,3",
+    id: "D4", nom: "Ajouter ou soustraire des unités d’un rang", exemple: "4,45 + 0,3",
     famille: "D", construit: true, virgule: true,
     aide_entraine: "numeration",
     erreurs: D4_ERREURS, image: d4Image, aide: d4Aide, phrase: d4Phrase, manipulation: d4Manipulation, difficulte: d4Difficulte,
     niveaux: [
       {
-        n: 1, titre: "sans retenue", nom: "Un rang qui change : dixièmes, centièmes", palier: 4, type: "P",
+        n: 1, titre: "sans retenue", nom: "Ajouter, soustraire des dixièmes, des centièmes", palier: 4, type: "P",
         composer: vivierNiveau(() => D4_VIVIERS[1], [4, 2, 2, 1, 1]),
         imposes: [d4Plus(1, 5.24, -1, 5), d4Moins(1, 7.86, -2, 4)],
         apprends: d4Apprends({
@@ -9809,11 +9809,11 @@
           etapes: [["0,2 + 0,5 = ?", 0.7], ["6,24 + 0,5 = ?", 6.74]],
           morceaux: [{rangs: [-1]}, {rangs: [0, -1, -2]}],
           // Lot 7e : le niveau ajoute ou retire aussi des unités, des centièmes.
-          bilan: "Sans retenue, seul le chiffre du rang ajouté (ou retiré) change : 4,45 + 0,3 = 4,75."
+          bilan: "Sans retenue, seul le chiffre du rang ajouté (ou soustrait) change : 4,45 + 0,3 = 4,75."
         })
       },
       {
-        n: 2, titre: "millièmes, sans retenue", nom: "Un rang qui change : millièmes", palier: 5, type: "P",
+        n: 2, titre: "millièmes, sans retenue", nom: "Ajouter, soustraire jusqu’aux millièmes", palier: 5, type: "P",
         composer: vivierNiveau(() => D4_VIVIERS[2], [4, 2, 2, 1, 1]),
         imposes: [d4Fraction(2, 2.315, -3, 4), d4Moins(2, 8.476, -1, 2)],
         apprends: d4Apprends({
@@ -9826,11 +9826,11 @@
           consigneEcris: "1,624 + 0,005 = 1,62 + 0,004 + 0,005",
           etapes: [["0,004 + 0,005 = ?", 0.009], ["1,624 + 0,005 = ?", 1.629]],
           morceaux: [{rangs: [-3]}, {rangs: [0, -1, -2, -3]}],
-          bilan: "Sans retenue, seul le chiffre du rang ajouté (ou retiré) change : 2,435 + 0,004 = 2,439."
+          bilan: "Sans retenue, seul le chiffre du rang ajouté (ou soustrait) change : 2,435 + 0,004 = 2,439."
         })
       },
       {
-        n: 3, titre: "avec retenue (ajouter)", nom: "Ajouter avec une retenue", palier: 5, type: "P",
+        n: 3, titre: "avec retenue (ajouter)", nom: "Ajouter 0,3 ou 0,07 avec une retenue", palier: 5, type: "P",
         composer: vivierNiveau(() => D4_VIVIERS[3], [6, 4]),
         imposes: [d4Plus(3, 2.58, -1, 7), d4Fraction(3, 6.97, -2, 5)],
         apprends: d4Apprends({
@@ -10022,7 +10022,7 @@
     erreurs: D5_ERREURS, image: d5Image, aide: d5Aide, phrase: d5Phrase, manipulation: d5Manipulation, difficulte: d5Difficulte,
     niveaux: [
       {
-        n: 1, titre: "dixièmes, à l’entier suivant", nom: "Compléter à l’unité\u00a0: dixièmes", palier: 5, type: "P",
+        n: 1, titre: "dixièmes, à l’entier suivant", nom: "Compléter\u00a0: de 5,9 à 6", palier: 5, type: "P",
         composer: d5Composer(1, [4, 6]),
         imposes: [d5Calcul(1, 0.3), d5Calcul(1, 4.7)],
         apprends: d5Apprends({
@@ -10034,7 +10034,7 @@
         })
       },
       {
-        n: 2, titre: "centièmes", nom: "Compléter à l’unité\u00a0: centièmes", palier: 6, type: "P",
+        n: 2, titre: "centièmes", nom: "Compléter\u00a0: de 7,75 à 8", palier: 6, type: "P",
         composer: d5Composer(2, [4, 6]),
         imposes: [d5Calcul(2, 0.42), d5Calcul(2, 6.18)],
         apprends: d5Apprends({
@@ -10217,9 +10217,9 @@
       retour: (calcul, reponse) => fr(`${f(reponse)} : l’unité cassée est oubliée. Elle n’est plus dans les unités.`)
     }),
     Object.freeze({
-      c: 2, nom: "le petit chiffre retiré du grand",
+      c: 2, nom: "le petit chiffre soustrait du grand",
       test: sauf((calcul, reponse) => calcul.donnees.inverse >= 0 && memeNombre(reponse, calcul.donnees.inverse)),
-      retour: (calcul, reponse) => fr(`${f(reponse)} : tu as retiré le petit chiffre du grand. Quand il n’y a pas assez, je casse une unité.`)
+      retour: (calcul, reponse) => fr(`${f(reponse)} : tu as soustrait le petit chiffre du grand. Quand il n’y a pas assez, je casse une unité.`)
     }),
     ERREUR_ALIGNE(3)
   ]);
@@ -10397,7 +10397,7 @@
       {
         // Lot 6 « programmes 2 » (relecture de Codex) : « sans échange
         // entre unités et dixièmes » (7,4 + 6,3 = 13,7 passe 10).
-        n: 1, titre: "sans échange entre unités et dixièmes", nom: "Additionner sans échange de dixièmes", palier: 5, type: "P",
+        n: 1, titre: "sans échange entre unités et dixièmes", nom: "Additionner sans retenue aux dixièmes", palier: 5, type: "P",
         composer: deuxComposer(() => D6_LISTES[1], D6_SORTES[1], [2, 5, 3]),
         imposes: [d6Somme(1, 3.2, 4.5), d6Somme(1, 7.4, 6.3)],
         apprends: deuxApprends({
@@ -10409,7 +10409,7 @@
         })
       },
       {
-        n: 2, titre: "un échange entre unités et dixièmes (un chiffre après la virgule)", nom: "Additionner avec un échange de dixièmes", palier: 5, type: "P",
+        n: 2, titre: "un échange entre unités et dixièmes (un chiffre après la virgule)", nom: "Additionner avec une retenue aux dixièmes", palier: 5, type: "P",
         composer: deuxComposer(() => D6_LISTES[2], D6_SORTES[2], [2, 5, 3]),
         imposes: [d6Somme(2, 3.5, 2.5), d6Somme(2, 8.6, 7.8)],
         apprends: deuxApprends({
@@ -10442,7 +10442,7 @@
     erreurs: D7_ERREURS, image: deuxImage, aide: deuxAide, phrase: deuxPhrase, manipulation: deuxManipulation, difficulte: deuxDifficulte,
     niveaux: [
       {
-        n: 1, titre: "sans échange entre unités et dixièmes", nom: "Soustraire sans échange de dixièmes", palier: 5, type: "P",
+        n: 1, titre: "sans échange entre unités et dixièmes", nom: "Soustraire sans retenue aux dixièmes", palier: 5, type: "P",
         composer: deuxComposer(() => D7_LISTES[1], D7_SORTES[1], [6, 4]),
         imposes: [d7Difference(1, 7.6, 4.2), d7Difference(1, 13.8, 5.3)],
         apprends: deuxApprends({
@@ -10454,7 +10454,7 @@
         })
       },
       {
-        n: 2, titre: "un échange entre unités et dixièmes", nom: "Soustraire avec un échange de dixièmes", palier: 6, type: "P",
+        n: 2, titre: "un échange entre unités et dixièmes", nom: "Soustraire avec une retenue aux dixièmes", palier: 6, type: "P",
         composer: deuxComposer(() => D7_LISTES[2], D7_SORTES[2], [4, 3, 3]),
         imposes: [d7Difference(2, 6.2, 0.5), d7Difference(2, 9, 1.9)],
         apprends: deuxApprends({
@@ -10846,7 +10846,7 @@
       ? Object.assign(d8Aide(calcul), {trouves: calcul.donnees.morceaux.map((_, i) => i), fini: false}) : null),
     niveaux: [
       {
-        n: 1, titre: "moitié des impairs jusqu’à 15", nom: "Moitié des impairs jusqu’à 15", palier: 5, type: "F",
+        n: 1, titre: "moitié des impairs jusqu’à 15", nom: "Moitiés des nombres impairs jusqu’à 15", palier: 5, type: "F",
         composer: d8Composer(1, [2, 1, 1]),
         imposes: [d8Calcul(1, "moitie", 1), d8Calcul(1, "trou-double", 9)],
         apprends: d8Apprends({
@@ -10859,7 +10859,7 @@
       // chacun son niveau et sa leçon (les leçons des moitiés sont les
       // calculs que la leçon des doubles montrait en dernier).
       {
-        n: 2, titre: "un chiffre après la virgule", nom: "Doubles\u00a0: dixièmes", palier: 5, type: "P",
+        n: 2, titre: "un chiffre après la virgule", nom: "Double d’un décimal\u00a0: dixièmes", palier: 5, type: "P",
         composer: d8Composer(2, [3, 2]),
         imposes: [d8Calcul(2, "double", 7.3)],
         apprends: d8Apprends({
@@ -10869,7 +10869,7 @@
         })
       },
       {
-        n: 3, titre: "un chiffre après la virgule", nom: "Moitiés\u00a0: dixièmes", palier: 5, type: "P",
+        n: 3, titre: "un chiffre après la virgule", nom: "Moitié d’un décimal\u00a0: dixièmes", palier: 5, type: "P",
         composer: d8Composer(3, [3, 2]),
         imposes: [d8Calcul(3, "division", 7.4)],
         apprends: d8Apprends({
@@ -10879,7 +10879,7 @@
         })
       },
       {
-        n: 4, titre: "deux chiffres après la virgule", nom: "Doubles\u00a0: centièmes", palier: 5, type: "P",
+        n: 4, titre: "deux chiffres après la virgule", nom: "Double d’un décimal\u00a0: centièmes", palier: 5, type: "P",
         composer: d8Composer(4, [1, 1]),
         imposes: [d8Calcul(4, "double", 7.55)],
         apprends: d8Apprends({
@@ -10890,7 +10890,7 @@
       },
       {
         // (Calcul mental CM2, p. 18 : 1,22 ÷ 2 = (1 ÷ 2) + (0,22 ÷ 2).)
-        n: 5, titre: "deux chiffres après la virgule", nom: "Moitiés\u00a0: centièmes", palier: 5, type: "P",
+        n: 5, titre: "deux chiffres après la virgule", nom: "Moitié d’un décimal\u00a0: centièmes", palier: 5, type: "P",
         composer: d8Composer(5, [2, 2, 1, 1, 1]),
         imposes: [d8Calcul(5, "moitie", 8.1, "8,10")],
         apprends: d8Apprends({
@@ -11676,7 +11676,7 @@
   };
   A9.niveaux = [
     {
-      n: 1, titre: "entiers, trois ou quatre termes", nom: "Regrouper\u00a0: des entiers", palier: 5, type: "P",
+      n: 1, titre: "entiers, trois ou quatre termes", nom: "Additionner en regroupant", palier: 5, type: "P",
       composer: vivierNiveau(() => A9_VIVIERS[1], [6, 4]),
       imposes: [a9Calcul(1, [36, 59, 64], [[0, 2]]), a9Calcul(1, [18, 25, 82, 35], [[0, 2], [1, 3]])],
       apprends: apprendsRecette({
@@ -11688,7 +11688,7 @@
       })
     },
     {
-      n: 2, titre: "avec des décimaux", nom: "Regrouper\u00a0: des décimaux", palier: 6, type: "P", virgule: true,
+      n: 2, titre: "avec des décimaux", nom: "Additionner des décimaux en regroupant", palier: 6, type: "P", virgule: true,
       composer: vivierNiveau(() => A9_VIVIERS[2], [6, 4]),
       imposes: [a9Calcul(2, [1.6, 2.5, 3.4], [[0, 2]]), a9Calcul(2, [3.7, 2.5, 0.3, 1.5], [[0, 2], [1, 3]])],
       apprends: apprendsRecette({
@@ -11880,7 +11880,7 @@
   };
   C4.niveaux = [
     {
-      n: 1, titre: "deux opérations", nom: "Remonter un calcul\u00a0: deux opérations", palier: 5, type: "P",
+      n: 1, titre: "deux opérations", nom: "Égalités à trou\u00a0: deux opérations", palier: 5, type: "P",
       composer: vivierNiveau(() => C4_VIVIERS[1], [3, 3, 2, 2]),
       imposes: [c4(1, "fois-par", 7, 3, 2), c4(1, "plus-div", 40, 5, 10)],
       apprends: apprendsRecette({
@@ -11892,7 +11892,7 @@
       })
     },
     {
-      n: 2, titre: "réponse décimale", nom: "Remonter un calcul\u00a0: réponse décimale", palier: 5, type: "P", virgule: true,
+      n: 2, titre: "réponse décimale", nom: "Égalités à trou\u00a0: réponse décimale", palier: 5, type: "P", virgule: true,
       composer: vivierNiveau(() => C4_VIVIERS[2], [3, 4, 3]),
       imposes: [c4(2, "fois-moins", 3.5, 2, 3), c4(2, "fois-par", 1.5, 2, 1)],
       apprends: apprendsRecette({
@@ -11944,30 +11944,30 @@
   const m9Difficulte = calcul => ({9: 0, 19: 1, 99: 2, 98: 3})[calcul.donnees.m] * 1000 + (calcul.forme === "produit-gauche" ? 500 : 0) + Math.min(499, calcul.donnees.n * 4);
   const M9_ERREURS = Object.freeze([
     Object.freeze({
-      c: 1, nom: "retiré 1 au lieu du nombre",
+      c: 1, nom: "soustrait 1 au lieu du nombre",
       test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.moinsUn)),
       retour: (calcul, reponse) => {
         const {n, enleve, grand} = calcul.donnees;
-        return fr(`${f(reponse)} : tu as retiré ${enleve}. Il faut retirer ${enleve === 2 ? `2 fois ${f(n)}` : f(n)} : ${f(grand)} − ${f(n * enleve)}.`);
+        return fr(`${f(reponse)} : tu as soustrait ${enleve}. Il faut soustraire ${enleve === 2 ? `2 fois ${f(n)}` : f(n)} : ${f(grand)} − ${f(n * enleve)}.`);
       },
       gras: 0
     }),
     Object.freeze({
-      c: 2, nom: "ajouté au lieu de retirer",
+      c: 2, nom: "ajouté au lieu de soustraire",
       test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.plus)),
-      retour: (calcul, reponse) => fr(`${f(reponse)} : tu as ajouté. ${f(calcul.donnees.m)}, c’est ${f(calcul.donnees.rond)} − ${calcul.donnees.enleve} : on retire.`),
+      retour: (calcul, reponse) => fr(`${f(reponse)} : tu as ajouté. ${f(calcul.donnees.m)}, c’est ${f(calcul.donnees.rond)} − ${calcul.donnees.enleve} : on soustrait.`),
       gras: 0
     }),
     Object.freeze({
-      c: 3, nom: "retiré une seule fois",
+      c: 3, nom: "soustrait une seule fois",
       test: sauf((calcul, reponse) => calcul.donnees.enleve === 2 && memeNombre(reponse, calcul.donnees.uneFois)),
-      retour: (calcul, reponse) => fr(`${f(reponse)} : 98, c’est 100 − 2. On retire 2 fois ${f(calcul.donnees.n)}.`),
+      retour: (calcul, reponse) => fr(`${f(reponse)} : 98, c’est 100 − 2. On soustrait 2 fois ${f(calcul.donnees.n)}.`),
       gras: 0
     }),
     Object.freeze({
-      c: 4, nom: "le grand produit sans retirer",
+      c: 4, nom: "le grand produit sans soustraire",
       test: sauf((calcul, reponse) => memeNombre(reponse, calcul.donnees.grand)),
-      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est ${f(calcul.donnees.n)} × ${f(calcul.donnees.rond)}. Il reste à retirer ${calcul.donnees.enleve === 2 ? `2 × ${f(calcul.donnees.n)}` : f(calcul.donnees.n)}.`),
+      retour: (calcul, reponse) => fr(`${f(reponse)}, c’est ${f(calcul.donnees.n)} × ${f(calcul.donnees.rond)}. Il reste à soustraire ${calcul.donnees.enleve === 2 ? `2 × ${f(calcul.donnees.n)}` : f(calcul.donnees.n)}.`),
       gras: 0
     })
   ]);
@@ -12023,26 +12023,26 @@
     }, m9Dessins(m9Image(calcul), etapes.length));
   }
   const M9 = {
-    id: "M9", nom: "Distributivité\u00a0: retrancher", exemple: "34 × 9",
+    id: "M9", nom: "Distributivité\u00a0: soustraire", exemple: "34 × 9",
     famille: "M", construit: true,
     aide_entraine: "rectangle",
     erreurs: M9_ERREURS, image: m9Image, aide: m9Aide, phrase: m9Phrase, manipulation: () => null, difficulte: m9Difficulte
   };
   M9.niveaux = [
     {
-      n: 1, titre: "multiplier par 9, par 19", nom: "× 9, × 19\u00a0: je retire", palier: 6, type: "P",
+      n: 1, titre: "multiplier par 9, par 19", nom: "Multiplier par 9, par 19", palier: 6, type: "P",
       composer: vivierNiveau(M9_VIVIERS[1], [7, 3]),
       imposes: [m9Calcul(1, 45, 9), m9Calcul(1, 16, 19, true)],
       apprends: apprendsRecette({
         fiche: M9, recette: recetteRetrancher,
         represente: m9Calcul(0, 34, 9),
         ecris: m9Calcul(0, 62, 9),
-        consigne: "9, c’est 10 − 1. Je fais × 10, puis je retire 34.",
+        consigne: "9, c’est 10 − 1. Je fais × 10, puis je soustrais 34.",
         bilan: "9, c’est 10 − 1 : 34 × 9 = 34 × 10 − 34 = 340 − 34 = 306."
       })
     },
     {
-      n: 2, titre: "multiplier par 99, par 98", nom: "× 99, × 98\u00a0: je retire", palier: 6, type: "P",
+      n: 2, titre: "multiplier par 99, par 98", nom: "Multiplier par 99, par 98", palier: 6, type: "P",
       composer: vivierNiveau(M9_VIVIERS[2], [7, 3]),
       // Lot 6 « programmes 2 » : 12 × 98 et 3 × 99 sont rendus à M8 ; la
       // leçon passe de 6 × 99 (M8-2) à 15 × 99.
@@ -12051,7 +12051,7 @@
         fiche: M9, recette: recetteRetrancher,
         represente: m9Calcul(0, 15, 99),
         ecris: m9Calcul(0, 13, 99),
-        consigne: "99, c’est 100 − 1. Je fais × 100, puis je retire 15.",
+        consigne: "99, c’est 100 − 1. Je fais × 100, puis je soustrais 15.",
         bilan: `99, c’est 100 − 1 : 15 × 99 = 15 × 100 − 15 = 1${ESPACE_FINE}500 − 15 = 1${ESPACE_FINE}485.`
       })
     }
@@ -12965,7 +12965,7 @@
         const [a] = calcul.lu.cotes[0];
         if (calcul.forme === "entier") return fr(`${f(reponse)} : ce sont des ${nomDe(a.d)}, pas des unités. Combien d’unités dans ${enParts(reponse, a.d)} ?`);
         const n = calcul.lu.cotes[1][0].n;
-        return fr(`${f(reponse)} : tu as retiré ${n} de ${a.n}. Mais ${enUnites(n)}, c’est ${enParts(n * a.d, a.d)}.`);
+        return fr(`${f(reponse)} : tu as soustrait ${n} à ${a.n}. Mais ${enUnites(n)}, c’est ${enParts(n * a.d, a.d)}.`);
       },
       gras: 0
     }),
@@ -13030,7 +13030,7 @@
     },
     niveaux: [
       {
-        n: 1, titre: "décomposer", nom: "Fraction : entier et reste", palier: 4, type: "P",
+        n: 1, titre: "décomposer", nom: "Fraction = un entier + une fraction", palier: 4, type: "P",
         // (Lot V2b : les demis, la case sur l'entier, 1 sur 10.)
         // (Lot « décomposition » : les fractions jusqu'à 5 unités, 9 sur 10 ;
         // les demis, 1 sur 10.)
@@ -13177,7 +13177,7 @@
       test: sauf((calcul, reponse) => calcul.donnees.ajoute > 0 && memeNombre(reponse, calcul.donnees.ajoute)),
       retour: (calcul, reponse) => fr(F6_MULTIPLIE[calcul.forme]
         ? `${f(reponse)} : tu as ajouté le même nombre au numérateur et au dénominateur. Pour une fraction égale, on multiplie au numérateur et au dénominateur par le même nombre.`
-        : `${f(reponse)} : tu as retiré le même nombre au numérateur et au dénominateur. Pour une fraction égale, on divise au numérateur et au dénominateur par le même nombre.`),
+        : `${f(reponse)} : tu as soustrait le même nombre au numérateur et au dénominateur. Pour une fraction égale, on divise au numérateur et au dénominateur par le même nombre.`),
       gras: 0
     }),
     Object.freeze({
@@ -13295,7 +13295,7 @@
         // « dénominateurs jusqu'à 20 » — la plupart des égalités sont plus
         // petites que 1 ; ?/8 = 7/2, l'exemple d'Éduscol, est imposé, et
         // 6/8 = ?/4 ouvre la division.)
-        n: 2, titre: "dénominateurs jusqu’à 20", nom: "Fractions égales\u00a0: jusqu’à 20", palier: 4, type: "P",
+        n: 2, titre: "dénominateurs jusqu’à 20", nom: "Fractions égales\u00a0: dénominateurs jusqu’à 20", palier: 4, type: "P",
         composer: vivierNiveau(() => F6_VIVIERS[2], [3, 1, 2, 1, 2, 1]),
         imposes: () => [f6(2, "7/4 = □/8"), f6(2, "6/8 = □/4"), f6(2, "□/8 = 7/2")],
         apprends: () => f6EcrisSchema(fracApprends({
@@ -13505,7 +13505,7 @@
       retour: (calcul, reponse) => {
         const t = calcul.lu.cotes[0][1];
         return calcul.forme === "somme"
-          ? fr(`${f(reponse)} : tu as retiré. Ici, on ajoute ${ecrireTermeF(t)}.`)
+          ? fr(`${f(reponse)} : tu as soustrait. Ici, on ajoute ${ecrireTermeF(t)}.`)
           : fr(`${f(reponse)} : tu as ajouté. Ici, on enlève ${ecrireTermeF(t)}.`);
       },
       gras: 0
@@ -13597,7 +13597,7 @@
     manipulation: calcul => (calcul.niveau === 3 ? null : fracManipulation(calcul)),
     niveaux: [
       {
-        n: 1, titre: "même dénominateur", nom: "Fractions : même dénominateur", palier: 2, type: "P",
+        n: 1, titre: "même dénominateur", nom: "Fractions +\u00a0et\u00a0−\u00a0: même dénominateur", palier: 2, type: "P",
         composer: vivierNiveau(() => F8_VIVIERS[1], [5, 3, 1, 1]),
         imposes: () => [f8(1, "2/5 + 2/5 = □/□"), f8(1, "9/10 − 4/10 = □/□")],
         // (Lot CE1 « deux cases » : On te montre et Je représente gardent
@@ -13618,7 +13618,7 @@
         })
       },
       {
-        n: 2, titre: "1 moins une fraction", nom: "1 moins une fraction", palier: 2, type: "P",
+        n: 2, titre: "1 moins une fraction", nom: "Compléter une fraction à 1", palier: 2, type: "P",
         composer: vivierNiveau(() => F8_VIVIERS[2], [5, 4, 1]),
         imposes: () => [f8(2, "1 − 4/5 = □/5"), f8(2, "3/8 + □/8 = 1")],
         apprends: () => fracApprends({
@@ -13636,7 +13636,7 @@
       {
         // Lot 7e-2 : au CM1 (palier 2), avec les sommes et différences
         // au-delà de 1 ; d'où son nom.
-        n: 3, titre: "au-delà de 1\u00a0: entier moins une fraction, sommes, différences", nom: "Fractions au-delà de 1", palier: 4, type: "P",
+        n: 3, titre: "au-delà de 1\u00a0: entier moins une fraction, sommes, différences", nom: "Fractions +\u00a0et\u00a0−\u00a0: au-delà de 1", palier: 4, type: "P",
         composer: vivierNiveau(() => F8_VIVIERS[3], [4, 2, 2, 2]),
         imposes: () => [f8(3, "3 − 1/2 = □/2"), f8(3, "11/3 − 2 = □/3")],
         apprends: () => blocsLecon(fracApprends({
@@ -14035,7 +14035,7 @@
         // Lot V2 (point 14 du 29/11) : « Dixième, centième : en décimal »
         // garde sa clé et devient « Dixièmes en décimal » ; les centièmes
         // vont au niveau 4, avec le carré de 100 de la leçon d'avant.
-        n: 1, titre: "dixièmes\u00a0: de 1/10 à 9/10", nom: "Dixièmes en décimal", palier: 4, type: "F",
+        n: 1, titre: "dixièmes\u00a0: de 1/10 à 9/10", nom: "De un à neuf dixièmes, en décimal", palier: 4, type: "F",
         composer: vivierNiveau(F1_VIVIERS[1], [1]),
         imposes: [f1(1, "7/10 = □"), f1(1, "□ = 1/10")],
         apprends: f1Apprends({
@@ -14106,7 +14106,7 @@
         // Lot V2 (point 14) : les centièmes, à la fin du module (sur la
         // carte, juste après « Dixièmes en décimal ») ; le carré de 100 de
         // la leçon d'avant.
-        n: 4, titre: "centièmes\u00a0: de 1/100 à 9/100", nom: "Centièmes en décimal", palier: 4, type: "F",
+        n: 4, titre: "centièmes\u00a0: de 1/100 à 9/100", nom: "De un à neuf centièmes, en décimal", palier: 4, type: "F",
         composer: vivierNiveau(F1_VIVIERS[4], [1]),
         imposes: [f1(4, "7/100 = □"), f1(4, "□ = 1/100")],
         apprends: f1Apprends({
@@ -14384,7 +14384,7 @@
         // des impairs jusqu'à 15 » — la moitié d'un impair (1/2 de 7 L, 1/4
         // de 10 m) est un objectif du CM2 (programme ; calcul mental CM2,
         // p. 16) ; au CM1, seulement l'exemple « 1/4 de 10 m » en mots.
-        n: 3, titre: "résultat non entier", nom: "Part d’une quantité\u00a0: résultat décimal", palier: 5, type: "P", virgule: true,
+        n: 3, titre: "résultat non entier", nom: "Moitié, quart, cinquième…\u00a0: résultat décimal", palier: 5, type: "P", virgule: true,
         composer: vivierNiveau(() => F3_VIVIERS[3], [3, 3, 2, 2]),
         imposes: () => [f3(3, "1/4 de 6 kg"), f3(3, "1/5 de 8 €")],
         apprends: f3Apprends({
@@ -15061,7 +15061,7 @@
         // dessiné avec la barre partagée et les bandes, comme les fractions
         // du CE2. Les niveaux suivants ont changé de numéro (1 → 2, 2 → 3) ;
         // les progressions enregistrées sont reprises (mon_parcours, v9).
-        n: 1, titre: "dans l’unité, jusqu’à 12", nom: "Dénominateurs multiples\u00a0: dans l’unité", palier: 3, type: "P",
+        n: 1, titre: "dans l’unité, jusqu’à 12", nom: "Fractions +\u00a0et\u00a0−\u00a0: dénominateur multiple de l’autre", palier: 3, type: "P",
         composer: vivierNiveau(() => F9_VIVIERS[1], [1, 1]),
         imposes: () => [f9(1, `2/5 + 3/10 = ${CASE}/10`), f9(1, `5/6 − 1/12 = ${CASE}/12`)],
         apprends: () => f9Apprends({
@@ -15075,7 +15075,7 @@
         })
       },
       {
-        n: 2, titre: "au-delà de 1, jusqu’à 20", nom: "Dénominateurs multiples\u00a0: jusqu’à 20", palier: 4, type: "P",
+        n: 2, titre: "au-delà de 1, jusqu’à 20", nom: "Fractions +\u00a0et\u00a0−\u00a0: multiples jusqu’à 20", palier: 4, type: "P",
         composer: vivierNiveau(() => F9_VIVIERS[2], [1, 1]),
         imposes: () => [f9(2, `2/5 + 3/20 = ${CASE}/20`), f9(2, `11/4 − 7/20 = ${CASE}/20`)],
         apprends: () => blocsLecon(f9Apprends({
@@ -15088,7 +15088,7 @@
         }))
       },
       {
-        n: 3, titre: "au-delà de 20, trois fractions, nombres mixtes", nom: "Dénominateurs multiples : au-delà de 20", palier: 5, type: "P",
+        n: 3, titre: "au-delà de 20, trois fractions, nombres mixtes", nom: "Fractions +\u00a0et\u00a0−\u00a0: multiples, plus difficiles", palier: 5, type: "P",
         composer: vivierNiveau(() => F9_VIVIERS[3], [3, 3, 2, 2]),
         imposes: () => [f9(3, `11/40 − 1/8 = ${CASE}/40`), f9(3, `2/8 + 3/2 + 1/4 = ${CASE}/8`)],
         apprends: () => blocsLecon(f9Apprends({
@@ -16697,7 +16697,7 @@
     erreurs: D11_ERREURS, image: rangImage, aide: calcul => (calcul.niveau === 2 ? d112Aide(calcul) : rangAide(calcul)), phrase: rangPhrase, manipulation: () => null, difficulte: rangDifficulte,
     niveaux: [
       {
-        n: 1, titre: "dixièmes, centièmes × un chiffre", nom: "Décimal × un chiffre", palier: 6, type: "P",
+        n: 1, titre: "dixièmes, centièmes × un chiffre", nom: "Multiplier un décimal par 2, 3… 9", palier: 6, type: "P",
         composer: vivierFamilles(D11_VIVIER, [4, 3, 3], d11Famille),
         imposes: [d11("0,4 × 3 = □"), d11("0,06 × 7 = □"), d11("2,3 × 4 = □")],
         apprends: rangApprends({
@@ -16746,7 +16746,7 @@
     erreurs: D14_ERREURS, image: rangImage, aide: rangAide, phrase: rangPhrase, manipulation: () => null, difficulte: rangDifficulte,
     niveaux: [
       {
-        n: 1, titre: "dixièmes ÷ un chiffre", nom: "Décimal ÷ un chiffre", palier: 6, type: "P",
+        n: 1, titre: "dixièmes ÷ un chiffre", nom: "Diviser un décimal par 2, 3… 9", palier: 6, type: "P",
         composer: vivierFamilles(D14_VIVIER, [3, 4, 3], d14Famille),
         imposes: [d14("8,4 ÷ 4 = □"), d14("1,2 ÷ 3 = □"), d14("□ × 3 = 1,2")],
         apprends: rangApprends({
@@ -16789,7 +16789,7 @@
     erreurs: F10_ERREURS, image: f9Image, aide: f9Aide, phrase: f9Phrase, manipulation: f9Manipulation, difficulte: f9Difficulte,
     niveaux: [
       {
-        n: 1, titre: "deux fractions, dénominateurs différents", nom: "Additionner, soustraire : dénominateurs différents", palier: 6, type: "P",
+        n: 1, titre: "deux fractions, dénominateurs différents", nom: "Fractions +\u00a0et\u00a0−\u00a0: dénominateurs différents", palier: 6, type: "P",
         composer: vivierFamilles(F10_VIVIER, [3, 4, 3], c => c.f10),
         imposes: [f10(`1/3 + 1/4 = ${CASE}/12`), f10(`5/4 + 2/3 = ${CASE}/12`), f10(`1/4 + 1/6 = ${CASE}/12`)],
         apprends: blocsLecon(f9Apprends({
@@ -16862,7 +16862,7 @@
   // F11-3 « Une fraction d'un nombre », au bout de F11 : ses calculs portent
   // `f11.q` ; les fonctions de la fiche choisissent leur dessin par lui.
   F11.niveaux.push({
-    n: 3, titre: "fraction × nombre", nom: "Une fraction d’un nombre", palier: 6, type: "P",
+    n: 3, titre: "fraction × nombre", nom: "Multiplier un nombre par une fraction", palier: 6, type: "P",
     composer: vivierNiveau(F11Q_VIVIER, [4, 3, 3]),
     imposes: [f11q(`2/5 × 60 = ${CASE}`), f11q(`20 × 3/4 = ${CASE}`), f11q(`5/4 × 8 = ${CASE}`)],
     apprends: f11qApprends({
@@ -17340,7 +17340,7 @@
       const depart = d.termes[0].v;
       if (d.termes[1].op === "−") {
         const avance = exact(d.c - depart);
-        return fr(`Regarde : de ${relS(depart)} à ${relS(d.c)}, j’avance de ${relMag(avance)}. Retirer □, c’est avancer de ${relMag(avance)} : □ = ${relS(calcul.reponse)}. ${relResolu(calcul)}.`);
+        return fr(`Regarde : de ${relS(depart)} à ${relS(d.c)}, j’avance de ${relMag(avance)}. Soustraire □, c’est avancer de ${relMag(avance)} : □ = ${relS(calcul.reponse)}. ${relResolu(calcul)}.`);
       }
       return fr(`Regarde : ${relPhraseDroite(depart, d.c - depart, d.c)} : en tout, ${relS(calcul.reponse)}. ${relResolu(calcul)}.`);
     }
@@ -17555,7 +17555,7 @@
   // (Les parts : la sorte rare, un calcul sur dix ; « Je tente » n'en garde
   // qu'un au plus — RARES_TENTATIVE.)
   REL_FICHES.R1.niveaux = [relNiveau({
-    cle: "R1-1", n: 1, titre: "passer sous zéro, l’opposé", nom: "Passer sous zéro",
+    cle: "R1-1", n: 1, titre: "passer sous zéro, l’opposé", nom: "Nombres relatifs\u00a0: premiers calculs",
     parts: [3, 3, 3, 1],
     imposes: ["2 − 7 = □", "−6 + 4 = □"],
     montre: "4 − 9 = □", ecris: "−3 + 8 = □",
@@ -17586,14 +17586,14 @@
     bilan: "Soustraire un nombre, c’est ajouter son opposé. 3 − (−4) = 3 + 4 = 7. −2 − (+6) = −2 + (−6) = −8."
   })];
   REL_FICHES.R4.niveaux = [relNiveau({
-    cle: "R4-1", n: 1, titre: "trois relatifs", nom: "Plusieurs relatifs", virgule: true,
+    cle: "R4-1", n: 1, titre: "trois relatifs", nom: "Ajouter, soustraire plusieurs relatifs", virgule: true,
     parts: [3, 2, 4, 1],
     imposes: ["−2 + 9 − 4 = □", "6 + (−8) − (−5) = □"],
     montre: "−3 + 7 − 5 = □", ecris: "4 + (−6) − (−3) = □",
     consigne: "Je regroupe les positifs (7) et les négatifs (−3 − 5 = −8).",
     bilan: "Je range les positifs ensemble, les négatifs ensemble. −3 + 7 − 5 : 7 et −8, donc −1. Avec des parenthèses, je les enlève d’abord : 4 + (−6) − (−3) = 4 − 6 + 3 = 1."
   }), relNiveau({
-    cle: "R4-2", n: 2, titre: "le nombre manquant", nom: "Le nombre manquant",
+    cle: "R4-2", n: 2, titre: "le nombre manquant", nom: "Relatifs\u00a0: égalités à trou",
     parts: [3, 2, 2, 2, 2],
     imposes: ["−4 + □ = 3", "□ + (−5) = 2"],
     montre: "−3 + □ = 5", ecris: "□ − 7 = −12",
@@ -18192,7 +18192,7 @@
   });
   C2.niveaux = [
     prioNiveau({
-      cle: "C2-1", n: 1, titre: "de gauche à droite", nom: "De gauche à droite",
+      cle: "C2-1", n: 1, titre: "de gauche à droite", nom: "Calculer de gauche à droite",
       parts: [3, 3, 2, 2],
       imposes: ["23 − 8 − 5 = □", "48 ÷ 4 ÷ 2 = □"],
       // (Lot 5e-D, audit de Codex, règle 28 : l'exemple de « On te montre »
@@ -18220,7 +18220,7 @@
       bilan: "Le quotient se calcule avant la somme et la différence. 12 + 54 ÷ 9 = 12 + 6 = 18. 18 − 12 ÷ 4 = 18 − 3 = 15."
     }),
     prioNiveau({
-      cle: "C2-4", n: 4, titre: "parenthèses et produit", nom: "Parenthèses et produit",
+      cle: "C2-4", n: 4, titre: "parenthèses et produit", nom: "Les parenthèses d’abord",
       parts: [2, 2, 2, 2, 1, 1],
       imposes: ["(7 + 5) × 3 = □", "48 ÷ (11 − 3) = □"],
       manipule: "3 × (5 + 7) = □", represente: "(9 − 2) × 4 = □", ecris: "(12 + 8) ÷ 4 = □",
@@ -18236,7 +18236,7 @@
     enReserve: 1
   };
   C5.niveaux = [{
-    n: 1, titre: "mettre en facteur", nom: "Mettre en facteur pour calculer", palier: 7, type: "P",
+    n: 1, titre: "mettre en facteur", nom: "Factoriser pour calculer", palier: 7, type: "P",
     composer: vivierNiveau(() => PRIO_VIVIERS["C5-1"], [3, 3, 2, 2]),
     imposes: () => [prioDe("C5-1", "26 × 4 + 4 × 4 = □")],
     apprends: () => apprendsRecette({
@@ -18406,7 +18406,7 @@
     }, dessinsDe(etapes.map(() => ({})), etapes.length, dessin));
   }
   M4.niveaux.push({
-    n: 9, titre: "décomposer avec les tables", nom: "Décomposer avec les tables", palier: 7, type: "P",
+    n: 9, titre: "décomposer avec les tables", nom: "Écrire un nombre comme un produit", palier: 7, type: "P",
     composer: vivierNiveau(DECO_VIVIER, [2, 2, 1, 1]),
     imposes: [deco(63), deco(36)],
     apprends: apprendsRecette({
@@ -18602,7 +18602,7 @@
   // (Les familles, comme D11-1 : les deux premières ont la même écriture.)
   const d112Famille = c => (c.forme === "produit" ? "autre-sens" : c.donnees.rang === 2 ? "dizaines-centiemes" : "centaines-dixiemes");
   D11.niveaux.push({
-    n: 2, titre: "dizaines, centaines × un décimal", nom: "Dizaines × décimal", palier: 7, type: "P",
+    n: 2, titre: "dizaines, centaines × un décimal", nom: "Multiplier 20, 300… par un décimal", palier: 7, type: "P",
     composer: vivierFamilles(D112_VIVIER, [2, 2, 2], d112Famille),
     imposes: [d112("60 × 0,07 = □"), d112("0,06 × 400 = □")],
     apprends: rangApprends({
@@ -19044,7 +19044,7 @@
     })
   });
   D14.niveaux.push({
-    n: 3, titre: "un peu de tout", nom: "Décimaux\u00a0: un peu de tout", palier: 6, type: "P",
+    n: 3, titre: "un peu de tout", nom: "Décimaux\u00a0: +, − et × mélangés", palier: 6, type: "P",
     composer: vivierNiveau(() => MELANGE_VIVIER_PARESSEUX.vivier6, [1, 1, 1, 1, 1, 1], c => Object.keys(MELANGE_VIVIER_PARESSEUX.vivier6).find(k => MELANGE_VIVIER_PARESSEUX.vivier6[k].some(x => x.cle === c.cle))),
     imposes: () => [melange6De("7,1 − 0,7 = □"), melange6De("0,6 × 9 = □")],
     apprends: () => apprendsRecette({
@@ -19375,7 +19375,7 @@
       difficulte: c => (estF102(c) ? f102Difficulte(c) : deF10.difficulte(c))
     });
   }  F10.niveaux.push({
-    n: 2, titre: "le dénominateur commun à trouver", nom: "Dénominateurs plus grands", palier: 7, type: "P",
+    n: 2, titre: "le dénominateur commun à trouver", nom: "Fractions +\u00a0et\u00a0−\u00a0: dénominateurs plus grands", palier: 7, type: "P",
     composer: f102Composer([2, 2, 1, 1]),
     imposes: [f102("4/9 + 5/6 = □/□"), f102("7/10 + 3/4 = □/□")],
     apprends: apprendsRecette({
@@ -19629,7 +19629,7 @@
       difficulte: c => (estP22(c) ? p22Difficulte(c) : deP2.difficulte(c))
     });
   }  P2.niveaux.push({
-    n: 2, titre: "1 %, 2 %, 3 %, 4 % d’un nombre", nom: "1 % d’un nombre", palier: 7, type: "P", virgule: true,
+    n: 2, titre: "1 %, 2 %, 3 %, 4 % d’un nombre", nom: "1\u00a0%, 2\u00a0%, 3\u00a0%… d’un nombre", palier: 7, type: "P", virgule: true,
     composer: vivierNiveau(P22_VIVIER, [2, 2, 2, 1]),
     imposes: [p22(`${pourcent(3)} de 210 = ${CASE}`), p22(`${pourcent(1)} de 80 = ${CASE}`)],
     apprends: apprendsRecette({
@@ -20048,7 +20048,7 @@
   };
   E1.niveaux = [
     {
-      n: 1, titre: `${X} + b = c et a${X} = c`, nom: `Équations\u00a0: ${X} + b = c et a${X} = c`, palier: 7, type: "P",
+      n: 1, titre: `${X} + b = c et a${X} = c`, nom: "Équations\u00a0: 𝑥\u00a0+\u00a07\u00a0=\u00a05 et 3𝑥\u00a0=\u00a018", palier: 7, type: "P",
       // (La touche « − » : la solution négative est dans l'étoile.)
       signe: true,
       composer: vivierNiveau(E1_VIVIER, [2, 1, 2, 1, 2, 2]),
@@ -20524,7 +20524,7 @@
   };
   L2.niveaux = [
     {
-      n: 1, titre: "réduire", nom: "Réduire", palier: 7, type: "P",
+      n: 1, titre: "réduire", nom: "Réduire une expression", palier: 7, type: "P",
       // (Lot 5e-D : la touche « , » pour toute l'étoile — un calcul
       // décimal, rare.)
       virgule: true,
@@ -20537,7 +20537,7 @@
       })
     },
     {
-      n: 2, titre: `développer : k(a${X} + b)`, nom: `Développer : k(a${X} + b)`, palier: 7, type: "P",
+      n: 2, titre: `développer : k(a${X} + b)`, nom: "Développer\u00a0: 4(5𝑥\u00a0+\u00a03)", palier: 7, type: "P",
       composer: vivierNiveau(L22_VIVIER, [1, 1, 1, 3, 3, 3]),
       imposes: [l22(`5(${X} − 4) = ${CASE}${X} − ${CASE}`), l22(`(2${X} + 7) × 4 = ${CASE}${X} + ${CASE}`)],
       apprends: apprendsL2({
@@ -20547,7 +20547,7 @@
       })
     },
     {
-      n: 3, titre: `factoriser : k${X} + kb`, nom: `Factoriser : k${X} + kb`, palier: 7, type: "P",
+      n: 3, titre: `factoriser : k${X} + kb`, nom: "Factoriser\u00a0: 15𝑥\u00a0+\u00a010", palier: 7, type: "P",
       composer: vivierNiveau(L23_VIVIER, [2, 2, 2]),
       imposes: [l23(`10${X} − 15 = 5(${CASE}${X} − ${CASE})`), l23(`12${X} + 8 = ${CASE}(3${X} + 2)`)],
       apprends: apprendsL2({
@@ -21215,14 +21215,14 @@
     consigne: "3 × (−5), c’est 3 paquets de 5 jetons −.",
     bilan: "Je multiplie les distances à zéro, puis je trouve le signe. Deux facteurs de même signe : le produit est positif ; de signes contraires : il est négatif. 3 × (−5) = −15. (−7) × (−4) = 28."
   }), mulNiveau({
-    cle: "R5-2", n: 2, titre: "diviser, le facteur manquant", nom: "Diviser, le facteur manquant", virgule: true,
+    cle: "R5-2", n: 2, titre: "diviser, le facteur manquant", nom: "Diviser deux relatifs", virgule: true,
     parts: [3, 3, 3, 3],
     imposes: ["−42 ÷ 6 = □", "□ × 3 = −27"],
     montre: "28 ÷ (−7) = □", ecris: "□ × 4 = −24",
     consigne: "28 ÷ (−7), c’est le nombre qui, multiplié par −7, donne 28.",
     bilan: "Diviser, c’est chercher le facteur manquant : même règle des signes. 28 ÷ (−7) = −4, car (−7) × (−4) = 28. □ × 4 = −24 : 24 ÷ 4 = 6, et le produit est négatif, donc □ = −6. Avec des décimaux, la même règle : −4,8 ÷ 4 = −1,2."
   }), mulNiveau({
-    cle: "R5-3", n: 3, titre: "plusieurs facteurs", nom: "Plusieurs facteurs",
+    cle: "R5-3", n: 3, titre: "plusieurs facteurs", nom: "Multiplier plusieurs relatifs",
     parts: [2, 2, 3, 3],
     imposes: ["(−4) × 3 × 7 = □", "(−3) × (−2) × 6 = □"],
     montre: "(−2) × 3 × (−5) = □", ecris: "4 × (−2) × 5 = □",
@@ -21232,7 +21232,7 @@
   MUL_FICHES.R6.niveaux = [mulNiveau({
     // (Lot « compléter le cycle 4 » : « Somme ou produit ? » devient « Les
     // quatre opérations » — même place, 9 calculs, 8 justes.)
-    cle: "R6-1", n: 1, titre: "les quatre opérations", nom: "Les quatre opérations",
+    cle: "R6-1", n: 1, titre: "les quatre opérations", nom: "Relatifs\u00a0: les quatre opérations",
     parts: [3, 3, 3, 3],
     imposes: ["−9 + (−4) = □", "48 ÷ (−6) = □"],
     montre: "−5 − (−3) = □", ecris: "−6 × (−4) = □",
@@ -21242,7 +21242,7 @@
     // (L'escalier de la 5e : toucher le calcul à faire en premier,
     // l'escalier, puis J'écris — comme « Le produit d'abord ».)
     const niveau = {
-      n: 2, titre: "enchaîner avec des relatifs", nom: "Enchaîner avec des relatifs", palier: 8, type: "P",
+      n: 2, titre: "enchaîner avec des relatifs", nom: "Relatifs\u00a0: plusieurs opérations", palier: 8, type: "P",
       composer: vivierNiveau(() => MUL_VIVIERS["R6-2"], [3, 2, 2, 2, 2, 3]),
       imposes: () => ["4 × (−3) − 5 = □", "(4 − 9) × (−3) = □"].map(t => mulDe("R6-2", t)),
       apprends: () => prioApprends({
@@ -22193,7 +22193,7 @@
     })
   }, signe ? {signe: true} : {});
   FQ_FICHES.F7.niveaux = [fqNiveau({
-    cle: "F7-1", n: 1, nom: "Simplifier par une table",
+    cle: "F7-1", n: 1, nom: "Simplifier une fraction",
     parts: [4, 3, 3],
     imposes: ["28/63 = □/□", "40/70 = □/□"],
     montre: "15/35 = □/□", jumeau: true, ecris: "24/54 = □/□",
@@ -22208,7 +22208,7 @@
     consigne: "2 bandes sur 3, 4 rangées sur 5 : les cases des deux.",
     bilan: "Numérateurs entre eux, dénominateurs entre eux : 2/3 × 4/5 = 8/15. Un facteur commun : je simplifie avant. 2/3 × 3/5 = (2 × 3)/(3 × 5) = 2/5. Un entier : 3 × 5/4 = 15/4. Un facteur négatif : le produit est négatif."
   }), fqNiveau({
-    cle: "F12-2", n: 2, nom: "Simplifier avant, fraction d’une fraction",
+    cle: "F12-2", n: 2, nom: "Multiplier des fractions en simplifiant",
     parts: [5, 4, 1],
     imposes: ["5/6 × 3/10 = □/□", "2/3 de 9/10 = □/□"],
     montre: "2/3 × 9/10 = □/□", jumeau: true, ecris: "3/4 de 2/9 = □/□",
@@ -22223,14 +22223,14 @@
     consigne: "5 parts de 1/5 font 1 : 1/5 × 5 = 1.",
     bilan: "L’inverse d’un nombre, c’est le nombre qui, multiplié par lui, donne 1. L’inverse de 3/4 est 4/3 : 3/4 × 4/3 = 1. L’inverse de 5 est 1/5. 0,4 = 2/5 : l’inverse de 0,4 est 5/2."
   }), fqNiveau({
-    cle: "F13-2", n: 2, nom: "Combien de … dans …\u00a0?",
+    cle: "F13-2", n: 2, nom: "Diviser par un demi, un quart…",
     parts: [5, 5],
     imposes: ["5 ÷ 1/3 = □", "3/4 ÷ 1/8 = □"],
     montre: "3 ÷ 1/4 = □", ecris: "3/5 ÷ 1/10 = □",
     consigne: "Combien de quarts dans 3 ? Chaque unité en a 4.",
     bilan: "3 ÷ 1/4, c’est : combien de quarts dans 3 ? Dans 1, il y en a 4 ; dans 3, 3 × 4 = 12. 3/5 = 6/10 : dans 3/5, il y a 6 dixièmes."
   }), fqNiveau({
-    cle: "F13-3", n: 3, nom: "Diviser par une fraction", signe: true,
+    cle: "F13-3", n: 3, nom: "Diviser des fractions", signe: true,
     parts: [4, 3, 3],
     imposes: ["6/7 ÷ 3 = □/□", "2/3 ÷ 4/5 = □/□"],
     montre: "4 ÷ 2/3 = □", ecris: "5/6 ÷ 10/9 = □/□",
@@ -23108,14 +23108,14 @@
     })
   }, signe ? {signe: true} : {});
   PX_FICHES.X2.niveaux = [pxNiveau({
-    cle: "X2-1", n: 1, nom: "Puissance et produit",
+    cle: "X2-1", n: 1, nom: "Écrire et calculer une puissance",
     parts: [5, 4, 1, 1],
     imposes: ["3^□ = 81", "2⁶ = □"],
     montre: "2⁵ = □", ecris: "3⁴ = □",
     consigne: "2⁵ : 5 facteurs 2.",
     bilan: "Une puissance, c’est une multiplication répétée : l’exposant compte les facteurs. 2⁵ = 2 × 2 × 2 × 2 × 2 = 32, pas 2 × 5. 3 × 3 × 3 × 3 = 81 : 4 facteurs, 81 = 3⁴. 5¹ = 5 et 5⁰ = 1 : à chaque marche, 25, 5, 1, je divise par 5."
   }), pxNiveau({
-    cle: "X2-2", n: 2, nom: "Petites puissances, le signe", signe: true,
+    cle: "X2-2", n: 2, nom: "Puissances et signe\u00a0−", signe: true,
     parts: [4, 3, 3],
     imposes: ["(−3)² = □", "−4² = □"],
     montre: "(−5)² = □", ecris: "−6² = □",
@@ -23123,14 +23123,14 @@
     bilan: "Avec la parenthèse, l’exposant touche le nombre négatif : (−5)² = (−5) × (−5) = 25. Sans parenthèse, il touche seulement le nombre : −4² = −(4 × 4) = −16. (−2)³ : trois facteurs négatifs, −8."
   })];
   PX_FICHES.X7.niveaux = [pxNiveau({
-    cle: "X7-1", n: 1, nom: "Même nombre : multiplier",
+    cle: "X7-1", n: 1, nom: "Multiplier des puissances d’un même nombre",
     parts: [3, 2, 3, 2],
     imposes: ["2³ × 2⁴ = 2^□", "5² × 5^□ = 5⁶"],
     montre: "3² × 3⁵ = 3^□", ecris: "10³ × 10⁴ = 10^□",
     consigne: "2 facteurs puis 5 facteurs.",
     bilan: "Pour multiplier des puissances d’un même nombre, je compte tous les facteurs. 3² × 3⁵ = 3⁷ : 2 facteurs puis 5 facteurs, 7 facteurs. Un nombre seul compte pour un facteur : 3 × 3² × 3⁴ = 3⁷."
   }), pxNiveau({
-    cle: "X7-2", n: 2, nom: "Même exposant : multiplier",
+    cle: "X7-2", n: 2, nom: "Multiplier des puissances de même exposant",
     parts: [4, 3, 3],
     imposes: ["2³ × 5³ = □³", "4² × 25² = □²"],
     montre: "3⁴ × 5⁴ = □⁴", ecris: "4³ × 5³ = □³",
@@ -23154,14 +23154,14 @@
     bilan: "Multiplier par 10ⁿ, c’est faire glisser chaque chiffre de n rangs vers la gauche. 3,2 × 10³ = 3 200. 1 200 = 1,2 × 10³ : le 1 passe des unités aux milliers, 3 rangs."
   })];
   PX_FICHES.X3.niveaux = [pxNiveau({
-    cle: "X3-1", n: 1, nom: "Racines des carrés parfaits", type: "F",
+    cle: "X3-1", n: 1, nom: "Racines carrées des carrés parfaits", type: "F",
     parts: [5, 5],
     imposes: ["√49 = □"],
     montre: "√81 = □", ecris: "√□ = 7",
     consigne: "Un carré de 81 carreaux : combien de carreaux de côté ?",
     bilan: "La racine carrée de 81, c’est le nombre positif qui, multiplié par lui-même, donne 81 : √81 = 9, car 9 × 9 = 81. Le carré de côté 9 a une aire de 81. Ce n’est pas la moitié."
   }), pxNiveau({
-    cle: "X3-2", n: 2, nom: "Encadrer une racine",
+    cle: "X3-2", n: 2, nom: "Encadrer une racine carrée",
     parts: [4, 3, 3],
     imposes: ["□ < √130 < □"],
     montre: encadreUneCase(30), ecris: "□ < √17 < □",
@@ -24304,14 +24304,14 @@
         consigne, bilan})
   }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
   B2_FICHES.P3.niveaux = [b2Niveau({
-    cle: "P3-1", n: 1, nom: "Composer un pourcentage", fiche: B2_FICHES.P3, virgule: true, etapes: true,
+    cle: "P3-1", n: 1, nom: "5\u00a0%, 15\u00a0%, 40\u00a0%… d’un nombre", fiche: B2_FICHES.P3, virgule: true, etapes: true,
     parts: [3, 2, 3, 2],
     imposes: [`${pc(35)} de 60 = ${CASE}`, `${pc(5)} de 80 = ${CASE}`],
     montre: `${pc(30)} de 60 = ${CASE}`, ecris: `${pc(15)} de 30 = ${CASE}`,
     consigne: "60 en 10 cases : une case, c’est 10 %.",
     bilan: "10 % de 60, c’est 60 ÷ 10 = 6. 30 %, c’est 3 cases : 3 × 6 = 18. 5 %, c’est la moitié de 10 % : 15 % de 30 = 3 + 1,5 = 4,5."
   }), b2Niveau({
-    cle: "P3-2", n: 2, nom: "Le pourcentage cherché", fiche: B2_FICHES.P3, etapes: true,
+    cle: "P3-2", n: 2, nom: "Trouver le pourcentage", fiche: B2_FICHES.P3, etapes: true,
     parts: [4, 3, 3],
     imposes: [`18 = ${CASE} % de 60`, `60 = ${CASE}/100 × 1 200`],
     montre: `21 = ${CASE} % de 60`, ecris: `45 = ${CASE} % de 300`,
@@ -24328,21 +24328,21 @@
     bilan: "Deux fractions égales : je passe par la fraction simple. 6/8 = 3/4 (÷ 2 au numérateur et au dénominateur), puis 3/4 = 9/12 (× 3 au numérateur et au dénominateur)."
   })];
   B2_FICHES.P4.niveaux = [b2Niveau({
-    cle: "P4-1", n: 1, nom: "Le coefficient", fiche: B2_FICHES.P4, virgule: true, etapes: true,
+    cle: "P4-1", n: 1, nom: "Hausse, baisse\u00a0: coefficient multiplicateur", fiche: B2_FICHES.P4, virgule: true, etapes: true,
     parts: [2, 2, 2, 2],
     imposes: [`Hausse de ${pc(15)} : × ${CASE}`, `× 0,92 : baisse de ${CASE} %`],
     montre: `Baisse de ${pc(25)} : × ${CASE}`, ecris: `× 1,3 : hausse de ${CASE} %`,
     consigne: "100 % − 25 % = 75 % : il reste 75 centièmes.",
     bilan: "Une hausse de 15 % : 100 % + 15 % = 115 %, × 1,15. Une baisse de 25 % : 100 % − 25 % = 75 %, × 0,75. × 1,3, c’est 130 % : une hausse de 30 %."
   }), b2Niveau({
-    cle: "P4-2", n: 2, nom: "Augmenter", fiche: B2_FICHES.P4, etapes: true,
+    cle: "P4-2", n: 2, nom: "Augmenter d’un pourcentage", fiche: B2_FICHES.P4, etapes: true,
     parts: [3, 2, 3, 2],
     imposes: [`80 augmenté de ${pc(10)} = ${CASE}`, `40 augmenté de ${pc(15)} = ${CASE}`],
     montre: `60 augmenté de ${pc(25)} = ${CASE}`, ecris: `220 augmenté de ${pc(5)} = ${CASE}`,
     consigne: "La barre de 100 %, et la part de 25 % au bout.",
     bilan: "25 % de 60 = 15 : je l’ajoute, 60 + 15 = 75. Ou d’un coup : 60 × 1,25 = 75."
   }), b2Niveau({
-    cle: "P4-3", n: 3, nom: "Diminuer", fiche: B2_FICHES.P4, virgule: true, etapes: true,
+    cle: "P4-3", n: 3, nom: "Diminuer d’un pourcentage", fiche: B2_FICHES.P4, virgule: true, etapes: true,
     parts: [3, 2, 2, 3],
     imposes: [`80 diminué de ${pc(10)} = ${CASE}`, `70 diminué de ${pc(5)} = ${CASE}`],
     montre: `120 diminué de ${pc(75)} = ${CASE}`, ecris: `60 diminué de ${pc(25)} = ${CASE}`,
@@ -24350,7 +24350,7 @@
     bilan: "75 % de 120 = 90 : je l’enlève, 120 − 90 = 30. Ou : il reste 25 %, 120 × 0,25 = 30."
   })];
   L1.niveaux.push(b2Niveau({
-    cle: "L1-3", n: 3, nom: "Remplacer la lettre : un négatif", fiche: L1, recette: recetteL1, signe: true,
+    cle: "L1-3", n: 3, nom: "Remplacer la lettre par un nombre négatif", fiche: L1, recette: recetteL1, signe: true,
     parts: [3, 2, 2],
     imposes: [`Pour ${X} = −3 : 2${X} − 5 = ${CASE}`, `Pour ${X} = −4 : ${X}² + 1 = ${CASE}`],
     montre: `Pour ${X} = −2 : 10 − 3${X} = ${CASE}`, ecris: `Pour ${X} = −5 : 3${X} + 4 = ${CASE}`,
@@ -24359,7 +24359,7 @@
   }));
   L1.enReserve = 1;
   E1.niveaux.push(b2Niveau({
-    cle: "E1-2", n: 2, nom: `Équations : a${X} + b = c`, titre: `équations\u00a0: a${X} + b = c`, signe: true, etapes: true,
+    cle: "E1-2", n: 2, nom: "Équations\u00a0: 3𝑥\u00a0+\u00a05\u00a0=\u00a020", titre: `équations\u00a0: a${X} + b = c`, signe: true, etapes: true,
     parts: [2, 2, 2, 2],
     imposes: [`3${X} − 5 = 16 ; ${X} = ${CASE}`, `2${X} + 9 = 1 ; ${X} = ${CASE}`],
     // (« 3𝑥 + 5 = 20 » s'écrit « 20 = 3𝑥 + 5 » dans le vivier : écrit à la
@@ -24377,7 +24377,7 @@
   }));
   E1.enReserve = 3;
   L2.niveaux.push(b2Niveau({
-    cle: "L2-4", n: 4, nom: `Multiplier : a${X} × b${X}`, titre: `multiplier\u00a0: a${X} × b${X}`, fiche: L2,
+    cle: "L2-4", n: 4, nom: "Multiplier\u00a0: 4𝑥\u00a0×\u00a03𝑥", titre: `multiplier\u00a0: a${X} × b${X}`, fiche: L2,
     parts: [3, 3, 3, 1],
     imposes: [`3${X} × 2${X} = ${CASE}${X}²`, `3${X} + 5${X} = ${CASE}${X}`],
     montre: `3${X} × 2${X} = ${CASE}${X}²`, ecris: `4 × 5${X} = ${CASE}${X}`,
@@ -25468,7 +25468,7 @@
     bilan: "Je casse le nombre jusqu’aux nombres premiers, je les entoure, puis je compte les facteurs : 72 = 8 × 9 = 2 × 2 × 2 × 3 × 3 = 2³ × 3². 1 n’est pas un nombre premier."
   })];
   FQ_FICHES.F7.niveaux.push(Object.assign({
-    n: 2, titre: "rendre irréductible", nom: "Rendre irréductible", palier: 9, type: "P",
+    n: 2, titre: "rendre irréductible", nom: "Rendre une fraction irréductible", palier: 9, type: "P",
     composer: vivierNiveau(() => T3_VIVIERS["F7-2"], [3, 4, 3]),
     imposes: () => [t3De("F7-2", "24/36 = □/□"), t3De("F7-2", "90/42 = □/□")],
     apprends: () => apprendsRecette({
@@ -25487,7 +25487,7 @@
     consigne: "Une marche vers le bas : je divise par 2.",
     bilan: "À chaque marche vers le bas, je divise par le nombre : 2¹ = 2, 2⁰ = 1, 2⁻¹ = 1/2, 2⁻² = 1/4, 2⁻³ = 1/8. Un exposant négatif, c’est 1 divisé : 10⁻³ = 1/10³ = 0,001. Et 7⁰ = 1."
   }), t3Niveau({
-    cle: "X5-2", fiche: T3_FICHES.X5, n: 2, nom: "Puissances de 10 : exposants relatifs", titre: "puissances de 10 : exposants relatifs", signe: true,
+    cle: "X5-2", fiche: T3_FICHES.X5, n: 2, nom: "Multiplier, diviser des puissances de 10", titre: "puissances de 10 : exposants relatifs", signe: true,
     parts: [3, 3, 2, 2, 1],
     imposes: ["10⁻⁴ × 10⁻³ = 10^□", "10⁶ ÷ 10⁻² = 10^□"],
     montre: "10⁴ × 10⁻⁶ = 10^□", ecris: "10² ÷ 10⁶ = 10^□",
@@ -27927,7 +27927,7 @@
     })
   }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
   FQ_FICHES.F15.niveaux.push(t3bNiveau({
-    cle: "F15-3", fiche: FQ_FICHES.F15, n: 3, nom: "Fractions : les signes partout", titre: "fractions : les signes partout", signe: true,
+    cle: "F15-3", fiche: FQ_FICHES.F15, n: 3, nom: "Calculer avec des fractions négatives", titre: "fractions : les signes partout", signe: true,
     parts: [3, 2, 3, 2],
     imposes: ["−2/3 + 1/4 = □/□", "3/4 ÷ (−9/8) = □/□"],
     montre: () => fsJumeau(t3bDe("F15-3", "−5/6 − (−1/3) = □/□")), ecris: "(−2/5) × (−15/4) = □/□",
@@ -27936,7 +27936,7 @@
   }));
   delete FQ_FICHES.F15.enReserve;
   C2.niveaux.push(Object.assign(t3bNiveau({
-    cle: "C2-5", fiche: C2, n: 5, nom: "Calculs mélangés", signe: true,
+    cle: "C2-5", fiche: C2, n: 5, nom: "Priorités avec des puissances", signe: true,
     parts: [3, 3, 2, 2],
     imposes: ["−3² + 2 × (−4) = □", "2 × (1 − 3)³ = □"],
     montre: "(−3)² − 4 × 5 = □", ecris: "(−2)³ × 3 + 5 = □",
@@ -27952,7 +27952,7 @@
     consigne: "Je divise par −6 de chaque côté : ÷ (−6).",
     bilan: `Je fais la même chose des deux côtés. −6${X} = 42 : je divise par −6, ${X} = −7. 8 − 2${X} = 20 : j’enlève 8, −2${X} = 12 ; je divise par −2 : ${X} = −6. Le signe : un positif divisé par un négatif, c’est négatif. Si la division ne tombe pas juste, j’écris la solution avec une virgule : −2${X} = 7, ${X} = −3,5.` /* (correctifs relecture 3e-B, Codex du 09/12 : une solution décimale, rien ne disait comment l'écrire) */
   }), t3bNiveau({
-    cle: "E1-5", fiche: E1, n: 5, nom: `Équations : ${X}² = a`, titre: `équations : ${X}² = a`, signe: true,
+    cle: "E1-5", fiche: E1, n: 5, nom: "Équations\u00a0: 𝑥²\u00a0=\u00a049", titre: `équations : ${X}² = a`, signe: true,
     parts: [3, 4, 3],
     imposes: [`${X}² + 7 = 88\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`, `2${X}² = 18\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`], /* (correctifs relecture 3e-B : 5𝑥² = 20 donnait 𝑥² = 4) */
     montre: () => t3bUneCase(t3bDe("E1-5", `${X}² = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`), 0), ecris: `${X}² − 15 = 49\u00a0; ${X} = ${CASE} ou ${X} = ${CASE}`,
@@ -27999,7 +27999,7 @@
     consigne: `Le tableau à l’envers : −9${X} = 3${X} × ?`,
     bilan: `Le tableau à l’envers : 6${X}² − 9${X}, c’est 3${X} × 2${X} − 3${X} × 3, donc 3${X}(2${X} − 3). La même parenthèse deux fois : je la mets en facteur. Un − devant une parenthèse change le signe de chaque terme : −(3${X} + 8) = −3${X} − 8.`
   }), t3bNiveau({
-    cle: "L2-10", fiche: L2, n: 10, nom: "Simplifier un quotient littéral",
+    cle: "L2-10", fiche: L2, n: 10, nom: "Simplifier un quotient avec\u00a0𝑥",
     parts: [3, 3, 4],
     imposes: [`15${X}³ ÷ (5${X}) = ${CASE}${X}${PX_CASE_EXP}`, `20${X}⁵ ÷ (4${X}³) = ${CASE}${X}${PX_CASE_EXP}`],
     montre: `12${X}² ÷ (3${X}) = ${CASE}${X}`, ecris: `${X}⁵ ÷ ${X}² = ${X}${PX_CASE_EXP}`,
@@ -28139,7 +28139,7 @@
     bilan: `Je développe chaque parenthèse, chaque produit avec son signe : 3${X} − 1 − 4(2${X} + 3) = 3${X} − 1 − 8${X} − 12. Puis je range, les ${X} ensemble, les nombres ensemble : −5${X} − 13. −( ), c’est × (−1) : −(6 − ${X}) = −6 + ${X}. ${X} × ${X} = ${X}².`
   })];
   P8.niveaux = [t3bNiveau({
-    cle: "P8-1", fiche: P8, n: 1, nom: "Ratios\u00a0: simplifier, l’écart",
+    cle: "P8-1", fiche: P8, n: 1, nom: "Ratios\u00a0: simplifier, trouver une part",
     parts: [4, 3, 3],
     imposes: ["En 2 : 5, la 2e part a 21 de plus. La 1re vaut □.", "En 3 : 5, la 1re part = □/□ du total."],
     montre: "12 : 18 = 2 : □", ecris: "En 2 : 5, la 2e part a 21 de plus. La 1re vaut □.",
@@ -28147,7 +28147,7 @@
     bilan: "Un ratio ne change pas quand je multiplie ou je divise les deux nombres par le même nombre : 12 : 18 = 2 : 3. En 2 : 5, la 2e part a 3 cases de plus : si elle a 21 de plus, une case vaut 7, la 1re part 14. En 3 : 5, il y a 8 cases : la 1re part, c’est 3 sur 8 du total."
   })];
   R8.niveaux = [Object.assign(t3bNiveau({
-    cle: "R8-1", fiche: R8, n: 1, nom: "Enchaîner avec des décimaux", signe: true, virgule: true,
+    cle: "R8-1", fiche: R8, n: 1, nom: "Relatifs décimaux\u00a0: plusieurs opérations", signe: true, virgule: true,
     parts: [4, 3, 3],
     imposes: ["−1,5 + 2 × (−3) = □", "0,5 × (−8) + 7 = □"],
     montre: "2,5 − 5,5 + 3 × 4 = □", ecris: "−1,5 + 2 × (−3) = □",
@@ -29873,7 +29873,7 @@
     consigne: "4 paquets de 3 facteurs 2 : 4 × 3.",
     bilan: "(2³)⁴ = 2³ × 2³ × 2³ × 2³ : 4 paquets de 3 facteurs 2, 4 × 3 = 12, 2¹². On multiplie les exposants, on ne les ajoute pas. Avec un négatif : (3⁻²)³ = 3⁻⁶."
   }), s2Niveau({
-    cle: "X8-2", fiche: X8, n: 2, nom: "Les règles ensemble", signe: true,
+    cle: "X8-2", fiche: X8, n: 2, nom: "Puissances\u00a0: toutes les règles", signe: true,
     parts: [2, 2, 2],
     imposes: ["(5⁻¹)³ × 5⁵ = 5^□", "(2/3)⁻² = □/□"],
     montre: "(3⁵ × 3⁻²)/3⁴ = 3^□", ecris: "(2³)² × 2⁻¹ = 2^□",
@@ -29881,14 +29881,14 @@
     bilan: "Même nombre, × : j’ajoute les exposants ; ÷ : je les soustrais ; puissance d’une puissance : je les multiplie. Une règle après l’autre : (3⁵ × 3⁻²)/3⁴, au numérateur 5 + (−2) = 3, puis 3 − 4 = −1. Un exposant négatif retourne la fraction : (2/3)⁻² = (3/2)² = 9/4."
   })];
   X9.niveaux = [s2Niveau({
-    cle: "X9-1", fiche: X9, n: 1, nom: "Multiplier des racines",
+    cle: "X9-1", fiche: X9, n: 1, nom: "Multiplier, diviser des racines carrées",
     parts: [2, 2, 2, 1],
     imposes: ["√50 ÷ √2 = □", "(3√2)² = □"],
     montre: "√3 × √12 = □", ecris: "√5 × √20 = □",
     consigne: "√3 × √12 = √(3 × 12) : une seule racine.",
     bilan: "√a × √b = √(a × b) : √3 × √12 = √36 = 6. Pour diviser aussi : √50 ÷ √2 = √25 = 5. (3√2)² = 3² × 2 = 18. Une racine n’est jamais négative : √((−7)²) = √49 = 7."
   }), s2Niveau({
-    cle: "X9-2", fiche: X9, n: 2, nom: "Sortir un carré de la racine",
+    cle: "X9-2", fiche: X9, n: 2, nom: "Racines carrées\u00a0: √50\u00a0=\u00a05√2",
     parts: [2, 2, 2, 1],
     imposes: ["√48 = □√□", "3√5 = √□"],
     montre: () => t3bUneCase(s2De("X9-2", "√72 = □√□"), 0), ecris: "√45 = □√□",
@@ -29911,14 +29911,14 @@
     bilan: `|${X} − 3| ⩽ 2 : la distance entre ${X} et 3 vaut 2 au plus, ${X} ∈ [3 − 2 ; 3 + 2] = [1 ; 5]. ${X} + 4, c’est ${X} − (−4) : le centre est −4. À l’envers, le centre est au milieu : [2 ; 10], centre 6, rayon 4.`
   })];
   E2.niveaux = [s2Niveau({
-    cle: "E2-1", fiche: E2, n: 1, nom: `${X} des deux côtés\u00a0: la solution en fraction`, titre: `${X} des deux côtés\u00a0: la solution en fraction`, signe: true,
+    cle: "E2-1", fiche: E2, n: 1, nom: "Équations\u00a0: solution en fraction", titre: `${X} des deux côtés\u00a0: la solution en fraction`, signe: true,
     parts: [2, 2, 2],
     imposes: [`7 − 2${X} = ${X} + 5 ; ${X} = ${FRACTION_A_CASES}`, `4${X} + 1 = ${X} − 1 ; ${X} = ${FRACTION_A_CASES}`],
     montre: () => s2EfUneCase(s2De("E2-1", `5${X} − 1 = 2${X} + 3 ; ${X} = ${FRACTION_A_CASES}`)), ecris: `${X} + 2 = 3${X} + 5 ; ${X} = ${FRACTION_A_CASES}`,
     consigne: "Plus de 𝑥 à gauche : j’enlève 2𝑥 des deux côtés, puis j’ajoute 1.",
     bilan: `Je garde les ${X} du côté où il y en a le plus : 5${X} − 1 = 2${X} + 3, j’enlève 2${X}, 3${X} − 1 = 3, puis 3${X} = 4. 4 ÷ 3 ne tombe pas juste : ${X} = 4/3, la fraction est la réponse. Le signe va au numérateur : 2${X} = −3, ${X} = −3/2.`
   }), s2Niveau({
-    cle: "E2-2", fiche: E2, n: 2, nom: "La lettre en bas", signe: true, virgule: true,
+    cle: "E2-2", fiche: E2, n: 2, nom: "Équations\u00a0: 𝑥 au dénominateur", signe: true, virgule: true,
     parts: [2, 2, 2],
     imposes: [`6/${X} = −4 ; ${X} = ${CASE}`, `18/(${X} + 2) = 3 ; ${X} = ${CASE}`],
     montre: `12/(${X} − 1) = 3 ; ${X} = ${CASE}`, ecris: `35/${X} = 7 ; ${X} = ${CASE}`,
@@ -29940,7 +29940,7 @@
     bilan: "Je remplace ce que je connais, puis c’est une équation : P = 2(L + ℓ), P = 30 et L = 9 : 30 = 2(9 + ℓ). ÷ 2 : 15 = 9 + ℓ ; − 9 : ℓ = 6."
   })];
   L3.niveaux = [s2Niveau({
-    cle: "L3-1", fiche: L3, n: 1, nom: "Identités : les coefficients", titre: "identités\u00a0: les coefficients", signe: true,
+    cle: "L3-1", fiche: L3, n: 1, nom: "Identités remarquables avec 5𝑥, 7𝑥…", titre: "identités\u00a0: les coefficients", signe: true,
     parts: [2, 2, 2, 1],
     imposes: [`25${X}² − 16 = (${CASE}${X} ${CASE})(${CASE}${X} ${CASE})`, `9${X}² − 12${X} + 4 = (${CASE}${X} ${CASE})²`],
     montre: () => t3bUneCase(s2De("L3-1", `(3${X} − 2)² = ${CASE}${X}² ${CASE}${X} ${CASE}`), 1), ecris: `(4${X} − 3)(4${X} + 3) = ${CASE}${X}² ${CASE}${X} ${CASE}`,
@@ -29955,14 +29955,14 @@
     bilan: `Le même dénominateur, comme avec des nombres : ${X} en 12 parts, ${X}/4 = 3 parts, ${X}/6 = 2 parts, ${X}/4 + ${X}/6 = (5/12)${X}. Un ${X} entier, c’est toutes les parts : ${X} + ${X}/3 = (4/3)${X}.`
   })];
   P6.niveaux = [s2Niveau({
-    cle: "P6-1", fiche: P6, n: 1, nom: "Deux évolutions", signe: true,
+    cle: "P6-1", fiche: P6, n: 1, nom: "Deux évolutions successives", signe: true,
     parts: [2, 2, 2, 1],
     imposes: ["−20 % puis −20 % ; taux global : □ %", "+50 % puis +20 % ; taux global : □ %"],
     montre: "+20 % puis −20 % ; taux global : □ %", ecris: "+10 % puis +20 % ; taux global : □ %",
     consigne: "Je pars de 100 : × 1,2, puis × 0,8.",
     bilan: "Je pars de 100. +20 % : 120. −20 % de 120, c’est 24 : 96. De 100 à 96, c’est −4 %. Le second pourcentage se prend sur la nouvelle valeur : on n’ajoute pas les pourcentages."
   }), s2Niveau({
-    cle: "P6-2", fiche: P6, n: 2, nom: "Revenir au départ", virgule: true,
+    cle: "P6-2", fiche: P6, n: 2, nom: "Évolution réciproque", virgule: true,
     parts: [3, 3],
     imposes: ["Baisse de 50 %, pour revenir : hausse de □ %", "Hausse de 150 %, pour revenir : baisse de □ %"],
     montre: "Hausse de 25 %, pour revenir : baisse de □ %", ecris: "Hausse de 300 %, pour revenir : baisse de □ %",
@@ -29976,7 +29976,7 @@
     consigne: "Le départ en 5 parts ; +20 %, il y en a 6, qui font 72.",
     bilan: "Le départ en parts égales : +20 %, c’est 5 parts et 1 de plus, 6 parts qui font 72. Une part = 72 ÷ 6 = 12 ; le départ = 5 × 12 = 60. Les 20 % sont ceux du départ : pas 72 − 20 %."
   }), s2Niveau({
-    cle: "P6-4", fiche: P6, n: 4, nom: "La partie et le tout",
+    cle: "P6-4", fiche: P6, n: 4, nom: "Pourcentage d’un pourcentage",
     parts: [3, 3],
     imposes: ["16 % de 25 % = □ %", "□ % de 50 % = 15 %"],
     montre: "20 % de 40 % = □ %", ecris: "□ % de 40 % = 10 %",
@@ -31965,14 +31965,14 @@
     bilan: "Je cherche les nombres qui divisent les deux, et je prends le plus grand. 12 : 1, 2, 3, 4, 6, 12. 18 : 1, 2, 3, 6, 9, 18. Dans les deux listes : 1, 2, 3, 6. Le plus grand : 6."
   })];
   E4.niveaux = [mcNiveau({
-    cle: "E4-1", fiche: E4, n: 1, nom: "Équations : 𝑥 − 8, 𝑥 divisé, décimaux", palier: 7, virgule: true,
+    cle: "E4-1", fiche: E4, n: 1, nom: "Équations\u00a0: 𝑥\u00a0−\u00a08\u00a0=\u00a03 et 𝑥/2\u00a0=\u00a04", palier: 7, virgule: true,
     parts: [1, 1, 1, 1],
     imposes: ["𝑥 − 8 = 15 ; 𝑥 = □", "4𝑥 = 2,8 ; 𝑥 = □"],
     montre: "𝑥/3 = 5 ; 𝑥 = □", ecris: "𝑥 + 1,5 = 4,2 ; 𝑥 = □",
     consigne: "𝑥 est divisé par 3 : je multiplie par 3 des deux côtés.",
     bilan: "Je fais l’opération inverse, des deux côtés. 𝑥/3 = 5 : × 3, 𝑥 = 15. 𝑥 − 8 = 15 : + 8, 𝑥 = 23. Avec des décimaux, c’est pareil : 𝑥 + 1,5 = 4,2 : − 1,5, 𝑥 = 2,7. Je vérifie en remplaçant 𝑥."
   }), mcNiveau({
-    cle: "E4-2", fiche: E4, n: 2, nom: "Une égalité, puis une autre", palier: 7,
+    cle: "E4-2", fiche: E4, n: 2, nom: "Déduire une égalité d’une autre", palier: 7,
     parts: [1, 1, 1, 1],
     imposes: ["3𝑥 = 7, donc 3𝑥 + 2 = □", "𝑎 + 𝑏 = 10, donc 2𝑎 + 2𝑏 = □"],
     montre: "3𝑥 = 7, donc 6𝑥 = □", ecris: "3𝑥 = 7, donc 6𝑥 − 1 = □",
@@ -32504,7 +32504,7 @@
     consigne: "La dernière opération donne son nom au calcul.",
     bilan: "La dernière opération donne son nom au calcul. 7 + 3 × 5 est une somme. (7 + 3) × 5 est un produit."
   }), moNiveau({
-    cle: "O1-4", fiche: O1, n: 4, nom: "Calculer une phrase", palier: 8, parts: [3, 2, 2],
+    cle: "O1-4", fiche: O1, n: 4, nom: "Traduire une phrase en calcul", palier: 8, parts: [3, 2, 2],
     imposes: ["La somme de"],
     montre: "Le produit de", ecris: "La différence entre",
     consigne: "J’écris d’abord le calcul.",
@@ -33883,7 +33883,7 @@
     })
   }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
   X9.niveaux.push(scNiveau({
-    cle: "X9-3", fiche: X9, n: 3, nom: "Racines et identités", signe: true,
+    cle: "X9-3", fiche: X9, n: 3, nom: "Développer avec des racines carrées", signe: true,
     parts: [2, 2, 2],
     imposes: ["(2√3 − 1)(2√3 + 1) = □", "2√5(√5 − 3) = □ □√5"],
     montre: () => t3bUneCase(scDe("X9-3", "(1 + √3)² = □ □√3"), 0), ecris: "(√5 − 1)(√5 + 1) = □",
@@ -33891,7 +33891,7 @@
     bilan: "Le tableau à quatre cases, comme avec 𝑥 : (1 + √3)² = 1 + √3 + √3 + 3 = 4 + 2√3. Le milieu revient deux fois. (√7 − 2)(√7 + 2) : les deux cases du milieu s’annulent, il reste 7 − 4 = 3."
   }));
   E2.niveaux.push(scNiveau({
-    cle: "E2-5", fiche: E2, n: 5, nom: `${X}² = a : la réponse en racine`, titre: `${X}² = a : la réponse en racine`, signe: true,
+    cle: "E2-5", fiche: E2, n: 5, nom: "𝑥²\u00a0=\u00a0a\u00a0: solutions avec une racine carrée", titre: `${X}² = a : la réponse en racine`, signe: true,
     parts: [2, 2, 2],
     imposes: [`${X}² − 5 = 13 ; ${X} = □√□ ou ${X} = □√□`, `3${X}² = 24 ; ${X} = □√□ ou ${X} = □√□`],
     montre: () => t3bUneCase(scDe("E2-5", `${X}² = 12 ; ${X} = □√□ ou ${X} = □√□`), 2), ecris: `${X}² = 18 ; ${X} = □√□ ou ${X} = □√□`,
@@ -33899,7 +33899,7 @@
     bilan: `${X}² = 12 : deux solutions, ${X} = −√12 ou ${X} = √12. 12 n’est pas un carré : 12 = 4 × 3, √12 = 2√3. ${X} = −2√3 ou ${X} = 2√3, la plus petite d’abord.`
   }));
   L3.niveaux.push(scNiveau({
-    cle: "L3-3", fiche: L3, n: 3, nom: "La lettre en bas : même dénominateur", titre: "la lettre en bas : même dénominateur", signe: true,
+    cle: "L3-3", fiche: L3, n: 3, nom: "Fractions +\u00a0et\u00a0−\u00a0: 𝑥 au dénominateur", titre: "la lettre en bas : même dénominateur", signe: true,
     parts: [2, 2, 2],
     imposes: [`3/${X} − 1/(2${X}) = □/(2${X})`, `3/${X} − 1/(${X} + 4) = (□${X} □)/(${X}(${X} + 4))`],
     montre: () => t3bUneCase(scDe("L3-3", `2 + 3/${X} = (□${X} □)/${X}`), 1), ecris: `2 + 3/(${X} + 1) = (□${X} □)/(${X} + 1)`,
@@ -33907,7 +33907,7 @@
     bilan: `Comme avec des nombres : tout sur le même dénominateur, puis j’ajoute les numérateurs. 2 = 2${X}/${X}, donc 2 + 3/${X} = (2${X} + 3)/${X}. 3/${X} − 1/(2${X}) : 3/${X} = 6/(2${X}), 6 − 1 = 5, 5/(2${X}).`
   }));
   G1.niveaux = [scNiveau({
-    cle: "G1-1", fiche: G1, n: 1, nom: "Milieu et vecteur", signe: true,
+    cle: "G1-1", fiche: G1, n: 1, nom: "Coordonnées d’un milieu, d’un vecteur", signe: true,
     parts: [2, 2, 2],
     imposes: ["A(−5 ; 4), B(3 ; −2) ; milieu de [AB] : (□ ; □)", "A(2 ; −1), milieu de [AB] : M(5 ; 3) ; B(□ ; □)"],
     montre: () => t3bUneCase(scDe("G1-1", "A(−4 ; 7), B(6 ; −3) ; milieu de [AB] : (□ ; □)"), 0), ecris: "A(5 ; −2), B(−1 ; 1) ; AB⃗ : (□ ; □)",
@@ -33921,7 +33921,7 @@
     consigne: "Coordonnée par coordonnée : 3 × 2 − 1.",
     bilan: "Coordonnée par coordonnée : 3u − v, c’est (3 × 2 − 1 ; 3 × (−1) − 2) = (5 ; −5). Le déterminant : en descendant, moins en montant, 1 × 1 − (−2) × 3 = 7. Il vaut 0 quand les vecteurs sont colinéaires."
   }), scNiveau({
-    cle: "G1-3", fiche: G1, n: 3, nom: "Distance dans un repère", signe: true,
+    cle: "G1-3", fiche: G1, n: 3, nom: "Distance et norme dans un repère", signe: true,
     parts: [2, 2, 2, 1],
     imposes: ["A(1 ; 2), B(3 ; 5) ; AB² = □", "u⃗(−6 ; 8) ; ‖u⃗‖ = □"],
     montre: "A(1 ; 2), B(4 ; 6) ; AB = □", ecris: "A(−1 ; 3), B(5 ; −5) ; AB = □",
@@ -34670,14 +34670,14 @@
     consigne: "4 fois × 2 : × 16.",
     bilan: "Géométrique : on multiplie par q à chaque pas. De u₀ à u₄ : 4 fois × 2, c’est × 2⁴ = × 16, 3 × 16 = 48. La raison : un terme ÷ celui d’avant."
   }), prNiveau({
-    cle: "S1-3", fiche: S1, n: 3, nom: "Récurrence", signe: true,
+    cle: "S1-3", fiche: S1, n: 3, nom: "Suite définie par récurrence", signe: true,
     parts: [2, 2, 1, 1],
     imposes: ["u₁ = 4 ; uₙ₊₁ = uₙ + n ; u₄ = □"],
     montre: "u₀ = 2 ; uₙ₊₁ = 3uₙ − 1 ; u₂ = □", ecris: "u₀ = 1 ; uₙ₊₁ = 2uₙ + 3 ; u₂ = □",
     consigne: "Un terme fabrique le suivant : u₁ d’abord.",
     bilan: "La règle fabrique le terme suivant avec celui d’avant. u₁ = 3 × 2 − 1 = 5, puis u₂ = 3 × 5 − 1 = 14. Un terme à la fois. Avec « + n », n est l’indice du terme d’avant."
   }), prNiveau({
-    cle: "S1-4", fiche: S1, n: 4, nom: "Sommes de termes",
+    cle: "S1-4", fiche: S1, n: 4, nom: "Somme de termes d’une suite",
     parts: [2, 2, 2],
     imposes: ["5 + 7 + 9 + … + 15 = □"],
     montre: "1 + 2 + 3 + … + 20 = □", ecris: "1 + 2 + 4 + … + 32 = □",
@@ -34699,7 +34699,7 @@
     consigne: "Δ = 25 = 5² : (1 − 5) ÷ 2 et (1 + 5) ÷ 2.",
     bilan: "Δ = b² − 4ac, puis 𝑥 = (−b − √Δ) ÷ (2a) ou 𝑥 = (−b + √Δ) ÷ (2a). 𝑥² − 𝑥 − 6 = 0 : Δ = 25, (1 − 5) ÷ 2 = −2 et (1 + 5) ÷ 2 = 3. La plus petite d’abord."
   }), prNiveau({
-    cle: "Q1-3", fiche: Q1, n: 3, nom: "Somme et produit", signe: true, virgule: true,
+    cle: "Q1-3", fiche: Q1, n: 3, nom: "Somme et produit des racines", signe: true, virgule: true,
     parts: [2, 2, 2],
     imposes: ["deux racines de somme 7 et de produit 12 : □ et □", "racines 2 et 5 : 𝑥² □𝑥 □"],
     montre: "𝑥² − 7𝑥 + 10 = 0, une racine 2 ; l’autre : □", ecris: "deux racines de somme 7 et de produit 12 : □ et □",
@@ -35448,7 +35448,7 @@
     consigne: "1. Je dérive : 2𝑥 − 3. 2. Je remplace 𝑥 par 4.",
     bilan: "Le nombre dérivé f ′(a) : je dérive d’abord, puis je remplace 𝑥 par a. f(𝑥) = 𝑥² − 3𝑥, f ′(𝑥) = 2𝑥 − 3, f ′(4) = 8 − 3 = 5. Pas f(4)."
   }), vdNiveau({
-    cle: "V1-5", fiche: V1, n: 5, nom: "Produit et quotient", signe: true,
+    cle: "V1-5", fiche: V1, n: 5, nom: "Dériver un produit, un quotient, une puissance", signe: true,
     parts: [2, 2, 2, 2],
     imposes: [`((${X} + 3)/(${X} − 1))′ = □/(${X} − 1)²`, `((3${X} + 1)²)′ = □(3${X} + 1)`],
     montre: `(3/(2${X} + 1))′ = □/(2${X} + 1)²`, ecris: `((2${X} + 1)/(${X} + 2))′ = □/(${X} + 2)²`,
@@ -35463,7 +35463,7 @@
     bilan: "La tangente en a : 𝑦 = f ′(a)(𝑥 − a) + f(a). Pour 𝑥² en 3 : f(3) = 9, f ′(3) = 6, 𝑦 = 6(𝑥 − 3) + 9 = 6𝑥 − 9. Je développe : le nombre seul est f(a) − a × f ′(a)."
   })];
   V2.niveaux = [vdNiveau({
-    cle: "V2-1", fiche: V2, n: 1, nom: "L’exponentielle : les règles", titre: "l’exponentielle : les règles", signe: true,
+    cle: "V2-1", fiche: V2, n: 1, nom: "Exponentielle\u00a0: règles de calcul, équations", titre: "l’exponentielle : les règles", signe: true,
     parts: [2, 2, 2, 2],
     imposes: ["(e⁻²)³ = e^□", `e^(${X} + 1) = e^(3${X} − 7) ; ${X} = □`],
     montre: "e⁻³ × e⁵ = e^□", ecris: "e² ÷ e⁻⁴ = e^□",
@@ -36131,14 +36131,14 @@
     consigne: "π, c’est 180° : 135/180, je simplifie par 45.",
     bilan: "π, c’est 180°. Des degrés aux radians : la fraction de 180, simplifiée — 135° = 135/180 de π = 3π/4. Des radians aux degrés : 180 ÷ 6 = 30, 5 × 30 = 150, 5π/6 = 150°. Pas de nombre devant π : dans la case du haut, je tape 1 (60° = π/3)."
   }), twNiveau({
-    cle: "T1-2", fiche: T1, n: 2, nom: "Cosinus et sinus remarquables",
+    cle: "T1-2", fiche: T1, n: 2, nom: "Cosinus et sinus\u00a0: valeurs remarquables",
     parts: [2, 2, 2],
     imposes: ["sin(π/6) = □", "cos(45°) = □"],
     montre: "cos(π/3) = □", ecris: "sin(π/4) = □",
     consigne: "π/3, c’est 60° : l’ombre du point sur l’axe horizontal.",
     bilan: "De 0 à π/2, le sinus monte : 0, 1/2, √2/2, √3/2, 1 ; le cosinus descend : 1, √3/2, √2/2, 1/2, 0. cos(π/3) = 1/2, sin(π/6) = 1/2, cos(π/4) = sin(π/4) = √2/2."
   }), twNiveau({
-    cle: "T1-3", fiche: T1, n: 3, nom: "Sur tout le cercle", signe: true,
+    cle: "T1-3", fiche: T1, n: 3, nom: "Cosinus et sinus sur le cercle trigonométrique", signe: true,
     parts: [2, 2, 2],
     imposes: ["sin(−π/6) = □", "cos(5π/4) = □"],
     montre: "cos(2π/3) = □", ecris: "sin(5π/6) = □",
@@ -36153,14 +36153,14 @@
     consigne: "Les 𝑥 ensemble : 2 × 4 ; les 𝑦 ensemble : (−3) × 1.",
     bilan: "u⃗(𝑥 ; 𝑦) · v⃗(𝑥′ ; 𝑦′) = 𝑥𝑥′ + 𝑦𝑦′. u⃗(2 ; −3) · v⃗(4 ; 1) = 8 − 3 = 5. ‖u⃗‖² = 𝑥² + 𝑦². Orthogonaux : le produit scalaire vaut 0."
   }), twNiveau({
-    cle: "W1-2", fiche: W1, n: 2, nom: "Avec l’angle, la bilinéarité", titre: "avec l’angle, la bilinéarité", signe: true,
+    cle: "W1-2", fiche: W1, n: 2, nom: "Produit scalaire\u00a0: avec l’angle, les normes", titre: "avec l’angle, la bilinéarité", signe: true,
     parts: [2, 2, 2],
     imposes: [`‖${U_}‖ = 5, ‖${V_}‖ = 3 : (${U_} + ${V_}) · (${U_} − ${V_}) = □`, `‖${U_}‖ = ‖${V_}‖ = 4, (${U_}, ${V_}) = 2π/3 : ${U_} · ${V_} = □`],
     montre: `‖${U_}‖ = 4, ‖${V_}‖ = 5, (${U_}, ${V_}) = π/3 : ${U_} · ${V_} = □`, ecris: `‖${U_}‖ = 2, ‖${V_}‖ = 3, ${U_} · ${V_} = 1 : ‖${U_} + ${V_}‖² = □`,
     consigne: "u⃗ · v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos(π/3), et cos(π/3) = 1/2.",
     bilan: "u⃗ · v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos(angle) ; avec π/3 : 4 × 5 × 1/2 = 10. Comme une identité remarquable : ‖u⃗ + v⃗‖² = ‖u⃗‖² + 2 u⃗ · v⃗ + ‖v⃗‖² = 4 + 2 + 9 = 15 ; avec −, c’est Al-Kashi."
   }), twNiveau({
-    cle: "W1-3", fiche: W1, n: 3, nom: "Cercles", signe: true,
+    cle: "W1-3", fiche: W1, n: 3, nom: "Équation d’un cercle", signe: true,
     parts: [2, 2, 2],
     imposes: [`${X}² + ${Y}² − 6${X} + 4${Y} = 12 : centre (□ ; □)`, "centre (1 ; 2), passe par A(4 ; 6) : r² = □"],
     montre: () => t3bUneCase(twDe("W1-3", `(${X} − 2)² + (${Y} + 3)² = 16 : centre (□ ; □), rayon □`), 2), ecris: `(${X} + 1)² + (${Y} − 4)² = 25 : centre (□ ; □), rayon □`,
@@ -36539,7 +36539,7 @@
     "F3-1": parFormes(["1/2 de", "part-2"], ["1/4 de", "part-4"], ["1/10 de", "part-10"]),
     "A4-4": [["sans retenue", (c, d) => (d.n % 10) + (d.d % 10) < 10], ["retenue aux unités", toutes]],
     "M7-2": [["un nombre pair", (c, d) => d.n % 2 === 0], ["un nombre impair", toutes]],
-    "D4-1": parFormes(["on ajoute", "plus"], ["on ajoute une fraction", "plus-fraction"], ["on retire", "moins"]),
+    "D4-1": parFormes(["on ajoute", "plus"], ["on ajoute une fraction", "plus-fraction"], ["on soustrait", "moins"]),
     "F3-2": parFormes(["1/3 de", "part-3"], ["1/5 de", "part-5"], ["1/6 de", "part-6"], ["1/8 de", "part-8"]),
     "C1-1": parFormes(["a × (b − c)", "fois-par"], ["(b − c) × a", "par-fois"], ["a − (b − c)", "moins-par"]),
     "A8-2": [["autour d’une centaine", (c, d) => c.forme === "ecart" && Math.max(d.n, d.m) < 1000], ["autour d’un millier", formeEst("ecart")],
@@ -36564,7 +36564,7 @@
     "D3-3": [["÷ 10", (c, d) => d.p === 10], ["÷ 100", (c, d) => d.p === 100], ["÷ 1 000", toutes]],
     "F1-2": parFormes(["fraction en décimal", "decimal"], ["décimal en fraction", "numerateur"], ["en centièmes", "centiemes"], ["le dénominateur", "denominateur"]),
     "M7-3": [["un nombre pair", (c, d) => d.n % 2 === 0], ["un nombre impair", toutes]],
-    "D4-2": parFormes(["on ajoute", "plus"], ["on ajoute une fraction", "plus-fraction"], ["on retire", "moins"]),
+    "D4-2": parFormes(["on ajoute", "plus"], ["on ajoute une fraction", "plus-fraction"], ["on soustrait", "moins"]),
     "F6-1": parFormes(["a/b = □/c", "multiplier"], ["□/c = a/b", "multiplier-gauche"]),
     // (Lot 6 « programmes 2 » : le niveau 2 est neuf ; 2 → 3, 3 → 4.)
     "F6-2": parFormes(["multiplier", "multiplier", "multiplier-gauche"], ["diviser", "diviser", "diviser-den"], ["le dénominateur", "denominateur", "denominateur-gauche"]),
@@ -36617,7 +36617,7 @@
     // reste grand (deux tiers du diviseur ou plus), la division qui tombe
     // juste.)
     // (Lot 5e-A2 : les relatifs, une sorte par cas de la carte v3.)
-    "R1-1": parFormes(["le plus petit moins le plus grand", "r-petit-grand"], ["d’un négatif, j’ajoute", "r-neg-plus"], ["d’un négatif, je retire", "r-neg-moins"], ["l’opposé", "r-oppose"]),
+    "R1-1": parFormes(["le plus petit moins le plus grand", "r-petit-grand"], ["d’un négatif, j’ajoute", "r-neg-plus"], ["d’un négatif, je soustrais", "r-neg-moins"], ["l’opposé", "r-oppose"]),
     "R2-1": parFormes(["deux négatifs", "r-deux-neg"], ["signes contraires, résultat positif", "r-contraires-pos"], ["signes contraires, résultat négatif", "r-contraires-neg"], ["deux opposés", "r-opposes"]),
     "R3-1": parFormes(["moins un négatif", "r-moins-neg"], ["négatif moins négatif", "r-neg-moins-neg"], ["moins un positif", "r-neg-moins-pos", "r-pos-moins-pos"], ["résultat négatif", "r-res-neg"]),
     "R2-2": parFormes(["ajouter", "r-dec-ajouter"], ["deux négatifs", "r-dec-deux-neg"], ["soustraire", "r-dec-soustraire"]),
@@ -36917,7 +36917,7 @@
     "A1-4": {titre: "Les sommes jusqu’à 7", blocs: coeurDe([{liste: ["5 = 4 + 1 = 3 + 2", "6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"], colonnes: 1}])},
     "A1-5": {titre: "Les sommes jusqu’à 9", blocs: coeurDe([{liste: ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3", "8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
     "A1-6": {titre: "Les amis de 10", blocs: coeurDe([{liste: paires10(true), colonnes: 2}])},
-    "A1-2": {titre: "10 + un chiffre", blocs: coeurDe([{liste: rangee(1, 10).map(n => `10 + ${n} = ${10 + n}`), colonnes: 2}])},
+    "A1-2": {titre: "Ajouter un nombre à 10", blocs: coeurDe([{liste: rangee(1, 10).map(n => `10 + ${n} = ${10 + n}`), colonnes: 2}])},
     // (Lot « Jusqu'à 20 » : 7 + 4 et 7 + 5, « à retrouver par 6 + 6 », sont
     // partis dans « Passer 10 avec 7 et 6 ».)
     "A1-7": {titre: "Doubles et presque-doubles", blocs: coeurDe([
@@ -37150,8 +37150,8 @@
     // Lot C4c : l'écart qui arrive pile sur le nombre rond (le tableau).
     "A8-2": [[c => a8Tableau(c) !== null, "j’arrive pile sur le nombre rond\u00a0: je complète les unités à 10"]],
     // Lot 7d : × 19 (on va à 20), × 98 (on retire deux fois le nombre).
-    "M9-1": [["× 19", "19, c’est 20 − 1 : je fais × 20, puis je retire le nombre"]],
-    "M9-2": [["× 98", "98, c’est 100 − 2 : je retire 2 fois le nombre"]],
+    "M9-1": [["× 19", "19, c’est 20 − 1 : je fais × 20, puis je soustrais le nombre"]],
+    "M9-2": [["× 98", "98, c’est 100 − 2 : je soustrais 2 fois le nombre"]],
     // (Lot 7e-2 : « M1-3 » annonçait la moitié en découpant ; depuis le lot
     // C2, elle a son niveau et sa leçon, M1-4.)
     // Lot 7e-2 : les fractions qui tombent pile sur 1 (les bases), puis
@@ -37180,10 +37180,10 @@
     "A11-3": [["depuis une centaine", "on part d’une centaine ronde\u00a0: je casse une dizaine"]],
     // (Lot K1b : au CP, des dizaines seulement ; au CE1, les trois annonces
     // d'avant le lot.)
-    "A3-1": [["− dizaines", "on retire des dizaines : seul le chiffre des dizaines change"]],
+    "A3-1": [["− dizaines", "on soustrait des dizaines : seul le chiffre des dizaines change"]],
     "A3-5": [["+ centaines", "on ajoute des centaines : seul le chiffre des centaines change"],
-      ["− dizaines", "on retire des dizaines : seul le chiffre des dizaines change"],
-      ["− centaines", "on retire des centaines : seul le chiffre des centaines change"]],
+      ["− dizaines", "on soustrait des dizaines : seul le chiffre des dizaines change"],
+      ["− centaines", "on soustrait des centaines : seul le chiffre des centaines change"]],
     // Lot C4a (choix de Gwenaël du 22/11) : je compte en dizaines.
     // Lot « aides de la recherche » V8 (planche du 18/12/2026, « Oui, tout
     // en dizaines ») : plus de « je casse une centaine » ni de « Nouveau » —
@@ -41674,7 +41674,7 @@
     // (Lot 5e-A2 : les relatifs.)
     "r-petit-grand": "le plus petit moins le plus grand : je passe sous 0",
     "r-neg-plus": "on part d’un nombre négatif et on ajoute",
-    "r-neg-moins": "on part d’un nombre négatif et on retire",
+    "r-neg-moins": "on part d’un nombre négatif et on soustrait",
     "r-oppose": "l’opposé : à la même distance de 0, de l’autre côté",
     "r-deux-neg": "deux nombres négatifs",
     "r-contraires-pos": "deux signes contraires",
@@ -41694,7 +41694,7 @@
     "r-paire-opposes": "deux opposés font 0",
     "r-trou-plus": "on cherche ce qu’on a ajouté",
     "r-trou-moins": "on cherche le nombre de départ",
-    "r-trou-retire": "on cherche ce qu’on a retiré",
+    "r-trou-retire": "on cherche ce qu’on a soustrait",
     "r-trou-negatif": "on cherche ce qu’on a ajouté",
     "r-trou-plus-neg": "on cherche le nombre de départ",
     // (Lot 5e-B1 : les priorités, les carrés et les cubes.)
@@ -41733,7 +41733,7 @@
     "complement-gauche": "la case est devant",
     difference: "c’est une soustraction",
     somme: "c’est une addition",
-    "ecart-trou": "on cherche ce qu’on a retiré",
+    "ecart-trou": "on cherche ce qu’on a soustrait",
     "produit-gauche": "les facteurs ont changé de place",
     "trou-facteur": "on cherche par combien on a multiplié",
     "trou-egal": "l’égalité est écrite à l’envers",
@@ -41751,10 +41751,10 @@
     "couper-gauche": "un facteur se coupe en deux",
     "moitie-double": "la moitié d’un côté, le double de l’autre",
     "par-fois": "la parenthèse est devant",
-    "moins-par": "on retire ce qui est entre parenthèses",
-    "moins-paires": "on retire une parenthèse",
+    "moins-par": "on soustrait ce qui est entre parenthèses",
+    "moins-paires": "on soustrait une parenthèse",
     "fois-emboite": "une parenthèse dans la parenthèse",
-    retire: "on cherche ce qu’on a retiré",
+    retire: "on cherche ce qu’on a soustrait",
     depart: "on cherche le nombre de départ",
     "egalite-difference": "c’est une soustraction",
     "egalite-difference-grande": "c’est une soustraction",
@@ -41779,7 +41779,7 @@
     "denominateur-gauche": "la case est à gauche, au dénominateur",
     "un-moins": "on part de 1",
     "entier-moins": "on part d’un entier",
-    "moins-entier": "on retire un entier",
+    "moins-entier": "on soustrait un entier",
     // Modules lot 6b : F1, F3.
     decimal: "on cherche l’écriture décimale",
     centiemes: "on écrit en dixièmes ou en centièmes",
@@ -41799,10 +41799,10 @@
     "difference-quotient": "un calcul de chaque côté",
     decompose: "on cherche un chiffre de la décomposition",
     "plus-entier": "on ajoute un nombre entier",
-    "moins-entier": "on retire un nombre entier",
+    "moins-entier": "on soustrait un nombre entier",
     fois: "une part répétée",
     unitaires: "on ajoute des parts une à une",
-    "un-moins-plusieurs": "on retire plusieurs fractions",
+    "un-moins-plusieurs": "on soustrait plusieurs fractions",
     // Lot 7d.
     reste: "on cherche le reste",
     // (Lot « décomposition en deux cases » : le quotient et le reste sont
@@ -41812,7 +41812,7 @@
     quotient: "on cherche le nombre de paquets",
     trois: "trois nombres : un compte rond",
     quatre: "quatre nombres : deux comptes ronds",
-    "fois-moins": "on a multiplié, puis retiré : je remonte avec +, puis ÷",
+    "fois-moins": "on a multiplié, puis soustrait : je remonte avec +, puis ÷",
     "plus-fois": "on a multiplié, puis ajouté : je remonte avec −, puis ÷",
     "fois-par": "on a ajouté, puis multiplié : je remonte avec ÷, puis −",
     "plus-div": "on a divisé, puis ajouté : je remonte avec −, puis ×"
@@ -42080,7 +42080,7 @@
     "F8|difference": calcul => {
       const [[x, y]] = termesFraction(calcul);
       const r = calcul.reponse;
-      return `Je retire des ${nomParts(x.d)} : ${enParts(x.n, x.d)} − ${enParts(y.n, y.d)} = ${enParts(r, x.d)}.`;
+      return `Je soustrais des ${nomParts(x.d)} : ${enParts(x.n, x.d)} − ${enParts(y.n, y.d)} = ${enParts(r, x.d)}.`;
     },
     "F8-1|unitaires": calcul => {
       const [gauche] = termesFraction(calcul);
@@ -42229,8 +42229,8 @@
     "D4|moins": calcul => {
       const {n, rang, chiffre} = calcul.donnees;
       const avant = chiffreDuRang(n, rang);
-      if (avant < chiffre) return `Je retire ${chiffre} ${nomDuRang(rang, chiffre)} : je casse 1 ${nomDuRang(rang + 1, 1)}, qui fait 10 ${nomDuRang(rang)}. ${resoluC3(calcul)}.`;
-      return `Je retire ${chiffre} ${nomDuRang(rang, chiffre)} : seul le chiffre des ${nomDuRang(rang)} change, ${avant} − ${chiffre} = ${avant - chiffre}. ${resoluC3(calcul)}.`;
+      if (avant < chiffre) return `Je soustrais ${chiffre} ${nomDuRang(rang, chiffre)} : je casse 1 ${nomDuRang(rang + 1, 1)}, qui fait 10 ${nomDuRang(rang)}. ${resoluC3(calcul)}.`;
+      return `Je soustrais ${chiffre} ${nomDuRang(rang, chiffre)} : seul le chiffre des ${nomDuRang(rang)} change, ${avant} − ${chiffre} = ${avant - chiffre}. ${resoluC3(calcul)}.`;
     },
     // --- Parenthèses.
     "C1|moins-par": calcul => `Je calcule d’abord ce qui est entre parenthèses : ${String(calcul.texte).replace(/ = □$/, "")} = ${evaluerParentheses(String(calcul.texte).replace(/ = □$/, ""))} = ${exC3(calcul.reponse)}.`,
@@ -42242,7 +42242,7 @@
       const grand = m;
       const rond = [1000, 100].map(t => Math.ceil(petit / t) * t).find(x => x > petit && x <= grand) || grand;
       const sauts = rond < grand ? [[petit, rond], [rond, grand]] : [[petit, grand]];
-      return `On a retiré l’écart entre ${exC3(petit)} et ${exC3(grand)} : j’avance du petit au grand. ${direSauts(sauts)}. ${sommeSauts(sauts)}${resoluC3(calcul)}.`;
+      return `On a soustrait l’écart entre ${exC3(petit)} et ${exC3(grand)} : j’avance du petit au grand. ${direSauts(sauts)}. ${sommeSauts(sauts)}${resoluC3(calcul)}.`;
     },
     "M8-3|trou": calcul => {
       // (Lot V2b, point 5 : la case est un des deux produits.)
@@ -42258,9 +42258,9 @@
         const rang = differents[0];
         const x = chiffreDuRang(n, rang);
         const y = chiffreDuRang(m, rang);
-        return `De ${exC3(n)} à ${exC3(m)}, seul le chiffre des ${nomDuRang(rang)} change : ${x} ${nomDuRang(rang, x)} − ${y} ${nomDuRang(rang, y)} = ${x - y} ${nomDuRang(rang, x - y)}. On a retiré ${exC3(R)}.`;
+        return `De ${exC3(n)} à ${exC3(m)}, seul le chiffre des ${nomDuRang(rang)} change : ${x} ${nomDuRang(rang, x)} − ${y} ${nomDuRang(rang, y)} = ${x - y} ${nomDuRang(rang, x - y)}. On a soustrait ${exC3(R)}.`;
       }
-      return `Les deux barres ont la même longueur : on a retiré ${exC3(n)} − ${exC3(m)} = ${exC3(R)}. ${resoluC3(calcul)}.`;
+      return `Les deux barres ont la même longueur : on a soustrait ${exC3(n)} − ${exC3(m)} = ${exC3(R)}. ${resoluC3(calcul)}.`;
     },
     "C3-1|depart": calcul => {
       const {a, m} = calcul.donnees;
@@ -42268,7 +42268,7 @@
     },
     "C3-1|retire-produit": calcul => {
       const {n, a, b} = calcul.donnees;
-      return `Je calcule d’abord l’autre côté : ${exC3(a)} × ${exC3(b)} = ${exC3(a * b)}. On a retiré ${exC3(n)} − ${exC3(a * b)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
+      return `Je calcule d’abord l’autre côté : ${exC3(a)} × ${exC3(b)} = ${exC3(a * b)}. On a soustrait ${exC3(n)} − ${exC3(a * b)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
     },
     "C3-1|difference-quotient": calcul => {
       const {x, y, k} = calcul.donnees;

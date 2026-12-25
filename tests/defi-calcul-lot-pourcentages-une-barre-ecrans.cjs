@@ -245,7 +245,7 @@ const dessin = p => p.evaluate(() => {
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    await cas(`${format} « On te montre » de « Le pourcentage cherché » : la barre et ses questions`, async () => {
+    await cas(`${format} « On te montre » de « Trouver le pourcentage » : la barre et ses questions`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur);
       assert.ok(await appel(s.p, "montrer", "P3", 2));
       await pause(s.p, 900);

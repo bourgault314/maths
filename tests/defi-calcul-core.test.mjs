@@ -494,7 +494,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.deepEqual(CORE.moduleDe("F4").niveaux.map(n => [n.palier, n.type]), [[5, "P"], [5, "P"]]);
   assert.deepEqual(CORE.moduleDe("F9").niveaux.map(n => [n.palier, n.type]), [[3, "P"], [4, "P"], [5, "P"]]);
   assert.deepEqual(CORE.moduleDe("F11").niveaux.map(n => [n.palier, n.type]), [[5, "P"], [6, "P"], [6, "P"], [6, "P"]]); // (lot « les manques du collège » : F11-4)
-  assert.deepEqual(CORE.moduleDe("F11").niveaux.map(n => n.nom), ["Entier × fraction", "Fraction et quotient", "Une fraction d’un nombre", "Retrouver le tout"]);
+  assert.deepEqual(CORE.moduleDe("F11").niveaux.map(n => n.nom), ["Entier × fraction", "Fraction et quotient", "Multiplier un nombre par une fraction", "Retrouver le tout"]);
   assert.deepEqual(CORE.moduleDe("F4").niveaux.map(n => Boolean(n.virgule)), [false, true]);
   // (Lot 7e-2 : « Compléments à la dizaine » et « … à 100 : dizaines » sont des procédures.)
   assert.deepEqual(CORE.moduleDe("A2").niveaux.map(n => n.type), ["P", "P", "P", "P", "P", "P"]);
@@ -1224,13 +1224,13 @@ test("les consignes : l'impératif devant « en », pas de signe seul en début 
 test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 calculs par marche", () => {
   const noms = id => CORE.moduleDe(id).niveaux.map(n => avecEspaces(CORE.nomCompetence(id, n.n)));
   // (Lot K1b : « Compléments à 1 000 » dit ce qu'il pose, choix de Gwenaël du 26/11 ; les moitiés du CE1 à la fin.)
-  assert.deepEqual(noms("A2"), ["Compléments à la dizaine", "Compléments à 100 : dizaines", "Compléments à 100", "Compléments à une centaine, à 1 000 : dizaines", "Compléter jusqu’à une centaine, un millier", "Compléments à la dizaine : à 3 chiffres"]);
-  assert.deepEqual(noms("A5"), ["ajouter 9", "ajouter 19, 29, 39", "ajouter 8, 18, 28, 38", "ajouter 48, 49… 98, 99", "ajouter 9 : à 3 chiffres", "Ajouter 19, ajouter 29"], "sans nom court, le titre du niveau (relecture 2 : en mots d'élève)");
-  assert.deepEqual(noms("A10"), ["Ajouter un chiffre sans passage", "Ajouter un chiffre en passant la dizaine", "Ajouter un chiffre en passant la centaine", "Ajouter un chiffre sans passage : à 3 chiffres", "Ajouter un chiffre en passant la dizaine : à 3 chiffres"]);
-  assert.deepEqual(noms("A11"), ["Retrancher un chiffre sans passage", "Retrancher un chiffre d’une dizaine", "Retrancher un chiffre en passant la centaine", "Retrancher un chiffre en passant la dizaine"]);
-  assert.deepEqual(noms("A3"), ["Ajouter, retirer des dizaines", "Dizaines entières en passant la centaine", "Dizaines, centaines : nombres à 4 chiffres", "Milliers dans les grands nombres", "Dizaines, centaines entières sans passage"]);
-  assert.deepEqual(noms("M2"), ["× 10, × 100", "× 1 000, trous, divisions", "Un nombre × 10"]);
-  assert.deepEqual(noms("D2"), ["Décimal × 10", "Décimal × 10, × 100, × 1 000", "Décimal : zéros à écrire", "Décimal : trous"]);
+  assert.deepEqual(noms("A2"), ["Compléter : de 73 à 80", "Compléter : de 30 à 100", "Compléter : de 38 à 100", "Compléter : de 450 à 1 000", "Compléter : de 383 à 1 000", "Compléter : de 161 à 170"]);
+  assert.deepEqual(noms("A5"), ["ajouter 9", "ajouter 19, 29, 39", "ajouter 8, 18, 28, 38", "ajouter 48, 49… 98, 99", "Ajouter 9 jusqu’à 1 000", "Ajouter 19, ajouter 29"], "sans nom court, le titre du niveau (relecture 2 : en mots d'élève)");
+  assert.deepEqual(noms("A10"), ["Ajouter 1, 2… 9 sans passer la dizaine", "Ajouter 2, 3… 9 en passant la dizaine", "Ajouter 1, 2… 9 : la centaine change", "Ajouter jusqu’à 1 000, sans passer la dizaine", "Ajouter jusqu’à 1 000, en passant la dizaine"]);
+  assert.deepEqual(noms("A11"), ["Soustraire 1, 2… 8 sans passer la dizaine", "Soustraire 1, 2… 9", "Soustraire 2, 3… 9 : la centaine change", "Soustraire 1, 2… 9 en passant la dizaine"]);
+  assert.deepEqual(noms("A3"), ["Ajouter, soustraire 10, 20… 90", "Ajouter, soustraire 10, 20… en passant la centaine", "Jusqu’à 10 000 : ajouter, soustraire 90, 500…", "Grands nombres : ajouter, soustraire 600, 4 000…", "Ajouter, soustraire 10, 20… ou 100, 200…"]);
+  assert.deepEqual(noms("M2"), ["× 10, × 100", "Multiplier, diviser par 10, 100, 1 000", "Un nombre × 10"]);
+  assert.deepEqual(noms("D2"), ["Décimal × 10", "Décimal × 10, × 100, × 1 000", "Décimal × 100, × 1 000 : zéros à écrire", "× 10, × 100, × 1 000 : égalités à trou"]);
   assert.equal(CORE.nomCompetence("A2", 9), "");
   // Chaque compétence construite a un nom différent : le bilan les nomme sans le module.
   const tous = NIVEAUX_CONSTRUITS.map(({fiche, niveau}) => CORE.nomCompetence(fiche.id, niveau.n));
@@ -1276,12 +1276,12 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
   });
   // (Lot 3e-A : plus aucun module réservé — le contrôle « un module pas construit n’a pas de test » est retiré.)
   // (Lot V2 « les étoiles coupées » : A1 en huit étoiles.)
-  assert.deepEqual(noms("A1"), ["Sommes jusqu’à 5", "10 + un chiffre", "Différences et trous jusqu’à 20", "Sommes jusqu’à 7", "Sommes jusqu’à 9", "Les amis de 10", "Doubles et presque-doubles", "Passer 10 avec 9 et 8", "Passer 10 avec 7 et 6"]); // (lot CP « Jusqu'à 20 » : A1-9)
+  assert.deepEqual(noms("A1"), ["Sommes jusqu’à 5", "Ajouter un nombre à 10", "Soustraire et compléter jusqu’à 20", "Sommes jusqu’à 7", "Sommes jusqu’à 9", "Les amis de 10", "Doubles et presque-doubles", "Passer 10 avec 9 et 8", "Passer 10 avec 7 et 6"]); // (lot CP « Jusqu'à 20 » : A1-9)
   // (Lot C2 : le double, puis la moitié ; le nom dit ce que le niveau demande.)
   // (Lot K1b : au CP jusqu'à 10, jusqu'à 20 ; les moitiés du haut à la fin du module.)
   // (Lot V2 : les dizaines, les centaines, 150… 2 500 et 120… 180 ont leur étoile.)
-  assert.deepEqual(noms("M1"), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20", "Doubles en découpant", "Moitiés en découpant", "Doubles de 25 à 90", "Moitiés des centaines paires et des milliers",
-    "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90", "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires", "Doubles et moitiés à savoir"]);
+  assert.deepEqual(noms("M1"), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20", "Double d’un nombre à 2 ou 3 chiffres", "Moitié d’un nombre pair", "Doubles de 25 à 90", "Moitiés de 200, 400… 2 000",
+    "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitié d’un nombre pair jusqu’à 1 000", "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 140, 300, 3 000…", "Doubles et moitiés à savoir"]);
 });
 
 test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile au plus dur dans chaque écriture, puis le plus dur de chaque sorte, jamais ceux de J'apprends", seul(2, () => {
@@ -1826,7 +1826,7 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
   assert.deepEqual(CORE.niveauDe("A2-3").niveau.apprends.manipule.gestes, [3, 10, 10, 10, 10, 10, 10]);
   // Lot 3a : À retenir avec son calcul (celui de « On te montre »).
   assert.equal(CORE.niveauDe("A5-1").niveau.apprends.bilan, "+ 9, c’est + 10 puis − 1\u00a0: 47 + 9 = 47 + 10 − 1 = 56.");
-  assert.equal(CORE.niveauDe("A5-2").niveau.apprends.bilan, "Pour ajouter 19, 29 ou 39, j’ajoute la dizaine d’après, puis je retranche 1\u00a0: 47 + 19 = 47 + 20 − 1 = 66.");
+  assert.equal(CORE.niveauDe("A5-2").niveau.apprends.bilan, "Pour ajouter 19, 29 ou 39, j’ajoute la dizaine d’après, puis je soustrais 1\u00a0: 47 + 19 = 47 + 20 − 1 = 66.");
   // Sur le rekenrek d'A2, la consigne ne donne jamais le nombre cherché.
   [1, 2, 3].forEach(n => assert.doesNotMatch(CORE.niveauDe(`A2-${n}`).niveau.apprends.manipule.consigne, /\d+ perles?\b(?! d’un coup)/));
 });
@@ -2291,11 +2291,11 @@ test("modules lot 2 : les erreurs connues, reconnues avec leur phrase, sans la r
     assert.equal(diagnostic.c, cause, `${texte} → ${reponse} (${diagnostic.texte})`);
   });
   // (Lot C4a, choix de Gwenaël : la phrase dit la méthode du tableau.)
-  assert.equal(CORE.diagnostiquer(impose("A3-2", "534 − 70 = □"), 544).texte.replace(/\u00a0/g, " "), "Tu as fait 7 − 3. Mais on retire 7 dizaines. Je compte en dizaines : 53 − 7.");
+  assert.equal(CORE.diagnostiquer(impose("A3-2", "534 − 70 = □"), 544).texte.replace(/\u00a0/g, " "), "Tu as fait 7 − 3. Mais on soustrait 7 dizaines. Je compte en dizaines : 53 − 7.");
   assert.equal(CORE.diagnostiquer(impose("A3-2", "534 − 70 = □"), 564).texte.replace(/\u00a0/g, " "), "564 : la centaine n’a pas changé. Je compte en dizaines : 53 − 7.");
   assert.equal(CORE.diagnostiquer(impose("A7-2", "82 − 47 = □"), 45).c, 1);
   assert.equal(CORE.diagnostiquer(impose("A4-2", "36 + 47 = □"), 73).texte.replace(/\u00a0/g, " "), "73 : la dizaine n’a pas changé. En ajoutant 7 à 76, on passe 80.");
-  assert.equal(CORE.diagnostiquer(impose("A8-1", "91 − 86 = □"), 15).texte, "15 : tu as retiré chiffre par chiffre, le petit du grand. Les nombres sont proches : pars de 86 et avance jusqu’à 91.");
+  assert.equal(CORE.diagnostiquer(impose("A8-1", "91 − 86 = □"), 15).texte, "15 : tu as soustrait chiffre par chiffre, le petit du grand. Les nombres sont proches : pars de 86 et avance jusqu’à 91.");
   // A4, A7 : le saut qui passe la centaine est en gras (96 + 37 → 33 : le + 30).
   assert.equal(CORE.diagnostiquer(impose("A4-3", "96 + 37 = □"), 33).image.gras, 1);
   // La réponse n'est jamais un nombre que les phrases citent (le saut, le
@@ -2390,7 +2390,7 @@ test("modules lot 2 : les défauts du lot 1 corrigés (phrase de 50 − 2, « à
   assert.doesNotMatch(d9.texte, /\+ 1/);
   // Les écritures nouvelles d'A3 et d'A8 ont leur annonce.
   assert.equal(CORE.annonceDe({forme: "somme"}), "Nouveau : c’est une addition.");
-  assert.equal(CORE.annonceDe({forme: "ecart-trou"}), "Nouveau : on cherche ce qu’on a retiré.");
+  assert.equal(CORE.annonceDe({forme: "ecart-trou"}), "Nouveau : on cherche ce qu’on a soustrait.");
 });
 
 // ------------------------------------------------ modules lot 3 (01/11/2026)
@@ -3158,7 +3158,7 @@ test("modules lot 5 : les erreurs connues, reconnues avec leur phrase, sans la r
   assert.equal(phrase("D3-2", "283 ÷ 100 = □", 28.3), "28,3 : une colonne de moins. Pour ÷ 100, chaque chiffre glisse de 2 colonnes vers la droite.");
   assert.equal(phrase("D4-1", "5,24 + 0,5 = □", 5.29), "5,29 : le 5 n’est pas dans la bonne colonne. 0,5, c’est 5 dixièmes.");
   assert.equal(phrase("D4-3", "2,58 + 0,7 = □", 2.28), "2,28 : la retenue est oubliée. 5 + 7 = 12 dixièmes, et 10 dixièmes font 1 unité.");
-  assert.equal(phrase("D4-1", "7,86 − 0,04 = □", 7.9), "7,9, c’est 7,86 + 0,04. Ici, on retranche : 4 centièmes de moins.");
+  assert.equal(phrase("D4-1", "7,86 − 0,04 = □", 7.9), "7,9, c’est 7,86 + 0,04. Ici, on soustrait : 4 centièmes de moins.");
   // D3 : jamais « zéro », jamais « virgule » dans un refus ou une phrase d'erreur.
   // Aucune phrase ne donne la réponse, ni ne dit « NaN ».
   LOT5.forEach(id => CORE.moduleDe(id).niveaux.forEach(niveau => {

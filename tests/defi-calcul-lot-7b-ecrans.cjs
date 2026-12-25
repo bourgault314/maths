@@ -243,7 +243,7 @@ async function attendreQue(page, lire, essais = 40) {
 
     await cas(`${f} : la carte (lot K1) — un élève au CM2 : les décimaux du lot 7b`, async () => {
       for (const [nom, etage, motifs] of [
-        ["cm2", 5, [/^Doubles : dixièmes/, /^Décimal × 5/, /^÷ 4/]]]) {
+        ["cm2", 5, [/^Double d’un décimal : dixièmes/, /^Décimal × 5/, /^÷ 4/]]]) {
         const s = await ouvrir(nav, base, {largeur, hauteur, parcours: parcoursJusqua(etage)});
         // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
         await pause(s.page, 800);

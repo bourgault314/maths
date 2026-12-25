@@ -57,7 +57,7 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
   assert.equal(fiche.niveaux.length, 10); // (lot 3e-B : L2-7 à L2-10) // (lot 4e-B2 : L2-4 et L2-5 dans les places suivantes ; lot « compléter le cycle 4 » : L2-6)
   assert.equal(fiche.enReserve || 0, 0); // (lot 3e-B : plus rien en réserve) // (lot CP « Jusqu'à 20 » : L2-9 et L2-10 réservées)
   assert.equal(fiche.niveaux.length + (fiche.enReserve || 0), P.NIVEAUX.L2, "la taille de la progression ne bouge pas");
-  assert.deepEqual(CLES.map(cle => espaces(CORE.niveauDe(cle).niveau.nom)), ["Réduire", "Développer : k(a𝑥 + b)", "Factoriser : k𝑥 + kb"]);
+  assert.deepEqual(CLES.map(cle => espaces(CORE.niveauDe(cle).niveau.nom)), ["Réduire une expression", "Développer : 4(5𝑥 + 3)", "Factoriser : 15𝑥 + 10"]);
   CLES.forEach(cle => {
     const {niveau} = CORE.niveauDe(cle);
     assert.equal(niveau.palier, 7, `${cle} : la 5e`);
@@ -282,7 +282,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261225-2"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261225-3"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");
