@@ -8979,20 +8979,21 @@
           phrases.className = "jap-phrases";
           const finir = () => { lieu.innerHTML = AIDES.dessinerImage(pas.fini); };
           finir();
-          // (Leur place est gardée dès l'ouverture : rien ne saute.)
-          const longue = document.createElement("p");
-          longue.className = "jap-phrase";
-          longue.innerHTML = "<span>\u00a0</span><span>\u00a0</span>";
-          phrases.append(longue);
+          // (Leur place est gardée dès l’ouverture : rien ne saute.)
+          const jouer = ou => ANIMATIONS.monter({lieu: ou, phrases, etapes: pas.etapes, dessiner: image => AIDES.dessinerImage(image), ecrire: (e, texte) => AIDES.ecrireTexte(e, lier(texte)), surEtape: () => {}});
+          jouer(document.createElement("div"));
+          phrases.querySelectorAll(".est-la").forEach(p => p.classList.remove("est-la"));
           zone.append(phrases);
+          // (Une étape à la fois, au rythme de l’élève : « Suivant », comme
+          // dans « On te montre ».)
+          let film = null;
           const revoir = japBouton("Revoir les étapes", "secondary", () => {
-            revoir.disabled = true;
-            const film = ANIMATIONS.monter({lieu, phrases, etapes: pas.etapes, dessiner: image => AIDES.dessinerImage(image), ecrire: (e, texte) => AIDES.ecrireTexte(e, lier(texte)), surEtape: () => {}});
-            const suite = () => {
-              if (!lieu.isConnected) return;
-              if (film.rang() < pas.etapes.length - 1) { film.suivant(); setTimeout(suite, 2600); } else revoir.disabled = false;
-            };
-            setTimeout(suite, 1300);
+            // (Le dessin serré pour tenir sur l’écran le reste à chaque étape.)
+            const fini = lieu.querySelector("svg");
+            if (!film && fini && fini.style.maxHeight) { lieu.classList.add("est-serre"); lieu.style.setProperty("--haut-dessin", fini.style.maxHeight); }
+            if (film && film.rang() < pas.etapes.length - 1) film.suivant();
+            else film = jouer(lieu);
+            revoir.textContent = film.rang() < pas.etapes.length - 1 ? "Suivant" : "Revoir les étapes";
           });
           boutons.unshift(revoir);
         } else {

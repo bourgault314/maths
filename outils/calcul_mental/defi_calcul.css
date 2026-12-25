@@ -3070,6 +3070,7 @@ body.jap-jeu #play.livre-nomme .jap-tete { margin-left: clamp(0px, 100vw - 310px
 /* « On te montre » qui bouge : toutes les phrases à la même place, une seule
    visible ; la réponse attend dans sa case. */
 .jap-phrases { display: grid; width: 100%; }
+.jap-cours .est-serre svg { max-height: var(--haut-dessin); }
 .jap-cours > .jap-phrases { margin-top: .6rem; text-align: center; }
 .jap-cours > .jap-phrases .jap-phrase { margin: 0; }
 .jap-phrases > .jap-phrase { grid-area: 1 / 1; visibility: hidden; }
