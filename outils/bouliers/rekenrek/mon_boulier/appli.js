@@ -182,6 +182,7 @@
   const dernieres = {}; // la dernière série jouée à chaque endroit, pour continuer son paquet
   let classeChoisie = garde.classe !== null;
   let T = TEXTES[etat.langue];
+  const TITRE_DE_LA_PAGE = document.title; // pour Google (scripts/lib/seo-textes.mjs), gardé tant que l'anglais n'est pas choisi
 
   function garder() {
     const { langue, classe, palier, bleu, voix, son } = etat;
@@ -1394,7 +1395,7 @@
   function dessiner() {
     T = TEXTES[etat.langue];
     document.documentElement.lang = etat.langue;
-    document.title = `${T.appli} | maths&go`;
+    document.title = etat.langue === "fr" || !memoire.reglages().langue ? TITRE_DE_LA_PAGE : `${T.appli} | maths&go`;
     document.body.classList.toggle("bleu", etat.bleu);
     const focus = document.activeElement?.dataset?.faire && `[data-faire="${document.activeElement.dataset.faire}"]${document.activeElement.dataset.valeur ? `[data-valeur="${document.activeElement.dataset.valeur}"]` : ""}`;
     const signature = [etat.ecran, etat.activite, etat.porte, etat.palier, etat.langue, document.documentElement.dataset.forme].join();
