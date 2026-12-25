@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
-import { hasard, jouer, parcoursComplet, parcoursPire, PIRE, REFERENCE } from "../scripts/generer-parcours-reference-mon-boulier.mjs";
+import { evaluer, hasard, jouer, parcoursComplet, parcoursPire, PIRE, REFERENCE } from "../scripts/generer-parcours-reference-mon-boulier.mjs";
 
 const require = createRequire(import.meta.url);
 const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
+const E = require("../outils/bouliers/rekenrek/mon_boulier/evaluations.js");
 const P = require("../outils/bouliers/rekenrek/mon_boulier/parcours.js");
 const lireJson = (chemin) => JSON.parse(readFileSync(chemin, "utf8"));
 const lire = (chemin) => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
@@ -70,7 +71,7 @@ test("le bilan de l'enfant est le même, lu dans l'appareil ou dans le suivi", (
   assert.ok(questions.length < journal.length);
   assert.equal(r.questions, questions.length);
   assert.equal(r.justes, questions.filter((l) => !l.e.length && !l.h).length);
-  assert.deepEqual([r.jours, r.dernier], [5, "2027-01-02"]);
+  assert.deepEqual([r.jours, r.dernier], [6, "2027-01-03"]);
   assert.equal(P.resumeTuile(parcours).texte, `${r.justes} bonnes réponses`);
   assert.deepEqual(P.resumeTuile(P.creer()), { vide: true, justes: 0, texte: "" });
 });
@@ -131,56 +132,85 @@ test("les parcours de référence du serveur sont à jour", () => {
 test("rien d'autre que des nombres ne part : ni prénom, ni texte, ni voix, ni tracé", () => {
   const feuilles = (x) => (x && typeof x === "object" ? Object.values(x).flatMap(feuilles) : [x]);
   const envoye = P.pourServeur({ ...parcoursComplet(), prenom: "Léa", trace: [[1, 2]] });
-  assert.deepEqual(Object.keys(envoye), ["version", "epoque", "reponses", "carnet"]);
+  assert.deepEqual(Object.keys(envoye), ["version", "epoque", "reponses", "evaluations", "carnet"]);
   assert.ok(feuilles(envoye).every(Number.isInteger));
 });
 
-test("le bilan du professeur : rien n'est affirmé avec trop peu de réponses ; acquise, bloque, nombres ratés et réussis, chiffres à l'envers", () => {
-  const jour = (j, i) => new Date(2026, 11, j, 9, 0, i).getTime();
-  const l = (a, n, i, plus = {}, m = "chiffres", j = 26) => ({ t: jour(j, i), c: 0, a, p: 10, m, n, e: [], ...plus });
-  assert.deepEqual(P.bilanProf([]).nombres, { rates: [], reussis: [] });
-  assert.equal(P.bilanProf([]).suite, "");
-
-  // Quatre erreurs de suite : trop peu pour dire que ça bloque.
-  const quatre = [1, 2, 3, 4].map((n) => l(M.LIRE, n, n, { e: [9] }));
-  assert.deepEqual([P.bilanProf(quatre).competences[0].etat, P.bilanProf(quatre).bloque.length], ["peu", 0]);
-  assert.equal(P.bilanProf([...quatre, l(M.LIRE, 5, 5, { h: 1 })]).bloque[0].phrase, "Lire un nombre, jusqu’à 10");
-
-  // Dix justes en un jour : en cours ; revenues un autre jour : acquise.
-  const dix = Array.from({ length: 10 }, (_, i) => l(M.LIRE, i + 1, i));
-  assert.equal(P.bilanProf(dix).competences[0].etat, "encours");
-  const deuxJours = P.bilanProf([l(M.LIRE, 1, 0, {}, "chiffres", 25), ...dix]);
-  assert.deepEqual(deuxJours.sait.map((e) => e.phrase), ["Lire un nombre, jusqu’à 10"]);
-
-  // Trois réponses à un autre niveau n'effacent pas ce qui est acquis.
-  assert.equal(P.bilanProf([l(M.LIRE, 1, 0, {}, "chiffres", 25), ...dix, ...[1, 2, 3].map((n) => l(M.LIRE, n, 50 + n, { p: 5, h: 1 }))]).competences[0].etat, "acquise");
-
-  // Chaque départ se juge à part, et le conseil suit l'étape qui bloque.
-  const cinq = [25, 26].flatMap((j) => Array.from({ length: 5 }, (_, i) => l(M.CONTINUER, 6 + i, i, {}, "cinq", j)));
-  const r = P.bilanProf([...cinq, ...Array.from({ length: 6 }, (_, i) => l(M.CONTINUER, 13, 100 + i, { e: [12] }, "dix"))]);
-  assert.deepEqual([r.sait[0].phrase, r.bloque[0].phrase], ["Repartir de 5", "Repartir de 10"]);
-  assert.match(r.suite, /à partir de 10/);
-  assert.ok(!r.pasVues.some((x) => x.cle === "calculer"), "le calcul n'est pas annoncé en grande section");
-
-  // Raté deux fois sur trois : souvent raté ; une seule erreur ne suffit pas ; demander l'aide n'est pas se tromper.
-  const n = P.bilanProf([l(M.LIRE, 7, 1, { e: [6] }), l(M.LIRE, 7, 2, { e: [8] }), l(M.LIRE, 7, 3), ...[11, 12].map((i) => l(M.LIRE, 6, i, { h: 1 })), l(M.LIRE, 8, 4, { e: [9] }), ...[5, 6, 7].map((i) => l(M.LIRE, 3, i))]).nombres;
-  assert.deepEqual(n, { rates: [{ n: 7, fois: 2, sur: 3 }], reussis: [3] });
-
-  assert.equal(P.bilanProf([l(M.MANUSCRIT, 63, 1, { v: 3 }, "billes"), l(M.MANUSCRIT, 13, 2, { v: 1 }, "billes")]).competences[0].mesure, "À l’envers : le 3 (2 fois), le 6.");
-  assert.equal(P.enSuites([1, 2, 3, 5, 7, 8]), "1 à 3, 5, 7, 8");
+test("les évaluations : la liste figée est celle de l'appli, et chacune revient à l'identique", () => {
+  // Le rang est dans ce qui est enregistré : une évaluation nouvelle s'ajoute à la fin.
+  assert.deepEqual([...P.EVALUATIONS], E.EVALUATIONS.map((e) => e.id));
+  assert.deepEqual(E.FACONS.filter((m) => !P.PORTES.includes(m)), []);
+  assert.equal(E.REGLE.questions, P.QUESTIONS_MAX);
+  const h = hasard(11);
+  let instant = new Date(2026, 11, 26, 9).getTime();
+  let toutes = P.creer();
+  let combien = 0;
+  for (const [c, { paliers }] of M.CLASSES.entries()) {
+    for (const p of paliers) {
+      for (const a of M.groupes(p, c).flatMap((menu) => M.activites(p, menu, c))) {
+        for (const e of E.pour(c, p, a)) {
+          const une = evaluer(c, p, a, e.id, [0, 4, 9], (instant += 61000), h);
+          assert.deepEqual(P.evaluations(P.noterEvaluation(P.creer(), une)), [une], e.id);
+          toutes = P.noterEvaluation(toutes, une);
+          combien += 1;
+        }
+      }
+    }
+  }
+  assert.ok(combien > P.EVALUATIONS_MAX);
+  assert.equal(P.evaluations(toutes).length, P.EVALUATIONS_MAX);
 });
 
-test("un jeu réussi ne dit rien des autres jeux de sa compétence, et un jeu qui bloque se voit toujours", () => {
-  const serie = (a, m, j, debut, justes, sur) => Array.from({ length: sur }, (_, i) => ({ t: new Date(2026, 11, j, 9, 0, debut + i).getTime(), c: 2, a, p: 20, m, n: 5, e: i < justes ? [] : [4] }));
-  const pair = [...serie(M.PARITE, "nombre", 25, 0, 4, 4), ...serie(M.PARITE, "nombre", 26, 0, 6, 6)];
-  const seul = P.bilanProf(pair);
-  assert.deepEqual(seul.sait.map((e) => e.phrase), ["Pair ou impair, jusqu’à 20"]);
-  assert.equal(seul.competences[0].etat, "encours");
-  const deux = P.bilanProf([...serie(M.CACHEES, "billes", 24, 0, 0, 5), ...pair]);
-  assert.deepEqual([deux.competences[0].etat, deux.bloque.map((e) => e.phrase)], ["bloque", ["Billes cachées, jusqu’à 20"]]);
-  assert.equal(deux.suite, "« Billes cachées », avec des nombres plus petits.");
-  const enlever = P.bilanProf(serie(M.ENLEVER, "seul", 26, 0, 1, 1));
-  assert.deepEqual([enlever.suite, enlever.juge], ["Continuer « J’enlève », jusqu’à 20, avec le boulier.", false]);
+test("une évaluation est à part : ni question d'entraînement, ni perdue entre deux appareils, et une ligne abîmée s'écarte seule", () => {
+  const h = hasard(12);
+  const a = evaluer(0, 10, M.CONSTRUIRE, "construis-oreille", [0, 1, 2], new Date(2026, 11, 26, 9).getTime(), h);
+  const b = evaluer(0, 10, M.LIRE, "lis-chiffres", [], new Date(2026, 11, 27, 9).getTime(), h);
+  const [pa, pb] = [P.noterEvaluation(P.creer(), a), P.noterEvaluation(P.creer(), b)];
+  assert.deepEqual(P.fusionner(pa, pb), P.fusionner(pb, pa));
+  const deux = P.fusionner(pa, pb);
+  assert.deepEqual(P.evaluations(deux), [a, b]);
+  assert.deepEqual(P.fusionner(deux, deux), deux);
+  assert.equal(P.estVide(pa), false);
+  const r = P.resumeProf(deux);
+  assert.deepEqual([r.questions, r.jours, r.dernier], [0, 2, "2026-12-27"]);
+  assert.deepEqual(P.resumeSuivi(deux, "2026-12-27").jours.map((j) => j.lignes[0]), [
+    { questions: 0, justes: 0, evaluations: 1, reussies: 0 }, { questions: 0, justes: 0, evaluations: 1, reussies: 1 }]);
+  // Une réponse notée ensuite ne touche pas aux évaluations.
+  assert.deepEqual(P.evaluations(P.noter(deux, { t: b.t, c: 0, a: M.LIRE, p: 10, m: "chiffres", n: 7, e: [] })), [a, b]);
+  const abime = structuredClone(deux);
+  abime.evaluations[1][4] = 99999;
+  assert.deepEqual(P.evaluations(abime), [b]);
+});
+
+test("trop d'évaluations : la dernière et la dernière réussie de chacune restent", () => {
+  const h = hasard(13);
+  const jour = (i) => new Date(2026, 8, 1, 8, i).getTime();
+  const reussie = evaluer(0, 10, M.LIRE, "lis-chiffres", [], jour(0), h);
+  const seule = evaluer(0, 10, M.FLASH, "flash", [1, 2, 3], jour(1), h);
+  let parcours = [reussie, seule].reduce(P.noterEvaluation, P.creer());
+  for (let i = 0; i < P.EVALUATIONS_MAX + 20; i += 1) parcours = P.noterEvaluation(parcours, evaluer(0, 10, M.LIRE, "lis-chiffres", [0, 1, 2], jour(2 + i), h));
+  const gardees = P.evaluations(parcours);
+  assert.equal(gardees.length, P.EVALUATIONS_MAX);
+  assert.deepEqual(gardees.slice(0, 2), [reussie, seule]);
+});
+
+test("un exercice ouvert depuis Ma classe : l'adresse dit lequel, et la mémoire ne lit ni ne garde rien", () => {
+  const adresse = new URL(P.lienDe({ c: 1, p: 20, a: M.CONSTRUIRE, m: "oreille", dabord: [13, 16] }));
+  assert.equal(adresse.hash, "#voir=1&c=1&p=20&a=1&m=oreille&d=13.16");
+  const appareil = stockage({ "mathsgo-mon-boulier-journal": "[]" });
+  const fenetre = {
+    MonBoulier: M, MonBoulierEvaluations: E, MonBoulierParcours: P, localStorage: appareil, MON_BOULIER_VOIR: { voir: "1" },
+    MonBoulierSuivi: { creer: () => { throw new Error("l'élève de l'onglet ne doit pas être reconnu"); } },
+  };
+  new Function("window", lire("outils/bouliers/rekenrek/mon_boulier/memoire.js"))(fenetre);
+  const memoire = fenetre.MonBoulierMemoire;
+  const serie = M.nouvelleSerie(10, hasard(3), { activite: M.LIRE, porte: "chiffres" });
+  M.repondre(serie, serie.attendu);
+  memoire.noterReponse(serie, { c: 0, a: M.LIRE, m: "chiffres" }, serie.attendu);
+  memoire.noterEvaluation(evaluer(0, 10, M.LIRE, "lis-chiffres", [], Date.now(), hasard(1)));
+  memoire.garderReglages({ classe: 1 });
+  assert.equal(memoire.suivie(), false);
+  assert.deepEqual([appareil.length, appareil.getItem("mathsgo-mon-boulier-journal")], [1, "[]"]);
 });
 
 // Un appareil d'élève sans navigateur : `serveur` répond à chaque lecture ou envoi.
@@ -233,7 +263,7 @@ test("des réponses venues du serveur pendant une question ne prennent pas son d
   let recu = null;
   let parcours = P.creer();
   const fenetre = {
-    MonBoulier: M, MonBoulierParcours: P, localStorage: stockage(),
+    MonBoulier: M, MonBoulierEvaluations: E, MonBoulierParcours: P, localStorage: stockage(),
     MonBoulierSuivi: { creer: (o) => { recu = o.surParcours; return { actif: () => true, lire: () => parcours, ecrire: (p) => { parcours = p; } }; } },
   };
   new Function("window", lire("outils/bouliers/rekenrek/mon_boulier/memoire.js"))(fenetre);
@@ -254,12 +284,6 @@ test("des réponses venues du serveur pendant une question ne prennent pas son d
   recu();
   memoire.noterAide(serie, contexte);
   assert.equal(P.lignes(parcours).length, 1);
-});
-
-test("chaque activité où l'on répond a sa compétence, une seule", () => {
-  const rangees = P.COMPETENCES.flatMap((x) => x.activites);
-  assert.equal(new Set(rangees).size, rangees.length);
-  assert.deepEqual(P.ACTIVITES.map((_, a) => a).filter((a) => !rangees.includes(a)), [M.COMPTER, M.TRACER]);
 });
 
 test("un chiffre à l'envers suit sa réponse, sans compter d'erreur", () => {
@@ -289,7 +313,7 @@ test("les noms des activités de Ma classe sont ceux de l'appli, à leur numéro
 
 test("la page lit le billet avant tout, puis charge le moteur du suivi avant la mémoire", () => {
   const page = lire("outils/bouliers/rekenrek/mon_boulier.html");
-  const ordre = ["MATHSGO_ENTREE", "mon-espace-fenetre.js", "mon_boulier/core.js", "mon_boulier/parcours.js", "code-en-cases.js", "mon_boulier/suivi.js", "mon_boulier/memoire.js", "mon_boulier/appli.js"].map((m) => page.indexOf(m));
+  const ordre = ["MATHSGO_ENTREE", "mon-espace-fenetre.js", "mon_boulier/core.js", "mon_boulier/evaluations.js", "mon_boulier/parcours.js", "code-en-cases.js", "mon_boulier/suivi.js", "mon_boulier/memoire.js", "mon_boulier/appli.js"].map((m) => page.indexOf(m));
   assert.ok(ordre.every((i, k) => i > 0 && (!k || i > ordre[k - 1])), String(ordre));
   assert.equal(new Set([...page.matchAll(/mon_boulier\/[a-z]+\.(?:js|css)\?v=([\w-]+)/g)].map((m) => m[1])).size, 1, "une seule version");
 });

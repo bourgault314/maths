@@ -698,16 +698,16 @@ verifier("le manifeste connaît la page Infos", function () {
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
     // 171 depuis oublier.php (25/12/2026) : l'appli fait oublier l'élève à Mon espace.
-    // 174 depuis Mon boulier (25/12/2026) : ses deux moteurs, prof/mon_boulier_core.js
-    // et prof/mon_boulier_parcours.js, et son image.
-    vrai((bool)preg_match('/^fichiers 174$/m', $manifeste),
-        "le serveur compte 174 fichiers depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
+    // 174 depuis Mon boulier (25/12/2026) : ses quatre fichiers prof/mon_boulier_*.js
+    // et son image ; 176 avec les évaluations.
+    vrai((bool)preg_match('/^fichiers 176$/m', $manifeste),
+        "le serveur compte 176 fichiers depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
     foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'lib/lancement.php', 'images/lancement/1206x2622.png', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
               'lib/evaluation.php', 'prof/defi_tables_core.js', 'prof/coffres-parcours.js', 'prof/flash_anzan_parcours.js',
-              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'prof/defi_calcul_enonces.js', 'prof/defi_calcul_problemes.js', 'prof/defi_calcul_evaluation.js', 'prof/soley-parcours.js', 'prof/mon_boulier_core.js', 'prof/mon_boulier_parcours.js', 'images/menu/mon-boulier.webp', 'lib/evaluation_calcul.php', 'api/evaluation-calcul.php', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
+              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'prof/defi_calcul_enonces.js', 'prof/defi_calcul_problemes.js', 'prof/defi_calcul_evaluation.js', 'prof/soley-parcours.js', 'prof/mon_boulier_core.js', 'prof/mon_boulier_parcours.js', 'prof/mon_boulier_evaluations.js', 'prof/mon_boulier_bilan.js', 'images/menu/mon-boulier.webp', 'lib/evaluation_calcul.php', 'api/evaluation-calcul.php', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
               'vendor/katex-0.18.2/katex.min.js', 'vendor/katex-0.18.2/katex.min.css',
               'vendor/katex-0.18.2/fonts/KaTeX_Main-Regular.woff2'] as $fichier) {
         vrai((bool)preg_match('/^[0-9a-f]{64}  ' . preg_quote($fichier, '/') . '$/m', $manifeste),
@@ -14802,7 +14802,7 @@ verifier("mon-boulier — d'un bout à l'autre : la classe, l'envoi, la lecture,
     $ligne->execute([(int)$eleve['id']]);
     vrai(in_array((int)$ligne->fetchColumn(), [5, 300], true), '« Revenir à… » compte les jours de travail');
     $ligne->closeCursor();
-    foreach (['/prof/mon_boulier_core.js' => 'MonBoulier', '/prof/mon_boulier_parcours.js' => 'MonBoulierParcours'] as $adresse => $marque) {
+    foreach (['/prof/mon_boulier_core.js' => 'MonBoulier', '/prof/mon_boulier_parcours.js' => 'MonBoulierParcours', '/prof/mon_boulier_evaluations.js' => 'MonBoulierEvaluations', '/prof/mon_boulier_bilan.js' => 'MonBoulierBilan'] as $adresse => $marque) {
         $p = page($adresse);
         egal(200, $p['code']);
         vrai(str_contains($p['texte'], $marque), "$adresse est servi");

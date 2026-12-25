@@ -1,0 +1,109 @@
+// La page d'un élève dans Ma classe : _serveur/public/prof/mon_boulier_bilan.js, sans écran.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import test from "node:test";
+import { evaluer, hasard, parcoursComplet, parcoursPire } from "../scripts/generer-parcours-reference-mon-boulier.mjs";
+
+const require = createRequire(import.meta.url);
+const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
+const E = require("../outils/bouliers/rekenrek/mon_boulier/evaluations.js");
+const P = require("../outils/bouliers/rekenrek/mon_boulier/parcours.js");
+const B = require("../_serveur/public/prof/mon_boulier_bilan.js")(M, E, P);
+
+const jour = (j, i = 0) => new Date(2026, 11, j, 9, 0, i).getTime();
+const l = (a, m, n, t, plus = {}) => ({ t, c: 1, a, p: 20, m, n, e: [], ...plus });
+const suite = (a, m, j, justes, sur, plus = {}) => Array.from({ length: sur }, (_, i) => l(a, m, 11 + (i % 9), jour(j, i), i < justes ? plus : { ...plus, e: [10] }));
+const page = (journal, evaluations = []) => B.page(evaluations.reduce(P.noterEvaluation, journal.reduce(P.noter, P.creer())));
+const rangee = (b, id) => b.niveaux.flatMap((n) => n.groupes.flatMap((g) => g.rangees)).find((r) => r.id === id);
+const rate = (une, erreurs) => ({ ...une, q: une.q.map((q, i) => (erreurs[i] ? { ...q, n: erreurs[i][0], k: erreurs[i][0], r: erreurs[i][1] } : { ...q, r: null })) });
+
+test("rien reçu, ou trop peu de réponses : rien n'est affirmé", () => {
+  assert.equal(B.page(null), null);
+  const b = page(suite(M.LIRE, "chiffres", 26, 0, 4));
+  assert.deepEqual([b.reprendre, b.juge, b.prets, b.progres], [[], false, [], []]);
+  assert.equal(rangee(b, "lis-chiffres").etat, "encours");
+});
+
+test("la moitié de réussites ou moins : à reprendre, avec l'erreur, un conseil et l'adresse de l'exercice sur les nombres ratés", () => {
+  const b = page([l(M.LIRE, "chiffres", 13, jour(26, 1), { e: [16] }), l(M.LIRE, "chiffres", 16, jour(26, 2), { e: [13] }), l(M.LIRE, "chiffres", 14, jour(26, 3), { e: [4] }), ...[17, 18, 19].map((n, i) => l(M.LIRE, "chiffres", n, jour(26, 10 + i)))]);
+  assert.equal(b.reprendre.length, 1);
+  const [x] = b.reprendre;
+  assert.deepEqual([x.nom, x.evaluation, x.justes, x.sur, x.precis], ["Je lis, en chiffres, jusqu’à 20", false, 3, 6, "Confond 13 et 16."]);
+  assert.ok(x.conseil);
+  assert.match(x.lien, /#voir=1&c=1&p=20&a=2&m=chiffres&d=13\.16\.14$/);
+});
+
+test("une évaluation ratée est à refaire ; s'entraîner depuis la rend prête ; réussie, elle le reste", () => {
+  const h = hasard(4);
+  const base = evaluer(1, 20, M.CONSTRUIRE, "construis-oreille", [], jour(24), h);
+  const ratee = rate(base, [[13, 16], [16, 13], [15, 14]]);
+  const avant = suite(M.CONSTRUIRE, "oreille", 23, 10, 10);
+  const b = page(avant, [ratee]);
+  assert.equal(rangee(b, "construis-oreille").etat, "refaire", "les bonnes réponses d'avant l'évaluation ne rendent pas prêt");
+  assert.deepEqual([b.reprendre[0].evaluation, b.reprendre[0].justes, b.reprendre[0].precis, b.reprendre[0].conseil],
+    [true, 7, "Confond 13 et 16.", "Dire « treize, dix et trois » en poussant les billes."]);
+  const depuis = page([...avant, ...suite(M.CONSTRUIRE, "oreille", 25, 10, 10)], [ratee]);
+  assert.deepEqual([rangee(depuis, "construis-oreille").etat, depuis.prets.map((x) => x.nom), depuis.reprendre], ["prete", ["Je construis, à l’écoute"], []]);
+  const reussie = { ...base, t: jour(26) };
+  const apres = page([...avant, ...suite(M.CONSTRUIRE, "oreille", 28, 0, 10)], [ratee, reussie, { ...ratee, t: jour(27) }]);
+  assert.equal(rangee(apres, "construis-oreille").etat, "reussie", "ni une évaluation ratée ensuite, ni l'entraînement, n'enlèvent rien");
+  assert.equal(rangee(apres, "construis-oreille").passages.length, 3);
+});
+
+test("la compétence n'est acquise que par l'évaluation : dix justes à l'entraînement disent seulement « prêt »", () => {
+  const b = page(suite(M.LIRE, "chiffres", 26, 10, 10));
+  assert.equal(rangee(b, "lis-chiffres").etat, "prete");
+  assert.equal(b.niveaux[0].reussies, 0);
+});
+
+test("en progrès : les dix dernières contre les dix d'avant", () => {
+  assert.deepEqual(page([...suite(M.LIRE, "chiffres", 24, 4, 10), ...suite(M.LIRE, "chiffres", 25, 9, 10)]).progres, [{ nom: "Je lis, en chiffres", avant: 4, apres: 9 }]);
+  assert.deepEqual(page([...suite(M.LIRE, "chiffres", 24, 8, 10), ...suite(M.LIRE, "chiffres", 25, 9, 10)]).progres, []);
+});
+
+test("un onglet par niveau : le compte des évaluations de l'appli, et le niveau du moment ouvert", () => {
+  const b = page([l(M.LIRE, "chiffres", 7, jour(24), { p: 10 }), l(M.LIRE, "chiffres", 14, jour(26))]);
+  assert.deepEqual(b.niveaux.map((n) => [n.nom, n.courant]), [["Jusqu’à 10", false], ["Jusqu’à 20", true]]);
+  for (const n of b.niveaux) {
+    const attendues = M.groupes(n.p, n.c).flatMap((g) => M.activites(n.p, g, n.c)).flatMap((a) => E.pour(n.c, n.p, a));
+    assert.equal(n.total, attendues.length);
+  }
+  // La grande section et le CP au même palier ne se mélangent pas.
+  assert.deepEqual(page([l(M.LIRE, "chiffres", 7, jour(24), { c: 0, p: 10 }), l(M.LIRE, "chiffres", 7, jour(26), { p: 10 })]).niveaux.map((n) => n.nom), ["GS, jusqu’à 10", "CP, jusqu’à 10"]);
+});
+
+test("les nombres : souvent raté, à revoir, réussi, pas assez vu ; demander l'aide n'est pas se tromper", () => {
+  const b = page([l(M.LIRE, "chiffres", 7, jour(26, 1), { e: [6] }), l(M.LIRE, "chiffres", 7, jour(26, 2), { e: [6] }), l(M.LIRE, "chiffres", 7, jour(26, 3)),
+    ...[4, 5].map((i) => l(M.LIRE, "chiffres", 6, jour(26, i), { h: 1 })), ...[6, 7, 8].map((i) => l(M.LIRE, "chiffres", 3, jour(26, i))), l(M.LIRE, "chiffres", 2, jour(26, 9)),
+    l(M.MANUSCRIT, "billes", 13, jour(26, 20), { v: 1 })]);
+  const etat = (n) => b.nombres.cases[n - 1].etat;
+  assert.deepEqual([etat(7), etat(6), etat(3), etat(2), etat(20)], ["rate", "revoir", "reussi", "non", "non"]);
+  assert.deepEqual([b.nombres.confusions, b.nombres.envers, b.nombres.cases.length], [[{ attendu: 7, repondu: 6, fois: 2 }], [3], 20]);
+});
+
+test("toutes les façons de jouer et toutes les évaluations ont un nom, un conseil et des erreurs lisibles", () => {
+  const h = hasard(9);
+  for (const [c, { paliers }] of M.CLASSES.entries()) {
+    for (const p of paliers) {
+      for (const a of M.groupes(p, c).flatMap((g) => M.activites(p, g, c))) {
+        if (a === M.COMPTER || a === M.TRACER) continue;
+        for (const m of M.portes(c, a, p).filter((x) => x !== "ecoute")) {
+          assert.ok(B.nomDeFacon(a, m) || M.portes(c, a, p).filter((x) => !x.endsWith("-tete")).length === 1, `${a} ${m} : sans nom`);
+          assert.ok(B.conseiller(a, m, p, null), `${a} ${m} : sans conseil`);
+        }
+        const noms = E.pour(c, p, a).map(B.nomDeLEvaluation);
+        assert.equal(new Set(noms).size, noms.length, `${a}, ${p} : ${noms}`);
+        for (const e of E.pour(c, p, a)) {
+          const [x] = page([], [evaluer(c, p, a, e.id, Array.from({ length: 10 }, (_, i) => i), jour(26), h)]).reprendre;
+          assert.match(x.precis, /\d|pair/, e.id);
+          assert.doesNotMatch(`${x.precis}${x.conseil}${x.nom}`, /undefined|NaN|null/, e.id);
+        }
+      }
+    }
+  }
+});
+
+test("le parcours de référence et le plus gros possible se lisent", () => {
+  assert.equal(B.page(parcoursComplet()).evaluations.passees, 5);
+  assert.ok(B.page(parcoursPire()));
+});

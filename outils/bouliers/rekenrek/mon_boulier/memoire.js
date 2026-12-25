@@ -8,27 +8,37 @@
 
   const M = window.MonBoulier;
   const P = window.MonBoulierParcours;
+  const E = window.MonBoulierEvaluations;
   const REGLAGES = "mathsgo-mon-boulier";
   const REGLAGES_ELEVE = "mathsgo-mon-boulier-reglages";
   const JOURNAL = "mathsgo-mon-boulier-journal";
+  const EVALUATIONS = "mathsgo-mon-boulier-evaluations";
+
+  // Un exercice ouvert par le professeur depuis Ma classe : ni l'élève de l'onglet, ni l'appareil ; tout s'oublie en partant.
+  const voir = window.MON_BOULIER_VOIR || null;
 
   function lire(cle) {
+    if (voir) return null;
     try { return window.localStorage.getItem(cle); } catch { return null; }
   }
   function ecrire(cle, texte) {
+    if (voir) return true;
     try { window.localStorage.setItem(cle, texte); return true; } catch { return false; }
   }
 
   let surChangement = () => {};
-  const suivi = window.MonBoulierSuivi && P ? window.MonBoulierSuivi.creer({
+  const suivi = !voir && window.MonBoulierSuivi && P ? window.MonBoulierSuivi.creer({
     surRepere: () => surChangement("repere"),
     surParcours: () => { reprendre(); surChangement("parcours"); },
   }) : null;
   const suivie = () => Boolean(suivi && suivi.actif());
 
   let journal = [];
+  let evaluations = [];
   function reprendre() {
-    journal = suivie() ? P.lignes(suivi.lire()) : M.relireJournal(lire(JOURNAL));
+    const parcours = suivie() ? suivi.lire() : null;
+    journal = parcours ? P.lignes(parcours) : M.relireJournal(lire(JOURNAL));
+    evaluations = parcours ? P.evaluations(parcours) : E.relire(lire(EVALUATIONS));
   }
   reprendre();
 
@@ -55,13 +65,20 @@
   const cleReglages = () => (suivie() ? suivi.cleEleve(REGLAGES_ELEVE) : REGLAGES);
 
   window.MonBoulierMemoire = {
+    voir: () => voir,
     reglages: () => M.relire(lire(cleReglages())),
     garderReglages: (reglages) => { const cle = cleReglages(); if (cle) ecrire(cle, JSON.stringify(reglages)); },
     reponses: () => journal,
     noterReponse(serie, contexte, valeur) { retrouverCourante(serie); M.noter(journal, serie, contexte, valeur, Date.now()); garderDerniere(); },
     noterAide(serie, contexte) { retrouverCourante(serie); M.noterAide(journal, serie, contexte, Date.now()); garderDerniere(); },
     noterCompte(classe, palier) { M.noterCompte(journal, classe, palier, Date.now()); garderDerniere(); },
-    toutEffacer() { if (suivie()) return; journal = []; rangerJournal(); },
+    evaluations: () => evaluations,
+    noterEvaluation(evaluation) {
+      evaluations.push(evaluation);
+      if (suivie()) suivi.ecrire(P.noterEvaluation(suivi.lire(), evaluation));
+      else ecrire(EVALUATIONS, E.ecrire(evaluations));
+    },
+    toutEffacer() { if (suivie()) return; journal = []; evaluations = []; rangerJournal(); ecrire(EVALUATIONS, "[]"); },
 
     // Le suivi : une élève est-elle reconnue ; vient-elle de son espace (même si son lien a expiré) ; sa ligne ; le retour.
     suivie,

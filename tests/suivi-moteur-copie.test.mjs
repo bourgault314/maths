@@ -150,7 +150,7 @@ test("le moteur Solèy servi par suivi.mathsgo.re est la copie exacte de celui d
 });
 
 // Mon boulier (25/12/2026) : le bilan et la progression.
-for (const [nom, copie] of [["core.js", "mon_boulier_core.js"], ["parcours.js", "mon_boulier_parcours.js"]]) {
+for (const [nom, copie] of [["core.js", "mon_boulier_core.js"], ["evaluations.js", "mon_boulier_evaluations.js"], ["parcours.js", "mon_boulier_parcours.js"]]) {
   test(`Mon boulier : ${copie} servi par suivi.mathsgo.re est la copie exacte de celui de l'appli`, () => {
     const original = `outils/bouliers/rekenrek/mon_boulier/${nom}`;
     assert.ok(readFileSync(join(racine, original)).equals(readFileSync(join(racine, "_serveur/public/prof", copie))),

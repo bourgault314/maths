@@ -4,7 +4,8 @@
 //  2. Mon espace (téléphone, tablette debout, ordinateur) : la porte « Mon boulier », le billet, la ligne
 //     « ● Suivi · Léa · CP · Se déconnecter », une réponse
 //     enregistrée au serveur, la flèche vers Mon espace, « C'est toujours toi ? » ;
-//  3. Ma classe : l'onglet Mon boulier et la fiche de Léa.
+//  3. Ma classe : l'onglet Mon boulier et la fiche de Léa ;
+//  4. « Faire ensemble ↗ » : l'exercice exact, et rien n'est lu ni gardé.
 // Hors CI : node tests/mon-boulier-suivi-ecrans.cjs (il faut php dans le PATH).
 // Captures : SORTIE=<dossier> node tests/mon-boulier-suivi-ecrans.cjs
 "use strict";
@@ -18,13 +19,14 @@ const RACINE = path.join(__dirname, "..");
 const SORTIE = process.env.SORTIE || "";
 if (SORTIE) fs.mkdirSync(SORTIE, { recursive: true });
 const M = require(path.join(RACINE, "outils/bouliers/rekenrek/mon_boulier/core.js"));
+const E = require(path.join(RACINE, "outils/bouliers/rekenrek/mon_boulier/evaluations.js"));
 const P = require(path.join(RACINE, "outils/bouliers/rekenrek/mon_boulier/parcours.js"));
 const PAGE = "https://mathsgo.re/outils/bouliers/rekenrek/mon_boulier.html";
 const ESPACE = "https://suivi.mathsgo.re/";
 const FORMATS = [["telephone", { width: 390, height: 844 }], ["tablette", { width: 810, height: 1080 }], ["ordinateur", { width: 1366, height: 657 }]];
 
 // Des séances jouées par le moteur de l'appli, les jours d'avant.
-function parcours(generer, seances) {
+function parcours(generer, seances, evaluations = []) {
   const { hasard, jouer } = generer;
   const h = hasard(26);
   const lignes = [];
@@ -41,7 +43,19 @@ function parcours(generer, seances) {
       instant += 9000;
     }
   }
-  return P.pourServeur(lignes.reduce(P.noter, P.creer()));
+  const passees = evaluations.map(([jours, c, p, a, id, erreurs]) => {
+    const t = new Date();
+    t.setDate(t.getDate() - jours);
+    t.setHours(0, 58, 0, 0);
+    const e = E.pour(c, p, a).find((x) => x.id === id);
+    const faux = new Map(erreurs);
+    const vus = new Set();
+    // Le tirage est refait jusqu'à contenir les nombres que l'on veut voir ratés.
+    let series;
+    do series = E.tirer(e, [], h); while (erreurs.some(([n]) => !series.some((x) => x.attendu === n)));
+    return { t: t.getTime(), c, p, e: id, s: E.REGLE.valide, q: series.map((x) => { const rate = faux.has(x.attendu) && !vus.has(x.attendu); vus.add(x.attendu); return E.ligne(x, rate ? faux.get(x.attendu) : null); }) };
+  });
+  return P.pourServeur(passees.reduce(P.noterEvaluation, lignes.reduce(P.noter, P.creer())));
 }
 
 const portLibre = () => new Promise((r) => { const t = require("node:net").createServer(); t.listen(0, "127.0.0.1", () => { const n = t.address().port; t.close(() => r(n)); }); });
@@ -50,9 +64,13 @@ async function demarrer() {
   const generer = await import("../scripts/generer-parcours-reference-mon-boulier.mjs");
   const etats = {
     "Léa": parcours(generer, [
-      [9, 0, M.CONSTRUIRE, 10, "oreille", 10, [6]], [8, 0, M.LIRE, 10, "chiffres", 12, [6, 7]], [6, 0, M.CONTINUER, 10, "cinq", 10], [5, 0, M.CONTINUER, 10, "cinq", 10],
-      [5, 0, M.LIRE, 10, "chiffres", 14, [7]], [3, 0, M.CONSTRUIRE, 10, "oreille", 10], [3, 0, M.MANUSCRIT, 10, "billes", 8, [6]],
-      [2, 0, M.FLASH, 10, "flash-5", 10, [7, 8, 9]], [1, 0, M.CONTINUER, 10, "dix", 10, [12, 13, 15], [14, 16]], [1, 0, M.COMPARER, 10, "plus", 3]]),
+      [9, 1, M.CONSTRUIRE, 10, "oreille", 10], [8, 1, M.LIRE, 10, "chiffres", 12, [7]], [7, 1, M.CONTINUER, 10, "cinq", 10],
+      [6, 1, M.CONSTRUIRE, 20, "chiffres", 12], [6, 1, M.LIRE, 20, "chiffres", 12, [14]], [5, 1, M.CONTINUER, 20, "dix", 10, [12, 13, 14, 15, 16, 17]],
+      [4, 1, M.CONSTRUIRE, 20, "oreille", 20, [13, 16, 12]], [3, 1, M.CONTINUER, 20, "dix", 10, [13]], [3, 1, M.MANUSCRIT, 20, "billes", 8, [6]],
+      [2, 1, M.CONSTRUIRE, 20, "lettres", 12, [15]], [2, 1, M.COMPARER, 20, "plus-tete", 10], [2, 1, M.COMPARER, 20, "moins-tete", 10, [3]],
+      [2, 1, M.FLASH, 20, "flash-2", 6], [1, 1, M.AJOUTER, 20, "passage", 10, [12, 13, 14, 15]]],
+    [[8, 1, 10, M.CONSTRUIRE, "construis-oreille", []], [7, 1, 10, M.LIRE, "lis-chiffres", [[7, 6]]], [6, 1, 10, M.CONTINUER, "continue", []],
+      [5, 1, 20, M.CONSTRUIRE, "construis-chiffres", []], [4, 1, 20, M.LIRE, "lis-chiffres", [[14, 4]]], [1, 1, 20, M.CONSTRUIRE, "construis-oreille", [[13, 16], [16, 13], [15, 14]]]]),
     "Noé": parcours(generer, [[2, 1, M.LIRE, 20, "chiffres", 30, [13, 16]]]),
   };
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-test-mon-boulier-"));
@@ -168,8 +186,12 @@ async function eleve(nav, s, format, vp) {
   await page.evaluate(() => {
     const serie = MonBoulier.nouvelleSerie(10, Math.random, { activite: MonBoulier.LIRE, porte: "chiffres" });
     MonBoulierMemoire.noterAide(serie, { c: 0, a: serie.activite, m: serie.porte });
+    // Une évaluation finie, comme à la dernière question.
+    const e = MonBoulierEvaluations.pour(1, 20, MonBoulier.CONSTRUIRE)[1];
+    MonBoulierMemoire.noterEvaluation({ t: Date.now(), c: 1, p: 20, e: e.id, s: 8, q: MonBoulierEvaluations.tirer(e).map((x) => MonBoulierEvaluations.ligne(x, null)) });
   });
   await page.waitForTimeout(2000);
+  assert.equal(P.evaluations(await s.lire(0)).at(-1).e, "construis-chiffres", `${format} : l'évaluation est au serveur`);
   assert.equal(P.lignes(await s.lire(0)).at(-1).h, 1, `${format} : l'aide est au serveur`);
   await page.locator(".apres[data-faire=bilan]").click();
   await page.waitForTimeout(500);
@@ -221,7 +243,7 @@ async function professeur(nav, s, format, vp) {
   await page.goto(`${ESPACE}prof/index.php`);
   await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
   await page.evaluate(() => { document.getElementById("lc-aider").open = true; });
-  await page.waitForFunction(() => /Léa[\s\S]*Repartir de 10/.test(document.getElementById("lc-aider").innerText), null, { timeout: 20000 });
+  await page.waitForFunction(() => /Léa[\s\S]*Je construis, à l’écoute, jusqu’à 20/.test(document.getElementById("lc-aider").innerText.replace(/\s/g, " ")), null, { timeout: 20000 });
   await photo(page, `${format}-6a-la-classe`);
   await page.evaluate(() => document.querySelector('#choix-appli [data-appli="mon-boulier"]').click());
   await page.waitForFunction(() => !document.getElementById("entete-mon-boulier").hidden && /Léa/.test(document.getElementById("corps").textContent), null, { timeout: 30000 });
@@ -230,18 +252,41 @@ async function professeur(nav, s, format, vp) {
   await photo(page, `${format}-6-ma-classe`);
   const tableau = await page.evaluate(() => [...document.querySelectorAll("#corps tr")].map((tr) => tr.innerText.replace(/\s+/g, " ").trim()));
   assert.equal(tableau.length, 3);
-  assert.match(tableau.join("\n"), format === "telephone" ? /Léa bloque : Repartir de 10/ : /Léa .*Repartir de 10/);
+  assert.match(tableau.join("\n"), format === "telephone" ? /Léa bloque : Je construis, à l’écoute, jusqu’à 20/ : /Léa .*Je construis, à l’écoute, jusqu’à 20/);
   await page.evaluate(() => [...document.querySelectorAll("#corps tr")].find((tr) => /Léa/.test(tr.textContent)).querySelector("button.lien-eleve").click());
   await page.waitForTimeout(900);
   const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
-  assert.match(fiche, /Ce qui est su[\s\S]*Ce qui bloque[\s\S]*Quoi faire ensuite[\s\S]*Souvent ratés[\s\S]*Compétence par compétence[\s\S]*Tout le détail/);
-  assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : la fiche ne déborde pas`);
+  assert.match(fiche, /Dernière séance hier[\s\S]*À reprendre avec Léa[\s\S]*Évaluation à refaire, 7 sur 10\. Confond 13 et 16\.[\s\S]*treize, dix et trois[\s\S]*Prêt à évaluer[\s\S]*En progrès[\s\S]*Où en est Léa[\s\S]*Les nombres[\s\S]*Ses dernières séances[\s\S]*Toutes ses réponses[\s\S]*Comment c’est jugé/);
+  const tient = async (quoi) => assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : ${quoi} ne déborde pas`);
+  await tient("la fiche");
   await photo(page, `${format}-7-fiche`);
-  if (SORTIE && format === "ordinateur") { await page.setViewportSize({ width: vp.width, height: 1500 }); await page.waitForTimeout(400); await photo(page, "ordinateur-8-fiche-entiere"); }
-  if (SORTIE && format === "telephone") { await page.setViewportSize({ width: vp.width, height: 1700 }); await page.waitForTimeout(400); await photo(page, "telephone-8-fiche-entiere"); }
-  await page.locator("#fe-contenu .mb-detail > summary").click();
-  assert.match(await page.evaluate(() => document.getElementById("fe-contenu").innerText), /Par exercice[\s\S]*Ses erreurs/);
-  assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : le détail ne déborde pas`);
+  if (SORTIE) { await page.setViewportSize({ width: vp.width, height: format === "ordinateur" ? 1500 : 2700 }); await page.waitForTimeout(400); await photo(page, `${format}-8-fiche-entiere`); await page.setViewportSize(vp); }
+  await page.locator(".mb-paliers button", { hasText: "10" }).first().click();
+  await page.locator(".mb-groupes summary").first().click();
+  assert.match(await page.locator(".mb-groupes").innerText(), /Je construis, à l’écoute[\s\S]*✓ 10 sur 10/, `${format} : le niveau d'avant`);
+  await tient("un autre niveau");
+  await page.locator("#fe-contenu .mb-bas summary", { hasText: "Toutes ses réponses" }).click();
+  await page.locator("#fe-contenu .mb-bas summary", { hasText: "Comment" }).click();
+  assert.match(await page.locator("#fe-contenu .mb-bas").innerText(), /Par exercice[\s\S]*Ses erreurs/);
+  await tient("le détail");
+
+  // « Faire ensemble ↗ » : Je construis à l'écoute, sur un des nombres ratés ; l'appareil et le serveur ne reçoivent rien.
+  const avant = JSON.stringify(await s.lire(0));
+  const [appli] = await Promise.all([ctx.waitForEvent("page"), page.locator(".mb-reprendre a").first().click()]);
+  await appli.waitForSelector("main.jeu");
+  await appli.waitForTimeout(500);
+  assert.match(await appli.locator(".haut").innerText(), /Je construis/);
+  await photo(appli, `${format}-9-faire-ensemble`);
+  assert.ok(await appli.evaluate(() => {
+    const serie = MonBoulier.nouvelleSerie(20, Math.random, { activite: MonBoulier.CONSTRUIRE, porte: "oreille" });
+    MonBoulier.repondre(serie, serie.attendu);
+    MonBoulierMemoire.noterReponse(serie, { c: 1, a: serie.activite, m: serie.porte }, serie.attendu);
+    MonBoulierMemoire.garderReglages({ classe: 1 });
+    return MonBoulierMemoire.reponses().length === 1;
+  }));
+  await appli.waitForTimeout(1500);
+  assert.deepEqual(await appli.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("mathsgo-mon-boulier"))), [], `${format} : rien sur l'appareil`);
+  assert.equal(JSON.stringify(await s.lire(0)), avant, `${format} : rien au serveur`);
   assert.deepEqual(ctx.erreurs, [], `${format} : aucune erreur de page`);
   await ctx.close();
   return { format, tableau, fiche };
@@ -253,7 +298,7 @@ async function professeur(nav, s, format, vp) {
   const nav = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {});
   try {
     await sansCode(nav, s);
-    for (const [format, vp] of FORMATS) console.log(JSON.stringify(await eleve(nav, s, format, vp)));
+    if (!process.env.PROF) for (const [format, vp] of FORMATS) console.log(JSON.stringify(await eleve(nav, s, format, vp)));
     for (const [format, vp] of [FORMATS[0], FORMATS[2]]) console.log(JSON.stringify(await professeur(nav, s, format, vp), null, 1));
   } finally {
     await nav.close();

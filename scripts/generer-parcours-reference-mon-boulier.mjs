@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
+const E = require("../outils/bouliers/rekenrek/mon_boulier/evaluations.js");
 const P = require("../outils/bouliers/rekenrek/mon_boulier/parcours.js");
 
 // Un tirage qui rend toujours la même suite.
@@ -42,6 +43,13 @@ export function jouer(journal, serie, classe, fautes, instant, h, aide = false) 
   return journal;
 }
 
+// Une évaluation passée comme dans la page ; `fautes` : le rang des questions ratées.
+export function evaluer(classe, palier, activite, id, fautes, instant, h) {
+  const e = E.pour(classe, palier, activite).find((x) => x.id === id);
+  const q = E.tirer(e, [], h).map((serie, i) => E.ligne(serie, fautes.includes(i) ? (serie.attendu ? serie.attendu - 1 : serie.attendu + 1) : null));
+  return { t: Math.floor(instant / 1000) * 1000, c: classe, p: palier, e: id, s: E.REGLE.valide, q };
+}
+
 const minuit = (jour) => { const [a, m, j] = jour.split("-").map(Number); return new Date(a, m - 1, j, 16, 0, 0).getTime(); };
 
 export function parcoursComplet() {
@@ -66,6 +74,10 @@ export function parcoursComplet() {
     }
   }
   for (const ligne of lignes) parcours = P.noter(parcours, ligne);
+  for (const [jour, c, p, a, id, fautes] of [
+    ["2026-12-30", 0, 10, M.CONSTRUIRE, "construis-oreille", [1, 4, 7]], ["2027-01-02", 0, 10, M.CONSTRUIRE, "construis-oreille", [2]],
+    ["2027-01-03", 0, 10, M.COMPARER, "compare", [0, 5, 6]], ["2027-01-03", 0, 10, M.PROBLEMES, "problemes", [3]], ["2027-01-03", 1, 20, M.RANGER, "range", [0, 9]],
+  ]) parcours = P.noterEvaluation(parcours, evaluer(c, p, a, id, fautes, (instant = Math.max(instant + 1000, minuit(jour))), h));
   return P.pourServeur(parcours);
 }
 
@@ -81,8 +93,15 @@ export function parcoursPire() {
     return [jour, seconde, situation, 10200, 4003, 2001];
   });
   for (let i = 0; i < P.REPONSES_MAX / P.PAR_LISTE; i += 1) reponses[i + 1] = rangees.slice(i * P.PAR_LISTE, (i + 1) * P.PAR_LISTE).flat();
+  // Des nombres à ranger, tous ratés : la question la plus longue.
+  const question = [(P.PORTES.length - 1) * 101 + 100, 100, 1000, 10403, 10403];
+  const evaluations = {};
+  for (let i = 0; i < P.EVALUATIONS_MAX; i += 1) {
+    const situation = ((P.EVALUATIONS.length - 1 - (i % 3)) * 8 + P.PALIERS.length - 1) * 4 + 3;
+    (evaluations[1 + Math.floor(i / P.EVALUATIONS_PAR_LISTE)] ||= []).push(20814, 80000 + i, situation, 10 * 21 + 10, ...Array(P.QUESTIONS_MAX).fill(question).flat());
+  }
   const carnet = Object.fromEntries(Array.from({ length: P.JOURS_MAX }, (_, i) => [20814 - P.JOURS_MAX + 1 + i, [99999, 99999]]));
-  return P.pourServeur({ version: P.VERSION, epoque: 1000000, reponses, carnet });
+  return P.pourServeur({ version: P.VERSION, epoque: 1000000, reponses, evaluations, carnet });
 }
 
 export const REFERENCE = fileURLToPath(new URL("../_serveur/tests/parcours-reference-mon-boulier.json", import.meta.url));
