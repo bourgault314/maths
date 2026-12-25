@@ -465,7 +465,6 @@
   @keyframes mt-flash{0%{opacity:0}66.67%{opacity:0}67.78%{opacity:1}71.11%{opacity:0}100%{opacity:0}}
   @keyframes mt-hoche{0%{transform:rotate(0)}71.43%{transform:rotate(0)}75.71%{transform:rotate(-14deg)}80%{transform:rotate(4deg)}84.29%{transform:rotate(-12deg)}90%{transform:rotate(0)}100%{transform:rotate(0)}}
   /* films : fin */
-  /* 25/12/2026 : battements de pieds, bouée verte (64 s), plongeurs (84 s), coureurs du Grand Raid, nuages qui changent de forme */
   .anim.mt-battement{animation-name:mt-battement;transform-origin:0 0;} @keyframes mt-battement{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(17deg)}}
   .anim.mt-palme{animation-name:mt-palme;transform-origin:0 0;} @keyframes mt-palme{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(16deg)}}
   .anim.mt-raid{animation-name:mt-raid;animation-timing-function:linear;} @keyframes mt-raid{0%{transform:translate(0,3px)}20%{transform:translate(300px,-2px)}45%{transform:translate(690px,2px)}70%{transform:translate(1070px,-2px)}100%{transform:translate(1560px,3px)}}
@@ -488,9 +487,6 @@
   @keyframes mt-pl-fond1{0%,28%{opacity:0;transform:translate(0,-14px)}33%{opacity:1;transform:translate(8px,2px)}46%{opacity:1;transform:translate(30px,10px)}56%{opacity:1;transform:translate(20px,3px)}65%{opacity:1;transform:translate(4px,-3px)}69%,100%{opacity:0;transform:translate(-4px,-14px)}}
   .anim.mt-pl-tetes{animation-name:mt-pl-tetes;} @keyframes mt-pl-tetes{0%,68%{opacity:0;transform:translateY(4px)}70%{opacity:1;transform:translateY(0)}73%{opacity:1;transform:translateY(1px)}76%{opacity:1;transform:translateY(0)}79%,100%{opacity:0;transform:translateY(-1px)}}
   .anim.mt-bulle{animation-name:mt-bulle;animation-timing-function:ease-out;} @keyframes mt-bulle{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translate(3px,-17px)}}
-  .anim.mt-nf{animation-name:mt-nf;} .anim.mt-nf-va{animation-name:mt-nf-va;animation-timing-function:linear;} .anim.mt-nf-traits{animation-name:mt-nf-traits;}
-  @keyframes mt-nf{0%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(var(--as))}8%,20%{opacity:1;transform:translate(var(--ax),var(--ay)) scale(var(--as))}40%,72%{opacity:1;transform:translate(var(--bx),var(--by)) scale(var(--bs))}90%{opacity:1;transform:translate(var(--ax),var(--ay)) scale(var(--as))}100%{opacity:0;transform:translate(var(--ax),var(--ay)) scale(var(--as))}}
-  @keyframes mt-nf-va{0%{transform:translateX(-14px)}100%{transform:translateX(14px)}} @keyframes mt-nf-traits{0%,40%{opacity:0}46%,68%{opacity:1}73%,100%{opacity:0}}
   /* les scènes tirées au sort (`HASARD`, ui.js) : au repos, aucune animation, donc aucun calque.
      Une scène ' cache' est invisible au repos ; animations coupées ou monde fermé, chacune montre
      son dessin immobile (les grimpeurs dans la paroi) ou rien (opacité 0). */
