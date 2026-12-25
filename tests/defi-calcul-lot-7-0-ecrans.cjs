@@ -250,7 +250,7 @@ async function attendreQue(page, lire, essais = 40) {
       assert.ok(memePlace(await place(s.page, ".place-value-tool"), tableau), "le tableau ne bouge pas");
       assert.equal(await texte(s.page, ".glisse-consigne"), "Glisse vers la colonne qui brille.");
       await photo(s.page, `${f}-glisse-montre`);
-      await s.page.click("[data-place-value-source]");
+      await s.page.click("[data-place-value-source].dc-montre");
       await s.page.click(".place-value-head.dc-montre");
       await pause(s.page, 500);
       assert.equal((await appel(s.page, "glisse")).fini, true, "le geste refait est pris");

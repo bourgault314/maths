@@ -1176,9 +1176,16 @@
   // Rend {detruire, mesurer, deborde, fini, decalage}. La bande émet
   // l'événement « decalage » ({detail: {decalage, accepte}}) à chaque arrêt.
   //
-  // On fait glisser la bande grise (doigt, souris), ou on touche le chiffre
-  // des unités puis sa colonne d'arrivée ; au clavier, ← → font glisser
+  // On fait glisser la bande grise (doigt, souris), ou on touche un chiffre
+  // puis sa colonne d'arrivée ; au clavier, ← → font glisser
   // d'une colonne, Entrée lâche la bande.
+  // Le geste à montrer : le chiffre des unités et sa colonne d'arrivée. S'il
+  // sort du tableau (850 ÷ 10 dans un tableau d'entiers), le chiffre qui
+  // devient celui des unités : le 5, des dizaines aux unités.
+  function gesteDuGlisse(colonnes, decalage) {
+    const unites = colonnes.indexOf(0);
+    return colonnes[unites - decalage] === undefined ? {de: unites + decalage, vers: unites} : {de: unites, vers: unites - decalage};
+  }
   function glisseNombres(zone, options) {
     const {depart, colonnes, decalage: attendu, consigne: texteConsigne, refus: texteRefus = null, traces = [], surFini = null, sansReponse = false} = options;
     const nombreColonnes = colonnes.length;
@@ -1249,12 +1256,18 @@
       cellule.textContent = chiffre;
       return cellule;
     });
-    const source = fixes[indexUnites];
-    source.dataset.placeValueSource = "";
-    source.setAttribute("role", "button");
-    source.tabIndex = 0;
-    source.setAttribute("aria-pressed", "false");
-    source.setAttribute("aria-label", "Choisir le chiffre des unités, puis sa colonne d’arrivée");
+    // (Tout chiffre du nombre se touche ; le premier au clavier est celui du
+    // geste à montrer.)
+    const geste = gesteDuGlisse(colonnes, attendu);
+    const sources = fixes.filter((cellule, index) => cellule.textContent.trim() || index === geste.de);
+    sources.forEach(source => {
+      const rang = colonnes[fixes.indexOf(source)];
+      source.dataset.placeValueSource = "";
+      source.setAttribute("role", "button");
+      source.tabIndex = source === fixes[geste.de] ? 0 : -1;
+      source.setAttribute("aria-pressed", "false");
+      source.setAttribute("aria-label", `Choisir le chiffre des ${RANGS[rang].toLowerCase()}, puis sa colonne d’arrivée`);
+    });
     const fixe = ligne("place-value-fixed-row", fixes);
     if (virgule) {
       // La virgule, fixe, entre les unités et les dixièmes.
@@ -1334,8 +1347,7 @@
     const MONTRE_GLISSE = "Glisse vers la colonne qui brille.";
     const consigneCourante = () => (suivi.insiste ? MONTRE_GLISSE : texteConsigne);
     function montrerGeste() {
-      const cible = titres[indexUnites - attendu];
-      [source, cible].forEach(element => { if (element) element.classList.toggle("dc-montre", suivi.montre && !etat.fini); });
+      [fixes[geste.de], titres[geste.vers]].forEach(element => { element.classList.toggle("dc-montre", suivi.montre && !etat.fini); });
     }
     function leverRefus() {
       clearTimeout(etat.refus);
@@ -1380,39 +1392,44 @@
       montrerGeste();
       bloc.classList.add("est-finie");
       barre.setAttribute("aria-disabled", "true");
-      source.removeAttribute("tabindex");
+      sources.forEach(source => source.removeAttribute("tabindex"));
       ecrireChiffres(etat.decalage);
       ecrireTraces();
       if (typeof surFini === "function") surFini();
     }
 
-    // ---- toucher le chiffre des unités, puis sa colonne d'arrivée
+    // ---- toucher un chiffre, puis sa colonne d'arrivée
+    let choisie = null;
     const finirChoix = () => {
+      choisie = null;
       outil.classList.remove("tap-selecting");
-      source.setAttribute("aria-pressed", "false");
+      sources.forEach(source => source.setAttribute("aria-pressed", "false"));
       titres.forEach(titre => { titre.removeAttribute("tabindex"); titre.removeAttribute("role"); });
     };
-    const basculerChoix = () => {
+    const basculerChoix = source => {
       if (etat.fini) return;
-      const actif = !outil.classList.contains("tap-selecting");
+      const actif = choisie !== source;
       finirChoix();
       if (!actif) return;
+      choisie = source;
       outil.classList.add("tap-selecting");
       source.setAttribute("aria-pressed", "true");
       titres.forEach(titre => { titre.tabIndex = 0; titre.setAttribute("role", "button"); });
     };
-    source.addEventListener("click", basculerChoix);
-    source.addEventListener("keydown", event => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      event.stopPropagation();
-      basculerChoix();
+    sources.forEach(source => {
+      source.addEventListener("click", () => basculerChoix(source));
+      source.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopPropagation();
+        basculerChoix(source);
+      });
     });
     titres.forEach(titre => {
       const choisir = () => {
-        if (!outil.classList.contains("tap-selecting") || etat.fini) return;
+        if (!choisie || etat.fini) return;
         mesurer();
-        appliquer(indexUnites - Number(titre.dataset.placeValueTarget), true);
+        appliquer(fixes.indexOf(choisie) - Number(titre.dataset.placeValueTarget), true);
         finirChoix();
         barre.focus?.({preventScroll: true});
         lacher();
@@ -5896,10 +5913,13 @@
       const x = G + k * w;
       const prise = aPrendre ? prises.includes(k) : k === 0 && fini;
       s += `<rect data-case="${k}" x="${x.toFixed(2)}" y="${y2}" width="${w.toFixed(2)}" height="${hCase}" fill="${prise ? PARTS.clair : "#fff"}"/>`;
+      // (Le doigt posé sur une bille touche sa case.)
+      s += '<g pointer-events="none">';
       rangeesDe(tours, parCase, x + w / 2, y2 + hCase / 2).forEach(([bx, by], b) => {
         const neuve = !fini && !(aPrendre && partage) && b === tours - 1;
         s += bille(bx, by, prise ? bleu : neuve ? "#e5f7eb" : "#dbe6f5", neuve ? FRACTIONS.trouve : encre, neuve ? 2.6 : 1.6);
       });
+      s += "</g>";
     }
     s += `<rect x="${G}" y="${y1}" width="${L}" height="${hTas}" fill="none" stroke="${encre}" stroke-width="2.6" pointer-events="none"/>`;
     for (let k = 0; k < d; k += 1) s += `<rect x="${(G + k * w).toFixed(2)}" y="${y2}" width="${w.toFixed(2)}" height="${hCase}" fill="none" stroke="${encre}" stroke-width="2.6" pointer-events="none"/>`;
@@ -12593,6 +12613,7 @@
     bandeApres,
     zerosDePosition,
     glisseNombres,
+    gesteDuGlisse,
     TABLEAU,
     planTableau,
     tableauFleches,
