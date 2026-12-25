@@ -259,7 +259,7 @@ function fondSVG(w,W,H,anim){
   }else if(w==='usine'){
     /* le mur de briques de la sucrerie, et les grandes roues qui tournent derrière */
     let br='';for(let y=0,k=0;y<H;y+=50,k++)for(let x=k%2?-50:0;x<W;x+=100)br+=`<rect x="${x+2}" y="${y+2}" width="96" height="46" rx="4" fill="${(x*3+y*7)%400<100?'#392422':'#321f1d'}"/>`;
-    const roue=(cx,cy,r,n,sens,T)=>`<g opacity=".5">${engrenage(cx,cy,r,n,'#3f2c2b','#241615',5)}<circle cx="${cx}" cy="${cy}" r="${r*.55}" fill="none" stroke="#241615" stroke-width="5"/>${anim?`<animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="${360*sens} ${cx} ${cy}" dur="${T}s" repeatCount="indefinite"/>`:''}</g>`;
+    const roue=(cx,cy,r,n,sens,T)=>`<g opacity=".5"><g${animAttr(anim,sens>0?'a-roue':'a-roue inverse',0,T)}>${pivotSVG(cx,cy,r+2)}${engrenage(cx,cy,r,n,'#3f2c2b','#241615',5)}<circle cx="${cx}" cy="${cy}" r="${r*.55}" fill="none" stroke="#241615" stroke-width="5"/></g></g>`;
     s+=`${br}${roue(W*.17,H*.3,150,14,1,70)}${roue(W*.17+238,H*.3+118,118,11,-1,55)}${roue(W*.88,H*.8,170,16,1,80)}`;
   }
   return fond+(s?`<svg class="fond-decor" width="${W}" height="${H}" overflow="hidden">${s}</svg>`:'');

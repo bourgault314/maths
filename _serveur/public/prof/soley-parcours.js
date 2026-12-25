@@ -1178,7 +1178,7 @@
 
   // ------------------------------------------------------------ Les réglages de la classe
   // Ce que le serveur rendra avec l'identité (étape 4, plan B4 : « reglages.
-  // soley.mondes », numéros 1 à 9 ; « reglages.soley.progression », un
+  // soley.mondes », numéros 1 à 10 ; « reglages.soley.progression », un
   // booléen) → une liste propre ou null (tout ouvert), un booléen ou null
   // (rien de réglé). Dans le doute, on ouvre. Le jeu ne les applique pas
   // encore : le client les range dans l'onglet, liés au code, comme Coffres.

@@ -2481,7 +2481,7 @@ function openLevel(i){
   if(jeuBloque())return;
   clearCeleb();
   if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
-  cur=i;VIRGULE=!!LV[i].virgule;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
+  VIRGULE=!!LV[i].virgule;cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
   suiviNoter('ouverture',lvId(i));
   commencerTravail(i);
   document.getElementById('boardbox').classList.remove('shake');   /* niveau quitté en pleine secousse */

@@ -1002,6 +1002,8 @@ body.immersive.horsjeu #fsquit{display:block;}
   @keyframes a-bulle{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-150px);opacity:0}}
   .a-reflets{animation-name:a-reflets;animation-timing-function:linear;}
   @keyframes a-reflets{from{transform:translate(0,0)}to{transform:translate(-140px,-160px)}}
+  .a-roue{animation-name:a-roue;animation-timing-function:linear;transform-box:fill-box;transform-origin:50% 50%;} .a-roue.inverse{animation-direction:reverse;}
+  @keyframes a-roue{to{transform:rotate(360deg)}}
   .a-taches{animation-name:a-taches;}
   @keyframes a-taches{0%,100%{transform:translate(-18px,-6px)}50%{transform:translate(18px,8px)}}
   .a-nuage{animation-name:a-nuage;animation-timing-function:linear;}

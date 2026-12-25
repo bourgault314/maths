@@ -965,7 +965,7 @@ function niveauSuivant(i){
 }
 const reussisMonde=wid=>idxSeuil(wid).filter(i=>save.done[lvId(i)]).length;
 const parNiveau=i=>LV[i].sol.length;
-const seuilMonde=wi=>wi<=0?0:Math.ceil(5*idxSeuil(WORLDS[wi-1].id).length/8);
+const seuilMonde=wi=>wi<=0?0:Math.ceil(5*idxSeuil(WORLDS[wi].aCote||WORLDS[wi-1].id).length/8);
 const decouvertesMonde=wid=>idxMonde(wid).filter(i=>LV[i].dec);
 const decouvertesReussies=wid=>decouvertesMonde(wid).filter(i=>save.done[lvId(i)]).length;
 /* LE CHEMIN DE L'ÉCOLE (08/2026, règle de Gwenael) : réussir un monde-école ouvre
