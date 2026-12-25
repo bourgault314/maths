@@ -45,6 +45,8 @@
   const difficile = (s) => s.termes.every((x) => x >= 6 && x <= 9);
   const tout = () => [N(10, () => true)];
 
+  const N3 = (gestes, combien) => F(["etapes"], combien, (s) => s.gestes === gestes, PIEGE);
+
   const EVALUATIONS = [];
   // portes : les façons de jouer que l'évaluation mélange, ou une fonction de celles que l'appli propose.
   // depuis : la classe où elle commence ; prets : ce qu'il faut réussir à l'entraînement avant, si ce n'est pas « portes » ;
@@ -92,7 +94,7 @@
   ajouter("moities", MOITIES, TOUS, (p) => p.slice(-1), (p) => (p <= 20 ? tout() : [N(2, (n) => !u(n)), N(8, (n) => u(n) > 0)]), CP);
   ajouter("parite", PARITE, [20, 100], ["seul"], (p) => [N(3, (n) => trompeur(n) && n % 2 === 0, PIEGE), N(2, (n) => !trompeur(n) && n % 2 === 0),
     ...(p === 20 ? [] : [N(2, (n) => trompeur(n) && n % 2 === 1, PIEGE)]), N(p === 20 ? 5 : 3, (n) => !trompeur(n) && n % 2 === 1)], { ...CE, choix: 2 });
-  ajouter("problemes", PROBLEMES, TOUS, sansMelange, (p, c) => [
+  ajouter("problemes", PROBLEMES, TOUS, (p) => sansMelange(p).filter((q) => q !== "etapes"), (p, c) => [
     F(["ajoute", "piste"], 1, (s) => !s.inverse), F(["enleve", "piste"], 1, (s) => s.facon !== "piste" || s.inverse),
     F(["cherche", "deplus", ...(c ? ["ecart"] : [])], 4, (s) => s.facon !== "deplus" || s.inverse, PIEGE), F(["partage", "fois"], 4, undefined, PIEGE)], { prets: (p) => [melange(p)], pause: 5 });
   ajouter("ajoute", AJOUTER, TOUS, sansMelange, (p) => (p === 10 ? [F(["trou"], 4, undefined, PIEGE), F(["petits"], 6)]
@@ -112,6 +114,9 @@
   // Des claquements de mains : rien à voir, rien à recompter.
   ajouter("construis-claps", CONSTRUIRE, [10], ["claps"], mots);
   ajouter("trouve-claps", ECRIRE, [10], ["claps"], mots);
+  ajouter("compare-autant", COMPARER, [10], ["autant"], tout, { choix: 3 });
+  // Deux étapes : les trois sortes d'histoires, on ajoute puis on enlève, l'inverse, et on enlève deux fois.
+  ajouter("problemes-etapes", PROBLEMES, TOUS, ["etapes"], (p) => [N3("+-", 3), N3("-+", 3), N3("--", p === 10 ? 2 : 4), ...(p === 10 ? [N(2, () => true)] : [])], { ...CP, pause: 5 });
 
   // Toutes les façons de jouer que le journal et les évaluations peuvent noter (« m »). Le suivi n'enregistre que
   // leur numéro dans cette liste, et celui de l'évaluation dans EVALUATIONS : ajouter à la fin, ne rien déplacer.
@@ -128,7 +133,7 @@
     "table-3-tete", "table-4-tete", "table-6-tete", "table-7-tete", "table-8-tete", "table-9-tete", "toutes-tete",
     "de", "doigts",
     "posee", "posee-tete", "aposer", "aposer-tete", "trois", "trois-tete",
-    "claps",
+    "claps", "autant", "autant-tete", "etapes",
   ];
 
   // Les évaluations d'une activité, pour une classe et un palier. De tête quand la classe le propose, boulier caché
@@ -148,10 +153,10 @@
   // ---- Le tirage ----
 
   // La même question reconnue d'un essai à l'autre : le nombre ; pour comparer, les deux ; pour un problème, sa sorte aussi.
-  const cle = (activite, { m, k, x }) => (activite === COMPARER ? [...x].sort((a, b) => a - b).join() : activite === PROBLEMES ? `${m} ${k}` : String(k));
+  const cle = (activite, { m, k, x }) => (activite === COMPARER && m !== "autant" ? [...x].sort((a, b) => a - b).join() : activite === PROBLEMES ? `${m} ${k}` : String(k));
   const cleDe = (s) => cle(s.activite, { m: s.porte, k: s.tire, x: s.paire });
   // Dans une même évaluation, « 8 ? 1 » et « 1 ? 8 » sont la même question ; quatre cartes à ranger aussi, dans n'importe quel ordre.
-  const memeQuestion = (s) => [...(s.activite === SIGNES ? s.termes : s.activite === RANGER ? s.cartes : [])].sort((a, b) => a - b).join();
+  const memeQuestion = (s) => [...(s.activite === SIGNES ? s.termes : s.activite === RANGER ? s.cartes : s.facon === "etapes" ? s.termes : [])].sort((a, b) => a - b).join();
   const histoireDe = (s) => (s.activite === PROBLEMES ? `${s.facon} ${s.histoire}` : "");
   const sorte = (m) => m.replace("-tete", "");
 
@@ -187,7 +192,7 @@
             const c = cleDe(serie);
             const rate = rates.has(`${sorte(porte)}|${c}`);
             const meme = memeQuestion(serie);
-            const cout = 1000 * ((pris.get(c) || 0) + (meme && deja.has(meme) ? 1 : 0)) + (deja.has(`${porte} ${c}`) ? 500 : 0) + (vus.has(c) && !rate ? 100 : 0) + (rates.size && !rate ? 10 : 0) + (histoires.has(histoireDe(serie)) ? 1 : 0);
+            const cout = 1000 * ((pris.get(c) || 0) + (meme && deja.has(meme) ? 5 : 0)) + (deja.has(`${porte} ${c}`) ? 500 : 0) + (vus.has(c) && !rate ? 100 : 0) + (rates.size && !rate ? 10 : 0) + (histoires.has(histoireDe(serie)) ? 1 : 0);
             if (cout < mieux) { choisie = serie; mieux = cout; }
             if (mieux === 0) break;
           }

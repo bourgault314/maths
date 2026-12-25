@@ -21,7 +21,7 @@
   // Une classe → ses paliers, et ses vitesses de flash (en secondes, de la plus lente à la plus rapide).
   // voix : l'appli lit d'elle-même les consignes tant que l'enfant n'a pas appris à lire (GS, CP).
   const CLASSES = [
-    { id: "gs", paliers: [5, 10], flash: [5, 3, 1], lettres: false, tete: false, voix: true, claps: true },
+    { id: "gs", paliers: [5, 10], flash: [5, 3, 1], lettres: false, tete: false, voix: true, claps: true, autant: true },
     { id: "cp", paliers: [10, 20, 59, 100], flash: [4, 2, 1], lettres: true, tete: true, voix: true },
     { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true, voix: false },
   ];
@@ -38,7 +38,7 @@
     [ECRIRE]: ["oreille", "lettres", "claps"],
     [MANUSCRIT]: ["billes", "oreille", "lettres"],
     [VOISIN]: ["apres", "avant", "apres-tete", "avant-tete"],
-    [COMPARER]: ["plus", "moins", "plus-tete", "moins-tete"],
+    [COMPARER]: ["plus", "moins", "autant", "plus-tete", "moins-tete"], // « autant » : autant de billes que de canards, en grande section
     [CACHEES]: ["billes", "billes-tete"],
     [RANG]: ["gauche", "droite", "place"],
     [DIZAINES]: ["nombre", "dedans"],
@@ -209,15 +209,39 @@
   }
 
   // Les histoires, dans l'ordre du programme de maternelle (2025) ; chercher l'écart entre deux collections vient au CP.
-  const portesProblemes = (classe, palier) => ["ajoute", "enleve", "cherche", "deplus", "piste", "partage"].concat(palier >= 10 ? ["fois"] : [], classe > 0 ? ["ecart"] : [], ["tout"]);
+  const portesProblemes = (classe, palier) => ["ajoute", "enleve", "cherche", "deplus", "piste", "partage"].concat(palier >= 10 ? ["fois"] : [], classe > 0 ? ["ecart"] : [], ["tout"], classe > 0 ? ["etapes"] : []);
 
   // Les histoires écrites pour chaque sorte (histoires.js) : combien vont avec tous les nombres, combien en tout.
   // Les dernières ne servent que jusqu'à 20 : on ne mange pas 57 gâteaux. Dans « deplus » et « piste »,
   // une histoire sur deux va dans l'autre sens : « de moins que », « tu recules ».
-  const HISTOIRES = { ajoute: [4, 6], enleve: [4, 6], partage: [3, 5], cherche: [4, 5], ecart: [2, 4], deplus: [4, 4], piste: [4, 4], fois: [4, 4] };
+  const HISTOIRES = { ajoute: [4, 6], enleve: [4, 6], partage: [3, 5], cherche: [4, 5], ecart: [2, 4], deplus: [4, 4], piste: [4, 4], fois: [4, 4], etapes: [8, 8] };
   // « Tout mélangé » : la sorte d'histoire est tirée avec le nombre, dans le même paquet.
   const HISTOIRES_MELEES = Object.keys(HISTOIRES);
   const MELE = 100000;
+
+  // Les problèmes en deux étapes du CP : on ajoute et on enlève, avec des nombres jusqu'à 30, comme dans le programme.
+  // Pour chaque histoire de histoires.js, les deux gestes : « des gens descendent, puis d'autres montent », c'est « -+ ».
+  const ETAPES = ["-+", "+-", "-+", "+-", "--", "--", "--", "+-"];
+  const faire = (n, signe, x) => (signe === "+" ? n + x : n - x);
+  // Les nombres possibles, rangés par gestes puis par réponse. La réponse n'est jamais un nombre de l'énoncé : il faut calculer.
+  const deuxEtapes = {};
+  function calculsEnDeux(palier) {
+    const max = Math.min(palier, 30);
+    if (deuxEtapes[max]) return deuxEtapes[max];
+    const range = {};
+    for (const gestes of new Set(ETAPES)) {
+      range[gestes] = new Map();
+      for (let a = 3; a <= max; a += 1) for (let b = 2; b <= 12; b += 1) for (let c = 2; c <= 12; c += 1) {
+        const milieu = faire(a, gestes[0], b);
+        const n = faire(milieu, gestes[1], c);
+        if (b === c || milieu < 2 || milieu > max || n < 2 || n > max || [a, b, c].includes(n)) continue;
+        if (!range[gestes].has(n)) range[gestes].set(n, []);
+        range[gestes].get(n).push([a, b, c]);
+      }
+    }
+    deuxEtapes[max] = range;
+    return range;
+  }
 
   function portes(classe, activite, palier = CLASSES[classe].paliers.at(-1)) {
     if (activite === CONTINUER) return portesContinuer(classe, palier);
@@ -233,7 +257,7 @@
       return Object.keys(CALCULS[activite]).filter((f) => !dela(f) && calculs(activite, palier, f).length > 3).concat([activite === ENLEVER && classe < 2 ? "melange" : "tout"]);
     }
     if (activite === FLASH) return CLASSES[classe].flash.map((s) => `flash-${s}`);
-    return PORTES[activite].filter((p) => (p !== "lettres" || CLASSES[classe].lettres) && (p !== "claps" || CLASSES[classe].claps) && (!p.endsWith("-tete") || CLASSES[classe].tete));
+    return PORTES[activite].filter((p) => (p !== "lettres" || CLASSES[classe].lettres) && (!["claps", "autant"].includes(p) || CLASSES[classe][p]) && (!p.endsWith("-tete") || CLASSES[classe].tete));
   }
 
   function secondesFlash(porte) {
@@ -274,7 +298,7 @@
   function tirables(activite, palier, porte, classe = 0) {
     if (activite === PROBLEMES && porte === "tout") {
       // Autant de chaque sorte : les listes courtes sont répétées.
-      const listes = portesProblemes(classe, palier).filter((p) => p !== "tout").map((p) => tirables(PROBLEMES, palier, p).map((n) => MELE * HISTOIRES_MELEES.indexOf(p) + n));
+      const listes = portesProblemes(classe, palier).filter((p) => p !== "tout" && p !== "etapes").map((p) => tirables(PROBLEMES, palier, p).map((n) => MELE * HISTOIRES_MELEES.indexOf(p) + n));
       const longue = Math.max(...listes.map((l) => l.length));
       return listes.flatMap((l) => Array(Math.round(longue / l.length)).fill(l).flat());
     }
@@ -289,6 +313,10 @@
     if (activite === DOUBLES) return palier <= 20 ? de(1, palier / 2) : [11, 12, 13, 14, 15, 20, 25, 30, 35, 40, 45, 50].filter((n) => 2 * n <= palier);
     // Au CP, les dizaines se coupent en deux (46, c'est 40 et 6) ; au CE1, toutes (70, c'est 60 et 10).
     if (activite === MOITIES) return de(palier > 20 ? 10 : 1, palier / 2).map((n) => 2 * n).filter((n) => palier <= 20 || porte === "grandes" || n % 20 < 10);
+    if (activite === PROBLEMES && porte === "etapes") {
+      const sortes = Object.values(calculsEnDeux(palier));
+      return de(2, palier).filter((n) => sortes.filter((s) => s.has(n)).length > 1);
+    }
     if (activite === PROBLEMES && porte === "partage") return de(1, Math.floor(palier / 2));
     if (activite === PROBLEMES && porte === "fois") return de(2, 5).flatMap((a) => de(2, 10).filter((b) => a * b <= palier).map((b) => 1000 * a + b));
     if (activite === PARITE) return de(1, Math.min(palier, 99));
@@ -435,7 +463,8 @@
       const [grandes, toutes] = HISTOIRES[porte];
       const taille = porte === "partage" ? 2 * nombre : nombre;
       // Jamais la même histoire deux fois de suite.
-      const histoires = de(0, (taille > 20 && porte !== "fois" ? grandes : toutes) - 1).filter((h) => `${porte} ${h}` !== serie.derniereHistoire);
+      const histoires = de(0, (taille > 20 && porte !== "fois" ? grandes : toutes) - 1)
+        .filter((h) => `${porte} ${h}` !== serie.derniereHistoire && (porte !== "etapes" || calculsEnDeux(palier)[ETAPES[h]].has(nombre)));
       serie.histoire = histoires[Math.floor(hasard() * histoires.length)];
       serie.derniereHistoire = `${porte} ${serie.histoire}`;
       serie.inverse = (porte === "deplus" || porte === "piste") && serie.histoire % 2 === 1;
@@ -450,10 +479,22 @@
         if (serie.inverse) serie.attendu = nombre - b;
       }
       if (porte === "enleve") { serie.termes = [nombre, b]; serie.attendu = nombre - b; }
+      if (porte === "etapes") {
+        serie.gestes = ETAPES[serie.histoire];
+        const possibles = calculsEnDeux(palier)[serie.gestes].get(nombre);
+        serie.termes = possibles[Math.floor(hasard() * possibles.length)];
+        serie.milieu = faire(serie.termes[0], serie.gestes[0], serie.termes[1]);
+      }
       if (porte === "partage") serie.termes = [2 * nombre, 2];
       if (porte === "cherche" || porte === "ecart") { serie.termes = [nombre - b, nombre]; serie.attendu = b; }
     }
-    if (activite === COMPARER) {
+    if (activite === COMPARER && porte === "autant") {
+      // Trois bouliers : le bon, un autre à une bille près, et un troisième. Les canards sont en désordre : il faut compter.
+      const pres = nombre === 1 ? 2 : nombre === palier || hasard() < 0.5 ? nombre - 1 : nombre + 1;
+      const loin = de(Math.max(1, nombre - 3), Math.min(palier, nombre + 3)).filter((n) => n !== nombre && n !== pres);
+      serie.paire = melanger([nombre, pres, loin[Math.floor(hasard() * loin.length)]], hasard);
+      serie.places = melanger(de(0, 11), hasard).slice(0, nombre);
+    } else if (activite === COMPARER) {
       // Plus d'une fois sur deux, deux nombres proches : ce sont eux qui apprennent à comparer.
       const proches = [nombre - 2, nombre - 1, nombre + 1, nombre + 2].filter((n) => n >= 1 && n <= palier);
       let autre;

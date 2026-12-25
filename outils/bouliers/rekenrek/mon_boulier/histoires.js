@@ -71,6 +71,15 @@
         (a, b) => `Tu achètes ${a} paquets de ${gateau(b)}. Combien de gâteaux as-tu ?`,
         (a, b) => `On plante ${a} rangées de ${b} fleurs. Combien de fleurs en tout ?`,
         (a, b) => `Il y a ${a} enfants. Chaque enfant a ${image(b)}. Combien d’images en tout ?`],
+      etapes: [
+        (a, b, c) => `Dans le bus, il y a ${a} personnes. ${b} personnes descendent, puis ${c} personnes montent. Combien y en a-t-il maintenant ?`,
+        (a, b, c) => `Tu as ${a} billes. Tu en gagnes ${b}, puis tu en perds ${c}. Combien en as-tu maintenant ?`,
+        (a, b, c) => `Il y a ${a} oiseaux sur la branche. ${b} oiseaux s’envolent, puis ${c} oiseaux arrivent. Combien y en a-t-il maintenant ?`,
+        (a, b, c) => `Tu as ${a} cartes. Ce matin, tu en gagnes ${b}. Ce soir, tu en donnes ${c}. Combien en as-tu maintenant ?`,
+        (a, b, c) => `Sur l’étagère, il y a ${a} livres : ${b} livres rouges, ${c} livres bleus, et les autres sont verts. Combien y a-t-il de livres verts ?`,
+        (a, b, c) => `Tu as ${a} perles. Tu en mets ${b} dans un collier et ${c} dans un bracelet. Combien t’en reste-t-il ?`,
+        (a, b, c) => `Dans le panier, il y a ${a} fruits : ${b} mangues, ${c} bananes, et les autres sont des letchis. Combien y a-t-il de letchis ?`,
+        (a, b, c) => `Ton pion est sur la case ${a}. Tu avances de ${b}, puis tu recules de ${c}. Sur quelle case arrives-tu ?`],
     },
     en: {
       ajoute: [
@@ -119,6 +128,15 @@
         (a, b) => `You buy ${a} packs of ${b} cakes. How many cakes do you have?`,
         (a, b) => `We plant ${a} rows of ${b} flowers. How many flowers in all?`,
         (a, b) => `There are ${a} children. Each child has ${b} stickers. How many stickers in all?`],
+      etapes: [
+        (a, b, c) => `There are ${a} people on the bus. ${b} people get off, then ${c} people get on. How many are there now?`,
+        (a, b, c) => `You have ${a} marbles. You win ${b}, then you lose ${c}. How many do you have now?`,
+        (a, b, c) => `There are ${a} birds on the branch. ${b} birds fly away, then ${c} birds arrive. How many are there now?`,
+        (a, b, c) => `You have ${a} cards. This morning you win ${b}. Tonight you give away ${c}. How many do you have now?`,
+        (a, b, c) => `There are ${a} books on the shelf: ${b} red books, ${c} blue books, and the others are green. How many green books are there?`,
+        (a, b, c) => `You have ${a} beads. You put ${b} on a necklace and ${c} on a bracelet. How many are left?`,
+        (a, b, c) => `There are ${a} fruits in the basket: ${b} mangoes, ${c} bananas, and the others are lychees. How many lychees are there?`,
+        (a, b, c) => `Your counter is on square ${a}. You move forward ${b}, then you move back ${c}. Which square do you land on?`],
     },
   };
 

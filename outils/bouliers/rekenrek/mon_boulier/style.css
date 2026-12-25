@@ -168,6 +168,9 @@ svg { display: block; flex: none; }
 .choix-boulier.juste { border-color: #0a8f8a; }
 .choix-boulier.autre { opacity: .55; }
 .choix-boulier .bille { cursor: pointer; }
+.paire.autant { gap: 1.1rem; }
+.troupe { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
+.troupe svg { width: 54rem; max-width: 100%; height: auto; }
 .etiquette { width: 9rem; font-size: 5.6rem; font-weight: 700; line-height: 1; }
 .signe { font-size: 5.6rem; font-weight: 700; }
 .trou { border-style: dashed; border-color: #8ba0b5; }
