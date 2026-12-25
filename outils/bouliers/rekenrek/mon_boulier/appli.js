@@ -261,7 +261,9 @@
   // Écouter la comptine, comme « Je compte », n'a pas de question.
   const ecoute = () => seulement(SUITE) && etat.porte === "ecoute";
   const rangBille = () => seulement(RANG) && etat.porte === "bille";
-  const avecBoulier = () => rangBille() || (seulement(MANUSCRIT) ? etat.porte === "billes" : (seulement(PARITE) ? etat.palier <= 20 : ![COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER].includes(etat.activite)));
+  // Un boulier dessiné existe en vrai : dix billes par tige. Jusqu'à 5, les billes cachées sont donc sur une table.
+  const surTable = () => seulement(CACHEES) && etat.palier === 5;
+  const avecBoulier = () => rangBille() || (!surTable() && (seulement(MANUSCRIT) ? etat.porte === "billes" : (seulement(PARITE) ? etat.palier <= 20 : ![COMPARER, SUITE, RANG, TRACER, SIGNES, RANGER, DROITE, PARITE, MONTRER].includes(etat.activite))));
   const operation = () => [AJOUTER, ENLEVER, TABLES].includes(etat.activite);
   // « Cacher le boulier » : le même calcul, de tête. Le détail pour l'adulte garde la différence.
   const seCache = () => M.SANS_BOULIER.includes(etat.activite);
@@ -834,15 +836,13 @@
     if (grand()) return { petite: { bille: 2.9, pas: 3.8, large: 43 }, haute: { bille: 4, pas: 5, large: 73 }, large: { bille: 3.9, pas: 5.6, large: 70 } }[forme];
     return { petite: { bille: 3, pas: 4.6, large: 43 }, haute: { bille: 4.4, pas: 6.5, large: 73 }, large: { bille: 5, pas: 7.4, large: 104 } }[forme];
   }
-  // Billes cachées jusqu'à 5 : une tige de cinq billes, sinon les cinq autres feraient douter du total.
-  const parTige = () => (seulement(CACHEES) && etat.palier === 5 ? 5 : 10);
-  const gaucheBille = (m, i, n) => (i < n ? i * m.bille : m.large - (parTige() - i) * m.bille);
+  const gaucheBille = (m, i, n) => (i < n ? i * m.bille : m.large - (10 - i) * m.bille);
 
   function boulier(rangees = etat.rangees) {
     const m = mesures();
     const billes = rangees.map((n, r) => {
       const y = 0.8 + (r + 0.5) * m.pas;
-      return `<div class="tige" style="top:${y}rem"></div>` + Array.from({ length: parTige() }, (_, i) => `<button class="bille${estRouge(r, i) ? " r" : ""}" data-r="${r}" data-i="${i}" ${rangBille() ? `data-faire="repondre" data-valeur="${10 * r + i + 1}"` : pousse() ? "" : "tabindex=\"-1\""} aria-label="${T.bille}${10 * r + i + 1}"
+      return `<div class="tige" style="top:${y}rem"></div>` + Array.from({ length: 10 }, (_, i) => `<button class="bille${estRouge(r, i) ? " r" : ""}" data-r="${r}" data-i="${i}" ${rangBille() ? `data-faire="repondre" data-valeur="${10 * r + i + 1}"` : pousse() ? "" : "tabindex=\"-1\""} aria-label="${T.bille}${10 * r + i + 1}"
         style="left:${gaucheBille(m, i, n)}rem;top:${y - m.bille / 2}rem;width:${m.bille}rem;height:${m.bille}rem"></button>`).join("") + (seulement(CACHEES) ? `<div class="store" data-r="${r}" style="top:${y - m.pas / 2}rem;height:${m.pas}rem"></div>` : "");
     }).join("") + (seulement(CONTINUER) && etat.porte.endsWith("-cache") ? masque(m) : "");
     return `<div class="boulier" style="width:${m.large}rem;height:${rangees.length * m.pas + 1.6}rem">${billes}<div class="rideau" hidden></div></div>`;
@@ -993,6 +993,15 @@
     return `<div class="file">${aDroite ? "" : MARE}${canards}${aDroite ? MARE : ""}</div>`;
   }
 
+  // Cinq billes sur une table ; un tissu, toujours de la même taille, en cache quelques-unes. La réponse le soulève.
+  const PLACES = [[[11, 13], [25, 25], [37, 11], [47, 26]], [[66, 14], [92, 26], [79, 12], [70, 28], [93, 11]]];
+  function laTable() {
+    const { montre, nombre } = etat.serie;
+    const billes = (places, n) => places.slice(0, n).map(([x, y]) => rond(x, y, 5)).join("");
+    const tissu = '<path d="M59 7c4-4 8 0 12-2s8 1 12-1 8 1 12-1 7 2 7 6c-2 4 2 7 0 11s2 7-1 11c-4 3-8-1-12 1s-8-1-12 1-8-1-12 1-7-2-7-6c2-4-2-7 0-11s-2-7 1-10z" fill="#2f7fc4" stroke="#16304f" stroke-width="1"/><text x="80" y="25" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">?</text>';
+    return `<svg class="table" viewBox="0 0 106 40" aria-hidden="true"><rect x="1" y="1" width="104" height="38" rx="7" fill="#f3dcb8" stroke="#a9814e" stroke-width="1.4"/>${billes(PLACES[0], montre)}${fini() ? `<rect x="59" y="4" width="43" height="32" rx="6" fill="#2f7fc4" opacity=".18"/>${billes(PLACES[1], nombre)}` : tissu}</svg>`;
+  }
+
   // Doigts et dés : une ou deux images ; après la réponse, chaque partie dit combien elle en a.
   const lesMains = () => `<div class="mains ${etat.porte}">${etat.serie.images.map((x, i) => `<span>${etat.porte === "de" ? unDe(x) : uneMain(x)}<small>${fini() && etat.serie.parts.length > 1 ? etat.serie.parts[i] : ""}</small></span>`).join("")}</div>`;
 
@@ -1113,7 +1122,7 @@
     const a = action();
     const rangee = rangeeNombre();
     return `<div class="consigne">${boutonVoix("direConsigne")}<h1${consigne().length > 60 ? ' class="longue"' : ""}>${lier(consigne())}</h1></div>
-      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [RANGER]: rangement, [DROITE]: ligne }[etat.activite]?.() ?? ""}${touches()}
+      ${rangee ? `<div class="rangee">${rangee}</div>` : ""}${{ [COMPARER]: paire, [SUITE]: bande, [RANG]: rangBille() ? () => "" : laFile, [TRACER]: ardoise, [MANUSCRIT]: feuilles, [SIGNES]: lesSignes, [PARITE]: pairOuImpair, [MONTRER]: lesMains, [CACHEES]: surTable() ? laTable : () => "", [RANGER]: rangement, [DROITE]: ligne }[etat.activite]?.() ?? ""}${touches()}
       ${seCache() && !fini() && !etat.epreuve ? `<button class="cacher" data-faire="cacher" aria-pressed="${etat.sansBoulier}">${etat.sansBoulier ? T.montrerBoulier : T.cacher}</button>` : ""}
       <div class="bas"><div aria-live="polite">${message()}</div>${etat.serie && defiPossible() ? `<button class="action defi" data-faire="essayerDefi">${T.defi(M.pousseesMini(etat.serie.nombre))}</button>` : ""}${a ? `<button class="action${a.suivant ? " suivant" : ""}" data-faire="action">${a.nom}${a.suivant && etat.serie ? trait(FLECHE_SUITE, 30, 3.5) : ""}</button>` : ""}</div>`;
   }
