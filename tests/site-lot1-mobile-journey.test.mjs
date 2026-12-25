@@ -94,3 +94,14 @@ test("aucune ressource HTML publiée ne bloque le zoom utilisateur", async () =>
     );
   }
 });
+
+test("les bouliers ne se laissent pas sélectionner sur iPad et relâchent la perle si le geste est interrompu", () => {
+  assert.match(parentNavigationScript, /if \(!\/\^\\\/outils\\\/bouliers\\\/\/\.test\(currentSitePathname\(\)\)\) return;/);
+  // Safari ne connaît que la forme préfixée.
+  assert.match(parentNavigationScript, /body \*\{-webkit-user-select:none!important/);
+  assert.match(parentNavigationScript, /-webkit-touch-callout:none/);
+  // Sans cette exception, Safari n'accepte plus la frappe dans les champs.
+  assert.match(parentNavigationScript, /:is\(input,textarea\)\{-webkit-user-select:text!important/);
+  assert.match(parentNavigationScript, /addEventListener\("pointercancel"[\s\S]*?new PointerEvent\("pointerup"/);
+  assert.match(parentNavigationScript, /\n {2}installBeadTouchGuard\(\);/);
+});
