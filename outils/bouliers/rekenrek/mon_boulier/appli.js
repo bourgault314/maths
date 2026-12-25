@@ -177,7 +177,10 @@
   const COCHE = '<path d="M4 13l5 5L20 6"/>';
   const BARRES = '<svg style="width:2.8rem;height:2.8rem" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V12h5v9z" fill="#f58220"/><path d="M10 21V4h5v17z" fill="#0a8f8a"/><path d="M17 21V8h5v13z" fill="#0b5c8f"/></svg>';
   const rond = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d63a3a" stroke="#9c1f1f" stroke-width="1.2"/>`;
-  const CANARD = '<path d="M9 27c0 9 8 13 18 13 11 0 16-7 16-18-4 3-9 4-13 3-4-2-6-3-7-6z" fill="#f9c23c" stroke="#16304f" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="15" r="10" fill="#f9c23c" stroke="#16304f" stroke-width="2"/><path d="M10 21c2 4 9 6 14 4l-2-5z" fill="#f9c23c"/><path d="M7 13c-3 0-6 2-7 4 2 2 6 2 8 1z" fill="#f58220" stroke="#16304f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14" cy="12.5" r="2" fill="#16304f"/><path d="M22 30c3 4 10 4 13-1" fill="none" stroke="#16304f" stroke-width="2" stroke-linecap="round"/>';
+  // Les canards ont les couleurs du boulier : cinq rouges, puis cinq de l'autre couleur.
+  const CANARD = (couleur) => `<path d="M9 27c0 9 8 13 18 13 11 0 16-7 16-18-4 3-9 4-13 3-4-2-6-3-7-6z" fill="${couleur}" stroke="#16304f" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="15" r="10" fill="${couleur}" stroke="#16304f" stroke-width="2"/><path d="M10 21c2 4 9 6 14 4l-2-5z" fill="${couleur}"/><path d="M7 13c-3 0-6 2-7 4 2 2 6 2 8 1z" fill="#f58220" stroke="#16304f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14" cy="12.5" r="2" fill="#16304f"/><path d="M22 30c3 4 10 4 13-1" fill="none" stroke="#16304f" stroke-width="2" stroke-linecap="round"/>`;
+  // Une rangée de n petites billes, cinq rouges puis cinq blanches.
+  const rangeeBilles = (n, x, y, pas) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * pas}" cy="${y}" r="${pas / 2 - 0.2}" fill="${i < 5 ? "#d63a3a" : "#fff"}" stroke="${i < 5 ? "#9c1f1f" : "#7d8c9b"}" stroke-width=".7"/>`).join("");
   const DESSINS = [
     `<path d="M3 24h42"/>${rond(9, 24)}${rond(20, 24)}${rond(38, 24)}`,
     `<path d="M3 24h42"/>${rond(8, 24)}${rond(18, 24)}${rond(28, 24)}<path d="M43 36H31M35 31l-5 5 5 5"/>`,
@@ -187,9 +190,9 @@
     `<path d="M3 30h42"/>${rond(9, 30)}${rond(19, 30)}${rond(38, 30)}<path d="M19 20c3-8 14-8 17 0M37 13l-1 7-7-1"/>`,
     `${rond(8, 16)}${rond(18, 16)}${rond(28, 16)}${rond(38, 16)}${rond(8, 34)}${rond(18, 34)}`,
     `<path d="M3 24h42"/>${rond(8, 24)}${rond(18, 24)}<path d="M25 11h20v26H25z" fill="#16304f"/><path d="M32 21c0-5 7-5 7-1 0 3-3.5 3-3.5 6M35.5 31v.2" stroke="#fff"/>`,
-    `<path d="M3 24h42"/><path d="M4 16h17v16H4z" fill="#16304f"/><text x="12.5" y="28.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" stroke="none">10</text>${rond(27, 24)}${rond(37.5, 24)}`,
+    `<path d="M1 16h46M1 31h46" stroke-width="1.6"/>${rangeeBilles(10, 3.8, 16, 4.5)}${rangeeBilles(3, 3.8, 31, 4.5)}<path d="M36 31H22M26 26.5L21.5 31l4.5 4.5" stroke="#f58220" stroke-width="3"/>`,
     '<g font-size="15" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="8" y="29">1</text><text x="19" y="29">2</text><text x="30" y="29">3</text></g><path d="M37 24h8M41.5 20l4 4-4 4" stroke="#f58220"/>',
-    `<g transform="translate(1 10) scale(.52)">${CANARD}</g><g transform="translate(24 10) scale(.52)">${CANARD}</g><path d="M2 34c4-4 7-4 11 0s7 4 11 0 7-4 11 0 7 4 11 0" stroke="#2f7fc4" stroke-width="3"/>`,
+    `<g transform="translate(1.5 11) scale(.47)">${CANARD("#e25a5a")}</g><g transform="translate(24.5 11) scale(.47)">${CANARD("#e25a5a")}</g><path d="M4 36c3.5-4 6.5-4 10 0s6.5 4 10 0 6.5-4 10 0 6.5 4 10 0" stroke="#2f7fc4" stroke-width="3"/>`,
     `<path d="M6 8h36v24H24l-8 9v-9H6z" fill="#fff"/>${rond(15, 20, 4)}${rond(24.500, 20, 4)}<text x="34" y="25.5" text-anchor="middle" font-size="15" font-weight="700" fill="#16304f" stroke="none">?</text>`,
     '<path d="M16 40C10 24 20 8 30 10c9 2 6 16-14 30h20" stroke="#a9c6dc" stroke-width="7"/><path d="M18 17c4-7 9-8 12-7" stroke="#0a8f8a" stroke-width="5"/><circle cx="18" cy="17" r="4.500" fill="#f58220" stroke="none"/>',
     `<path d="M3 15h42M3 33h42"/>${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}${rond(9, 33)}${rond(19, 33)}${rond(29, 33)}`,
@@ -678,9 +681,17 @@
   // Mina en a deux de plus ; un pion saute sur sa piste.
   const PLUS_QUE = `<svg style="width:15rem;height:11rem" viewBox="0 0 60 44" fill="none" stroke="#f58220" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">${[8, 19].map((x) => rond(x, 12) + rond(x, 32)).join("")}${[34, 45].map((x) => rond(x, 32)).join("")}<path d="M39.5 8v12M33.5 14h12"/></svg>`;
   const PISTE = '<svg style="width:17rem;height:10rem" viewBox="0 0 68 40" fill="none" stroke="#16304f" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 24h60v12H4zM16 24v12M28 24v12M40 24v12M52 24v12" fill="#fff"/><circle cx="10" cy="30" r="4" fill="#d63a3a" stroke="none"/><path d="M10 20C16 4 40 4 46 18M40 14l6 5 4-7" stroke="#f58220" stroke-width="3" stroke-linecap="round"/></svg>';
-  // Un départ déjà fait (caché sous son nombre, ou visible), et les billes qu'on ajoute.
-  const depart = (n, cache) => `<span class="depart">${cache ? `<b>${n}</b>` : `<i>${n}</i>`}<svg style="width:9rem;height:4rem" viewBox="0 0 36 16" aria-hidden="true">${rond(8, 8, 6)}${rond(22, 8, 6)}</svg></span>`;
-  const canard = (versDroite) => `<svg viewBox="-2 2 44 44" aria-hidden="true"${versDroite ? ' style="transform:scaleX(-1)"' : ""}>${CANARD}</svg>`;
+  // Un départ déjà fait (caché sous son nombre, ou visible), et trois billes de plus : au-delà de dix, sur la rangée du dessous.
+  function depart(n, cache) {
+    const lignes = Math.floor(n / 10);
+    const y = (r) => 6 + 11 * r;
+    const tiges = Array.from({ length: lignes + 1 }, (_, r) => `<path d="M0 ${y(r)}h104" stroke="#7d8c9b" stroke-width="1.4"/>`).join("");
+    const base = Array.from({ length: lignes }, (_, r) => rangeeBilles(10, 6, y(r), 10)).join("");
+    const haut = Math.max(1, lignes) * 11;
+    const store = cache ? `<rect x="0" y="0" width="${n < 10 ? 51 : 104}" height="${haut + 0.5}" rx="3" fill="#16304f"/><text x="${n < 10 ? 25.5 : 52}" y="${haut / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${n}</text>` : "";
+    return `<svg class="depart" viewBox="0 0 104 ${y(lignes) + 6}" aria-hidden="true">${tiges}${base}${rangeeBilles((n % 10) + 3, 6, y(lignes), 10)}${store}</svg>`;
+  }
+  const canard = (versDroite, rang = 1) => `<svg viewBox="-2 2 44 44" aria-hidden="true"${versDroite ? ' style="transform:scaleX(-1)"' : ""}>${CANARD(rang <= 5 ? "#e25a5a" : etat.bleu ? "#5fa3dd" : "#fff")}</svg>`;
   const MARE = '<svg class="mare" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="30" rx="19" ry="12" fill="#2f7fc4"/><path d="M8 28c3-3 5-3 8 0s5 3 8 0 5-3 8 0M10 35c3-3 5-3 8 0s5 3 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
   const file = (genre) => `<span class="petite-file">${genre === 2 ? "" : MARE}${[0, 1].map((i) => `<span class="${genre === 3 && i === 1 ? "entoure" : ""}">${canard(genre === 2)}</span>`).join("")}${genre === 2 ? MARE : ""}</span>`;
 
@@ -876,7 +887,7 @@
     const rangs = Array.from({ length: total }, (_, i) => (aDroite ? total - i : i + 1));
     const canards = rangs.map((n) => {
       const classe = [montrer && n === serie.attendu ? "entoure" : "", fini() && n === serie.attendu ? "juste" : "", etat.ratees.includes(n) && !montrer ? "ratee" : ""].join(" ");
-      const dedans = `${canard(aDroite)}<small>${fini() ? n : ""}</small>`;
+      const dedans = `${canard(aDroite, n)}<small>${fini() ? n : ""}</small>`;
       return montrer ? `<span class="canard ${classe}">${dedans}</span>` : `<button class="canard ${classe}" data-faire="repondre" data-valeur="${n}" aria-label="${T.canardNo}${n}">${dedans}</button>`;
     }).join("");
     return `<div class="file">${aDroite ? "" : MARE}${canards}${aDroite ? MARE : ""}</div>`;
