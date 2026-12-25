@@ -440,7 +440,7 @@ test("lot F : la page note chaque réponse fausse de « Je tente », J'apprends,
   assert.equal(html.match(/noterErreur\(it\.code, "retour", qn, v\);/g).length, 2, "les retours et les faits par cœur");
   // Les exemples (une réponse posée par l'appli) ne passent jamais par là.
   assert.doesNotMatch(html.slice(html.indexOf("interroger(ui, qn, {exemple: true"), html.indexOf("interroger(ui, qn, {exemple: true") + 300), /noterErreur/);
-  assert.match(html, /defi_conversions_parcours\.js\?v=20261224-journal-prix/);
+  assert.match(html, /defi_conversions_parcours\.js\?v=20261225-reglages/);
 });
 
 test("lot F : le serveur accepte `rates` et la version du moteur seulement", () => {
