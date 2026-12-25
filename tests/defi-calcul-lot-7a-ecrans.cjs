@@ -199,7 +199,7 @@ const boite = (page, sel) => page.evaluate(q => { const e = document.querySelect
 
     await cas(`${f} : la carte (lot K1) — un élève au CM2 : D5, D6, D7`, async () => {
       for (const [nom, etage, motifs] of [
-        ["cm2", 5, [/^Compléter à l’unité/, /^Additionner sans échange de dixièmes/, /^Soustraire sans échange de dixièmes/]]]) {
+        ["cm2", 5, [/^Compléter : de 5,9 à 6/, /^Additionner sans retenue aux dixièmes/, /^Soustraire sans retenue aux dixièmes/]]]) {
         const s = await ouvrir(nav, base, {largeur, hauteur, parcours: parcoursJusqua(etage)});
         // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
         await pause(s.page, 800);

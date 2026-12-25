@@ -70,7 +70,7 @@ test("la forme générale : ordre fixe, ordre libre, décimaux et négatifs, la 
 
 // ------------------------------------------------- les étoiles touchées
 
-test("« Fraction : entier et reste » : toutes les fractions en deux cases, juste seulement si les deux sont justes", () => {
+test("« Fraction = un entier + une fraction » : toutes les fractions en deux cases, juste seulement si les deux sont justes", () => {
   const vus = new Set();
   series("F5-1").flat().forEach(c => {
     assert.match(espaces(c.texte), /^(\d+)\/(\d+) = □ \+ □\/\2$/, c.texte);
@@ -335,7 +335,7 @@ test("la page : la saisie à plusieurs cases, la correction case par case, la li
   // Le bilan écrit les fractions à la française (défaut d'avant le lot).
   assert.match(page, /AIDES\.ecrireTexte\(donnee, lue, \{signes: true\}\)/);
   assert.match(css, /\.inline-answer\[data-partie\]\.is-wrong \{ border-style: dashed; \}/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-2`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261225-3`)));
   assert.match(page, /defi_calcul\.css\?v=20261225-6/);
   // La page prof : les exemples d'erreur à la française, « 3 et 3 », jamais « 3/3 ».
   assert.doesNotMatch(prof, /exemple\.texte\.replace\(\/□\/g, "\?"\)/);

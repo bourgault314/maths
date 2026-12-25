@@ -77,7 +77,7 @@ const attendre = async p => { for (let i = 0; i < 30; i += 1) await pause(p, 100
       return vues;
     };
     const garde = () => p.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-defi-calcul-vues") || "{}"));
-    await cas(`${f} : deux séries de « × 25 seul », douze questions différentes`, async () => {
+    await cas(`${f} : deux séries de « Multiplier par 25 », douze questions différentes`, async () => {
       const a = await jouer("M10", 3);
       const b = await jouer("M10", 3);
       assert.equal(new Set([...a, ...b]).size, 12);

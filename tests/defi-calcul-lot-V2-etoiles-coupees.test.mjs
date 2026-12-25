@@ -130,7 +130,7 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
       const module = CARTE.modules.find(m => m.id === id);
       // (Lot 5e-A2 : les relatifs, réservés jusqu'à la version 19, ne se jouaient pas non plus.)
       // (Lot 5e-B2 : décomposer avec les tables et les décimaux de la 5e, pareil.)
-      const jouable = i => Boolean(module) && module.paliers[i] > 0 && !["M11-3", "M4-9", "D11-2", "D14-2", "D14-3", "F10-2", "P1-2", "P2-2"].includes(`${id}-${i + 1}`) && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4)$/.test(id); // (lot 4e-B1 : X2, X3, X4, X7) (lot 4e-A1 : R5, R6) (lot 4e-A2 : F7, F12, F13, F15 — réservés jusqu'ici, ou d'une ancienne carte) // (lot « Décimaux : un peu de tout » : D14-3, réservée jusqu'à la version 30)
+      const jouable = i => Boolean(module) && module.paliers[i] > 0 && !["M11-3", "M4-9", "D11-2", "D14-2", "D14-3", "F10-2", "P1-2", "P2-2"].includes(`${id}-${i + 1}`) && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4)$/.test(id); // (lot 4e-B1 : X2, X3, X4, X7) (lot 4e-A1 : R5, R6) (lot 4e-A2 : F7, F12, F13, F15 — réservés jusqu'ici, ou d'une ancienne carte) // (lot « Décimaux : +, − et × mélangés » : D14-3, réservée jusqu'à la version 30)
       const k = Math.min(l[champ].length, P.NIVEAUX[id]);
       attendu.slice(0, k).forEach((v, i) => { if (jouable(i)) assert.deepEqual(lu.modules[id][champ][i], v, `${id}.${champ}[${i}] : les places d'avant`); });
       lu.modules[id][champ].forEach((v, i) => { if (!jouable(i)) assert.ok(!v, `${id}.${champ}[${i}] : une place qu'aucune page ne jouait reste vide`); });

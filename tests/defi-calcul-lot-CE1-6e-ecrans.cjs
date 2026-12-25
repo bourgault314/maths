@@ -166,13 +166,13 @@ async function jouer(s, cle, n, f, nom) {
   assert.equal(CORE.tailleTentative("F8-1"), 7);
   for (const [largeur, hauteur] of [[390, 844], [1366, 657]]) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} « Dizaines, centaines entières sans passage » : 8 calculs · 7 justes, huit ronds, joué jusqu'au bout`, async () => {
+    await cas(`${f} « Ajouter, soustraire 10, 20… ou 100, 200… » : 8 calculs · 7 justes, huit ronds, joué jusqu'au bout`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, avantGagnees("A3-5"));
       Object.assign(s, {largeur, hauteur});
       await jouer(s, "A3-5", 8, f, "dizaines");
       await s.ctx.close();
     });
-    await cas(`${f} « Fractions : même dénominateur » : 7 calculs · 6 justes, sept ronds, joué jusqu'au bout`, async () => {
+    await cas(`${f} « Fractions + et − : même dénominateur » : 7 calculs · 6 justes, sept ronds, joué jusqu'au bout`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, avantGagnees("F8-1"));
       Object.assign(s, {largeur, hauteur});
       await jouer(s, "F8-1", 7, f, "fractions");

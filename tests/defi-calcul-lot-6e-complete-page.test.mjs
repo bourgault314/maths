@@ -96,8 +96,8 @@ test("3. « Nouveau : je choisis la bonne réponse. » au premier calcul à choi
 
 test("4. les fractions jamais avec une barre oblique : noms des étoiles, carte par cœur de « 0,1 et 1/10 »", () => {
   const ecrire = corps("ecrireAvecFractions");
-  assert.match(ecrire, /if \(!\/\\d\\\/\\d\/\.test\(t\)\) \{ element\.textContent = t; return element; \}/);
-  assert.match(ecrire, /AIDES\.noeudsCalcul\(morceau, \{insecable\}\)/, "la fraction est écrite à la française");
+  assert.match(ecrire, /if \(!\/\(\?:\\d\|𝑥\)\\\/\\d\/u\.test\(t\)\) \{ element\.textContent = t; return element; \}/);
+  assert.match(ecrire, /AIDES\.noeudsCalcul\(bout, \{insecable\}\)/, "la fraction est écrite à la française");
   // Le titre de la carte par cœur passe par l'écriture des calculs quand il a une fraction.
   const coeur = corps("carteParCoeur");
   assert.match(coeur, /if \(\/\\d\\\/\\d\/\.test\(coeur\.titre\)\) AIDES\.ecrireTexte\(titre, coeur\.titre, \{insecable\}\);/);
@@ -125,9 +125,9 @@ test("5. J'écris de « Où va la virgule ? » : les arrondis s'écrivent un à 
 
 test("6. les adresses de cache neuves (moteur, progression, aides, feuille)", () => {
   assert.match(PAGE, /defi_calcul\.css\?v=20261225-6/);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261225-2/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261225-2/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261225-2/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261225-3/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261225-3/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261225-3/);
 });
 
 test("7. les causes d'erreur : « Une fraction d'un nombre » a les siennes, les deux autres étoiles de la ligne gardent les leurs", () => {

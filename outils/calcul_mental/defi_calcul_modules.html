@@ -94,7 +94,7 @@
     })(window);
   </script>
   <link rel="stylesheet" href="./defi_calcul.css?v=20261225-6">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-2">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -424,18 +424,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261225-2"></script>
-  <script src="./defi_calcul_problemes.js?v=20261225-2"></script>
-  <script src="./defi_calcul_core.js?v=20261225-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261225-2"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261225-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261225-2"></script>
-  <script src="./defi_calcul_retenir.js?v=20261225-2"></script>
-  <script src="./defi_calcul_rappels.js?v=20261225-2"></script>
-  <script src="./defi_calcul_fiche.js?v=20261225-2"></script>
-  <script src="./defi_calcul_types.js?v=20261225-2"></script>
-  <script src="./defi_calcul_animations.js?v=20261225-2"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261225-2"></script>
+  <script src="./defi_calcul_enonces.js?v=20261225-3"></script>
+  <script src="./defi_calcul_problemes.js?v=20261225-3"></script>
+  <script src="./defi_calcul_core.js?v=20261225-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261225-3"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261225-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261225-3"></script>
+  <script src="./defi_calcul_retenir.js?v=20261225-3"></script>
+  <script src="./defi_calcul_rappels.js?v=20261225-3"></script>
+  <script src="./defi_calcul_fiche.js?v=20261225-3"></script>
+  <script src="./defi_calcul_types.js?v=20261225-3"></script>
+  <script src="./defi_calcul_animations.js?v=20261225-3"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261225-3"></script>
   <script>
     (() => {
       "use strict";
@@ -3195,8 +3195,8 @@
         });
         // 4. Mes dernières étoiles, puis celles à regagner.
         const liste = el("ul", "an-etoiles");
-        a.dernieres.forEach(x => { const li = el("li", "", nomCompetence(x.module, x.niveau)); liste.append(li); });
-        a.regagner.forEach(x => { const li = el("li", "regagner"); li.append(el("i", "", "À regagner : "), document.createTextNode(nomCompetence(x.module, x.niveau))); liste.append(li); });
+        a.dernieres.forEach(x => { const li = ecrireAvecFractions(el("li"), nomCompetence(x.module, x.niveau)); liste.append(li); });
+        a.regagner.forEach(x => { const li = el("li", "regagner"); li.append(el("i", "", "À regagner : "), ecrireAvecFractions(el("span"), nomCompetence(x.module, x.niveau))); liste.append(li); });
         const blocs = [tete, bloc("Cette semaine", ronds, el("p", "an-phrase", soude(phraseSemaineAnnee(a.jours)))), bloc("Mes étoiles, semaine par semaine", barres)];
         if (liste.children.length) blocs.push(bloc("Mes dernières étoiles", liste));
         $("annee-corps").replaceChildren(...blocs);
@@ -3230,8 +3230,17 @@
       // comme avant.)
       function ecrireAvecFractions(element, texte) {
         const t = soude(texte);
-        if (!/\d\/\d/.test(t)) { element.textContent = t; return element; }
-        element.replaceChildren(...t.split(/(\d+\/\d+)/).flatMap((morceau, i) => (i % 2 ? AIDES.noeudsCalcul(morceau, {insecable}) : morceau ? [document.createTextNode(morceau)] : [])));
+        if (!/(?:\d|𝑥)\/\d/u.test(t)) { element.textContent = t; return element; }
+        // (Lot « noms des étoiles » : « 𝑥/2 » aussi ; et le morceau insécable qui
+        // porte la fraction, « 𝑥/2 = 4 », ne se coupe pas en deux lignes.)
+        const dessiner = morceau => morceau.split(/((?:\d+|𝑥)\/\d+)/u).flatMap((bout, i) => (i % 2 ? AIDES.noeudsCalcul(bout, {insecable}) : bout ? [document.createTextNode(bout)] : []));
+        element.replaceChildren(...t.split(/( )/).filter(Boolean).map(morceau => {
+          if (!/(?:\d|𝑥)\/\d/u.test(morceau)) return document.createTextNode(morceau);
+          const entier = document.createElement("span");
+          entier.style.whiteSpace = "nowrap";
+          entier.append(...dessiner(morceau));
+          return entier;
+        }));
         return element;
       }
 
@@ -5355,7 +5364,7 @@
         }
         const k = p.calculs[p.index];
         const x = etoileDeCle(k.cle);
-        haut.append(noeud("span", "", x ? soude(nomCompetence(x.module, x.niveau)) : ""), noeud("b", "", `Calcul ${p.index + 1} sur ${p.calculs.length}`), quitter());
+        haut.append(ecrireAvecFractions(noeud("span"), x ? nomCompetence(x.module, x.niveau) : ""), noeud("b", "", `Calcul ${p.index + 1} sur ${p.calculs.length}`), quitter());
         d.append(haut);
         const calcul = noeud("div", `dcp-calcul${k.texte.length > 22 ? " long" : ""}`);
         calcul.id = "dcp-calcul";
@@ -8436,7 +8445,7 @@
           if (suite.length && coupable) {
             const quoi = document.createElement("span");
             quoi.className = "quoi";
-            quoi.textContent = `\u00a0: ${suite.join("\u00a0: ")}`;
+            ecrireAvecFractions(quoi, `\u00a0: ${suite.join("\u00a0: ")}`);
             fort.append(quoi);
           } else if (suite.length) fort.textContent = soude(nom);
           morceaux.push(fort);
@@ -13234,7 +13243,7 @@
         h.tabIndex = -1;
         h.textContent = soude(titre);
         carte.append(h);
-        if (texte) carte.append(phrase(soude(texte)));
+        if (texte) carte.append(ecrireAvecFractions(phrase(), texte));
         return carte;
       }
 

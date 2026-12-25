@@ -141,7 +141,7 @@ test("ordinateur : « Avec le schéma » prend sa place dans la ligne, après «
   assert.doesNotMatch(css, /#play \.status \.seance-fil \{ position: absolute; top: 0; left: 150px;/);
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /defi_calcul\.css\?v=20261225-6/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261225-2/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261225-2/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261225-3/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261225-3/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
 });
