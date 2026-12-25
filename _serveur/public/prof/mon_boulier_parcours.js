@@ -1017,7 +1017,7 @@
         suiviHorsLigne = false;
         ecrireSync();
         rendre.repere();
-        if (suiviIdentite === null) chargerIdentite(codeSuivi);
+        if (suiviIdentite === null && !envoisRetenus()) chargerIdentite(codeSuivi); // pendant la question, rien ne part
         if (renvoiDemande) envoyerMaintenant();
         return;
       }
@@ -1289,7 +1289,10 @@
         // Ce qui attendait pendant la question part maintenant (le démarrage
         // remis à après la question relit le serveur et envoie lui-même).
         if (demarrageEnAttente) demarrerSuivi();
-        else if (sync.dirty) envoyerParcours();
+        else {
+          if (suiviIdentite === null) chargerIdentite(codeSuivi);
+          if (sync.dirty) envoyerParcours();
+        }
         return true;
       }
       gardeEssais += 1;

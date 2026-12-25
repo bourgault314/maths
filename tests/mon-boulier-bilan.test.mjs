@@ -120,7 +120,7 @@ test("l'addition posée : deux ou trois nombres reviennent entiers, et la retenu
   assert.equal(x.nom, "Je pose l’addition, trois nombres, jusqu’à 100");
   assert.equal(x.precis, "Pour 46 + 7 + 28, a répondu 61, 4 fois.");
   assert.match(x.conseil, /retenue/);
-  assert.match(x.lien, /&a=25&m=trois&d=28568\.46287$/);
+  assert.match(x.lien, /&a=25&m=trois&d=46287\.28568$/);
   // Les nombres du lien sont bien ceux que l'appli sait tirer.
   assert.ok([28568, 46287].every((k) => M.tirables(M.COLONNES, 100, "trois", 1).includes(k)));
   const ratee = page([], [evaluer(1, 100, M.COLONNES, "pose", [0, 1, 2], jour(26), hasard(5))]).reprendre[0];
@@ -182,4 +182,12 @@ test("une évaluation dont les nombres sont effacés ne casse pas la page", () =
   assert.equal(rangee(page([], [abimee]), "compare").etat, "refaire");
   const e = E.pour(1, 20, M.COMPARER)[0];
   assert.equal(E.tirer(e, abimee.q, hasard(3)).length, 10);
+});
+
+test("« Faire ensemble » ouvre d'abord le calcul dont parle la phrase, et le conseil va avec", () => {
+  const pose = (n, r, o, i) => ({ t: jour(26, i), c: 1, a: M.COLONNES, p: 100, m: "posee", n, e: [r], o });
+  const [x] = page([pose(45, 44, "23+22", 1), pose(67, 66, "35+32", 2), pose(83, 73, "28+55", 3), pose(83, 73, "28+55", 4), pose(59, 58, "24+35", 5)]).reprendre;
+  assert.match(x.precis, /28 \+ 55/);
+  assert.match(x.conseil, /retenue/);
+  assert.match(x.lien, /&d=28055\.23022\./);
 });

@@ -335,3 +335,35 @@ test("un code sans l'instant du dernier geste : « C'est toujours toi ? » d'abo
   assert.equal(c.gardeVisible, true);
   assert.deepEqual(appels, []);
 });
+
+test("pendant « C'est toujours toi ? », la réponse d'un envoi déjà parti ne fait rien repartir ; le bon code relance", async () => {
+  const appels = [];
+  let finir = null;
+  let heure = Date.now();
+  const Horloge = class extends Date { constructor(...x) { super(...(x.length ? x : [heure])); } static now() { return heure; } };
+  const c = P.creerClient({
+    stockage: ((s) => () => s)(stockage()), navigator: { sendBeacon: () => false }, horloge: Horloge,
+    stockageSession: ((s) => () => s)(stockage({ [P.CLE_CODE]: CODE, "mathsgo-suivi-dernier-geste": String(heure) })),
+    fetch: (url, o) => {
+      const corps = JSON.parse(o.body);
+      if (corps.parcours) { appels.push("envoi"); return new Promise((r) => { finir = () => r(reponse({ revision: 1 })); }); }
+      appels.push(corps.lire ? "lire" : "identite");
+      return corps.lire ? Promise.resolve(reponse({ existe: false })) : Promise.reject(new Error("panne"));
+    },
+  });
+  c.demarrerSuivi();
+  await c.pret();
+  c.sauverParcours(P.noter(c.parcours, ligneA(5, 1)));
+  c.envoyerMaintenant();
+  await attendre();
+  heure += 11 * 60000;
+  c.verifierGarde();
+  assert.equal(c.gardeVisible, true);
+  const avant = appels.length;
+  finir();
+  await attendre();
+  assert.deepEqual(appels.slice(avant), []);
+  assert.equal(c.repondreGarde(true, CODE), true);
+  await attendre();
+  assert.deepEqual(appels.slice(avant), ["identite"]);
+});

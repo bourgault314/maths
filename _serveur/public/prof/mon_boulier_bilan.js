@@ -186,6 +186,9 @@
     return calcul && [AJOUTER, ENLEVER, COLONNES, TABLES].includes(l.a) ? 1000 * Number(calcul[1]) + Number(calcul[3]) : null;
   }
 
+  // L'erreur dont parle la phrase ouvre l'exercice : le conseil doit aller avec la première question.
+  const enTete = (k, liste) => (liste.includes(k) ? [k, ...liste.filter((x) => x !== k)] : liste);
+
   // Une ligne du tableau : une évaluation et son entraînement, ou une activité sans évaluation (e : null).
   function rangee(e, a, lignes, passees) {
     const { c, p } = lignes[0] || passees[0];
@@ -205,13 +208,13 @@
       if (derniere) {
         const { porte, dabord } = E.aRevoir(derniere);
         const { texte, dite } = preciser(erreursDe(derniere).filter((x) => x.m === porte));
-        bloque = { m: porte, dabord, evaluation: true, justes: E.note(derniere), sur: derniere.q.length, precis: texte, conseil: conseiller(a, porte, p, dite), t: derniere.t };
+        bloque = { m: porte, dabord: enTete(dite?.k, dabord), evaluation: true, justes: E.note(derniere), sur: derniere.q.length, precis: texte, conseil: conseiller(a, porte, p, dite), t: derniere.t };
       } else if (faibles.length) {
         const { m, vues } = faibles[0];
         const erreurs = erreursDuJournal(vues);
         const { texte, dite } = preciser(erreurs);
         const dabord = [...new Set(erreurs.map(tireDe).filter((k) => k !== null))];
-        bloque = { m, dabord, evaluation: false, justes: combien(vues), sur: vues.length, precis: texte || `L’aide a servi ${vues.filter((l) => l.h).length} fois.`, conseil: conseiller(a, m, p, dite), t: vues.at(-1).t };
+        bloque = { m, dabord: enTete(dite && tireDe(dite), dabord), evaluation: false, justes: combien(vues), sur: vues.length, precis: texte || `L’aide a servi ${vues.filter((l) => l.h).length} fois.`, conseil: conseiller(a, m, p, dite), t: vues.at(-1).t };
       }
     }
     const m = bloque ? bloque.m : lignes.at(-1)?.m || e.portes[0];
