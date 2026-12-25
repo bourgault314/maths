@@ -116,6 +116,7 @@ svg { display: block; flex: none; }
 .cacher + .bas { min-height: 4rem; }
 .bas > div { min-width: 0; }
 .message.encore { color: var(--brun); }
+.message.petit { font-size: 2.3rem; line-height: 1.2; }
 .message.reussite { display: flex; align-items: center; gap: 1.2rem; min-height: 7.2rem; padding: .8rem 2.6rem .8rem 2rem; border-radius: 3.6rem; background: var(--vert); color: #fff; font-size: 4.2rem; line-height: 1.1; animation: bravo .45s ease-out; }
 .bas:has(.defi) { flex-wrap: wrap; }
 .reussite > span, .action { white-space: nowrap; }
@@ -127,6 +128,9 @@ svg { display: block; flex: none; }
 .action.defi.lu { outline: .6rem solid var(--orange); }
 .rond.aide { background: #fdf0d2; }
 .rond.aide:disabled { visibility: hidden; }
+.rond.aide.neuve { animation: lampe .5s ease-in-out 3; }
+.rond.aide.lu { transform: translateY(-.4rem) scale(1.12); }
+@keyframes lampe { 50% { transform: translateY(-.5rem) scale(1.15); } }
 .action.suivant { background: var(--orange); color: var(--encre); }
 @keyframes bravo { from { transform: scale(.6); } 60% { transform: scale(1.08); } to { transform: none; } }
 
@@ -408,4 +412,4 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .message.reussite { min-height: 6rem; padding: .6rem 1.8rem .6rem 1.4rem; gap: .8rem; font-size: 3rem; }
 [data-forme="petite"] .reussite small { font-size: 1.9rem; }
 
-@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite, .rond.aide.neuve { animation: none; } }
