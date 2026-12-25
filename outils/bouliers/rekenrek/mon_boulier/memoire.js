@@ -29,6 +29,7 @@
     garderReglages: (reglages) => { ecrire(REGLAGES, JSON.stringify(reglages)); },
     reponses: () => journal,
     noterReponse(serie, contexte, valeur) { M.noter(journal, serie, contexte, valeur, Date.now()); rangerJournal(); },
+    noterAide(serie, contexte) { M.noterAide(journal, serie, contexte, Date.now()); rangerJournal(); },
     noterCompte(classe, palier) { M.noterCompte(journal, classe, palier, Date.now()); rangerJournal(); },
     toutEffacer() { journal = []; rangerJournal(); },
   };
