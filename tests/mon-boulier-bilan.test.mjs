@@ -149,6 +149,18 @@ test("la soustraction posée : le calcul revient entier, et chaque erreur a son 
   assert.equal(page([1, 2, 3, 4, 5].map((i) => pose("aposer", 26, "43−17", i, [26]))).reprendre[0].precis, "Pour 43 − 17, opération mal posée, 5 fois.");
 });
 
+test("je décompose et la table : l'erreur, le conseil et l'exercice disent la même question", () => {
+  const cinq = (a, m, n, r, o) => page([1, 2, 3, 4, 5].map((i) => ({ t: jour(26, i), c: 0, a, p: 10, m, n, e: [r], ...(o ? { o } : {}) }))).reprendre[0];
+  const vus = [
+    [cinq(M.DECOMPOSER, "facons", 8, 7), "Je décompose, toutes les façons, jusqu’à 10", "Faire 8 sur deux rangées, a mis 7 billes, 5 fois.", /passer une seule bille/, /&a=27&m=facons&d=8$/],
+    [cinq(M.DECOMPOSER, "rond", 3, 2, "5+?=8"), "Je décompose, le rond partagé, jusqu’à 10", "Pour 5 + ? = 8, a répondu 2, 5 fois.", /en cacher une partie/, /&a=27&m=rond&d=8005$/],
+    [cinq(M.COUVERTS, "assiettes", 6, 5), "La table, une cuillère par assiette, jusqu’à 10", "Pour 6 assiettes, a pris 5 cuillères, 5 fois.", /redire le nombre/, /&a=28&m=assiettes&d=6$/],
+    [cinq(M.COUVERTS, "chiffres", 6, 5), "La table, le nombre écrit, jusqu’à 10", "Pour 6 cuillères à rapporter, a pris 5 cuillères, 5 fois.", /Lire le nombre/, /&a=28&m=chiffres&d=6$/],
+    [cinq(M.COUVERTS, "manque", 2, 7, "5+?=7"), "La table, ce qui manque, jusqu’à 10", "Pour 5 + ? = 7, a pris 7 cuillères, 5 fois.", /déjà posées/, /&a=28&m=manque&d=7005$/],
+  ];
+  vus.forEach(([x, nom, precis, conseil, lien]) => { assert.deepEqual([x.nom, x.precis], [nom, precis]); assert.match(x.conseil, conseil); assert.match(x.lien, lien); });
+});
+
 test("autant que : les canards de l'erreur, et l'exercice s'ouvre sur ce nombre", () => {
   const vue = (n, r, i) => ({ t: jour(26, i), c: 0, a: M.COMPARER, p: 10, m: "autant", n, e: [r] });
   const [x] = page([1, 2, 3, 4, 5].map((i) => vue(7, 6, i))).reprendre;
@@ -189,7 +201,7 @@ test("les problèmes en deux étapes : le calcul se retrouve, et s'arrêter en c
 test("« Faire ensemble » sur un calcul raté commence par ce calcul, à trou ou en table aussi", () => {
   const h = hasard(12);
   let vues = 0;
-  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of [M.AJOUTER, M.ENLEVER, M.TABLES, M.COLONNES, M.RETRAIT, M.DOUBLES, M.MOITIES]) {
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of [M.AJOUTER, M.ENLEVER, M.TABLES, M.COLONNES, M.RETRAIT, M.DECOMPOSER, M.COUVERTS, M.DOUBLES, M.MOITIES]) {
     if (!Object.keys(M.MENUS).some((g) => M.activites(p, g, c).includes(a))) continue;
     for (const m of M.portes(c, a, p)) {
       const serie = M.nouvelleSerie(p, h, { activite: a, porte: m, classe: c });

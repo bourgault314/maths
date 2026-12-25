@@ -330,7 +330,7 @@ test("un chiffre à l'envers suit sa réponse, sans compter d'erreur", () => {
 test("les noms des activités de Ma classe sont ceux de l'appli, à leur numéro", () => {
   const noms = JSON.parse(lire("outils/bouliers/rekenrek/mon_boulier/appli.js").match(/^ {6}activites: (\[.*\]),$/m)[1]);
   assert.deepEqual([...P.ACTIVITES], noms);
-  assert.equal(noms.length, M.RETRAIT + 1);
+  assert.equal(noms.length, M.COUVERTS + 1);
 });
 
 test("la page lit le billet avant tout, puis charge le moteur du suivi avant la mémoire", () => {

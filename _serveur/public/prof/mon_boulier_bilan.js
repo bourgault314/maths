@@ -19,7 +19,7 @@
   "use strict";
 
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, COMPTER, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS } = M;
 
   const REGLES = Object.freeze({
     regardees: 10, minimum: 5, // les 10 dernières réponses d'une façon de jouer ; aucune affirmation avant 5
@@ -46,6 +46,8 @@
     [RANGER]: { croissant: "du plus petit au plus grand", decroissant: "du plus grand au plus petit" },
     [MONTRER]: { de: "les dés", doigts: "les doigts" },
     [COLONNES]: { posee: "déjà posée", aposer: "à poser", trois: "trois nombres" },
+    [DECOMPOSER]: { facons: "toutes les façons", rond: "le rond partagé", trois: "sur trois rangées" },
+    [COUVERTS]: { assiettes: "une cuillère par assiette", chiffres: "le nombre écrit", manque: "ce qui manque" },
     [RETRAIT]: { posee: "déjà posée", aposer: "à poser" },
     [DROITE]: { lire: "lire", placer: "placer", entre: "entre deux dizaines" },
   };
@@ -104,6 +106,9 @@
     if (a === DIZAINES && b === "dedans") return !k ? "" : Math.floor(k / 10) === k % 10 ? `combien dans ${k}` : `les ${n === Math.floor(k / 10) ? "dizaines" : "unités"} de ${k}`;
     if (a === DROITE && b === "entre") return k ? `la dizaine avant ${k}` : "";
     if (a === MOITIES) return o ? `la moitié de ${parseInt(o, 10)}` : `la moitié de ${2 * n}`;
+    if (a === DECOMPOSER && b !== "rond") return `faire ${n} sur ${b === "trois" ? "trois" : "deux"} rangées`;
+    if (a === COUVERTS && b === "assiettes") return `${n} assiette${n > 1 ? "s" : ""}`;
+    if (a === COUVERTS && b === "chiffres") return `${n} cuillère${n > 1 ? "s" : ""} à rapporter`;
     if (a === PROBLEMES) return b === "etapes" && x ? espacer(enDeux(x, n)) : "";
     return o ? espacer(o) : String(n);
   }
@@ -119,6 +124,8 @@
   const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1);
   const ecrireErreur = (e) => {
     if (e.a === PROBLEMES && !question(e)) return `${nomDeFacon(e.a, e.m)} : ${reponse(e, true)}`;
+    if (e.a === DECOMPOSER && e.m !== "rond") return `${question(e)}, a mis ${e.r} bille${e.r > 1 ? "s" : ""}`;
+    if (e.a === COUVERTS) return `${question(e)}, a pris ${e.r} cuillère${e.r > 1 ? "s" : ""}`;
     if (e.a === COMPARER && e.m === "autant") return `${question(e)}, a choisi ${e.r}`;
     if (e.a === COMPARER && !e.x) return `${question(e)} : ${reponse(e, true)}`; // l'entraînement ne garde pas les deux nombres
     const quoi = e.a === RANG ? "" : question(e);
@@ -199,6 +206,8 @@
         if (casser && dite.r === dite.n + 10) return "Montrer que la dizaine cassée n’est plus là : il en reste une de moins.";
         return casser ? "Casser une dizaine en 10 unités sur le boulier, puis enlever les unités." : "Enlever les unités d’abord, puis les dizaines, sans rien casser.";
       }
+      case DECOMPOSER: return b === "rond" ? "Pousser toutes les billes, en cacher une partie, et chercher combien il en reste." : "Partir d’une façon trouvée, puis passer une seule bille d’une rangée à l’autre.";
+      case COUVERTS: return b === "manque" ? "Compter à partir des cuillères déjà posées, jusqu’au nombre d’assiettes." : b === "chiffres" ? "Lire le nombre, le redire, puis compter les cuillères une par une." : "Compter les assiettes, redire le nombre à voix haute, puis aller chercher les cuillères.";
       case MANUSCRIT: return "Refaire le geste dans « Je trace », puis écrire le nombre avec les billes.";
       default: return "";
     }
@@ -213,6 +222,10 @@
   // Le nombre tiré, quand la ligne le garde : pour ouvrir l'exercice sur ce qui a été raté.
   function tireDe(l) {
     if ([CONSTRUIRE, LIRE, ECRIRE, FLASH, CONTINUER, MANUSCRIT].includes(l.a) || (l.a === COMPARER && l.m === "autant")) return l.n;
+    if ([DECOMPOSER, COUVERTS].includes(l.a)) {
+      const partie = /^(\d+)\+\?=(\d+)$/.exec(l.o || ""); // 5+?=8 : le tout, puis la partie déjà là
+      return partie ? 1000 * Number(partie[2]) + Number(partie[1]) : l.n;
+    }
     if ([DOUBLES, MOITIES].includes(l.a)) return parseInt(l.o, 10) || null; // 6+6, 12÷2 : le nombre tiré ouvre le calcul
     const calcul = /^(\d+)([+−×])(\d+)$/.exec(l.o || "");
     const trois = /^(\d+)\+(\d)\+(\d+)$/.exec(l.o || "");
