@@ -94,7 +94,7 @@
     })(window);
   </script>
   <link rel="stylesheet" href="./defi_calcul.css?v=20261225-1">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-11">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -424,18 +424,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261224-11"></script>
-  <script src="./defi_calcul_problemes.js?v=20261224-11"></script>
-  <script src="./defi_calcul_core.js?v=20261224-11"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261224-11"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261224-11"></script>
-  <script src="./defi_calcul_aides.js?v=20261224-11"></script>
-  <script src="./defi_calcul_retenir.js?v=20261224-11"></script>
-  <script src="./defi_calcul_rappels.js?v=20261224-11"></script>
-  <script src="./defi_calcul_fiche.js?v=20261224-11"></script>
-  <script src="./defi_calcul_types.js?v=20261224-11"></script>
-  <script src="./defi_calcul_animations.js?v=20261224-11"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261224-11"></script>
+  <script src="./defi_calcul_enonces.js?v=20261225-2"></script>
+  <script src="./defi_calcul_problemes.js?v=20261225-2"></script>
+  <script src="./defi_calcul_core.js?v=20261225-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261225-2"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261225-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261225-2"></script>
+  <script src="./defi_calcul_retenir.js?v=20261225-2"></script>
+  <script src="./defi_calcul_rappels.js?v=20261225-2"></script>
+  <script src="./defi_calcul_fiche.js?v=20261225-2"></script>
+  <script src="./defi_calcul_types.js?v=20261225-2"></script>
+  <script src="./defi_calcul_animations.js?v=20261225-2"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261225-2"></script>
   <script>
     (() => {
       "use strict";
@@ -2831,6 +2831,7 @@
       function soude(texte) {
         return String(texte)
           .replace(/(\d) (min|s|sur|calculs?|justes?|erreurs?|étapes?|modules?|fois|temps|jours?|niveaux?)\b/g, "$1 $2")
+          .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0")
           .replace(/\bsur (\d)/g, "sur $1")
           .replace(/\bfaut (\d)/g, "faut $1")
           .replace(/\bniveau (\d)/gi, m => m.replace(" ", " "))
@@ -6722,7 +6723,11 @@
         // boutons ; la ligne de la virgule, vide derrière eux, prenait la
         // place du schéma.)
         const enCours = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
-        const parChoix = Boolean(enCours && enCours.calcul && enCours.calcul.choix);
+        // (Seule la dernière étape se choisit : « 0,43 est proche de □ », puis
+        // « −3 = □/7 », se tapent, avec la virgule ou le signe.)
+        const lesEtapes = enCours && enCours.dessinEtapes ? enCours.dessinEtapes.etapes : [];
+        const etapeTapee = lesEtapes.some(e => e.texte === texte && !e.choix && e.texte !== enCours.calcul.texte);
+        const parChoix = Boolean(enCours && enCours.calcul && enCours.calcul.choix) && !etapeTapee;
         const virgule = !parChoix && CORE.virguleDuTexte(id, texte, niveau);
         const signe = !parChoix && CORE.signeDuTexte(id, texte, niveau);
         const touches = $("touches");
@@ -7149,7 +7154,9 @@
         const seul = calculDesCases();
         const vuSeul = seul && CORE.caseACode(seul.texte, 0) ? CORE.ecritureDeCase(seul.texte, 0, state.answer)
           : slot.dataset.signe ? state.answer.replace(slot.dataset.signe, "") : state.answer;
-        slot.textContent = vuSeul || " ";
+        // (Corrigée, la réponse s'écrit comme partout ailleurs : « 1 500 ».)
+        const milliers = status && status !== "is-invalid" && /^[−-]?\d{4,}(?:[.,]\d+)?$/.test(vuSeul);
+        slot.textContent = (milliers ? vuSeul.replace(/\d(?=(?:\d{3})+(?!\d))(?<![.,]\d*)/g, "$&\u00a0") : vuSeul) || "\u00a0";
         // (Lot 5e-D, idée d'un élève du 04/12 : la case où l'on tape a le
         // même bord bleu partout, aussi quand elle est seule — avant, une
         // case seule gardait le bord gris-bleu d'une case pas encore choisie.)
@@ -7207,7 +7214,7 @@
           caches.forEach(x => { x.style.display = ""; });
           return l;
         };
-        if (largeur() <= place) return;
+        if (largeur() <= place) { serrerTroisLignes(expression); return; }
         let taille = parseFloat(style.fontSize);
         while (taille > 18 && largeur() > place) {
           taille -= 2;
@@ -7265,6 +7272,7 @@
           taille -= 1;
           expression.style.fontSize = `${taille}px`;
         }
+        serrerTroisLignes(expression);
         if (petit && taille < uneLigne + 4) {
           // (La coupure avait mangé l'espace : « 2𝑥²= □ » — il revient.)
           expression.querySelectorAll(".dc-ligne").forEach((l, i, lignes) => l.replaceWith(...l.childNodes, ...(i < lignes.length - 1 && !/[ \u00a0\u202f]$/.test(l.textContent) ? ["\u00a0"] : [])));
@@ -7272,6 +7280,11 @@
           expression.className = classes;
           expression.style.fontSize = `${uneLigne}px`;
         }
+      }
+      // Trois lignes (V1-1) sortaient du cadre, jusque sous « Bravo ! ».
+      function serrerTroisLignes(expression) {
+        if (expression.querySelectorAll(":scope > .dc-ligne").length < 3) return;
+        for (let taille = parseFloat(window.getComputedStyle(expression).fontSize); taille > 17 && expression.scrollHeight > expression.clientHeight + 1; taille -= 1) expression.style.fontSize = `${taille - 1}px`;
       }
       // L'endroit où couper un long calcul en deux lignes ; false s'il n'y
       // en a pas (ou s'il est déjà coupé). Les deux lignes restent dans la
@@ -8776,8 +8789,9 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          // (Un problème : « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
-          AIDES.ecrireTexte(phrase, estHistoire(calcul.texte) ? lier(dit).replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0") : lier(dit));
+          // (Un problème : « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne ;
+          // ni le petit calcul qui finit une phrase, « 10 − 6. »)
+          AIDES.ecrireTexte(phrase, estHistoire(calcul.texte) ? lier(dit).replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0") : lier(dit).replace(/(\d) ([+−×÷]) (\d+\.)$/, "$1\u00a0$2\u00a0$3"));
           zone.append(phrase);
         }
         const jouerBoulier = () => {
@@ -8875,16 +8889,23 @@
         if (revient) $("game-menu").setAttribute("aria-label", "Revenir");
         // (Une carte un peu trop haute ou trop large se serre, jusqu'aux
         // quatre cinquièmes ; au-delà, elle défile.)
-        // Un calcul trop long passe d'abord à la ligne, devant « = » ou après « , ».
+        // Un calcul trop long passe d'abord à la ligne, après « , » ou « ; » ;
+        // s'il le faut encore, devant « = » (« double de 30 = 60 » reste entier).
         zone.querySelectorAll(".dc-retenir-calcul").forEach(ligne => {
           if (ligne.scrollWidth <= ligne.clientWidth + 1) return;
           const noeuds = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT);
           while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data
-            .replace(/[ \u202f]/g, "\u00a0").replace(/\u00a0(?==)/g, " ").replace(/([;,:])\u00a0/g, "$1 ");
+            .replace(/[ \u202f]/g, "\u00a0").replace(/([;,:])\u00a0/g, "$1 ");
           ligne.style.whiteSpace = "normal";
+          if (ligne.scrollWidth <= ligne.clientWidth + 1 && /[;,:] /.test(ligne.textContent)) return;
+          const morceaux = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT);
+          while (morceaux.nextNode()) morceaux.currentNode.data = morceaux.currentNode.data.replace(/\u00a0(?==)/g, " ");
         });
         const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
         for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
+        // (Le bouton restait sous l'écran, L2-4 : le dessin se serre à son tour.)
+        const grand = [...zone.querySelectorAll(".dc-aide > svg")].sort((a, b) => b.clientHeight - a.clientHeight)[0];
+        if (grand && deborde()) for (let h = grand.clientHeight, mini = h * 0.6; h > mini && deborde(); h -= 12) grand.style.maxHeight = `${h - 12}px`;
         agrandirDessinDuCours(zone, deborde);
       }
 
@@ -10281,10 +10302,11 @@
         if (enLignes) {
           // (Un signe seul ne part pas seul à la ligne — « + et −. », « ×
           // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
-          const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
+          const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/([𝑥𝑎𝑦𝑛²]) (?=[+−×÷=] )/gu, "$1\u00a0").replace(/([+−×÷=]) (?=[𝑥𝑎𝑦𝑛])/gu, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
           souderRacines(zone.phrase);
-          if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
+          if (enLignes.sansDessin) zone.image.replaceChildren();
+          else if (enLignes.image) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
           else if (enLignes.dessinSeul && !coeur) {
             const image = serie.apprends.image;
             zone.image.innerHTML = AIDES.dessinerImage({...image, blocs: image.blocs.filter(bloc => !bloc.ligne)});
@@ -11484,10 +11506,22 @@
         const derniere = question.etape === etapes.etapes.length - 1;
         const facon = question.faconMontree;
         return AIDES.dessinQuiSeRemplit(dessin, etapes.dessins[question.etape + 1] || (facon ? CORE.imageDeFacon(question.calcul, facon) : CORE.imageDe(question.calcul)),
-          derniere ? {texte: question.calcul.texte, reponse: question.calcul.reponse, ecrite: question.calcul.ecrite} : etape, CORE.miroirsDEtape, etapes.etapes.slice(0, question.etape).map(e => e.reponse));
+          derniere ? {texte: question.calcul.texte, reponse: question.calcul.reponse, ecrite: question.calcul.ecrite, cases: question.calcul.cases} : etape, CORE.miroirsDEtape, etapes.etapes.slice(0, question.etape).map(e => e.reponse));
       }
       const avecTapes = (question, dessin, fin = null) => (dessin && question.dessinEtapes && question.dessinEtapes.garderTapes
         ? Object.assign({}, dessin, {tapes: [...(question.tapes || []), ...(fin !== null ? [fin] : [])]}) : dessin);
+      // (Audit du 25/12/2026 : la réponse juste, des « ? » ou des cases vides
+      // restaient dans le dessin. S'il en reste, le dessin tout rempli.)
+      function finirDessin(question) {
+        const dessin = $("aide").hidden ? null : $("aide").querySelector(":scope > svg");
+        if (!dessin) return;
+        const reste = [...dessin.querySelectorAll("text, tspan")].some(t => !t.children.length && (/^[^\p{L}]*[?□▢][^\p{L}]*$/u.test(t.textContent)
+          || (t.classList.contains("dc-miroir") && !t.classList.contains("a-texte"))));
+        if (!reste) return;
+        const facon = question.faconMontree;
+        const rempli = question.dessinEtapes ? question.dessinEtapes.revele : facon ? CORE.imageDeFacon(question.calcul, facon) : CORE.imageDe(question.calcul);
+        if (rempli) majDessinQuestion(rempli);
+      }
       function majDessinQuestion(image) {
         const ancien = $("aide").querySelector(":scope > svg");
         if (!ancien) return;
@@ -12471,6 +12505,7 @@
           // Lot 7-0 : le dessin à étapes se remplit jusqu'au bout.
           if (question.dessinEtapes) majDessinQuestion(question.directe ? question.dessinEtapes.revele : avecGestes(question, avecTapes(question, question.dessinEtapes.dessins[question.dessinEtapes.etapes.length], state.answer)));
           if (question.exposantDabord) majDessinQuestion(question.exposantDabord.revele);
+          finirDessin(question);
           if (auTest || texteJuste) feedback.textContent = soude(auTest ? "✓ Juste" : texteJuste);
           else bravo(feedback, "Bravo !", question.calcul, state.answer);
         } else if (auTest) {
@@ -13700,7 +13735,10 @@
             const b = document.createElement("b");
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
-            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) || CORE.caseOperation(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
+            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) || CORE.caseOperation(reponse.calcul.texte, 0)
+              // (« 𝑥² □𝑥 + 10 », une seule case signée : « 𝑥² + 7𝑥 + 10 ».)
+              // (« 𝑥 □ −4 », le sens seul : « 𝑥 < −4 ».)
+              || CORE.caseDeSens(reponse.calcul.texte, 0) || (CORE.caseSignee(reponse.calcul.texte, 0) && !String(ecrite).includes("/")) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
             // (« 11 h 05 min » : les minutes à deux chiffres.)
             if (i === 1 && /□[ \u00a0]h[ \u00a0]□/.test(reponse.calcul.texte)) b.textContent = b.textContent.padStart(2, "0");
             // (« 𝑥² + 7𝑥 − 8 » : une case signée s'écrit comme une opération.)
