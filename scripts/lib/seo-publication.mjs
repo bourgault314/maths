@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { SEO_TEXTES } from "./seo-textes.mjs";
 
 export const SITE_ORIGIN = "https://mathsgo.re/";
 
@@ -146,7 +147,16 @@ export function metadataPages(catalogue) {
     });
   }
 
-  return [...pages.values()];
+  // Les textes écrits pour Google passent devant ceux du catalogue.
+  return [...pages.values()].map((page) => {
+    const textes = SEO_TEXTES[page.path];
+    if (!textes) return page;
+    return {
+      ...page,
+      title: brandedTitle(textes.title),
+      description: textes.description || page.description
+    };
+  });
 }
 
 export function publicEntries(catalogue) {
