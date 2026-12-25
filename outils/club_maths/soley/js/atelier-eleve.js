@@ -491,13 +491,15 @@ function contour(c, classe){
 }
 function dessinPlateau(sim){
   const W = D.cols * CS, H = D.rows * CS;
-  let s = univers(D.w) ? fondSVG(D.w, W, H, false) : '<rect width="' + W + '" height="' + H + '" fill="#16223f"/>';
+  /* le paysage du monde, comme quand on joue (Gwenael, 25/12/2026) ; immobile pendant qu'on construit */
+  /* l'écran de jeu, caché, dessine le même fond : la lueur du volcan prend ici un nom à elle */
+  let s = fondSVG(D.w, W, H, false).replace(/lueurvolcan/g, 'lueurvolcan-el');
   for (let i = 1; i < D.cols; i++) s += '<line class="gridline" x1="' + (i * CS) + '" y1="0" x2="' + (i * CS) + '" y2="' + H + '"/>';
   for (let j = 1; j < D.rows; j++) s += '<line class="gridline" x1="0" y1="' + (j * CS) + '" x2="' + W + '" y2="' + (j * CS) + '"/>';
   const ftype = fruitDuMonde(D.w);
   D.fruits.forEach(function(f){ s += fruitSVG(ftype, f[0], f[1], !!(sim && sim.fruits.has(f[0] + ',' + f[1]))); });
-  /* les murs d'un univers se soudent dès la construction, comme dans le jeu */
-  const voisins = univers(D.w) ? { roc: new Set(D.rocks.map(function(r){ return r[0] + ',' + r[1]; })), cols: D.cols, rows: D.rows } : undefined;
+  /* les murs se soudent dès la construction, comme dans le jeu */
+  const voisins = { roc: new Set(D.rocks.map(function(r){ return r[0] + ',' + r[1]; })), cols: D.cols, rows: D.rows };
   D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i, voisins); });
   D.gates.forEach(function(g){ s += gateSVG(g); });
   if (sim) sim.segs.forEach(function(sg){

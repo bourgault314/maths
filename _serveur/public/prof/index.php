@@ -1700,11 +1700,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      tourné et centré exactement au-dessus de sa case (remarque de Gwenaël
      du 12/12 : les noms n'étaient pas alignés sur les cases). */
   .cv-haut { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-  @media (min-width: 900px) { .cv-haut { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
+  @media (min-width: 900px) { .cv-reprendre-deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; } }
+  .cv-reprendre-deux, .cv-reprendre-deux > div { min-width: 0; }
+  .cv-fiche > .dc-bloc { margin-top: 18px; }
+  .cv-fiche > .dc-bloc > h3 { margin-top: 0; }
+  .dcs-v .cv-raison { display: block; color: var(--muted); font-size: .82rem; font-weight: 400; }
   .cv-haut > .carte { margin: 0; }
-  .cv-bloque li { grid-template-columns: 96px minmax(0, 1fr); }
-  .cv-pastille { display: inline-block; margin: 0 4px 2px 0; padding: 0 8px; border-radius: 999px; background: var(--rouge-pale);
-                 border: 1px solid var(--rouge-bord); color: var(--rouge); font-size: .8rem; font-weight: 700; white-space: nowrap; }
   .cv-absent { color: var(--orange-texte); font-weight: 600; }
   .dc-raison small.cv-absent { color: var(--orange-texte); }
   .cv-personne { margin: 6px 0 0; color: var(--muted); font-size: .92rem; border: 0 !important; display: block !important; }
@@ -1734,7 +1735,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Recette WebKit du 12/12 : le bouton du prénom restait sur une ligne
      (nowrap) et sortait de sa colonne bornée — sur les cases, sous la raison.
      break-word, pas anywhere : couper entre les mots, pas « Charlott-e ». */
-  .cv-table .dc-g-nom .lc-lien, .cv-bloque li > .lc-lien { white-space: normal; overflow-wrap: break-word; }
+  .cv-table .dc-g-nom .lc-lien { white-space: normal; overflow-wrap: break-word; }
   .cv-resume, .cv-resume-tete { padding-left: 12px !important; text-align: left !important; }
   .cv-resume b { color: var(--ink); }
   .cv-geste { width: 1%; padding: 0 4px !important; }
@@ -1847,15 +1848,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Lot B (12/12/2026) : la fiche d'un élève dans Défi conversions. */
   .cv-fiche h3.fe-periode small { font-weight: 400; color: var(--muted); font-size: .84rem; }
   @media (min-width: 700px) { .cv-fiche > .fiche-chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .cv-fe-alerte { margin-bottom: 6px; }
-  .cv-fe-alerte li { padding: 10px 14px; }
-  .cv-fe-alerte li > b { font-size: 1rem; }
-  .cv-fe-pourquoi { display: block; margin-top: 3px; }
-  .cv-fe-afaire { display: block; margin-top: 6px; font-weight: 600; color: var(--ink); }
-  .cv-fe-afaire b { color: var(--blue-dark); }
   /* Lot F (12/12/2026) : ses erreurs. */
-  .cv-fe-derniere { display: block; margin-top: 6px; font-size: .9rem; }
-  .cv-fe-derniere > b { color: var(--muted); font-weight: 700; }
   .cv-fe-constats { margin: 0 0 10px; padding: 10px 14px; list-style: none; display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-size: .92rem; }
   .cv-fe-constats b { color: var(--ink); }
   .cv-fe-erreurs .dc-rates-jour:first-of-type { margin-top: 0; }
@@ -1871,13 +1864,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .cv-fe-mot { color: var(--muted); font-size: .84rem; text-align: right; }
   .cv-fe-etoile.bloque .cv-fe-mot { color: var(--rouge); font-weight: 700; }
   .cv-fe-etoile.perdue .cv-fe-mot { color: var(--orange-texte); font-weight: 700; }
-  .cv-fe-bande { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
   .cv-fe-jours { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
   .cv-fe-jours li { width: 20px; height: 22px; border-radius: 5px; background: var(--gris-pale); color: var(--muted); font: 700 10px/22px var(--sans); text-align: center; }
   .cv-fe-jours li.oui { background: var(--vert); color: #fff; }
   .cv-fe-jours li.hors { background: none; border: 1px dashed var(--gris-pale); color: transparent; }
-  .cv-fe-total { color: var(--muted); font-size: .88rem; }
-  .cv-jours { margin-bottom: 8px; }
   .cv-fe-avant { margin: 6px 0 0; border: 1px solid var(--filet-doux); border-radius: 10px; padding: 0 12px; }
   .cv-fe-avant > summary { cursor: pointer; padding: 10px 0; color: var(--ink); }
   .cv-fe-avant > summary span { color: var(--muted); }
@@ -2501,15 +2491,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          élèves bloquent en même temps. AVEC les prénoms : à ne pas projeter.
          Toucher un prénom ouvre sa fiche. -->
     <div class="cv-haut" id="cv-haut" hidden>
-      <div class="carte dc-aider cv-bloque" id="cv-bloque">
-        <strong>Qui bloque</strong>
-        <p class="sous">Qui a besoin d’aide, et sur quoi · avec les prénoms : à ne pas projeter</p>
-        <ul id="cv-bloque-liste"></ul>
-        <div class="dc-pied" id="cv-bloque-pied"></div>
+      <div class="carte dcs-carte" id="cv-semaines">
+        <div class="dc-tete"><strong>Ma classe, semaine par semaine</strong><span class="sous">ceux qui ont besoin de moi d’abord · toucher un prénom : sa fiche · avec les prénoms : à ne pas projeter</span></div>
+        <div id="cv-semaines-corps"></div>
       </div>
       <div class="carte dc-reprendre cv-reprendre" id="cv-reprendre">
         <strong>À reprendre en classe</strong>
-        <p class="sous">Les étoiles où plusieurs élèves bloquent en même temps</p>
+        <p class="sous">Les erreurs qui reviennent, et les étoiles où plusieurs élèves bloquent · aucun prénom affiché</p>
         <div id="cv-reprendre-corps"></div>
       </div>
     </div>
@@ -3584,7 +3572,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "records-semaine", "records-toujours",
     // Défi conversions, lot A (12/12/2026) : « Qui bloque », « À reprendre
     // en classe » et la grille (des prénoms).
-    "cv-bloque-liste", "cv-bloque-pied", "cv-reprendre-corps", "cv-ceintures", "cv-grille", "cv-legende",
+    "cv-semaines-corps", "cv-reprendre-corps", "cv-ceintures", "cv-grille", "cv-legende",
     // Lot S2 : « La classe » (cartes et tableau), la fiche (ses onglets), et
     // les deux cartes de Défi calcul (des prénoms).
     "lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
@@ -4005,7 +3993,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Correctif après Codex : un compteur ou une date que le moteur a dû
       // redresser (hors bornes, illisible) ne compte pas dans « Qui bloque ».
       const bruts = brut && typeof brut === "object" && brut.etoiles && typeof brut.etoiles === "object" ? brut.etoiles : {};
-      // (2e relecture Codex du lot F : les 63 étoiles lues en une fois.)
+      // (2e relecture Codex du lot F : les 64 étoiles lues en une fois.)
       const lues = typeof CONV.etoilesDe === "function" ? CONV.etoilesDe(parcours) : null;
       CONV.CODES.forEach(code => {
         const cru = Object.prototype.hasOwnProperty.call(bruts, code) ? bruts[code] : null;
@@ -4036,9 +4024,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // (Correctif après Codex : le résumé se fait sur cette même liste, sans
       // les jours à venir — il comptait ce que la liste ne montrait pas.)
       const ceQuIlRate = typeof CONV.ceQuIlRate === "function" && rates.length ? CONV.ceQuIlRate(rates) : null;
+      // (24/12/2026 : ce qui est arrivé à chaque étoile, jour par jour — la
+      // clé des gestes, écrite par le moteur ; un moteur d'avant n'en a pas.)
+      const gestes = typeof CONV.gestes === "function" ? CONV.gestes(parcours) : [];
+      const carnet = typeof CONV.carnet === "function" ? CONV.carnet(parcours) : [];
+      const journalDepuis = typeof CONV.journalDepuis === "function" ? CONV.journalDepuis(parcours) : null;
       return {lisible: true, commence: Boolean(carte.tenues || carte.portee || suivi.dernier || rates.length || [...etoiles.values()].some(e => e.etat !== "vide")),
         tenues: carte.tenues, total: carte.total, ceintures: carte.ceintures, courant: carte.courant,
-        portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine, seances, coupure, rates, ceQuIlRate};
+        portee: carte.portee, dues: carte.dues, dernier: suivi.dernier || null, parEtoile: etoiles, semaine, joursSemaine, seances, coupure, rates, ceQuIlRate, gestes, carnet, journalDepuis};
     } catch (_) { return vide; }
   }
 
@@ -8892,7 +8885,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         "La progression Défi conversions ne peut pas être détaillée : ses fichiers (prof/conversions_carte.js, prof/defi_conversions_parcours.js) n’ont pas pu être chargés — vérifie qu’ils sont bien déposés sur le serveur.",
         "erreur");
     } else {
-      dessinerBloqueConv(toutes);
+      dessinerSemainesConv(toutes);
       dessinerReprendreConv(toutes);
       dessinerGrilleConv(lignes, toutes, ecriture);
     }
@@ -8951,39 +8944,166 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // ceinture quand on n'est pas dans la grille.
   const nomEtoileConv = etoile => etoile.long || etoile.nom;
 
-  // ----- 1. Qui bloque (avec les prénoms : à ne pas projeter)
-  function dessinerBloqueConv(toutes) {
-    const liste = $("cv-bloque-liste");
-    const pied = $("cv-bloque-pied");
-    liste.textContent = "";
-    pied.textContent = "";
-    const qui = ordreDeLaFeuille(toutes).map(eleve => ({eleve, blocages: blocagesConv(eleve.lu)})).filter(o => o.blocages.length);
-    // La raison la plus forte d'abord (leçon arrêtée 3 fois), puis le plus
-    // d'étoiles bloquées, puis l'ordre de la feuille.
-    qui.sort((p, q) => poidsBloqueConv(q.blocages[0].x) - poidsBloqueConv(p.blocages[0].x) || q.blocages.length - p.blocages.length);
-    const recus = toutes.filter(eleve => eleve.lu && eleve.lu.commence).length;
-    $("cv-haut").hidden = !recus;
-    if (!qui.length) {
-      liste.append(el("li", "cv-personne", "Personne ne bloque en ce moment : ni « Je tente » raté deux fois, ni leçon arrêtée trois fois, ni étoile partie deux fois."));
-      return;
-    }
-    qui.forEach(({eleve, blocages}) => {
-      const li = el("li", "");
-      li.append(lienFiche(eleve));
-      const {etoile, x} = blocages[0];
-      const dit = el("span", "dc-raison");
-      dit.append(el("span", "cv-pastille", raisonBloqueConv(x)), document.createTextNode(" "), el("b", "", nomEtoileConv(etoile)));
-      const absent = absenceConv(eleve.lu);
-      const sous = [`ceinture ${etoile.ceinture}`,
-        x.geste ? `dernier essai ${jourCourtConv(x.geste)}` : "",
-        blocages.length > 1 ? `et ${blocages.length - 1} autre${blocages.length > 2 ? "s" : ""} étoile${blocages.length > 2 ? "s" : ""} : voir la grille` : ""].filter(Boolean).join(" · ");
-      dit.append(el("small", "", sous));
-      if (absent) dit.append(el("small", "cv-absent", `rien depuis ${absent} jours`));
-      li.append(dit);
-      liste.append(li);
+  // ----- 1. Ma classe, semaine par semaine (24/12/2026, repris de Défi
+  // calcul ; « Qui bloque » y est fondu : la colonne « À voir ensemble »).
+  // La même période et la même liste que Défi calcul (dessinerListeSemaines) ;
+  // tout vient de lireFicheConv, comme la fiche : les deux disent pareil.
+  // `lien` : l'étoile s'ouvre dans l'appli, en mode professeur.
+  function lienEtoileConv(etoile) {
+    const lien = lienProjeterConv(etoile);
+    lien.className = "dc-etoile-lien";
+    lien.textContent = nomEtoileConv(etoile);
+    return lien;
+  }
+  function liensEtoilesConv(liste) {
+    const f = document.createDocumentFragment();
+    liste.forEach((x, i) => { if (i) f.append(document.createTextNode("\u00a0; ")); f.append(lienEtoileConv(x)); });
+    return f;
+  }
+
+  // Tout ce que la fiche et la liste montrent, calculé une fois (aucun DOM),
+  // dans la forme de lireFicheCalcul. Le nom des étoiles jour par jour vient
+  // des gestes notés par le moteur (CONV.gestes) ; sans eux (moteur ou jours
+  // d'avant), seulement ce que le parcours garde : le jour du premier gain,
+  // les nombres de la séance, les réponses fausses.
+  function lireFicheConv(lu, aujourdhui) {
+    const plan = etoilesConv();
+    const parCle = new Map(plan.map(x => [x.cle, x]));
+    // (Relecture Codex du 24/12 : deux appareils hors ligne peuvent gagner la
+    // même étoile deux jours différents. Le parcours garde le premier jour ;
+    // un « gagnée » d'après n'est pas une étoile de plus.)
+    const gagneeLe = x => (lu.parEtoile.get(x.cle) || {}).gagneeLe || "";
+    const doublon = g => g.quoi === "gagneeTente" && gagneeLe(parCle.get(g.etoile)) && g.jour > gagneeLe(parCle.get(g.etoile));
+    const tousLesGestes = (lu.gestes || []).filter(g => g && g.jour && g.jour <= aujourdhui && parCle.has(g.etoile));
+    const gestes = tousLesGestes.filter(g => !doublon(g));
+    const depuis = lu.journalDepuis || gestes.reduce((min, g) => (!min || g.jour < min ? g.jour : min), null);
+    const bloque = blocagesConv(lu).map(o => o.etoile);
+    const etatDe = x => (lu.parEtoile.get(x.cle) || {}).etat;
+    const regagner = plan.filter(x => etatDe(x) === "perdue");
+    const rates = lu.rates || [];
+    const seances = new Map(joursConv(lu).map(j => [j.jour, j]));
+    // (Le carnet de l'année, 300 jours : il recopie les séances, qui n'en
+    // gardent que 150. Pour un jour, le plus grand des deux.)
+    const carnet = new Map((lu.carnet || []).filter(c => c && c.jour && c.jour <= aujourdhui).map(c => [c.jour, c]));
+    // (Le jour d'un premier gain compte, même si sa séance n'est plus gardée.)
+    const tousLesJours = [...new Set([...seances.keys(), ...tousLesGestes.map(g => g.jour), ...rates.map(x => x.jour), ...carnet.keys(),
+      ...plan.map(gagneeLe).filter(jour => jour && jour <= aujourdhui)])].sort().reverse();
+    const jours = tousLesJours.map(jour => {
+      const s = seances.get(jour) || {posees: 0, justes: 0, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, minutes: null, seances: 0};
+      const avant = !depuis || jour < depuis;
+      const c = carnet.get(jour) || {};
+      const calculs = Math.max(s.posees, c.posees || 0);
+      const minutes = connuFiche(c.minutes) ? Math.max(c.minutes, s.minutes || 0) : s.minutes;
+      const o = {jour, minutes, calculs, justes: Math.min(calculs, Math.max(s.justes, c.justes || 0)), avant, lignes: [], faux: [], premieres: [], autresGagnees: 0, parties: 0,
+        rates: rates.filter(x => x.jour === jour), seance: s, enPlus: ""};
+      const enPlus = [];
+      // (Un premier gain sans son geste : les jours d'avant, ou le matin du
+      // jour où l'appli a commencé à les noter.)
+      const notees = new Set(gestes.filter(g => g.jour === jour && GAINS_GESTES.includes(g.quoi)).map(g => g.etoile));
+      o.premieres = plan.filter(x => gagneeLe(x) === jour && !notees.has(x.cle));
+      if (avant) {
+        // Le premier jour de chaque étoile est toujours gardé : un gain de la
+        // séance en plus de ceux-là est donc une étoile DÉJÀ gagnée (regagnée,
+        // ou notée sur deux appareils). Dit dans la journée, jamais compté
+        // dans les étoiles : sans son nom, on la compterait deux fois. De
+        // même pour les étoiles parties. (Relecture Codex du 24/12.)
+        const deja = Math.max(0, s.gagnees - o.premieres.length);
+        o.sansNom = {gains: deja, parties: s.perdues};
+        if (deja) enPlus.push(gainsDejaConv(deja));
+        if (s.perdues) enPlus.push(`${pluriel(s.perdues, "étoile partie", "étoiles parties")} au retour`);
+        if (s.tentes > s.reussis) enPlus.push(`« Je tente » raté ${foisFiche(s.tentes - s.reussis)}`);
+      } else {
+        const parEtoile = new Map();
+        gestes.filter(g => g.jour === jour && ORDRE_GESTES_FICHE.includes(g.quoi)).forEach(g => parEtoile.set(g.etoile, (parEtoile.get(g.etoile) || []).concat(g.quoi)));
+        parEtoile.forEach((liste, cle) => {
+          const n = quoi => liste.filter(q => q === quoi).length;
+          o.lignes.push({etoile: parCle.get(cle), sorte: liste.some(q => GAINS_GESTES.includes(q)) ? "gain" : liste.includes("partie") ? "perte" : "rate",
+            mots: ORDRE_GESTES_FICHE.filter(n).map(quoi => MOTS_GESTES_FICHE[quoi] + (n(quoi) > 1 ? ` ${n(quoi)} fois` : "")).join(", puis ")});
+        });
+        const duJour = tousLesGestes.filter(g => g.jour === jour);
+        const doubles = duJour.filter(doublon).length;
+        // (Le jour où le journal commence, le matin a pu se passer sans lui :
+        // ce que la séance compte de plus que les gestes n'a pas de nom.
+        // Relecture Codex du 25/12.)
+        if (jour === depuis) o.sansNom = {
+          gains: Math.max(0, s.gagnees - o.premieres.length - duJour.filter(g => GAINS_GESTES.includes(g.quoi)).length),
+          parties: Math.max(0, s.perdues - duJour.filter(g => g.quoi === "partie").length),
+        };
+        const {gains, parties} = o.sansNom || {gains: 0, parties: 0};
+        if (doubles + gains) enPlus.push(gainsDejaConv(doubles + gains));
+        if (parties) enPlus.push(`${pluriel(parties, "étoile partie", "étoiles parties")} au retour`);
+        const rang = {perte: 0, rate: 1, gain: 2};
+        o.lignes.sort((p, q) => rang[p.sorte] - rang[q.sorte]);
+        o.faux = [...new Set(gestes.filter(g => g.jour === jour && g.quoi === "rateRetour").map(g => g.etoile))].filter(cle => !parEtoile.has(cle)).map(cle => parCle.get(cle));
+      }
+      if (s.lecons) enPlus.push(pluriel(s.lecons, "leçon finie", "leçons finies"));
+      o.enPlus = enPlus.join(", ");
+      return o;
     });
-    pied.append(boutonCopier(() => qui.map(({eleve, blocages}) => `${nomAffiche(eleve) || "sans prénom"} : ${nomEtoileConv(blocages[0].etoile)} (${raisonBloqueConv(blocages[0].x)})`).join("\n")),
-      el("span", "sous", "toucher un prénom : sa fiche"));
+    const lundi = lundiDuJour(aujourdhui);
+    const semaines = [];
+    const premier = jours.length ? lundiDuJour(jours[jours.length - 1].jour) : lundi;
+    for (let debut = lundi; debut >= premier && semaines.length < FICHE_CALCUL.semainesMax; debut = jourPlus(debut, -7)) {
+      const fin = jourPlus(debut, 6);
+      semaines.unshift(semaineCalcul(jours.filter(j => j.jour >= debut && j.jour <= fin), debut, fin, debut === lundi));
+    }
+    return {bloque, regagner, jours, depuis, semaines};
+  }
+
+  const gainsDejaConv = n => pluriel(n, "gain sur une étoile déjà gagnée", "gains sur des étoiles déjà gagnées");
+  // Ce que la période contient sans le nom de l'étoile (avant le journal) :
+  // jamais ajouté aux étoiles, mais dit, pour ne pas annoncer « aucune
+  // étoile » à la place d'une étoile regagnée (2e relecture Codex, 24/12).
+  function sansNomConv(f, debut) {
+    return f.jours.filter(j => j.jour >= debut && j.sansNom)
+      .reduce((t, j) => ({gains: t.gains + j.sansNom.gains, parties: t.parties + j.sansNom.parties}), {gains: 0, parties: 0});
+  }
+
+  function ligneClasseConv(eleve, f, periode, lundis, debutDeSemaine) {
+    if (!f) return {eleve, sorte: "rien", mots: "Pas encore commencé", jours: new Map(), travail: 0, gagnees: 0, total: null, dernier: "", bloque: 0};
+    const lu = eleve.lu;
+    const bilan = bilanPeriodeCalcul(f, periode.debut);
+    const dernier = f.jours.length ? f.jours[0].jour : (lu.dernier || "");
+    const noms = liste => liste.slice(0, CLASSE_SEMAINES.noms).map(nomEtoileConv).join("\u00a0; ") + (liste.length > CLASSE_SEMAINES.noms ? ` et ${liste.length - CLASSE_SEMAINES.noms} autre${liste.length > CLASSE_SEMAINES.noms + 1 ? "s" : ""}` : "");
+    // (« Depuis le… » peut commencer en milieu de semaine : ses jours d'avant
+    // ne comptent pas, comme dans le bilan. Relecture Codex du 24/12.)
+    const ligne = {eleve, jours: new Map(f.semaines.map(s => [s.lundi, s.jours.filter(j => j.jour >= periode.debut).length])), travail: bilan.jours, gagnees: bilan.gagnees, incertain: sansNomConv(f, periode.debut).gains > 0, total: lu.tenues, dernier, bloque: f.bloque.length};
+    const parti = !dernier || dernier < jourPlus(lundis[lundis.length - 1], -7 * CLASSE_SEMAINES.silence);
+    if (f.bloque.length) {
+      const pourquoi = raisonBloqueConv(lu.parEtoile.get(f.bloque[0].cle));
+      return Object.assign(ligne, {sorte: "bloque", mots: `Bloque : ${noms(f.bloque)}`, debut: "Bloque : ", aOuvrir: f.bloque,
+        raison: `${f.bloque.length > 1 ? "la première : " : ""}${pourquoi}${parti && dernier ? ` · rien depuis ${jourCourtCalcul(dernier)}` : ""}`});
+    }
+    if ((!bilan.jours && !debutDeSemaine) || parti) return Object.assign(ligne, {sorte: "rien", mots: dernier ? `Rien depuis ${jourCourtCalcul(dernier)}` : "Rien pour l’instant"});
+    if (f.regagner.length) return Object.assign(ligne, {sorte: "regagner", mots: `À regagner : ${noms(f.regagner)}`, debut: "À regagner : ", aOuvrir: f.regagner});
+    return Object.assign(ligne, {sorte: "bien", mots: bilan.jours >= CLASSE_SEMAINES.feliciter * Math.max(1, lundis.length - 1) ? "tout va bien · à féliciter" : "tout va bien"});
+  }
+
+  function dessinerSemainesConv(toutes) {
+    const corps = $("cv-semaines-corps");
+    corps.textContent = "";
+    $("cv-haut").hidden = !toutes.some(eleve => eleve.lu && eleve.lu.commence);
+    if ($("cv-haut").hidden) return;
+    const aujourdhui = aujourdhuiSuivi();
+    const periode = periodeDeCalcul(aujourdhui);
+    const eleves = ordreDeLaFeuille(toutes);
+    const lus = eleves.map(eleve => (eleve.lu && eleve.lu.lisible && eleve.lu.commence ? lireFicheConv(eleve.lu, aujourdhui) : null));
+    const lundis = lundisClasseCalcul(lus, periode.debut, aujourdhui);
+    const debutDeSemaine = periodeCalcul.sorte === "semaine" && aujourdhui === lundiDuJour(aujourdhui);
+    const lignes = eleves.map((eleve, i) => Object.assign(ligneClasseConv(eleve, lus[i], periode, lundis, debutDeSemaine), {ordre: i}));
+    lignes.sort((p, q) => RANGS_CLASSE[p.sorte] - RANGS_CLASSE[q.sorte]
+      || (p.sorte === "bloque" ? q.bloque - p.bloque : 0)
+      || (p.sorte === "rien" ? (p.dernier < q.dernier ? -1 : p.dernier > q.dernier ? 1 : 0) : 0)
+      || p.ordre - q.ordre);
+    dessinerListeSemaines(corps, {periode, lundis, lignes, debutDeSemaine}, aujourdhui, redessinerPeriodeConv, liensEtoilesConv);
+  }
+  // La période change : la liste et « À reprendre en classe » ensemble.
+  function redessinerPeriodeConv() {
+    const toutes = elevesDeLOnglet();
+    dessinerSemainesConv(toutes);
+    dessinerReprendreConv(toutes);
+    // (La liste des prénoms ouverte sur un nombre redessiné part avec lui.)
+    garderPopEleves();
   }
 
   // ----- 2. À reprendre en classe : les étoiles où 2 élèves ou plus
@@ -9006,38 +9126,87 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return lien;
   }
 
+  // Les erreurs qui reviennent (repris de la branche « étoiles du jour » du
+  // 13/12/2026) : étoile par étoile, les réponses fausses gardées, sur la
+  // période choisie, quand 2 élèves ou plus en ont ; l'exemple est la plus
+  // récente réponse écrite, sans prénom. `decalage` : les élèves qui ont
+  // décalé la virgule 2 fois ou plus, toutes étoiles confondues.
+  function erreursClasseConv(toutes, debut, aujourdhui) {
+    const parEtoile = new Map();
+    const decaleurs = [];
+    let decalages = 0;
+    toutes.forEach(eleve => {
+      let siens = 0;
+      ((eleve.lu && eleve.lu.rates) || []).forEach(x => {
+        if (!x || !x.etoile || !x.jour || x.jour < debut || x.jour > aujourdhui) return;
+        const o = parEtoile.get(x.etoile) || {cle: x.etoile, eleves: [], n: 0, decalages: 0, jnsp: 0, exemple: null};
+        if (!o.eleves.includes(eleve)) o.eleves.push(eleve);
+        o.n += 1;
+        if (x.decalage) { siens += 1; o.decalages += 1; }
+        if (x.jnsp) o.jnsp += 1;
+        if (x.texte && x.donnee && !x.jnsp && (!o.exemple || x.jour > o.exemple.jour)) o.exemple = x;
+        parEtoile.set(x.etoile, o);
+      });
+      if (siens >= 2) { decaleurs.push(eleve); decalages += siens; }
+    });
+    const liste = etoilesConv().map((etoile, rang) => Object.assign({etoile, rang}, parEtoile.get(etoile.cle)))
+      .filter(o => o.eleves && o.eleves.length >= 2)
+      .sort((p, q) => q.eleves.length - p.eleves.length || q.n - p.n || p.rang - q.rang);
+    return {liste, decalage: {eleves: decaleurs, n: decalages}};
+  }
+
+  const LIGNES_REPRENDRE_CONV = 4;
   function dessinerReprendreConv(toutes) {
     const corps = $("cv-reprendre-corps");
     corps.textContent = "";
     const liste = toutes.filter(eleve => eleve.lu && eleve.lu.commence);
-    const lignesEtoiles = etoilesConv().map((etoile, rang) => {
-      const bloquent = liste.filter(eleve => { const x = eleve.lu.parEtoile.get(etoile.cle); return x && x.etat === "bloque"; });
-      const parties = liste.filter(eleve => { const x = eleve.lu.parEtoile.get(etoile.cle); return x && x.etat === "perdue"; });
-      return {etoile, rang, bloquent, parties};
-    }).filter(o => o.bloquent.length >= 2)
-      .sort((p, q) => q.bloquent.length - p.bloquent.length || p.rang - q.rang);
-    if (!lignesEtoiles.length) {
-      corps.append(el("p", "cv-personne", "Aucune étoile ne bloque plusieurs élèves en même temps."));
-      return;
-    }
-    const ul = el("ul", "dc-cartes-erreurs cv-reprendre-liste");
-    lignesEtoiles.slice(0, 4).forEach(o => {
+    const aujourdhui = aujourdhuiSuivi();
+    const periode = periodeDeCalcul(aujourdhui);
+    const ligne = (ul, titre, sous, bouton, etoile, exemple) => {
       const li = el("li", "");
       const tete = el("div", "dc-tete-erreur");
       const quoi = el("span", "");
-      quoi.append(el("b", "", nomEtoileConv(o.etoile)),
-        el("small", "", [`ceinture ${o.etoile.ceinture}`, o.etoile.exemple].filter(Boolean).join(" · ")));
-      const groupes = [["Bloquent", o.bloquent], ["Partie une fois, à regagner", o.parties]];
+      quoi.append(el("b", "", titre), el("small", "", insecablesConv(sous)));
       const droite = el("span", "cv-reprendre-gestes");
-      droite.append(boutonNombre(`${o.bloquent.length} élèves`, popPrenoms(nomEtoileConv(o.etoile), groupes)), lienProjeterConv(o.etoile));
+      droite.append(bouton);
+      if (etoile) droite.append(lienProjeterConv(etoile));
       tete.append(quoi, droite);
       li.append(tete);
+      if (exemple) {
+        const ex = el("span", "dcr-exemple", "");
+        ex.append(el("i", "", "Exemple : "), contenuRateConv(exemple));
+        li.append(ex);
+      }
       ul.append(li);
-    });
-    corps.append(ul);
-    const reste = lignesEtoiles.length - 4;
-    if (reste > 0) corps.append(el("p", "sous dc-note-bas", `et ${reste} autre${reste > 1 ? "s" : ""} étoile${reste > 1 ? "s" : ""} : voir la grille, ligne « Bloquent »`));
-    corps.append(el("p", "sous dc-note-bas", "toucher « … élèves » : les prénoms, et « Copier la liste » ; « Projeter » : l’étoile dans l’appli, pour la reprendre au tableau"));
+    };
+    const partie = (titre, vide, remplir, reste) => {
+      const zone = el("div", "");
+      zone.append(el("p", "dc-sous-titre", titre));
+      const ul = el("ul", "dc-cartes-erreurs cv-reprendre-liste");
+      remplir(ul);
+      zone.append(ul.childNodes.length ? ul : el("p", "cv-personne", vide));
+      if (reste > 0) zone.append(el("p", "sous dc-note-bas", `et ${reste} autre${reste > 1 ? "s" : ""} étoile${reste > 1 ? "s" : ""}`));
+      return zone;
+    };
+    const erreurs = erreursClasseConv(liste, periode.debut, aujourdhui);
+    const deux = el("div", "cv-reprendre-deux");
+    deux.append(partie(`Les erreurs qui reviennent · ${periode.mots.charAt(0).toLowerCase()}${periode.mots.slice(1)}`, "Aucune étoile avec des erreurs chez plusieurs élèves.", ul => {
+      if (erreurs.decalage.eleves.length >= 2) {
+        ligne(ul, "Le décalage de virgule", `${erreurs.decalage.n} réponses qui valent la bonne × ou ÷ 10, 100, 1 000… : le nombre est bon, pas la place de la virgule`,
+          boutonNombre(`${erreurs.decalage.eleves.length} élèves`, popPrenoms("Le décalage de virgule", [["2 fois ou plus", erreurs.decalage.eleves]])));
+      }
+      erreurs.liste.slice(0, LIGNES_REPRENDRE_CONV).forEach(o => ligne(ul, nomEtoileConv(o.etoile),
+        [`ceinture ${o.etoile.ceinture}`, `${o.n} erreurs`, o.decalages ? `dont ${pluriel(o.decalages, "décalage")} de virgule` : "", o.jnsp ? `${o.jnsp} « Je ne sais pas »` : ""].filter(Boolean).join(" · "),
+        boutonNombre(`${o.eleves.length} élèves`, popPrenoms(nomEtoileConv(o.etoile), [["Se trompent", o.eleves]])), o.etoile, o.exemple));
+    }, erreurs.liste.length - LIGNES_REPRENDRE_CONV));
+    const avec = (etoile, etat) => liste.filter(eleve => (eleve.lu.parEtoile.get(etoile.cle) || {}).etat === etat);
+    const bloquees = etoilesConv().map((etoile, rang) => ({etoile, rang, bloquent: avec(etoile, "bloque")})).filter(o => o.bloquent.length >= 2)
+      .sort((p, q) => q.bloquent.length - p.bloquent.length || p.rang - q.rang);
+    deux.append(partie("Les étoiles où plusieurs élèves bloquent · en ce moment", "Aucune étoile ne bloque plusieurs élèves en même temps.", ul =>
+      bloquees.slice(0, LIGNES_REPRENDRE_CONV).forEach(o => ligne(ul, nomEtoileConv(o.etoile), [`ceinture ${o.etoile.ceinture}`, o.etoile.exemple].filter(Boolean).join(" · "),
+        boutonNombre(`${o.bloquent.length} élèves`, popPrenoms(nomEtoileConv(o.etoile), [["Bloquent", o.bloquent], ["Partie une fois, à regagner", avec(o.etoile, "perdue")]])), o.etoile)),
+      bloquees.length - LIGNES_REPRENDRE_CONV));
+    corps.append(deux, el("p", "sous dc-note-bas", "toucher « … élèves » : les prénoms ; « Projeter » : l’étoile dans l’appli, pour la reprendre au tableau"));
   }
 
   // « ven. 05/12 », ou « aujourd'hui », « hier ».
@@ -9268,19 +9437,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
 
   // La fiche d'un élève dans Défi conversions (lot B de l'audit du
-  // 12/12/2026 ; maquette validée : image 6 de l'audit). Dans l'ordre :
-  //  1. quatre chiffres : sa ceinture, sa semaine, sur combien d'étoiles il
-  //     bloque, la dernière fois qu'il est venu ;
-  //  2. « Où ça bloque » : une carte par étoile (rouge : il bloque ; orange :
-  //     gagnée puis partie une fois), pourquoi, et « À faire » : ce que le
-  //     professeur peut reprendre ensemble (A_FAIRE_CONV, une phrase par
-  //     étoile, relue par Gwenaël) ;
-  //  3. « Sa façon de travailler » : minutes par séance, jours de travail,
-  //     « Je tente » réussis, questions du jour justes ;
-  //  4. « Ses étoiles » : ceinture par ceinture, chaque étoile par son nom et
-  //     son état (les ceintures pas commencées tiennent en une ligne) ;
-  //  5. « Ses 14 derniers jours » : une case par jour, puis ses séances jour
-  //     par jour ; les jours d'avant (toute l'année gardée) sont repliés.
+  // 12/12/2026), refaite le 24/12/2026 par période, comme Défi calcul (images
+  // validées par Gwenaël). Dans l'ordre :
+  //  1. la période, une phrase, quatre chiffres ;
+  //  2. « Où ça bloque » : une carte par étoile (rouge : elle bloque ; orange :
+  //     gagnée puis partie une fois), pourquoi, ses 3 dernières erreurs, et
+  //     « À faire » (A_FAIRE_CONV, une phrase par étoile, relue par Gwenaël) ;
+  //  3. « Ce qui revient dans ses erreurs », puis toutes, repliées ;
+  //  4. « Son année », « Ses semaines » (les fonctions de Défi calcul) ;
+  //  5. « Sa façon de travailler », sur la période ;
+  //  6. « Ses étoiles » : ceinture par ceinture, chaque étoile par son nom.
   // Tout vient du parcours, lu par le moteur (lireConversions). Lot F
   // (12/12/2026, parcours v4) : sous « Où ça bloque », la dernière erreur de
   // chaque étoile ; puis « Ses erreurs » : ce qui revient (les grandeurs,
@@ -9288,7 +9454,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // dernières réponses fausses jour par jour (la question, ce qui a été
   // répondu, la bonne réponse). Tout est posé par createElement et
   // textContent ; aucun code d'élève n'est écrit ici.
-  const JOURS_FICHE_CONV = 14;
 
   // « À faire », étoile par étoile : ce que le professeur reprend avec
   // l'élève qui bloque. Une phrase, des gestes de classe, les mots de
@@ -9359,7 +9524,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     Q9b: "faire le tableau à deux lignes dans les mêmes unités : 1 m³ de béton pèse 2,4 t, donc 0,5 m³ pèse 1,2 t = 1 200 kg",
     Q9c: "sur un énoncé de brevet, lui faire souligner la conversion cachée (des m en km, des min en h) avant tout calcul",
     Q9d: "lui faire mettre les longueurs dans la même unité avant de calculer le volume, puis passer aux litres : 1 dm³ = 1 L, 1 m³ = 1 000 L",
-    Q9e: "faire le tableau de proportionnalité dans les mêmes unités : 6 L pour 100 km, donc 24 L pour 400 km ; puis pareil avec des kg par m³"
+    Q9e: "faire le tableau de proportionnalité dans les mêmes unités : 6 L pour 100 km, donc 24 L pour 400 km ; puis pareil avec des kg par m³",
+    Q9f: "faire le tableau à deux lignes, la quantité et le prix, dans la même unité : 6 € le kilo, c'est 6 € pour 1 000 g, donc 3 € pour 500 g"
   });
   // La fin de « À faire », selon ce qui bloque.
   function finAFaireConv(x) {
@@ -9413,38 +9579,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       .sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0));
   }
 
-  // Son travail d'un jour, en mots courts.
-  function ceQuIlAFaitConv(j) {
-    const morceaux = [];
-    if (j.posees) morceaux.push(`conversions du jour ${j.justes}/${j.posees}`);
-    if (j.tentes) morceaux.push(j.reussis === j.tentes ? `« Je tente » réussi${j.tentes > 1 ? ` ${j.tentes} fois` : ""}`
-      : j.reussis ? `« Je tente » réussi ${j.reussis} fois sur ${j.tentes}` : `« Je tente » raté${j.tentes > 1 ? ` ${j.tentes} fois` : ""}`);
-    if (j.lecons) morceaux.push(`${j.lecons} leçon${j.lecons > 1 ? "s" : ""} finie${j.lecons > 1 ? "s" : ""}`);
-    if (j.gagnees) morceaux.push(`+${etoilesMot(j.gagnees)}`);
-    if (j.perdues) morceaux.push(`${j.perdues} partie${j.perdues > 1 ? "s" : ""}`);
-    return insecablesConv(morceaux.join(" · ")) || "—";
-  }
-
-  // Le tableau des séances, jour par jour (les jours donnés, du plus récent
-  // au plus ancien).
-  function tableJoursConv(jours) {
-    const table = el("table", "dc-seances cv-jours");
-    const thead = document.createElement("thead");
-    const tete = document.createElement("tr");
-    ["Jour", "Temps", "Son travail"].forEach(t => tete.append(el("th", "", t)));
-    thead.append(tete);
-    const tbody = document.createElement("tbody");
-    jours.forEach(j => {
-      const tr = document.createElement("tr");
-      const fait = el("td", "", ceQuIlAFaitConv(j));
-      if (j.posees >= 4 && j.justes * 2 < j.posees) fait.classList.add("faible");
-      tr.append(el("td", "", jourCourtCalcul(j.jour)), el("td", "", j.minutes ? dureeConv(j.minutes) : "—"), fait);
-      tbody.append(tr);
-    });
-    table.append(thead, tbody);
-    return table;
-  }
-
   // Une étoile de « Ses étoiles » : sa case (couleur de la grille), son nom,
   // son état en mots courts.
   function ligneEtoileFicheConv(etoile, x) {
@@ -9461,88 +9595,106 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return li;
   }
 
+  // La phrase du haut de la fiche, les mots de Défi calcul.
+  function phraseFicheConv(f, periode, bilan) {
+    const p = phraseFicheCalcul({jours: f.jours, bloque: [], regagner: f.regagner}, periode, bilan);
+    const {gains, parties} = sansNomConv(f, periode.debut);
+    const aucune = [...p.querySelectorAll("b")].find(b => b.textContent === "aucune étoile gagnée");
+    if (gains && aucune) aucune.textContent = "aucune nouvelle étoile";
+    if (f.bloque.length) {
+      p.lastChild.remove();
+      p.append(el("b", "", `Bloque sur ${pluriel(f.bloque.length, "étoile")}`),
+        document.createTextNode(` : commencer par « ${nomEtoileConv(f.bloque[0])} » (ceinture ${f.bloque[0].ceinture}).`));
+    }
+    if (gains || parties) p.append(document.createTextNode(` À part, sans le nom de l’étoile (il n’était pas encore gardé) : ${[gains ? gainsDejaConv(gains) : "", parties ? `${pluriel(parties, "étoile partie", "étoiles parties")} au retour` : ""].filter(Boolean).join(", ")}.`));
+    return p;
+  }
+
   function contenuConversions(eleve) {
     const cellule = document.createElement("div");
-    cellule.className = "cv-fiche";
+    cellule.className = "cv-fiche dcf-fiche";
     const lu = eleve.lu || {};
     if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide(lu.lisible ? "Rien reçu pour l’instant." : "Le moteur de Défi conversions n’a pas pu être chargé.")); return cellule; }
-    const plan = CONV && CONV_CARTE ? planConv() : [];
-    const blocages = plan.length ? blocagesConv(lu) : [];
-    const parties = plan.length ? etoilesConv().filter(etoile => { const x = lu.parEtoile && lu.parEtoile.get(etoile.cle); return x && x.etat === "perdue"; }) : [];
-    const jours = joursConv(lu);
+    const plan = planConv();
     const auj = aujourdhuiSuivi();
+    const f = lireFicheConv(lu, auj);
+    const periode = periodeDeCalcul(auj);
+    const bilan = bilanPeriodeCalcul(f, periode.debut);
+    const petit = `${periode.mots.charAt(0).toLowerCase()}${periode.mots.slice(1)}`;
 
-    // 1. Les chiffres.
+    // 1. La période, la phrase, les chiffres.
+    cellule.append(boutonsPeriodeCalcul(auj, redessinerPeriode), phraseFicheConv(f, periode, bilan));
     const ceinture = ceintureConversions(lu);
-    const dernierJour = jours[0] || null;
+    const dernier = f.jours[0] || null;
     cellule.append(ficheChiffres([
-      ["Ceinture", ceinture ? `${ceinture.nom} · ${ceinture.tenues} sur ${ceinture.total}` : "—"],
-      ["Cette semaine", `+${etoilesMot(lu.semaine || 0)} · ${lu.joursSemaine || 0} jour${lu.joursSemaine > 1 ? "s" : ""}`],
-      ["Bloque sur", blocages.length ? etoilesMot(blocages.length) : "rien", parties.length ? `${parties.length} à regagner` : ""],
-      ["Dernière fois", dernierJour ? `${jourCourtConv(dernierJour.jour)}${dernierJour.minutes ? `, ${dureeConv(dernierJour.minutes)}` : ""}` : (jourCourtConv(lu.dernier) || "—")]
+      ["Ceinture", ceinture ? ceinture.nom : "—", ceinture ? `${ceinture.tenues} sur ${ceinture.total}` : ""],
+      ["Étoiles", `${lu.tenues} / ${lu.total}`, bilan.gagnees || !sansNomConv(f, periode.debut).gains ? `+${bilan.gagnees} ${petit}` : ""],
+      ["Bloque sur", f.bloque.length ? pluriel(f.bloque.length, "étoile") : "rien", f.regagner.length ? `${f.regagner.length} à regagner` : ""],
+      ["Dernière fois", dernier ? jourCourtCalcul(dernier.jour) : (jourCourtCalcul(lu.dernier) || "—"), dernier && dernier.minutes ? dureeConv(dernier.minutes) : ""]
     ]));
 
     // 2. Où ça bloque, et quoi faire.
-    if (blocages.length || parties.length) {
-      cellule.append(el("h3", "fe-periode", "Où ça bloque"));
-      const ul = el("ul", "dc-alerte cv-fe-alerte");
-      const carte = (etoile, x, revoir) => {
-        const li = el("li", revoir ? "dc-revoir" : "");
-        // (Le « Projeter » du lot A : l'étoile ouverte en mode professeur,
-        // dans un nouvel onglet, pour la reprendre au tableau.)
-        li.append(el("b", "", nomEtoileConv(etoile)), document.createTextNode(" "), lienProjeterConv(etoile));
-        li.append(el("span", "dc-detail", insecablesConv(`Ceinture ${etoile.ceinture}${etoile.exemple ? ` · ${etoile.exemple}` : ""}`)));
-        li.append(el("span", "cv-fe-pourquoi", insecablesConv(revoir
-          ? `Gagnée${x.gagneeLe ? ` ${jourCourtConv(x.gagneeLe)}` : ""}, puis partie au retour${x.geste ? ` ${jourCourtConv(x.geste)}` : ""}. Elle se regagne à « Je tente ».`
-          : `${raisonBloqueConv(x).replace(/^./, c => c.toUpperCase())}${x.geste ? `, la dernière fois ${jourCourtConv(x.geste)}` : ""}.`)));
-        // (Lot F : sa dernière réponse fausse dans cette étoile.)
-        const derniere = (lu.rates || []).find(r => r.etoile === etoile.cle);
-        if (derniere) {
-          const p = el("span", "cv-fe-derniere");
-          p.append(el("b", "", "Dernière erreur : "), contenuRateConv(derniere));
-          li.append(p);
+    const parCode = new Map(etoilesConv().map(e => [e.cle, e]));
+    if (f.bloque.length || f.regagner.length) {
+      cellule.append(el("h3", "fe-periode", "Où ça bloque"),
+        el("p", "dcf-regle", `Une étoile bloque quand « Je tente » est raté ${BLOQUE_CONV.tentes} fois, ou la leçon arrêtée ${BLOQUE_CONV.arrets} fois, ou l’étoile partie ${BLOQUE_CONV.perdues} fois.`));
+      const ul = el("ul", "dcf-cartes");
+      const carte = (etoile, regagner) => {
+        const x = lu.parEtoile.get(etoile.cle);
+        const li = el("li", `dcf-carte${regagner ? " regagner" : ""}`);
+        li.append(el("b", "", nomEtoileConv(etoile)), document.createTextNode(" "), lienProjeterConv(etoile),
+          el("span", "dcf-ou", insecablesConv(`Ceinture ${etoile.ceinture}${etoile.exemple ? ` · ${etoile.exemple}` : ""}`)),
+          el("span", "dcf-pourquoi", insecablesConv(regagner
+            ? `Gagnée${x.gagneeLe ? ` ${jourCourtConv(x.gagneeLe)}` : ""}, puis partie au retour${x.geste ? ` ${jourCourtConv(x.geste)}` : ""}. Elle se regagne à « Je tente ».`
+            : `${raisonBloqueConv(x).replace(/^./, c => c.toUpperCase())}${x.geste ? `, la dernière fois ${jourCourtConv(x.geste)}` : ""}.`)));
+        const rates = (lu.rates || []).filter(r => r.etoile === etoile.cle);
+        if (rates.length) {
+          li.append(el("span", "dcf-sous", `Ses erreurs sur cette étoile${rates.length > FICHE_CALCUL.erreursParEtoile ? ` · les ${FICHE_CALCUL.erreursParEtoile} dernières sur ${rates.length}` : ""}`));
+          const siennes = el("ul", "dc-rates");
+          rates.slice(0, FICHE_CALCUL.erreursParEtoile).forEach(r => {
+            const ligne = el("li", "");
+            ligne.append(contenuRateConv(r), el("small", "", insecablesConv([jourCourtConv(r.jour), r.decalage ? "décalage de virgule" : ""].filter(Boolean).join(" · "))));
+            siennes.append(ligne);
+          });
+          li.append(siennes);
         }
-        const aFaire = revoir ? "" : texteAFaireConv(etoile.cle, x);
+        const aFaire = regagner ? "" : texteAFaireConv(etoile.cle, x);
         if (aFaire) {
-          const p = el("span", "cv-fe-afaire");
+          const p = el("span", "dcf-afaire");
           p.append(el("b", "", "À faire : "), document.createTextNode(aFaire));
           li.append(p);
         }
         ul.append(li);
       };
-      blocages.forEach(({etoile, x}) => carte(etoile, x, false));
-      parties.forEach(etoile => carte(etoile, lu.parEtoile.get(etoile.cle), true));
+      f.bloque.forEach(x => carte(x, false));
+      f.regagner.forEach(x => carte(x, true));
       cellule.append(ul);
     }
 
-    // 2 bis. Ses erreurs (lot F) : ce qui revient, puis les dernières.
+    // 3. Ce qui revient dans ses erreurs (lot F).
     if ((lu.rates || []).length) cellule.append(blocErreursConv(lu));
 
-    // 3. Comment il travaille (sur toutes ses séances gardées).
-    if (jours.length) {
-      const seances = lu.seances || [];
-      // (Les journées bornées à 24 h, comme le tableau des jours.)
-      const minutes = jours.reduce((t, j) => t + j.secondes, 0) / 60;
-      const parSeance = seances.length ? minutes / seances.length : 0;
-      const debut14 = jourPlus(auj, -(JOURS_FICHE_CONV - 1));
-      const recents = jours.filter(j => j.jour >= debut14);
-      const tentes = seances.reduce((t, s) => t + s.tentes, 0);
-      const reussis = seances.reduce((t, s) => t + s.reussis, 0);
-      const posees = seances.reduce((t, s) => t + s.posees, 0);
-      const justes = seances.reduce((t, s) => t + s.justes, 0);
-      const premier = jours[jours.length - 1].jour;
+    // 4. Son année ; 5. Ses semaines.
+    cellule.append(anneeCalcul(f), semainesCalcul(f, periode, {lien: lienEtoileConv, liens: liensEtoilesConv, rate: r => ligneRateConv(r, parCode), duJour: "Conversions du jour"}));
+
+    // 6. Sa façon de travailler, sur la même période.
+    const dedans = f.jours.filter(j => j.jour >= periode.debut).map(j => j.seance);
+    const total = champ => dedans.reduce((t, j) => t + (j[champ] || 0), 0);
+    if (total("seances")) {
       const h3 = el("h3", "fe-periode", "Sa façon de travailler ");
-      h3.append(el("small", "", `· depuis le ${jourCourtCalcul(premier)}`));
-      cellule.append(h3);
-      cellule.append(ficheChiffres([
-        ["Par séance", parSeance >= 1 ? `≈ ${dureeConv(parSeance)}` : "moins d’1 min", `${pluriel(seances.length, "séance")} · ${dureeConv(minutes)} en tout`],
-        ["Jours de travail", `${recents.length} sur ${JOURS_FICHE_CONV} jours`, `${pluriel(jours.length, "jour")} depuis le début`],
-        ["« Je tente »", tentes ? `${reussis} réussi${reussis > 1 ? "s" : ""} sur ${tentes}` : "pas encore", ""],
-        ["Conversions du jour", posees ? `${Math.round(100 * justes / posees)} % justes` : "pas encore", posees ? `${justes} sur ${posees} questions` : (lu.dues ? `${etoilesMot(lu.dues)} à revoir aujourd’hui` : "")]
+      h3.append(el("small", "", `· ${petit}`));
+      const parSeance = total("secondes") / 60 / total("seances");
+      const fausses = (lu.rates || []).filter(r => r.jour >= periode.debut);
+      const virgules = fausses.filter(r => r.decalage).length;
+      cellule.append(h3, ficheChiffres([
+        ["Par séance", parSeance >= 1 ? `≈ ${dureeConv(parSeance)}` : "moins d’1 min", pluriel(total("seances"), "séance")],
+        ["« Je tente »", total("tentes") ? `${total("reussis")} réussi${total("reussis") > 1 ? "s" : ""} sur ${total("tentes")}` : "aucun", ""],
+        ["Conversions du jour", total("posees") ? `${Math.round(100 * total("justes") / total("posees"))} % justes` : "aucune", total("posees") ? `${total("justes")} sur ${total("posees")}` : ""],
+        ["Réponses fausses", String(fausses.length), virgules ? `dont ${pluriel(virgules, "décalage")} de virgule` : ""]
       ]));
     }
 
-    // 4. Ses étoiles, ceinture par ceinture.
+    // 7. Ses étoiles, ceinture par ceinture.
     if (plan.length) {
       const h3 = el("h3", "fe-periode", "Ses étoiles");
       cellule.append(h3);
@@ -9575,41 +9727,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       }
     }
 
-    // 5. Ses 14 derniers jours, puis toute l'année repliée.
-    const h3j = el("h3", "fe-periode", `Ses ${JOURS_FICHE_CONV} derniers jours`);
-    cellule.append(h3j);
-    const debut = jourPlus(auj, -(JOURS_FICHE_CONV - 1));
-    const parJour = new Map(jours.map(j => [j.jour, j]));
-    const bande = el("div", "cv-fe-bande");
-    const cases = el("ol", "cv-fe-jours");
-    cases.setAttribute("aria-label", `Ses ${JOURS_FICHE_CONV} derniers jours`);
-    let secondes14 = 0;
-    let travailles14 = 0;
-    for (let k = 0; k < JOURS_FICHE_CONV; k += 1) {
-      const jour = jourPlus(debut, k);
-      const j = parJour.get(jour);
-      const d = new Date(`${jour}T12:00:00Z`);
-      const lettre = "DLMMJVS".charAt(d.getUTCDay());
-      const li = el("li", j ? "oui" : "", lettre);
-      li.title = `${jourEnClair(jour)} : ${j ? `${j.minutes ? dureeConv(j.minutes) : "moins d’1 min"} · ${ceQuIlAFaitConv(j)}` : "rien"}`;
-      // (Relecture Codex du lot B : les secondes d'abord, un seul arrondi.)
-      if (j) { travailles14 += 1; secondes14 += j.secondes; }
-      cases.append(li);
-    }
-    bande.append(cases, el("span", "cv-fe-total", travailles14
-      ? `${pluriel(travailles14, "jour")} de travail · ${dureeConv(secondes14 / 60)} en tout` : "aucun jour de travail"));
-    cellule.append(bande);
-    const recents = jours.filter(j => j.jour >= debut);
-    const anciens = jours.filter(j => j.jour < debut);
-    if (recents.length) cellule.append(tableJoursConv(recents));
-    if (anciens.length) {
-      const plus = el("details", "cv-fe-avant");
-      const resume = el("summary", "");
-      resume.append(el("b", "", "Avant"), el("span", "", ` · ${pluriel(anciens.length, "jour")} de travail depuis le ${jourCourtCalcul(anciens[anciens.length - 1].jour)}`));
-      plus.append(resume, tableJoursConv(anciens));
-      cellule.append(plus);
-    }
-    if (lu.coupure) cellule.append(el("p", "fe-note", `Les séances d’avant le ${jourCourtChiffres(lu.coupure)} ne sont plus gardées (150 au plus).`));
+    if (lu.coupure && !(lu.carnet || []).length) cellule.append(el("p", "fe-note", `Les séances d’avant le ${jourCourtChiffres(lu.coupure)} ne sont plus gardées (150 au plus).`));
     return cellule;
   }
 
@@ -9623,7 +9741,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const ACTIVITES_CONV = {1: "« Je tente »", 2: "J’apprends", 3: "« Je m’entraîne »", 4: "Conversions du jour"};
   const GRANDEURS_CONV = {longueur: ["les longueurs", "longueur"], masse: ["les masses", "masse"], contenance: ["les contenances", "contenance"],
     aire: ["les aires", "aire"], volume: ["les volumes", "volume"], "durée": ["les durées", "durée"], argent: ["l’argent", "argent"], vitesse: ["les vitesses", "vitesse"]};
-  const RATES_CONV_VISIBLES = 12;
   // « 2000 » → « 2 000 » (espace fine), sans toucher aux décimales.
   // (Correctif après Codex : « 10^9 » → « 10⁹ » ; le moteur garde les
   // puissances à plat, son alphabet n'a pas les chiffres en exposant.)
@@ -9674,6 +9791,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const resume = lu.ceQuIlRate || {total: rates.length, depuis: null, parGrandeur: [], parEtoile: [], jnsp: 0, ecrites: 0, decalages: 0};
     const parCode = new Map(etoilesConv().map(e => [e.cle, e]));
     const h3 = el("h3", "fe-periode", "Ses erreurs ");
+    h3.firstChild.nodeValue = "Ce qui revient dans ses erreurs ";
     h3.append(el("small", "", `· ${pluriel(rates.length, "réponse fausse", "réponses fausses")}${resume.depuis ? ` depuis le ${jourCourtCalcul(resume.depuis)}` : ""}`));
     bloc.append(h3);
     // Ce qui revient : seulement ce qui se répète (deux fois ou plus).
@@ -9702,15 +9820,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       });
       bloc.append(ul);
     }
-    bloc.append(listeRatesConv(rates.slice(0, RATES_CONV_VISIBLES), parCode));
-    if (rates.length > RATES_CONV_VISIBLES) {
-      const plus = el("details", "cv-fe-avant");
-      const sommaire = el("summary", "");
-      const reste = rates.length - RATES_CONV_VISIBLES;
-      sommaire.append(el("b", "", "Les plus anciennes"), el("span", "", ` · ${pluriel(reste, "réponse fausse", "réponses fausses")}`));
-      plus.append(sommaire, listeRatesConv(rates.slice(RATES_CONV_VISIBLES), parCode));
-      bloc.append(plus);
-    }
+    const toutes = el("details", "cv-fe-avant");
+    const sommaire = el("summary", "");
+    sommaire.append(el("b", "", "Toutes ses erreurs"), el("span", "", " · de la plus récente à la plus ancienne"));
+    toutes.append(sommaire, listeRatesConv(rates, parCode));
+    bloc.append(toutes);
     return bloc;
   }
 
@@ -10417,8 +10531,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!eleves.some(e => e.lu && e.lu.lisible && e.lu.commence)) { bloc.hidden = true; return; }
     const aujourdhui = aujourdhuiSuivi();
     const c = lignesClasseCalcul(eleves, aujourdhui);
+    dessinerListeSemaines(corps, c, aujourdhui, dessinerSemainesClasse);
+    bloc.hidden = false;
+  }
+
+  // La liste elle-même, pour Défi calcul et pour Défi conversions
+  // (24/12/2026) : `liens` écrit les étoiles, `l.raison` la petite ligne grise.
+  function dessinerListeSemaines(corps, c, aujourdhui, redessiner, liens = liensEtoilesCalcul) {
     const cette = lundiDuJour(aujourdhui);
-    corps.append(boutonsPeriodeCalcul(aujourdhui, dessinerSemainesClasse), phraseClasseCalcul(c));
+    corps.append(boutonsPeriodeCalcul(aujourdhui, redessiner), phraseClasseCalcul(c));
     const table = el("table", "dcs");
     const tete = document.createElement("tr");
     const bandeTete = el("div", "dcs-bande");
@@ -10447,15 +10568,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else {
         etoiles.append(document.createTextNode(String(l.total)));
         // (Sur toute l'année, « + gagnées » redirait le total.)
-        if (c.periode.debut) etoiles.append(document.createTextNode(" "), el("b", l.gagnees ? "" : "zero", `+${l.gagnees}`));
+        // (Défi conversions : pas de « +0 » quand un gain n'a pas son nom.)
+        if (c.periode.debut && (l.gagnees || !l.incertain)) etoiles.append(document.createTextNode(" "), el("b", l.gagnees ? "" : "zero", `+${l.gagnees}`));
       }
       // (Lot « les étoiles se touchent » : les mêmes mots que `l.mots`, les noms en liens.)
       const voir = el("td", `dcs-v ${l.sorte}`, l.aOuvrir ? "" : l.mots);
       if (l.aOuvrir) {
         const reste = l.aOuvrir.length - CLASSE_SEMAINES.noms;
-        voir.append(document.createTextNode(l.debut), liensEtoilesCalcul(l.aOuvrir.slice(0, CLASSE_SEMAINES.noms)));
+        voir.append(document.createTextNode(l.debut), liens(l.aOuvrir.slice(0, CLASSE_SEMAINES.noms)));
         if (reste > 0) voir.append(document.createTextNode(` et ${reste} autre${reste > 1 ? "s" : ""}`));
       }
+      if (l.raison) voir.append(el("span", "cv-raison", l.raison));
       tr.append(nom, semaines, etoiles, voir);
       tbody.append(tr);
     });
@@ -10469,7 +10592,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       pied);
     // Beaucoup de semaines : la bande défile, la plus récente est en vue.
     requestAnimationFrame(() => { enveloppe.scrollLeft = enveloppe.scrollWidth; });
-    bloc.hidden = false;
   }
 
   // Le dernier étage qu'un élève voit : son réglage « Jusqu'à quelle
@@ -11084,6 +11206,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return zone;
   }
 
+  // La période changée dans une fiche : la fiche, et la liste de la classe
+  // affichée dessous (la fiche a les onglets de toutes les applis).
+  function redessinerPeriode() {
+    dessinerFenetreEleve();
+    if (!$("dc-semaines").hidden) dessinerSemainesClasse();
+    if (!$("cv-haut").hidden) redessinerPeriodeConv();
+  }
+
   // Le bilan de la période : ses jours de travail, son temps, ses étoiles
   // gagnées et parties (rangées d'après ce qui leur est arrivé en dernier).
   function bilanPeriodeCalcul(f, debut) {
@@ -11159,18 +11289,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // Une journée : « jeu. 10/12 · 12 min », puis son travail, étoile par
   // étoile, et ses erreurs de ce jour-là (repliées, sauf la plus récente).
-  function ligneJourCalcul(j, ouvert) {
+  // (Défi conversions, 24/12/2026 : la même semaine et la même journée servent
+  // aux deux applis ; `m` donne les liens des étoiles, la ligne d'une erreur
+  // et le nom des questions du jour.)
+  const MOTS_SEMAINES_CALCUL = {lien: x => lienEtoileCalcul(x), liens: l => liensEtoilesCalcul(l), rate: x => ligneRate(x, {lien: true}), duJour: "Calculs du jour"};
+  function ligneJourCalcul(j, ouvert, m = MOTS_SEMAINES_CALCUL) {
     const tr = el("tr", j.avant ? "dcf-avant" : "");
     const jour = el("td", "dcf-j", jourCourtCalcul(j.jour));
     jour.append(el("small", "", j.minutes !== null ? ` · ${dureeFicheCalcul(j.minutes)}` : ""));
     const travail = el("td", "");
     const evenement = (classe, signe, ...enfants) => { const s = el("span", `dcf-ev ${classe}`); s.append(el("i", "", signe), ...enfants); travail.append(s); };
     const texte = t => document.createTextNode(t);
-    if (j.calculs) evenement(`calc${j.justes * 2 < j.calculs ? " faible" : ""}`, "·", texte("Calculs du jour : "), el("b", "", `${j.justes} juste${j.justes > 1 ? "s" : ""} sur ${j.calculs}`));
+    if (j.calculs) evenement(`calc${j.justes * 2 < j.calculs ? " faible" : ""}`, "·", texte(`${m.duJour} : `), el("b", "", `${j.justes} juste${j.justes > 1 ? "s" : ""} sur ${j.calculs}`));
     const SIGNES = {gain: "★", perte: "↓", rate: "✗"};
-    j.lignes.forEach(l => evenement(l.sorte, SIGNES[l.sorte], lienEtoileCalcul(l.etoile), texte(` : ${l.mots}`)));
-    if (j.faux.length) evenement("calc", "~", texte("Un faux au retour, puis juste : "), liensEtoilesCalcul(j.faux));
-    j.premieres.forEach(x => evenement("gain", "★", texte("Gagnée : "), lienEtoileCalcul(x)));
+    j.lignes.forEach(l => evenement(l.sorte, SIGNES[l.sorte], m.lien(l.etoile), texte(` : ${l.mots}`)));
+    if (j.faux.length) evenement("calc", "~", texte("Un faux au retour, puis juste : "), m.liens(j.faux));
+    if (j.enPlus) evenement("calc", "·", texte(j.enPlus));
+    j.premieres.forEach(x => evenement("gain", "★", texte("Gagnée : "), m.lien(x)));
     const pasGarde = () => el("span", "dcf-qui", " (le nom n’était pas encore gardé)");
     if (j.autresGagnees) evenement("gain", "★", texte(pluriel(j.autresGagnees, "autre étoile gagnée", "autres étoiles gagnées")), pasGarde());
     if (j.parties) evenement("perte", "↓", texte(`${pluriel(j.parties, "étoile partie", "étoiles parties")} au retour`), pasGarde());
@@ -11179,7 +11314,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       details.open = Boolean(ouvert);
       details.append(el("summary", "", `Ses ${pluriel(j.rates.length, "erreur")} ce jour-là`.replace(/^Ses 1 erreur/, "Son erreur")));
       const ul = el("ul", "dc-rates");
-      j.rates.forEach(r => ul.append(ligneRate(r, {lien: true})));
+      j.rates.forEach(r => ul.append(m.rate(r)));
       details.append(ul);
       travail.append(details);
     }
@@ -11227,20 +11362,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
 
   // « ★ 2 gagnées : Table de 2 · Table de 5 » — une ligne d'une semaine.
-  function ligneSemaineCalcul(classe, signe, titre, etoiles, enPlus) {
+  function ligneSemaineCalcul(classe, signe, titre, etoiles, enPlus, m = MOTS_SEMAINES_CALCUL) {
     const s = el("span", `dcf-ev ${classe}`);
     const noms = etoiles.slice(0, FICHE_CALCUL.nomsParSemaine);
     const autres = Math.max(0, etoiles.length - FICHE_CALCUL.nomsParSemaine) + enPlus;
     s.append(el("i", "", signe), el("b", "", titre));
-    if (noms.length) s.append(document.createTextNode(" : "), liensEtoilesCalcul(noms));
-    if (autres) s.append(document.createTextNode(`${noms.length ? " · et " : " : "}${pluriel(autres, "autre")}`));
+    if (noms.length) s.append(document.createTextNode(" : "), m.liens(noms));
+    if (autres && noms.length) s.append(document.createTextNode(` · et ${pluriel(autres, "autre")}`));
     return s;
   }
 
   // « Ses semaines » : celles de la période, la plus récente d'abord. Une
   // semaine se touche : ses journées, et ses erreurs sous leur jour. La
   // première semaine où l'élève a travaillé est ouverte.
-  function semainesCalcul(f, periode) {
+  function semainesCalcul(f, periode, m = MOTS_SEMAINES_CALCUL) {
     const bloc = el("div", "dc-bloc");
     const h3 = el("h3", "", "Ses semaines ");
     h3.append(el("small", "", "· toucher une semaine : ses journées et ses erreurs"));
@@ -11270,11 +11405,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       }
       const quoi = el("span", "dcf-sem-quoi");
       const gagnees = s.gagnees.length + s.autresGagnees, parties = s.parties.length + s.partiesSansNom;
-      if (gagnees) quoi.append(ligneSemaineCalcul("gain", "★", pluriel(gagnees, "gagnée"), s.gagnees, s.autresGagnees));
-      if (parties) quoi.append(ligneSemaineCalcul("perte", "↓", pluriel(parties, "partie"), s.parties, s.partiesSansNom));
-      if (s.ratees.length) quoi.append(ligneSemaineCalcul("rate", "✗", s.ratees.length > 1 ? "pas réussies" : "pas réussie", s.ratees, 0));
+      if (gagnees) quoi.append(ligneSemaineCalcul("gain", "★", pluriel(gagnees, "gagnée"), s.gagnees, s.autresGagnees, m));
+      if (parties) quoi.append(ligneSemaineCalcul("perte", "↓", pluriel(parties, "partie"), s.parties, s.partiesSansNom, m));
+      if (s.ratees.length) quoi.append(ligneSemaineCalcul("rate", "✗", s.ratees.length > 1 ? "pas réussies" : "pas réussie", s.ratees, 0, m));
       if (!s.jours.length) quoi.append(el("span", "dcf-qui", "pas de travail"));
-      else if (!quoi.childNodes.length) quoi.append(el("span", "dcf-qui", s.calculs ? `calculs du jour : ${s.justes} juste${s.justes > 1 ? "s" : ""} sur ${s.calculs}` : "aucune étoile gagnée ni partie"));
+      else if (!quoi.childNodes.length) quoi.append(el("span", "dcf-qui", s.calculs ? `${m.duJour.charAt(0).toLowerCase()}${m.duJour.slice(1)} : ${s.justes} juste${s.justes > 1 ? "s" : ""} sur ${s.calculs}` : "aucune étoile gagnée ni partie"));
       const nom = el("span", "dcf-sem-nom", `du ${jourCourtChiffres(s.depuis || s.lundi)} au ${jourCourtChiffres(s.fin)}`);
       if (s.cette) nom.append(el("small", "", "cette semaine"));
       resume.append(nom, cases, el("span", "dcf-sem-temps", s.minutes !== null && s.jours.length ? dureeFicheCalcul(s.minutes) : "—"), quoi);
@@ -11282,7 +11417,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (s.jours.length) {
         const table = el("table", "dcf-jours");
         const tbody = document.createElement("tbody");
-        s.jours.forEach(j => tbody.append(ligneJourCalcul(j, false)));
+        s.jours.forEach(j => tbody.append(ligneJourCalcul(j, false, m)));
         table.append(tbody);
         details.append(table);
         if (!ouverte) { details.open = true; ouverte = true; }
@@ -11290,7 +11425,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bloc.append(details);
     });
     if (semaines.some(s => s.jours.some(j => j.avant))) {
-      bloc.append(el("p", "dcf-note", `Le nom des étoiles est noté jour par jour depuis le ${jourCourtCalcul(f.depuis)}. Avant (jours en gris) : seulement ce que l’appli gardait déjà.`));
+      bloc.append(el("p", "dcf-note", f.depuis
+        ? `Le nom des étoiles est noté jour par jour depuis le ${jourCourtCalcul(f.depuis)}. Avant (jours en gris) : seulement ce que l’appli gardait déjà.`
+        : "Jours en gris : le nom des étoiles n’y est pas toujours connu, l’appli ne le notait pas encore jour par jour."));
     }
     return bloc;
   }
@@ -11428,7 +11565,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const bilan = bilanPeriodeCalcul(f, periode.debut);
     const compte = compteEtoiles(lu);
     // (La période est aussi celle de la liste de la classe : elle se redessine avec la fiche.)
-    cellule.append(boutonsPeriodeCalcul(aujourdhui, () => { dessinerFenetreEleve(); if (!$("dc-semaines").hidden) dessinerSemainesClasse(); }), phraseFicheCalcul(f, periode, bilan));
+    cellule.append(boutonsPeriodeCalcul(aujourdhui, redessinerPeriode), phraseFicheCalcul(f, periode, bilan));
     const ceinture = lu.ceintures && CALCUL_CORE.CEINTURES ? lu.ceintures : null;
     const barrettes = ceinture ? Math.max(0, Math.min(3, Math.floor(Number(ceinture.barrettes) || 0))) : 0;
     const dernier = f.jours.length ? f.jours[0] : null;
@@ -12839,7 +12976,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // « Où il en est ») : celles de l'univers maths&go — le filet teal, le bleu,
   // l'orange et le jaune du dégradé de la marque, et le violet des mondes
   // SPLAT! (déjà dans cette page) pour Anzan.
-  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#d99a00",
+  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#0a7a6a",
     // (Solèy, étape 3 : le violet de son ciel.)
     "soley": "#241b4d"};
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
@@ -12887,7 +13024,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Défi conversions, lot A : hors de son onglet, ses cartes sont vidées
   // (aucun prénom ne reste caché dans la page) et cachées.
   function viderZonesConv() {
-    viderZonesIds(["cv-bloque-liste", "cv-bloque-pied", "cv-reprendre-corps", "cv-ceintures", "cv-grille", "cv-legende"]);
+    viderZonesIds(["cv-semaines-corps", "cv-reprendre-corps", "cv-ceintures", "cv-grille", "cv-legende"]);
     ["cv-haut", "cv-grille-carte"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
   }
 
@@ -13899,7 +14036,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // classes ; une appli que la classe n'a pas laisse sa place à la suivante.
   const CLE_COLONNES = "mathsgo-suivi-prof-colonnes";
   const COLONNES_MAX = 4;
-  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "coffres", "soley", "defi-conversions", "splat", "flash-anzan"];
+  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "defi-conversions", "coffres", "soley", "splat", "flash-anzan"];
   let colonnesRetenues = null;
   function lireColonnes() {
     if (colonnesRetenues) return colonnesRetenues;
@@ -14500,8 +14637,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (connu(l.tentes) && l.tentes > 0) morceaux.push(`${l.tentes} « Je tente »`);
       if (connu(l.lecons) && l.lecons > 0) morceaux.push(pluriel(l.lecons, "leçon"));
       if (connu(l.perdues) && l.perdues > 0) morceaux.push(pluriel(l.perdues, "étoile à regagner", "étoiles à regagner"));
-      if (!morceaux.length) morceaux.push(connu(l.retours) && l.retours > 0 ? "retours seulement" : "une séance");
-      score(l.justes, l.retours, "retours ");
+      if (!morceaux.length) morceaux.push(connu(l.retours) && l.retours > 0 ? "conversions du jour seulement" : "une séance");
+      score(l.justes, l.retours, "conversions du jour ");
     } else if (cle === "flash-anzan") {
       const grade = l.grade && ANZAN && ANZAN.nomGrade ? ANZAN.nomGrade(l.grade) : "";
       // Barème révisé (22/11/2026) : un passage se fait étape par étape.

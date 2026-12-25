@@ -64,7 +64,7 @@ test("tout juste : chaque sorte a son outil, puis passe sans aide ; 9 à 12 ques
     longueurs[suite.length] = (longueurs[suite.length] || 0) + 1;
   });
   // (07/12/2026 : D6 a six sortes, 12 questions.)
-  assert.deepEqual(longueurs, {9: 58, 10: 3, 12: 2});
+  assert.deepEqual(longueurs, {9: 59, 10: 3, 12: 2});
 });
 
 test("deux sortes : comme avant (outil, outil, image, image, puis 5 sans aide)", () => {
@@ -117,7 +117,7 @@ test("jamais réussi sans une sorte ; 25 questions au plus", () => {
 
 test("les étoiles coupées ont leur leçon", () => {
   const coupees = C.ETOILES.filter(e => e.montre);
-  assert.deepEqual(coupees.map(e => e.code).sort(), ["C9b", "D3b", "P6b", "Q11b", "Q2", "Q2b", "Q9b", "Q9c", "Q9d", "Q9e"]);
+  assert.deepEqual(coupees.map(e => e.code).sort(), ["C9b", "D3b", "P6b", "Q11b", "Q2", "Q2b", "Q9b", "Q9c", "Q9d", "Q9e", "Q9f"]);
   coupees.forEach(e => {
     e.montre.forEach(k => assert.ok(C.etape(e.etape).apprends[k], `${e.code} : le temps ${k + 1} existe`));
     // Une sorte que les temps gardés ne montrent pas a son exemple déjà fait.
