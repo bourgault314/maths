@@ -200,7 +200,7 @@ const engrenage=(cx,cy,r,n,c,trait,ep)=>{let d='';const R1=r,R0=r*.8;for(let k=0
    est très léger (opacité 8 à 18 %) et lent. */
 const FONDS={
   lagon:'#0c3243', canne:'#2a2215', pitons:'#212536', foret:'#13281b', volcan:'#1f1213',
-  soleils:'#1c1b38', marche:'#251b18', tunnels:'#131118', mafate:'#16241f', usine:'#2a1b1a'};
+  soleils:'#1c1b38', marche:'#2f1c36', tunnels:'#131118', mafate:'#16241f', usine:'#2a1b1a'};
 /* LES UNIVERS INVENTÉS (univers.js, 24/12/2026) : hors de La Réunion, seulement dans « Crée
    ton niveau ». Chacun apporte son fond, son obstacle, sa maison, son fruit et son soleil.
    (garde : les tests node évaluent ce fichier seul) */
@@ -247,7 +247,8 @@ function fondSVG(w,W,H,anim){
     for(let k=0;k<18;k++){const a=(k*0.618)%1,b=(k*0.37+0.11)%1;e+=`<circle cx="${(a*W).toFixed(0)}" cy="${(b*H).toFixed(0)}" r="${k%3?2:3}"/>`;}
     s+=`<g fill="#fff3c4" opacity=".22">${e}</g>`;
   }else if(w==='marche'){
-    /* l'ombre rayée des bâches du marché forain */
+    /* l'ombre rayée des bâches du marché forain, sur un violet du soir : le marron d'avant
+       se confondait avec la terre des champs de canne (25/12/2026) */
     for(let x=0;x<W;x+=100)s+=`<rect x="${x}" y="0" width="50" height="${H}" fill="#ffd9a0" opacity=".035"/>`;
   }else if(w==='tunnels'){
     /* une galerie de lave FROIDE (Gwenael, 18/12 : ceux qu'on visite ne luisent pas) : la voûte
@@ -535,12 +536,63 @@ function usineSVG(x,y,i){
   else s+=engrenage(50,50,43,10,'#8b95a1','#262b33',3.4)+`<circle cx="50" cy="50" r="24" fill="none" stroke="#6a737e" stroke-width="4"/><path d="M50 15 A35 35 0 0 0 18 40" fill="none" stroke="#cfd6dd" stroke-width="3.4" stroke-linecap="round"/><g fill="#b0672f"><circle cx="50" cy="26" r="3.4"/><circle cx="74" cy="50" r="3.4"/><circle cx="50" cy="74" r="3.4"/><circle cx="26" cy="50" r="3.4"/></g>`;
   return `<g transform="translate(${x*CS},${y*CS})">${s}</g>`;
 }
+/* ---------- DE LA VARIÉTÉ AU LAGON, EN FORÊT ET AU VOLCAN (25/12/2026) ----------
+   Gwenael : « les arbres, ils sont tous pareils ». Trois mondes répétaient un seul obstacle.
+   La sorte ne dépend que de la CASE : le même niveau se dessine toujours pareil, et poser une
+   pièce ne change rien. Deux cases sur cinq gardent le dessin d'origine. Les nouveaux dessins
+   ne bougent pas : aucune animation de plus (vieil iPad). */
+const sorteObstacle=(x,y)=>(x*3+y*5+(x*y)%4)%5;
+const ROND='stroke-linejoin="round" stroke-linecap="round"';
+const caseObst=(x,y,s)=>`<g transform="translate(${x*CS},${y*CS})">${s}</g>`;
+/* LAGON : corail massif (Porites), violet ou jaune, et le corail branchu en turquoise */
+const porites=(x,y,k)=>{const [c,h,d,t]=k?['#8f7bd0','#c3b4f2','#5f4c9e','#2b2050']:['#e2b84a','#f8df8e','#a87a24','#4e3216'];
+ return caseObst(x,y,`<ellipse cx="50" cy="92" rx="47" ry="8" fill="#e9d9a6" opacity=".3"/>
+ <path d="M4 93 C-2 72 8 58 20 56 C18 34 36 22 52 26 C70 18 86 34 83 52 C98 58 102 78 96 93Z" fill="${c}" stroke="${t}" stroke-width="3.6" ${ROND}/>
+ <path d="M20 56 C28 52 38 56 40 66 M83 52 C74 50 64 54 62 64 M40 66 C46 60 56 60 62 64 M8 84 C20 76 32 78 40 88 M62 88 C70 76 86 76 94 84" fill="none" stroke="${d}" stroke-width="3.4" ${ROND}/>
+ <path d="M29 42 C32 34 40 31 47 33 M62 33 C68 31 74 35 76 41 M13 68 C15 64 19 63 23 64" fill="none" stroke="${h}" stroke-width="4.6" ${ROND}/>
+ <g fill="${h}" opacity=".85">${[[38,46],[50,44],[60,48],[48,54],[70,46],[22,72],[30,69],[50,74],[60,78],[78,66],[86,70],[72,68],[48,86],[56,88]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.3"/>`).join('')}</g>`)};
+const TURQUOISE={'#ff7f73':'#35b3b8','#ffb3a6':'#9be8e2','#ffe2d8':'#f0fff9','#4e1a29':'#0c3a44','#d6a446':'#c98a6b','#8a5f22':'#8a4f38'};
+const lagonSVG=(x,y,i,o)=>{const v=sorteObstacle(x,y);
+  if(v===1||v===4)return porites(x,y,v===1);
+  const c=corailSVG(x,y,i,o);return v===3?c.replace(/#[0-9a-f]{6}/g,h=>TURQUOISE[h]||h):c;};
+/* FORÊT : le tamarin des Hauts, au tronc tordu et aux barbes de lichen, et le rocher moussu */
+const boule=(cx,cy,r,c)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`;
+const tamarin=(x,y,m)=>{const b=[[24,34,15],[42,22,17],[63,24,17],[79,36,14],[52,36,17],[33,42,12],[70,44,12]];
+ return caseObst(x,y,`<ellipse cx="50" cy="94" rx="30" ry="6.500" fill="#1f3d22"/><g${m?' transform="translate(100,0) scale(-1,1)"':''}>
+ <path d="M36 96 C46 84 60 78 54 64 C50 55 40 52 32 42 M54 66 C62 58 66 52 72 42 M51 58 C52 50 52 44 52 36" fill="none" stroke="#241a10" stroke-width="13" ${ROND}/>
+ <path d="M36 95 C46 84 60 78 54 64 C50 55 40 52 32 42 M54 66 C62 58 66 52 72 42 M51 58 C52 50 52 44 52 36" fill="none" stroke="#9b8a72" stroke-width="7.500" ${ROND}/>
+ <path d="M41 90 C49 82 58 77 53 65" fill="none" stroke="#cdbfa6" stroke-width="2.200" ${ROND}/>
+ ${b.map(q=>boule(q[0],q[1],q[2]+3,'#14301a')).join('')}${b.map(q=>boule(...q,'#5f8f4a')).join('')}
+ ${b.map(q=>`<path d="M${q[0]-q[2]*.6} ${q[1]-q[2]*.2} A${q[2]*.75} ${q[2]*.75} 0 0 1 ${q[0]+q[2]*.3} ${q[1]-q[2]*.65}" fill="none" stroke="#9cc275" stroke-width="3.400" ${ROND}/>`).join('')}
+ <path d="M44 74 q-3 7 -1 12 M57 74 q4 5 3 11 M28 50 q-2 6 0 11 M74 50 q2 6 0 12" stroke="#b9cf9a" stroke-width="2.200" fill="none" ${ROND}/></g>`)};
+const rocherMoussu=(x,y)=>{const f=(cx,cy,l,s)=>{let q='';for(const a of [-1.15,-.6,0,.6,1.15]){const ex=cx+Math.sin(a)*l,ey=cy-Math.cos(a)*l*.9+Math.abs(a)*4;q+=`<path d="M${cx} ${cy} Q${cx+Math.sin(a)*l*.5} ${cy-l*.8} ${ex} ${ey}" fill="none" stroke="#14301a" stroke-width="8.500" ${ROND}/>`}
+  for(const a of [-1.15,-.6,0,.6,1.15]){const ex=cx+Math.sin(a)*l,ey=cy-Math.cos(a)*l*.9+Math.abs(a)*4;q+=`<path d="M${cx} ${cy} Q${cx+Math.sin(a)*l*.5} ${cy-l*.8} ${ex} ${ey}" fill="none" stroke="${s}" stroke-width="4.600" ${ROND}/>`}return q};
+ return caseObst(x,y,`<ellipse cx="50" cy="94" rx="44" ry="6" fill="#0c1a10" opacity=".7"/>${f(34,42,30,'#5fae4d')}${f(66,46,26,'#4a9c46')}
+ <path d="M7 94 C4 74 14 58 26 52 C34 40 56 38 66 46 C84 48 96 68 93 94Z" fill="#6b6f66" stroke="#1a2119" stroke-width="3.400" ${ROND}/>
+ <path d="M7 80 C6 62 18 54 27 51 C36 39 56 38 66 46 C82 48 94 62 93 78 C86 72 82 80 75 73 C69 68 64 78 57 71 C50 64 45 76 37 70 C29 65 24 80 17 74 C12 72 9 76 7 80Z" fill="#6da544" stroke="#24481d" stroke-width="2.600" ${ROND}/>
+ <path d="M24 60 C31 52 42 47 53 48 M68 54 C76 56 82 61 85 66" fill="none" stroke="#a6d26c" stroke-width="3.600" ${ROND}/><path d="M28 84 l9 4 M60 84 l10 -3" stroke="#454a42" stroke-width="3.400" ${ROND}/>`)};
+const foretSVG=(x,y,i,o)=>{const v=sorteObstacle(x,y);
+  return v===1||v===4?tamarin(x,y,v===4):v===3?rocherMoussu(x,y):fougereSVG(x,y,i,o);};
+/* VOLCAN : la lave cordée, figée en plis, et un petit cône à coulée */
+const cordee=(x,y,m)=>{const f=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${ROND}/>`;
+ const plis=['M12 62 C24 74 36 60 50 70 C62 78 76 62 89 66','M9 74 C22 86 36 72 50 82 C64 90 78 75 93 78','M18 50 C28 61 40 48 52 57 C64 65 74 51 84 54','M29 39 C37 48 46 38 55 45 C62 50 70 42 76 43'];
+ return caseObst(x,y,`<ellipse cx="50" cy="93" rx="46" ry="6" fill="#ff5a1f" opacity=".2"/><g${m?' transform="translate(100,0) scale(-1,1)"':''}>
+ <path d="M5 92 C2 76 8 62 16 50 C22 36 34 24 50 25 C66 22 78 34 84 50 C94 62 99 78 95 92 C70 97 30 97 5 92Z" fill="#6b5b66" stroke="#0e0b0e" stroke-width="3.400" ${ROND}/>
+ ${plis.map(d=>f(d,6.5,'#2c232b')).join('')}<g transform="translate(0,-6.500)">${plis.map(d=>f(d,2.8,'#a48f9b')).join('')}</g>
+ ${f('M30 93 C34 88 42 91 47 90 M62 93 C68 90 74 91 78 89',3.6,'#ff6a1f')}</g>`)};
+const cone=(x,y)=>caseObst(x,y,`<ellipse cx="50" cy="93" rx="46" ry="6" fill="#ff5a1f" opacity=".2"/>
+ <path d="M5 93 L20 66 L30 36 L40 24 H61 L70 38 L82 68 L95 93Z" fill="#4a2a2a" stroke="#0e0b0e" stroke-width="3.400" ${ROND}/>
+ <path d="M61 24 L70 38 L82 68 L95 93 H66 L60 60Z" fill="#331c1e"/><path d="M22 70 L33 40 M14 86 L22 72" stroke="#7d4a44" stroke-width="3.600" ${ROND}/>
+ <ellipse cx="50.500" cy="25" rx="11.500" ry="4.600" fill="#ffd36a" stroke="#0e0b0e" stroke-width="2.600"/>
+ <path d="M47 27 C44 42 56 48 50 62 C46 72 54 80 50 92" fill="none" stroke="#ff5f1a" stroke-width="7.500" ${ROND}/><path d="M47 28 C45 42 55 48 50 62 C47 72 53 80 50 90" fill="none" stroke="#ffd36a" stroke-width="2.600" ${ROND}/>`);
+const volcanSVG=(x,y,i,o)=>{const v=sorteObstacle(x,y);
+  return v===1||v===4?cordee(x,y,v===4):v===3?cone(x,y):basalteSVG(x,y,i,o);};
 /* UNE SEULE table de peaux d'obstacles, où le jeu ET l'atelier puisent. Sans elle
    l'éditeur dérive en silence : il a dessiné les patates de corail du lagon en
    basalte pendant tout un lot, faute d'avoir été mis à jour en même temps.
    Depuis le lot « décors » (17/12/2026), chaque monde a la sienne ; le galet de
    basalte `rockSVG` ne reste qu'en repli pour un monde inconnu. */
-const PEAUX={lagon:corailSVG, canne:canneSVG, pitons:pitonSVG, foret:fougereSVG, volcan:basalteSVG,
+const PEAUX={lagon:lagonSVG, canne:canneSVG, pitons:pitonSVG, foret:foretSVG, volcan:volcanSVG,
   soleils:nuageSVG, marche:marcheSVG, tunnels:tunnelSVG, mafate:rempartSVG, usine:usineSVG};
 const obstacleSVG=w=>PEAUX[w]||(univers(w)?univers(w).obstacle:rockSVG);
 /* La passe étroite : deux roches, et le rayon passe ENTRE elles. Sans `sens`, elle se

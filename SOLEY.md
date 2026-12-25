@@ -2947,4 +2947,8 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   (`surLaBoite`, ui.js ; la boîte s'allume), en plus du toucher. Lâchée ailleurs hors du plateau, la pièce rentre toujours chez
   elle. Aux niveaux 1 et 2 du lagon, la petite main montre ce geste après 4 s sans rien faire, sur une pièce MAL placée
   seulement, tant que l'élève n'a jamais enlevé de pièce (main-guide.js).
+- **25/12 : plateaux moins répétitifs** (Gwenael : « les arbres, ils sont tous pareils »). Lagon, forêt et volcan ont plusieurs
+  obstacles (coraux massifs et turquoise ; tamarins des Hauts et rochers moussus ; lave cordée et cônes), choisis par la case
+  (`sorteObstacle`, render.js), sans animation de plus. Marché : fond violet du soir au lieu du marron, trop proche de la canne.
+  Les autres mondes restent tels quels ; la taille du plateau et les niveaux ne changent pas.
 - (à compléter à chaque session)
