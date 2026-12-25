@@ -63,6 +63,43 @@
     document.head.appendChild(stylesheet);
   }
 
+  // Bouliers : un appui long sur une perle ne doit jamais ouvrir la sélection de
+  // texte (« Copier ») de l'iPad, qui interrompt le geste en cours. Safari ignore
+  // `user-select` sans préfixe : c'est `-webkit-user-select` qui compte ici.
+  function installBeadTouchGuard() {
+    if (!/^\/outils\/bouliers\//.test(currentSitePathname())) return;
+
+    const style = document.createElement("style");
+    style.id = "mathsgo-boulier-sans-selection";
+    style.textContent = `
+html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+body :is(input,textarea){-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}`;
+    document.head.appendChild(style);
+
+    // Quand l'iPad interrompt un geste, il envoie « pointercancel » et jamais
+    // « pointerup » : la perle resterait accrochée au doigt suivant. Les bouliers
+    // n'écoutent que « pointerup », on le leur envoie donc là où le doigt était.
+    const lastPositions = new Map();
+    const remember = (event) => {
+      lastPositions.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
+    };
+    window.addEventListener("pointerdown", remember, true);
+    window.addEventListener("pointermove", remember, true);
+    window.addEventListener("pointerup", (event) => lastPositions.delete(event.pointerId), true);
+    window.addEventListener("pointercancel", (event) => {
+      const position = lastPositions.get(event.pointerId);
+      if (!position) return;
+      event.target.dispatchEvent(new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+        isPrimary: event.isPrimary,
+        ...position,
+      }));
+    }, true);
+  }
+
   function makeHistoryAware(link) {
     if (window.self !== window.top) {
       link.target = "_top";
@@ -291,6 +328,7 @@ a.${BACK_CLASS}[data-mathsgo-place="inflow"]{margin:10px;align-self:flex-start;w
   }
 
   installMobileCompatibility();
+  installBeadTouchGuard();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", installNavigation, { once: true });

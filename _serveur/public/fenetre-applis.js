@@ -247,7 +247,14 @@
       mettreLaCouleur(moi);
       return;
     }
-    if (type === TYPE_DEPART && event.origin === new URL(SITE).origin && duCadre) { moi.depart = true; return; }
+    if (type === TYPE_DEPART && event.origin === new URL(SITE).origin && duCadre) {
+      if (moi.depart) return;
+      moi.depart = true;
+      // Mon espace oublie l'élève tout de suite, sous le cadre qui finit son
+      // envoi : la fenêtre rechargée pendant ce temps ne le rouvre pas.
+      annoncer("mathsgo-fenetre-depart");
+      return;
+    }
     if (type === TYPE_INCOMPLETE && event.origin === new URL(SITE).origin && duCadre) {
       moi.incomplete = true;
       moi.boite.classList.remove("finie");

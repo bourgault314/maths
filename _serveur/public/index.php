@@ -393,6 +393,8 @@ try {
   /* La page du code : le bleu de l'accueil, jusqu'en haut par l'icône (Gwenaël, 25/12/2026). */
   body.sur-code { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
   @media (max-width: 899px) { #ecran-code .logo-accueil { width: 216px; } }
+  /* Tablette, clavier ouvert : la carte monte (code-en-cases.js) ; pas de logo coupé en haut. */
+  #ecran-code.cec-monte .logo-accueil { visibility: hidden; }
   body.sur-code .pied img { display: none; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 22px; }
   #ecran-espace h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
@@ -3519,6 +3521,9 @@ try {
     arreterDirect();
     poserInerte(true);
   });
+  // L'élève s'est déconnecté dans l'appli, qui finit d'envoyer sa dernière
+  // réponse (deux secondes au plus) : son code part maintenant, le cadre reste.
+  document.addEventListener("mathsgo-fenetre-depart", () => revenirAuCode());
   document.addEventListener("mathsgo-fenetre-fermee", event => {
     if (!gardeVisible) poserInerte(false);
     const adresse = new URL(event.detail.adresse, window.location.origin + window.location.pathname);

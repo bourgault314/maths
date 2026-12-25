@@ -101,5 +101,5 @@ test("Anzan : le catalogue tire le nombre UNE fois par page et l'utilise dans th
   assert.match(corps, /anzanThumbnail\.isAnzanThumbnail\(thumbnail\)/);
   assert.match(corps, /anzanThumbnail\.dataUrl\(anzanThumbnailNumber\)/);
   assert.match(lire("assets/js/catalogue-refonte-data.js"), /"thumbnail": "assets\/img\/thumbnails\/calcul-mental\/flash-anzan\.svg\?v=2"/);
-  assert.match(lire("outils/index.html"), /catalogue-refonte\.js\?v=synthese-20261214-1/);
+  assert.match(lire("outils/index.html"), /catalogue-refonte\.js\?v=vignettes-bouliers-20261225-1/);
 });
