@@ -146,7 +146,8 @@ $versionNunitoExt = is_file($nunitoExt) ? substr(md5_file($nunitoExt), 0, 10) : 
       <p>Le prénom et l’initiale du nom (écrits par le professeur), la classe, la progression dans chaque activité et le jour de la dernière activité. Pas de nom de famille, pas d’adresse.</p>
       <p>Dans chaque activité : les jours de travail et le nombre de réussites. Dans Défi calcul et Défi conversions, le temps de travail de chaque jour aussi.</p>
       <p>Pour Défi calcul et Défi conversions, sont conservées au plus les 100 dernières erreurs de chaque appli, avec la réponse de l’élève et la bonne réponse, afin que le professeur voie ce qu’il faut retravailler.</p>
-      <p>Pour Défi calcul, on garde aussi le journal des étoiles : le jour où l’élève gagne, perd ou regagne une étoile, rate un essai ou arrête une leçon. Quand le journal est plein, les jours les plus anciens partent.</p>
+      <p>Pour Défi calcul et Défi conversions, on garde aussi le journal des étoiles : le jour où l’élève gagne, perd ou regagne une étoile, la rate quand elle revient, rate un essai ou arrête une leçon. Quand le journal est plein, les jours les plus anciens partent.</p>
+      <p>Dans ces deux applis, on garde aussi, pour chaque étoile, les types de questions réussis ou à revoir dans « J’apprends ». Tout s’efface quand l’étoile est perdue.</p>
       <p>Pour les cours, seul le jour de la dernière ouverture de chaque fiche est conservé : ni le nombre d’ouvertures, ni le temps passé.</p>
 
       <h3>Pendant une évaluation</h3>

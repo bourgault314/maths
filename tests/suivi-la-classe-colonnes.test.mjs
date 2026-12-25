@@ -22,8 +22,9 @@ function colonnes(memoire = {}) {
 }
 const TOUT = ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "defi-conversions", "splat", "soley"];
 
-test("au départ : Défi tables, Défi calcul, Coffres, Solèy ; une classe qui en a moins montre ce qu'elle a", () => {
-  assert.deepEqual(colonnes().colonnesDeLaVue(TOUT), ["defi-tables", "defi-calcul", "coffres", "soley"]);
+test("au départ : Défi tables, Défi calcul, Défi conversions, Coffres (24/12/2026) ; une classe qui en a moins montre ce qu'elle a", () => {
+  assert.deepEqual(colonnes().colonnesDeLaVue(TOUT), ["defi-tables", "defi-calcul", "defi-conversions", "coffres"]);
+  assert.deepEqual(colonnes().colonnesDeLaVue(TOUT.filter(x => x !== "defi-conversions")), ["defi-tables", "defi-calcul", "coffres", "soley"], "sans Défi conversions : comme avant");
   assert.deepEqual(colonnes().colonnesDeLaVue(["splat", "soley"]), ["soley", "splat"]);
   assert.deepEqual(colonnes().colonnesDeLaVue([]), []);
 });
@@ -32,7 +33,8 @@ test("choisir remplace la colonne ; une appli déjà montrée change de place ; 
   const memoire = {};
   const c = colonnes(memoire);
   c.choisirColonne(2, "splat", TOUT);
-  assert.deepEqual(c.colonnesDeLaVue(TOUT), ["defi-tables", "defi-calcul", "splat", "soley"]);
+  assert.deepEqual(c.colonnesDeLaVue(TOUT), ["defi-tables", "defi-calcul", "splat", "coffres"]);
+  c.choisirColonne(3, "soley", TOUT);
   c.choisirColonne(0, "soley", TOUT);
   assert.deepEqual(c.colonnesDeLaVue(TOUT), ["soley", "defi-calcul", "splat", "defi-tables"]);
   assert.deepEqual(colonnes(memoire).colonnesDeLaVue(TOUT), ["soley", "defi-calcul", "splat", "defi-tables"], "rechargée");
@@ -43,7 +45,7 @@ test("choisir remplace la colonne ; une appli déjà montrée change de place ; 
 
 test("une mémoire abîmée : les colonnes de départ", () => {
   for (const brut of ["{", "12", "{\"a\":1}", "[1,null,\"inconnue\"]"]) {
-    assert.deepEqual(colonnes({"mathsgo-suivi-prof-colonnes": brut}).colonnesDeLaVue(TOUT), ["defi-tables", "defi-calcul", "coffres", "soley"], brut);
+    assert.deepEqual(colonnes({"mathsgo-suivi-prof-colonnes": brut}).colonnesDeLaVue(TOUT), ["defi-tables", "defi-calcul", "defi-conversions", "coffres"], brut);
   }
 });
 

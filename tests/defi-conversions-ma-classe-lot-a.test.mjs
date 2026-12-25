@@ -87,7 +87,7 @@ test("les blocages d'un élève : la leçon arrêtée 3 fois d'abord, puis le pl
 test("la page : la grille remplace le tableau, garde « Revenir à… », et ne laisse aucun prénom hors de l'onglet", () => {
   assert.match(page, /\$\("enveloppe-tableau"\)\.hidden = vide \|\| appliAffichee === "defi-conversions";/);
   assert.match(morceau("  function dessinerGrilleConv(", "  // Ce qu'il en est d'une étoile"), /peutRevenir\(eleve\)[\s\S]*revenirA\(eleve\)/);
-  ["cv-bloque-liste", "cv-bloque-pied", "cv-reprendre-corps", "cv-ceintures", "cv-grille", "cv-legende"].forEach(id => {
+  ["cv-semaines-corps", "cv-reprendre-corps", "cv-ceintures", "cv-grille", "cv-legende"].forEach(id => {
     assert.match(morceau("  const ZONES_TEXTE = [", "];"), new RegExp(`"${id}"`), `${id} vidé à la déconnexion`);
     assert.match(morceau("  function viderZonesConv()", "\n  }\n"), new RegExp(`"${id}"`), `${id} vidé hors de l'onglet`);
   });
@@ -104,7 +104,7 @@ test("la page : la grille remplace le tableau, garde « Revenir à… », et ne 
 test("« Projeter » : l'étoile s'ouvre dans l'appli en mode professeur, son panneau ouvert", () => {
   const onglet = morceau("  // ------------------------------------------- l'onglet Défi conversions", "  // La fiche d'un élève dans Défi conversions");
   assert.match(onglet, /\?prof=1&etoile=\$\{encodeURIComponent\(etoile\.cle\)\}/);
-  assert.match(morceau("  function dessinerReprendreConv(", "\n  }\n"), /lienProjeterConv\(o\.etoile\)/);
+  assert.match(morceau("  function dessinerReprendreConv(", "\n  }\n"), /lienProjeterConv\(etoile\)/);
   assert.match(morceau("  function dessinerGrilleConv(", "  // Ce qu'il en est d'une étoile"), /lienProjeterConv\(etoile\)/);
   const appli = readFileSync(new URL("../outils/conversions/defi_conversions.html", import.meta.url), "utf8");
   const fonction = appli.slice(appli.indexOf("    function etoileDemandee() {"), appli.indexOf("    function allerProf() {"));
