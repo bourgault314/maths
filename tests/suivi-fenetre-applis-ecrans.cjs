@@ -648,6 +648,23 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       ok(vu.barre && vu.logo >= 40 && vu.defile <= 0, `l'écran du code : rien sous l'heure (${JSON.stringify(vu)})`);
       await p.context().close();
     });
+    // L'écran qui tourne, ou un niveau de Solèy qui s'ouvre : la page revient à sa taille, puis le zoom est de nouveau libre.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      const lire = () => p.evaluate(() => document.querySelector('meta[name="viewport"]').content);
+      const libre = await lire();
+      await entrer(p);
+      await p.click(".porte[data-cle='soley']");
+      const cadre = await appliDe(p);
+      await cadre.waitForFunction(() => typeof openLevel === "function" && document.getElementById("ouverture").classList.contains("fini"), null, {timeout: 25000});
+      for (const [nom, geste] of [["un niveau s'ouvre", () => cadre.evaluate(() => openLevel(0))], ["l'écran tourne", () => p.evaluate(() => { window.dispatchEvent(new Event("orientationchange")); })]]) {
+        await geste();
+        await p.waitForFunction(() => /maximum-scale=1/.test(document.querySelector('meta[name="viewport"]').content), null, {timeout: 600, polling: 20});
+        await p.waitForTimeout(1000);
+        ok(await lire() === libre, `${nom} : à sa taille, puis le zoom est libre`);
+      }
+      await p.context().close();
+    });
     // Dans un navigateur ordinaire : rien ne change.
     cas.push(async () => {
       const p = await ouvrirPage(nav, {icone: false});

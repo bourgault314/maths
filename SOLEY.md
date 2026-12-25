@@ -2954,4 +2954,10 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
 - **25/12 : la valeur d'un soleil écrite une seule fois**, sur le rayon, comme pour 1 (Gwenael : « ce que j'aime pas, c'est la
   bille »). Le soleil garde sa taille et son sourire. Pièce collée au soleil : le nombre, réduit, tient entre les deux
   (`valeurCollee`, render.js). Essai refusé : le nombre dans le disque. La bille reste dans les ateliers.
+- **25/12 : iPad et iPhone, une seule règle de tailles** (photos de Gwenael). Debout puis couché, l'iPad gardait la page
+  agrandie de 4/3 : elle revient à sa taille à la rotation et à l'entrée d'un niveau (`pageATaille`, ui.js ; dans la fenêtre de
+  Mon espace, `remettreATaille`, fenetre-applis.js). Le zoom à deux doigts n'est jamais bloqué (règle du site). Tablette debout :
+  plateau sur toute la largeur, textes et pièces plus grands. Niveau chargé : l'écran se resserre (`serre`, posé par tailleBoite)
+  au lieu de couper les pièces. Le plateau ne rétrécit nulle part. Contrôle : `node tests/soley-tailles-ecrans.cjs`
+  (105 niveaux, 19 écrans ; restent quelques pixels à faire défiler sur les plus petits iPhone).
 - (à compléter à chaque session)
