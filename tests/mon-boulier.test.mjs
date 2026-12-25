@@ -99,9 +99,12 @@ test("le boulier : une bille à la fois, puis dix de dix en dix, sans dépasser 
 test("quatre réponses en lettres, différentes, avec la bonne", () => {
   for (const palier of [10, 20, 59, 100]) {
     for (let n = 1; n <= palier; n += 1) {
-      const choix = M.choixVoisins(n, palier);
-      assert.equal(new Set(choix).size, 4);
-      assert.ok(choix.includes(n) && choix.every((x) => x >= 0 && x <= palier));
+      for (const place of [0, 1, 2, 3]) {
+        const choix = M.choixVoisins(n, palier, place);
+        assert.equal(new Set(choix).size, 4);
+        assert.ok(choix.includes(n) && choix.every((x) => x >= 0 && x <= palier));
+        assert.ok(choix.includes(n - 1) || choix.includes(n + 1));
+      }
     }
   }
 });
@@ -211,7 +214,7 @@ test("la comptine : trois nombres qui se suivent, puis le bon ; jamais hors des 
       const suite = [...s.bande, s.attendu];
       for (let i = 1; i < 4; i += 1) assert.equal(suite[i] - suite[i - 1], pas);
       assert.ok(suite.every((n) => n >= 1 && n <= max), `${porte} ${suite}`);
-      assert.ok(M.choixVoisins(s.attendu, 100).includes(s.attendu));
+      assert.ok(M.choixVoisins(s.attendu, 100, s.place).includes(s.attendu));
     }
     if (pas === 2) assert.equal(new Set(vues.map((s) => s.attendu % 2)).size, 2, "en partant de un et de deux");
   }
@@ -463,4 +466,18 @@ test("le journal garde l'aide et les poussées", () => {
   const b = M.bilan(journal);
   assert.deepEqual([b.total, b.justes, b.fausses, b.aidees], [3, 1, 0, 2]);
   assert.deepEqual([1, 7, 10, 13, 36, 100].map(M.pousseesMini), [1, 1, 1, 2, 4, 10]);
+});
+
+test("quatre choix : la bonne réponse n'a pas de place préférée", () => {
+  const places = (activite, porte, choix) => {
+    const vues = [0, 0, 0, 0];
+    const suite = hasard(5);
+    const s = M.nouvelleSerie(100, suite, { activite, porte });
+    for (let i = 0; i < 4000; i += 1) { vues[choix(s).indexOf(s.attendu)] += 1; M.repondre(s, s.attendu); M.questionSuivante(s, suite); }
+    return vues;
+  };
+  for (const [a, m, choix] of [[LIRE, "lettres", (s) => M.choixVoisins(s.nombre, 100, s.place)], [M.SUITE, "suite", (s) => M.choixVoisins(s.attendu, 100, s.place)], [M.DROITE, "entre", (s) => M.choixDizaines(s.attendu, s.place)]]) {
+    const vues = places(a, m, choix);
+    assert.ok(Math.min(...vues) > 600 && Math.max(...vues) < 1400, `${a} ${vues}`);
+  }
 });

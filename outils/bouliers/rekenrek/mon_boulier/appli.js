@@ -792,7 +792,6 @@
   }
 
   // Quatre dizaines qui se suivent, dont la bonne.
-  const dizainesProches = (d) => { const debut = Math.max(0, Math.min(60, d - 10)); return [0, 10, 20, 30].map((k) => debut + k); };
 
   function touches() {
     const genre = clavier();
@@ -803,11 +802,11 @@
     const juste = (n) => (fini() && n === etat.serie.attendu ? " juste" : etat.ratees.includes(n) ? " ratee" : "");
     let boutons, colonnes, largeur;
     if (genre === "choix") {
-      boutons = (seulement(DROITE) && etat.porte === "entre" ? dizainesProches(etat.serie.attendu) : M.choixVoisins(etat.serie.attendu, etat.classe === 0 && seulement(DROITE) ? 10 : 100)).map((n) => `<button class="${juste(n)}" data-faire="repondre" data-valeur="${n}">${n}</button>`).join("");
+      boutons = (seulement(DROITE) && etat.porte === "entre" ? M.choixDizaines(etat.serie.attendu, etat.serie.place) : M.choixVoisins(etat.serie.attendu, etat.classe === 0 && seulement(DROITE) ? 10 : 100, etat.serie.place)).map((n) => `<button class="${juste(n)}" data-faire="repondre" data-valeur="${n}">${n}</button>`).join("");
       colonnes = 4;
       largeur = petite ? 9.4 : 15;
     } else if (genre === "mots") {
-      const choix = M.choixVoisins(etat.serie.nombre, etat.palier);
+      const choix = M.choixVoisins(etat.serie.nombre, etat.palier, etat.serie.place);
       boutons = choix.map((n) => `<button class="mots${juste(n)}" data-faire="repondre" data-valeur="${n}">${mot(n)}</button>`).join("");
       colonnes = large ? (grand() ? 1 : 4) : 2;
       largeur = petite ? 21 : large && !grand() ? 25 : 34;
