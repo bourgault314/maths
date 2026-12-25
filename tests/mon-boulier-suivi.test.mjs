@@ -330,6 +330,8 @@ test("un code sans l'instant du dernier geste : « C'est toujours toi ? » d'abo
   });
   c.demarrerSuivi();
   await attendre();
+  assert.deepEqual(appels, []);
+  c.verifierGarde();
   assert.equal(c.gardeVisible, true);
   assert.deepEqual(appels, []);
 });
