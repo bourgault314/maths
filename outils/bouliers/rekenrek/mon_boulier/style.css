@@ -1,0 +1,199 @@
+/* Mon boulier — toutes les tailles sont en rem : 1rem = 10 px de la maquette, agrandi ou réduit par appli.js. */
+@font-face { font-family: Andika; font-weight: 400; src: url("Andika-Regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Andika; font-weight: 700; src: url("Andika-Bold.woff2") format("woff2"); font-display: swap; }
+
+:root { --encre: #16304f; --bleu: #0b5c8f; --orange: #f58220; --vert: #08706c; --brun: #a94c00; --ciel: #e6f1fa; --gris: #40536b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--ciel); overscroll-behavior: none; }
+body { color: var(--encre); font-family: Andika, "Trebuchet MS", sans-serif; font-size: 2.4rem; line-height: 1.2; }
+body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: .4rem solid var(--orange); outline-offset: .3rem; }
+h1 { margin: 0; font-weight: 700; text-wrap: balance; }
+svg { display: block; flex: none; }
+#appli { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* Le haut */
+.haut { flex: none; height: 8rem; display: flex; align-items: center; gap: 1.6rem; padding: 0 2.4rem; background: #fff; }
+.haut h2 { margin: 0; font-size: 2.8rem; white-space: nowrap; }
+.haut .milieu { flex: 1; display: flex; justify-content: center; align-items: center; gap: .8rem; min-width: 0; }
+.rond { flex: none; width: 6rem; height: 6rem; border-radius: 50%; background: var(--ciel); display: grid; place-items: center; }
+.rond.voix { width: 6.4rem; height: 6.4rem; background: var(--bleu); color: #fff; }
+.point { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #fff; border: .3rem solid #a9bfd3; }
+.point.plein { background: #0a8f8a; border-color: var(--vert); }
+.compte { display: flex; align-items: center; gap: .6rem; font-size: 3.4rem; font-weight: 700; color: var(--vert); margin-left: 1rem; min-width: 7.6rem; }
+.langues { display: flex; align-items: center; height: 5.2rem; padding: 0 .6rem; border-radius: 2.6rem; background: var(--ciel); font-size: 1.9rem; font-weight: 700; }
+.langues span { padding: .7rem 1.3rem; border-radius: 2rem; }
+.langues .choisi { background: var(--encre); color: #fff; }
+.apres { height: 5.2rem; padding: 0 2rem; border-radius: 2.6rem; background: var(--ciel); font-size: 2.2rem; font-weight: 700; display: flex; align-items: center; gap: .8rem; white-space: nowrap; }
+
+/* Les écrans de choix */
+.ecran { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.4rem; padding: 2.4rem 4rem; }
+.ecran h1 { font-size: 4.6rem; text-align: center; }
+.titre { display: flex; align-items: center; justify-content: center; gap: 2rem; }
+.cartes { display: flex; justify-content: center; gap: 2.4rem; width: 100%; }
+.carte { flex: 1 1 0; max-width: 36rem; min-width: 0; min-height: 32rem; padding: 3rem 1.2rem 2.6rem; border-radius: 2.8rem; background: #fff; box-shadow: 0 .6rem 0 #c3d9ea; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1.6rem; text-align: center; }
+.carte:active { transform: translateY(.4rem); box-shadow: 0 .2rem 0 #c3d9ea; }
+.carte b { font-size: 3.4rem; line-height: 1.15; }
+.carte small { font-size: 2.4rem; color: var(--gris); }
+.petites .carte { min-height: 31rem; max-width: 21rem; }
+.petites .carte b { font-size: 2.7rem; }
+.petites svg { width: 12rem; height: 12rem; }
+.numero { width: 4.8rem; height: 4.8rem; border-radius: 50%; background: var(--encre); color: #fff; font-size: 2.6rem; font-weight: 700; display: grid; place-items: center; }
+.image { width: 21rem; max-width: 100%; height: 17rem; border-radius: 2.6rem; background: var(--ciel); display: grid; place-items: center; font-weight: 700; font-size: 6.2rem; }
+.image.chiffre { font-size: 12rem; line-height: 1; }
+.image.oreille { background: var(--bleu); color: #fff; }
+.image.oreille svg { width: 11rem; height: 11rem; }
+.image.vitesse { font-size: 3rem; align-content: center; gap: 1.4rem; }
+.mini { height: 15rem; display: flex; flex-direction: column; justify-content: center; gap: .4rem; }
+.mini div { display: flex; gap: .2rem; }
+.mini i { border-radius: 50%; border: .15rem solid #7d8c9b; background: #fff; }
+.mini i.r { background: #d63a3a; border-color: #9c1f1f; }
+.bleu .mini i:not(.r) { background: #2f7fc4; border-color: #1b5488; }
+.onglets { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.4rem; }
+.onglets button { min-width: 17rem; height: 7rem; padding: 0 2.6rem; border-radius: 3.5rem; background: #fff; font-size: 2.7rem; font-weight: 700; }
+.onglets button[aria-pressed="true"] { background: var(--encre); color: #fff; }
+.billes { display: flex; align-items: center; gap: 1.2rem; height: 5.2rem; padding: 0 2rem; font-size: 2rem; color: var(--gris); }
+.billes i { width: 3rem; height: 3rem; border-radius: 50%; border: .2rem solid #7d8c9b; background: #fff; margin-left: -1.6rem; }
+.billes i:first-child { background: #d63a3a; border-color: #9c1f1f; margin: 0; }
+.bleu .billes i:last-of-type { background: #2f7fc4; border-color: #1b5488; }
+
+/* Le jeu */
+.jeu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; padding: 1.4rem 2rem 1.8rem; }
+.boulier { position: relative; flex: none; box-sizing: content-box; background: #cfe2f1; border: solid #b08d57; border-width: 0 2.4rem; border-radius: 1.2rem; }
+.tige { position: absolute; left: 0; right: 0; height: .5rem; margin-top: -.25rem; background: #6d7f90; }
+.bille { position: absolute; border-radius: 50%; transition: left .22s ease-out; background: radial-gradient(circle at 32% 28%, #fff, #f1f3f5 55%, #b9c2cb); box-shadow: inset 0 0 0 .15rem #7d8c9b; touch-action: none; }
+.bille.r { background: radial-gradient(circle at 32% 28%, #ff8a8a, #d63a3a 55%, #9c1f1f); box-shadow: inset 0 0 0 .15rem #9c1f1f; }
+.bleu .bille:not(.r) { background: radial-gradient(circle at 32% 28%, #8fc6f5, #2f7fc4 55%, #1b5488); box-shadow: inset 0 0 0 .15rem #1b5488; }
+.boulier.fige .bille { cursor: default; }
+.bille.tenue { transition: none; }
+.rideau { position: absolute; inset: 0; background: var(--encre); color: #fff; display: grid; place-items: center; text-align: center; font-size: 3.4rem; font-weight: 700; }
+.rideau[hidden] { display: none; }
+.panneau { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; }
+.consigne { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
+.consigne h1 { font-size: 3rem; }
+.rangee { display: flex; align-items: center; justify-content: center; gap: 2rem; min-height: 9rem; }
+.nombre { min-width: 15rem; min-height: 9rem; padding: .4rem 3rem; border-radius: 2.4rem; background: #fff; border: .5rem solid #fff; display: grid; place-items: center; text-align: center; font-size: 6.4rem; font-weight: 700; line-height: 1.1; }
+.nombre.mot { font-size: 4rem; }
+.nombre.juste { border-color: #0a8f8a; }
+.ecouter { height: 9rem; padding: 0 3.4rem; border-radius: 2.6rem; background: var(--bleu); color: #fff; font-size: 3.2rem; font-weight: 700; display: flex; align-items: center; gap: 1.4rem; }
+.touches { display: grid; gap: 1rem; justify-content: center; }
+.touches button { min-height: 6.8rem; border-radius: 1.8rem; background: #fff; box-shadow: 0 .4rem 0 #b4cde0; font-size: 3.4rem; font-weight: 700; }
+.touches button:active { transform: translateY(.3rem); box-shadow: 0 .1rem 0 #b4cde0; }
+.touches .juste, .touches .ok { background: var(--vert); color: #fff; }
+.touches .ratee { opacity: .35; }
+.touches .mots { font-size: 2.8rem; padding: 0 .8rem; }
+.bas { display: flex; align-items: center; justify-content: center; gap: 2.2rem; min-height: 8rem; }
+.message { font-size: 3rem; font-weight: 700; color: var(--vert); }
+.message.encore { color: var(--brun); }
+.action { min-width: 20rem; height: 8rem; padding: 0 3.8rem; border-radius: 4rem; background: var(--bleu); color: #fff; font-size: 3.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
+.action.suivant { background: var(--orange); color: var(--encre); }
+@keyframes bravo { from { transform: scale(.6); } 60% { transform: scale(1.08); } to { transform: none; } }
+
+/* Le bravo */
+.fete { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgb(22 48 79 / .55); padding: 2rem; }
+.carton { display: flex; flex-direction: column; align-items: center; gap: 2.6rem; padding: 4rem 5rem; border-radius: 4rem; background: #fff; text-align: center; animation: bravo .45s ease-out; }
+.carton h1 { font-size: 7rem; }
+.carton p { margin: 0; font-size: 3.6rem; }
+.boules { display: flex; gap: .4rem; }
+.boules i { width: 4.6rem; height: 4.6rem; border-radius: 50%; border: .2rem solid #7d8c9b; background: radial-gradient(circle at 32% 28%, #fff, #f1f3f5 55%, #b9c2cb); }
+.boules .r { border-color: #9c1f1f; background: radial-gradient(circle at 32% 28%, #ff8a8a, #d63a3a 55%, #9c1f1f); }
+.bleu .boules i:not(.r) { border-color: #1b5488; background: radial-gradient(circle at 32% 28%, #8fc6f5, #2f7fc4 55%, #1b5488); }
+.choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem; }
+.action.clair svg { width: 5rem !important; height: 5rem !important; }
+.action.clair { background: var(--ciel); color: var(--encre); }
+
+/* Le bilan */
+.lien { min-height: 4.8rem; padding: 0 2rem; font-size: 2.1rem; color: var(--gris); text-decoration: underline; }
+.bilan { gap: 2.4rem; }
+.bilan h1 { font-size: 3.6rem; }
+.grille { display: grid; grid-template-columns: repeat(10, 8.6rem); gap: 1rem; }
+.grille button, .legende i { background: #fff; border: .3rem solid #c3d9ea; border-radius: 1.6rem; display: flex; align-items: center; justify-content: center; gap: .3rem; }
+.grille button { height: 8.6rem; font-size: 3.6rem; font-weight: 700; color: #6b7f93; flex-direction: column; line-height: 1; gap: .5rem; }
+.grille.cent { grid-template-columns: repeat(10, 7.4rem); gap: .5rem; }
+.grille.cent button { height: 4.6rem; font-size: 2.4rem; flex-direction: row; border-radius: 1.2rem; }
+.grille .encours, .legende .encours { background: #fff; border-color: var(--bleu); color: var(--encre); }
+.grille .connu, .legende .connu { background: var(--vert); border-color: var(--vert); color: #fff; }
+.grille .revoir, .legende .revoir { background: #ffe3c4; border-color: var(--orange); color: #7a3600; }
+.legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 3rem; }
+.legende span { display: flex; align-items: center; gap: 1rem; }
+.legende i { width: 3.8rem; height: 3.8rem; border-radius: 1rem; }
+.detail { width: 100%; max-width: 104rem; margin: 0 auto; padding: 2.4rem 2.4rem 4rem; display: flex; flex-direction: column; gap: 2rem; font-size: 2rem; line-height: 1.4; }
+.detail .onglets button { height: 5.2rem; min-width: 14rem; font-size: 2.1rem; }
+.detail section { background: #fff; border-radius: 2rem; padding: 2rem 2.4rem; overflow-x: auto; }
+.detail h2 { margin: 0 0 1rem; font-size: 2.4rem; }
+.detail p, .detail ul { margin: 0; }
+.detail section p + h2, .detail ul + h2 { margin-top: 2rem; }
+.detail ul { padding: 0; list-style: none; }
+.detail small { font-size: 1.7rem; font-weight: 400; color: var(--gris); }
+.detail table { width: 100%; border-collapse: collapse; }
+.detail th, .detail td { padding: .8rem .6rem; text-align: right; border-top: .1rem solid #dbe7f1; font-variant-numeric: tabular-nums; }
+.detail thead th { border: 0; font-size: 1.7rem; color: var(--gris); }
+.detail th:first-child { text-align: left; }
+.detail .resume { font-size: 2.6rem; font-weight: 700; text-align: center; }
+.detail .note { font-size: 1.7rem; color: var(--gris); text-align: center; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.danger { height: 5.2rem; padding: 0 2.4rem; border-radius: 2.6rem; background: #a5281b; color: #fff; font-size: 2.1rem; font-weight: 700; }
+
+/* Le grand boulier, tablette couchée : la réponse se tape à côté */
+[data-forme="large"] .jeu.grand { flex-direction: row; gap: 3.6rem; }
+[data-forme="large"] .jeu.grand .panneau { width: 38rem; }
+[data-forme="large"] .jeu.grand .bas { flex-direction: column; gap: 1.2rem; min-height: 13rem; justify-content: flex-start; }
+.jeu.grand .touches button { min-height: 6.2rem; }
+.jeu.grand .nombre.mot { font-size: 3rem; min-width: 0; padding: .4rem 1.6rem; }
+
+/* Tablette debout, téléphone */
+[data-forme="haute"] .haut, [data-forme="petite"] .haut { padding: 0 1.6rem; gap: 1rem; }
+[data-forme="haute"] .point { width: 1.7rem; height: 1.7rem; }
+[data-forme="haute"] .milieu { gap: .5rem; }
+[data-forme="haute"] .petites { flex-wrap: wrap; }
+[data-forme="haute"] .petites .carte { flex: 0 0 23rem; max-width: none; }
+[data-forme="haute"] .ecran { padding: 2.4rem 2.4rem; }
+[data-forme="haute"] .cartes b { font-size: 3rem; }
+[data-forme="petite"] .point { display: none; }
+[data-forme="petite"] .ecran { padding: 2rem 1.6rem; gap: 2rem; }
+[data-forme="petite"] .ecran h1 { font-size: 2.8rem; }
+[data-forme="petite"] .cartes { flex-wrap: wrap; gap: 1.4rem; }
+[data-forme="petite"] .carte { flex: 0 0 100%; max-width: none; min-height: 14rem; padding: 1.4rem 2rem; flex-direction: row; justify-content: flex-start; gap: 2rem; text-align: left; }
+[data-forme="petite"] .carte b { font-size: 2.8rem; }
+[data-forme="petite"] .carte small { margin-left: auto; white-space: nowrap; }
+[data-forme="petite"] .carte .image { width: 14rem; height: 11rem; align-items: center; flex: none; }
+[data-forme="petite"] .mini { zoom: .55; width: 26rem; height: 18rem; }
+[data-forme="petite"] .apres span { display: none; }
+[data-forme="petite"] .image { font-size: 3.6rem; }
+[data-forme="petite"] .image.chiffre { font-size: 8rem; }
+[data-forme="petite"] .image.vitesse { font-size: 1.9rem; gap: .8rem; }
+[data-forme="petite"] .image.oreille svg { width: 7rem; height: 7rem; }
+[data-forme="petite"] .petites .carte { min-height: 9.4rem; }
+[data-forme="petite"] .petites .carte svg { width: 7rem; height: 7rem; }
+[data-forme="petite"] .onglets { gap: .8rem; }
+[data-forme="petite"] .onglets button { min-width: 0; height: 5.2rem; padding: 0 1.8rem; font-size: 2.1rem; }
+[data-forme="petite"] .haut h2 { font-size: 2.2rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-forme="petite"] .haut .milieu:empty { flex: 1 1 0; }
+[data-forme="petite"] .apres { height: 4.6rem; font-size: 1.9rem; padding: 0 1.2rem; }
+[data-forme="petite"] .carton { padding: 2.6rem 1.8rem; gap: 1.8rem; }
+[data-forme="petite"] .carton h1 { font-size: 5rem; }
+[data-forme="petite"] .carton p { font-size: 2.6rem; }
+[data-forme="petite"] .boules i { width: 3.4rem; height: 3.4rem; }
+[data-forme="petite"] .bilan h1 { font-size: 2.6rem; }
+[data-forme="petite"] .grille { grid-template-columns: repeat(5, 7.6rem); }
+[data-forme="petite"] .grille button { height: 7.6rem; }
+[data-forme="petite"] .grille.cent { grid-template-columns: repeat(10, 4.1rem); gap: .3rem; }
+[data-forme="petite"] .grille.cent button { height: 4.4rem; font-size: 1.8rem; border-radius: .8rem; border-width: .2rem; }
+[data-forme="petite"] .grille.cent svg { display: none; }
+[data-forme="petite"] .deux { grid-template-columns: 1fr; }
+[data-forme="petite"] .detail { padding: 1.6rem 1.2rem 3rem; }
+[data-forme="petite"] .boulier { border-width: 0 1.4rem; }
+[data-forme="petite"] .consigne h1 { font-size: 2.3rem; }
+[data-forme="petite"] .jeu { gap: 1.1rem; padding: 1rem; }
+[data-forme="petite"] .panneau { gap: 1.1rem; }
+[data-forme="petite"] .rangee, [data-forme="petite"] .nombre { min-height: 6.4rem; }
+[data-forme="petite"] .nombre { font-size: 4.4rem; min-width: 11rem; padding: 0 1.6rem; }
+[data-forme="petite"] .nombre.mot { font-size: 2.8rem; }
+[data-forme="petite"] .touches button { min-height: 5.2rem; font-size: 2.8rem; }
+[data-forme="petite"] .touches .mots { font-size: 2.2rem; }
+[data-forme="petite"] .bas { min-height: 6.4rem; gap: 1.2rem; }
+[data-forme="petite"] .action { height: 6.4rem; min-width: 15rem; padding: 0 2.4rem; font-size: 2.5rem; }
+[data-forme="petite"] .message { font-size: 2.3rem; }
+
+@media (prefers-reduced-motion: reduce) { .bille { transition: none; } .carton { animation: none; } }
