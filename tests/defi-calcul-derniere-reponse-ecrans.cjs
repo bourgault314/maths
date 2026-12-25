@@ -226,7 +226,8 @@ const principal = async () => {
       await o.e.pause(1500);
       assert.ok(!o.sortie, "la page attend encore la fin de l'envoi");
       await o.e.pause(700);
-      await o.p.waitForTimeout(100);
+      // (Le temps réel que le navigateur demande la page : un peu plus de 100 ms dans le WebKit d'essai.)
+      for (let i = 0; i < 20 && !o.sortie; i += 1) await o.p.waitForTimeout(50);
       assert.equal(o.sortie, true, "deux secondes au plus");
       o.muet = false;
       await o.lacher();

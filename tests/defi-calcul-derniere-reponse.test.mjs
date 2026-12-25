@@ -25,20 +25,23 @@ const manque = (parcours, serveur) => P.recevoir(parcours, serveur, {aujourdhui:
 const tours = async () => { for (let i = 0; i < 30; i += 1) await Promise.resolve(); };
 
 // Le départ : `reponses`, ce que le serveur répond, dans l'ordre.
-function depart({avant, apres, statuts}) {
-  const monde = {partis: [], confies: [], sortie: 0, limite: null};
+function depart({avant, apres, statuts, depasse = () => false}) {
+  const monde = {marques: [], annonces: [], gestes: {}, partis: [], confies: [], sortie: 0, limite: null};
   const PARCOURS = P;
   const fabrique = new Function("monde", "PARCOURS", "window", "Event", `
     const ATTENTE_DEPART_MS = 2000;
     const confierAuNavigateur = paquet => { monde.confies.push(JSON.parse(paquet)); return true; };
     const posterParcours = paquet => { monde.partis.push(JSON.parse(paquet)); return monde.repondre(); };
+    let departEnCours = null;
+    const stockageSession = () => ({setItem: (cle, valeur) => { monde.marques.push([cle, valeur]); }});
     ${corps("paquetParcours")}
+    ${corps("retenirLeDepart")}
     ${corps("finirLesEnvois")}
     return finirLesEnvois;`);
-  const fenetre = {setTimeout: f => { monde.limite = f; return 1; }, clearTimeout() {}, dispatchEvent() {}};
-  const finir = fabrique(monde, PARCOURS, fenetre, class {});
+  const fenetre = {setTimeout: f => { monde.limite = f; return 1; }, clearTimeout() {}, dispatchEvent: e => { monde.annonces.push([e.type, fenetre.mathsgoDepartEnCours]); }, addEventListener: (type, f) => { monde.gestes[type] = f; }};
+  const finir = fabrique(monde, PARCOURS, fenetre, class { constructor(type) { this.type = type; } });
   monde.repondre = () => (statuts.length ? Promise.resolve(statuts.shift()) : new Promise(() => {}));
-  finir({code: "ABC234", parcours: apres, options: {aujourdhui: JOUR}, vol: monde.repondre(), base: 4, travail: JSON.stringify(avant)}, () => { monde.sortie += 1; });
+  finir({code: "ABC234", parcours: apres, options: {aujourdhui: JOUR}, vol: monde.repondre(), base: 4, travail: JSON.stringify(avant), depasse}, () => { monde.sortie += 1; });
   return monde;
 }
 const AVANT = rate(P.creerParcours(), 1);
@@ -80,6 +83,25 @@ test("serveur muet, en panne, ou code refusé : la page part, une seule fois", a
   muet.limite();
   assert.equal(muet.sortie, 1, "deux secondes au plus");
   assert.equal(muet.confies[0].base_revision, 5, "le navigateur finit l'envoi coupé par le départ");
+});
+
+test("pendant l'attente : la marque est posée, Mon espace prévenu, et un lien touché fait partir la page sans perdre l'envoi", async () => {
+  const m = depart({avant: AVANT, apres: APRES, statuts: [{statut: 200, donnees: {ok: true, revision: 5}}]});
+  assert.deepEqual(m.marques, [["mathsgo-suivi-depart", "1"]]);
+  assert.deepEqual(m.annonces, [["mathsgo-depart", true]], "prévenu tout de suite, départ en cours");
+  await tours();
+  m.gestes.click({target: {closest: () => null}});
+  assert.equal(m.sortie, 0, "un toucher à côté ne change rien");
+  let retenu = 0;
+  m.gestes.click({target: {closest: () => ({})}, preventDefault() { retenu += 1; }});
+  assert.deepEqual([retenu, m.sortie, m.confies.length], [1, 1, 1]);
+  assert.deepEqual(m.annonces[1], ["mathsgo-depart", false]);
+});
+
+test("un onglet mis à jour a écrit la case pendant l'attente : la page ancienne ne renvoie plus rien", async () => {
+  const m = depart({avant: AVANT, apres: APRES, depasse: () => true, statuts: [{statut: 200, donnees: {ok: true, revision: 5}}]});
+  await tours();
+  assert.deepEqual([m.partis.length, m.confies.length, m.sortie], [0, 0, 1]);
 });
 
 test("l'appli cachée pendant un envoi : sa confirmation ne fait pas oublier la réponse donnée depuis", () => {

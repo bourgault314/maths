@@ -288,6 +288,10 @@ export const RECETTES = [
   // après, un autre appareil, l'élève suivant sur le même appareil (PHP absent : rien n'est joué).
   { fichier: "tests/defi-calcul-derniere-reponse-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/api/parcours.php"] },
+  // Défi calcul, « précédent », page rechargée ou lien touché pendant qu'une déconnexion finit ses envois (25/12/2026) :
+  // l'espace de l'élève ne se rouvre pas, dans le navigateur et par l'icône (PHP absent : rien n'est joué).
+  { fichier: "tests/defi-calcul-depart-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "assets/js/mon-espace-fenetre.js", "_serveur/public/index.php", "_serveur/public/fenetre-applis.js"] },
   { fichier: "tests/defi-calcul-lot-petites-reparations-prof-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php"] },
   { fichier: "tests/defi-calcul-lot-outil-unique.cjs", appli: "suivi", besoin: ["playwright"],
