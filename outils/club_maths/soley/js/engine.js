@@ -1129,6 +1129,7 @@ function startCelebration(sim){
   if(typeof rangerTravail==='function')rangerTravail(true);   /* ce que la réussite a coûté, avant de la noter */
   persist();
   suiviNoter('victoire',lvId(cur),{fruits:sim.fruits.size,pieces:nbPieces});
+  if(typeof attendreLaSuite==='function')attendreLaSuite(cur);   /* s'il reste, le temps des fruits se compte */
   const bd=document.getElementById('board');
   const pause=.4,drawStart=.1,SPEED=620;
   const NODE={b:.16,s2:.22,s3:.25,x2:.20,x3:.22,m:.26};

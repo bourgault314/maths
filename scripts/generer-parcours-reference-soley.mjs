@@ -69,7 +69,7 @@ function plein(nombre) {
   M.MONDES.forEach(m => { for (let k = 1; k <= 99; k++) ids.push(m.code + String(k).padStart(2, "0")); });
   q.n = {};
   Array.from(new Set(ids)).slice(0, nombre).forEach(id => {
-    q.n[id] = {r: "2026-11-30", f: 20, p: 99, o: "2026-09-01", d: "2026-11-30", j: JOURS_ESSAI, i: true};
+    q.n[id] = {r: "2026-11-30", f: 20, p: 99, o: "2026-09-01", d: "2026-11-30", j: JOURS_ESSAI, i: true, e: 9999, t: 86400, g: 9999, s: 86400};
   });
   q.c = {};
   M.COURS.forEach(c => { q.c[c[0]] = "2026-11-09"; });

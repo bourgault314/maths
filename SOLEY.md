@@ -1142,8 +1142,8 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   (des cristaux dans l'espace : « j'ai pas trop compris » → une étoile filante).
 - La variante d'un obstacle suit son rang et non sa case : un chat qu'on déplace reste le même chat. Les blocs
   des pyramides se soudent en murs ; un bloc seul devient une statue.
-- Le lien accepte ces univers (`UNIVERS_LIEN`). L'envoi au prof attend que le serveur annonce `format: 3`
-  (`SOLEY_NIVEAU_MONDES` dans `lib/soley_niveaux.php`) ; avant, l'atelier le dit et propose le lien. Batterie : E33.
+- Le lien accepte ces univers (`UNIVERS_LIEN`). L'envoi au prof demande que le serveur annonce `format: 3`
+  (`SOLEY_NIVEAU_MONDES` dans `lib/soley_niveaux.php`, 25/12) ; sinon, l'atelier le dit et propose le lien. Batterie : E33.
 
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
@@ -1706,6 +1706,9 @@ jeu, jusqu'à la première réussite, puis figés ; fusion par le plus grand. `u
 visible, deux minutes au plus entre deux gestes. Le serveur n'en donne que des totaux, l'élève
 du milieu à partir de trois mesurés (`soley.mesures`) ; `mesuresDesNiveaux()` y joint les noms et les avis (« Trop dur ici », « Défi
 trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est montré aux élèves.
+La suite (24/12/2026) : `g` et `s` = les mêmes, de la première réussite jusqu'à TOUS les fruits. `s`
+naît à 0 à cette réussite : 0 avec tous les fruits = « du 1er coup » ; absent = réussi avant cette
+mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compte aussi dedans.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
