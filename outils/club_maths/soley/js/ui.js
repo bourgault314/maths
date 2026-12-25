@@ -2572,9 +2572,10 @@ function openWorld(wid){
   const w=WORLDS.find(x=>x.id===wid);
   document.getElementById('lvwname').textContent=`${w.label} · ${w.pal}`;
   document.getElementById('lvwblurb').textContent=w.blurb;
-  document.getElementById('stlegende').innerHTML=
-    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} nombre de pièces minimal</span>`
-    +(idxMonde(wid).some(apporteCours)?`<span>${coursIco(false,20)} cours à découvrir <i></i>${coursIco(true,20)} à relire</span>`:'');
+  /* les soleils s'expliquent à la victoire (nomsSoleils) : ici, seulement les livres des cours */
+  const legende=document.getElementById('stlegende'),livres=idxMonde(wid).some(apporteCours);
+  legende.innerHTML=livres?`<span>${coursIco(false,20)} cours à découvrir <i></i>${coursIco(true,20)} à relire</span>`:'';
+  legende.style.display=livres?'':'none';
   const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
   const ftype=FRW[wid];
   /* Dès qu'un « Revoir le cours » existe dans le monde, l'espace du bouton est
@@ -2712,10 +2713,8 @@ function openLevel(i){
   /* la consigne est la PREMIÈRE fraction que l'élève lit : même écriture étagée
      que les maisons, les rayons et les cours (14/08) */
   document.getElementById('introline').innerHTML=texteMath(LV[i].sub);
-  const dl=document.getElementById('defiline');
-  /* en rejouant : le soleil qui manque, et rien quand les trois sont gagnés */
-  dl.textContent=soleilSuivant(i);
-  dl.style.display=dl.textContent?'block':'none';
+  /* aucune phrase sur les soleils pendant le jeu : le compteur de fruits suffit */
+  document.getElementById('defiline').style.display='none';
   majAstuceRotation();
   show('play');
   redraw();
