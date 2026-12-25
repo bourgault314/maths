@@ -18,7 +18,7 @@
   // Une classe → ses paliers, et ses vitesses de flash (en secondes, de la plus lente à la plus rapide).
   // voix : l'appli lit d'elle-même les consignes tant que l'enfant n'a pas appris à lire (GS, CP).
   const CLASSES = [
-    { id: "gs", paliers: [5, 10], flash: [5, 3], lettres: false, tete: false, voix: true },
+    { id: "gs", paliers: [5, 10], flash: [5, 3, 1], lettres: false, tete: false, voix: true },
     { id: "cp", paliers: [10, 20, 59, 100], flash: [4, 2, 1], lettres: true, tete: true, voix: true },
     { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true, voix: false },
   ];
@@ -84,9 +84,9 @@
     return FR_DIZAINES[dizaine] + (reste === 1 || reste === 11 ? "-et-" : "-") + FR[reste];
   }
 
-  // Rang dans une file, jusqu'à dix : « premier », « 1er ».
-  const FR_RANGS = ["", "premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième"];
-  const EN_RANGS = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+  // Rang dans une file, jusqu'à vingt : « premier », « 1er ».
+  const FR_RANGS = ["", "premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième", "onzième", "douzième", "treizième", "quatorzième", "quinzième", "seizième", "dix-septième", "dix-huitième", "dix-neuvième", "vingtième"];
+  const EN_RANGS = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"];
   function rang(n, langue, enChiffres = false) {
     if (!enChiffres) return (langue === "en" ? EN_RANGS : FR_RANGS)[n];
     if (langue === "en") return n + ({ 1: "st", 2: "nd", 3: "rd" }[n] || "th");
@@ -149,6 +149,8 @@
   function portes(classe, activite, palier = CLASSES[classe].paliers.at(-1)) {
     if (activite === CONTINUER) return portesContinuer(classe, palier);
     if (activite === SUITE) return ["ecoute", "suite", "rebours", "deux"].concat(palier === 100 ? ["dizaines"] : []);
+    // Au-delà de dixième, les rangs se lisent sur les vingt billes : la quatorzième, c'est une rangée et quatre.
+    if (activite === RANG && palier === 20) return PORTES[RANG].concat(["bille"]);
     if (activite === PROBLEMES) return portesProblemes(classe, palier);
     if (activite === MOITIES) return [classe === 2 && palier === 100 ? "grandes" : "seul"];
     if (activite === DROITE) return ["lire", "placer"].concat(palier > 20 ? ["entre"] : []);
@@ -203,7 +205,7 @@
       if (pas < 0) return de(1, Math.max(2, max - 3));
       return de(1 + 3 * pas, max).filter((n) => pas < 10 || n % 10 === 0);
     }
-    if (activite === RANG) return de(1, Math.min(10, palier));
+    if (activite === RANG) return porte === "bille" ? de(2, 20) : de(1, Math.min(10, palier));
     if (activite === TRACER) return de(0, 9);
     if (activite === DOUBLES) return palier <= 20 ? de(1, palier / 2) : [11, 12, 13, 14, 15, 20, 25, 30, 35, 40, 45, 50].filter((n) => 2 * n <= palier);
     // Au CP, les dizaines se coupent en deux (46, c'est 40 et 6) ; au CE1, toutes (70, c'est 60 et 10).
@@ -314,6 +316,7 @@
     const { activite, palier, nombre, montre, attendu } = serie;
     const grand = palier > 20;
     if (activite === DOUBLES) return grand ? [...ranger(nombre, 50), ...ranger(nombre, 50)] : [nombre, nombre];
+    if (activite === RANG && serie.porte === "bille") return [10, 10];
     if (activite === PARITE) return grand ? [] : [Math.ceil(nombre / 2), Math.floor(nombre / 2)]; // deux par deux
     if (activite === MOITIES) return !grand ? (fini ? [attendu, attendu] : ranger(nombre, 20)) : fini ? [...ranger(attendu, 50), ...ranger(attendu, 50)] : ranger(nombre, 100);
     // Une table se voit : tant de rangées de tant de billes.

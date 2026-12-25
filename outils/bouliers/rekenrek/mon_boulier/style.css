@@ -144,6 +144,8 @@ svg { display: block; flex: none; }
 .un30 { font-size: 3.4rem; }
 
 /* La file */
+.bille.choisie { box-shadow: 0 0 0 .6rem var(--orange); z-index: 1; }
+.bille.ratee { opacity: .35; }
 .file { display: flex; align-items: flex-end; justify-content: center; }
 .canard { width: 9.4rem; padding: 1rem .2rem .4rem; border: .5rem solid transparent; border-radius: 2rem; display: flex; flex-direction: column; align-items: center; }
 .canard svg { width: 100%; height: auto; }

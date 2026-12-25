@@ -219,6 +219,15 @@ test("doubles, rang, chiffres à tracer", () => {
   assert.deepEqual([M.rang(1, "fr"), M.rang(1, "fr", true), M.rang(5, "fr", true), M.rang(3, "en", true), M.rang(10, "en")], ["premier", "1er", "5e", "3rd", "tenth"]);
 });
 
+test("les rangs jusqu'à vingtième, sur les vingt billes, à partir du CP", () => {
+  assert.deepEqual([M.portes(0, RANG, 10), M.portes(1, RANG, 20)], [["gauche", "droite", "place"], ["gauche", "droite", "place", "bille"]]);
+  const vues = toutes(RANG, "bille", 20);
+  assert.deepEqual(attendus(vues), Array.from({ length: 19 }, (_, i) => i + 2));
+  assert.equal(M.somme(M.plateau(vues[0])), 20);
+  assert.deepEqual([14, 17, 20].map((n) => M.rang(n, "fr")), ["quatorzième", "dix-septième", "vingtième"]);
+  assert.deepEqual([12, 20].map((n) => M.rang(n, "en")), ["twelfth", "twentieth"]);
+});
+
 test("petits problèmes : l'histoire et la réponse vont ensemble, sans dépasser le palier", () => {
   assert.ok(!M.portes(0, PROBLEMES, 5).includes("fois") && !M.portes(0, PROBLEMES, 10).includes("ecart"));
   for (const palier of [5, 10, 20]) {
