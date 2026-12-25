@@ -64,8 +64,12 @@
     return e.map((v) => v / total);
   }
 
+  const PETIT = 25; // la case fait 100 sur 140
   // Rend le chiffre lu ; « envers » si c'est le bon, écrit en miroir ; null quand on n'est pas sûr.
   function lire(traits, attendu) {
+    // Un simple point, un doigt à peine posé : agrandi, il ressemblerait à un 1. Ce n'est pas encore un chiffre.
+    const etendue = (k) => Math.max(...traits.flat().map((p) => p[k])) - Math.min(...traits.flat().map((p) => p[k]));
+    if (Math.max(etendue(0), etendue(1)) < PETIT) return null;
     const p = chances(traits);
     const lu = p.indexOf(Math.max(...p));
     if (lu === attendu || p[attendu] > 0.3) return attendu;
