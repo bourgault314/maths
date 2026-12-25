@@ -252,13 +252,14 @@ test("le code lu dans l'onglet ne sort jamais, et l'onglet n'est jamais modifié
   assert.ok(!visiteur.envoyes[0].includes("AB2CD1"));
 });
 
-test("les cinq applis suivies posent MATHSGO_ENTREE dans le <head>, avant le compteur chargé en defer", () => {
+test("les applis suivies posent MATHSGO_ENTREE dans le <head>, avant le compteur chargé en defer", () => {
   const applis = [
     "outils/calcul_mental/defi_tables.html",
     "outils/calcul_mental/defi_calcul_modules.html",
     "outils/calcul_mental/flash_anzan.html",
     "outils/calcul_mental/coffres_magiques_solo.html",
     "outils/splat_univers.html",
+    "outils/bouliers/rekenrek/mon_boulier.html",
   ];
   for (const relatif of applis) {
     const html = readFileSync(join(racine, relatif), "utf8");

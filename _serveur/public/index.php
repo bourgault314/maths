@@ -36,6 +36,8 @@ $versionConversionsCarte = version_moteur('conversions_carte.js');
 $versionConversions = version_moteur('defi_conversions_parcours.js');
 // Solèy (étape 3, 18/12/2026) : la copie du moteur du jeu (resumeTuile).
 $versionSoley = version_moteur('soley-parcours.js');
+// Mon boulier (25/12/2026) : la copie du moteur de sa progression.
+$versionMonBoulier = version_moteur('mon_boulier_parcours.js');
 // Correctif K1 de Défi calcul (26/11/2026, relecture de Codex) : le FORMAT
 // que sait lire un moteur servi d'ici (sa ligne « const VERSION = 12; »). La
 // page l'annonce en lisant le parcours (api/parcours.php : le serveur ne sert
@@ -58,6 +60,7 @@ $formatCalcul = format_moteur('defi_calcul_mon_parcours.js');
 $formatAnzan = format_moteur('flash_anzan_parcours.js');
 // Défi conversions (lot 5) : sa lecture est protégée de la même façon (version 3).
 $formatConversions = format_moteur('defi_conversions_parcours.js');
+$formatMonBoulier = format_moteur('mon_boulier_parcours.js');
 // Serveur pro (31/10/2026) : la charte commune, chargée AVANT le style de la
 // page, avec son empreinte dans l'adresse (comme prof/index.php).
 $charte = __DIR__ . '/suivi.css';
@@ -624,6 +627,14 @@ try {
      toujours où l'élève en est ; le point seul dit « à faire ». */
   .point-a-faire { position: absolute; top: 14.6%; right: 14.6%; box-sizing: border-box; width: clamp(17px, 17%, 26px); aspect-ratio: 1; transform: translate(50%, -50%);
     border: 2.5px solid #fff; border-radius: 50%; background: #f26a1b; box-shadow: 0 2px 5px rgba(8, 40, 90, .28); }
+  /* L'effet quand on appuie (26/12/2026, idée de Gwenaël) : la tache de SPLAT!
+     s'écrase et rebondit (animerPortes). Au repos on voit l'icône entière ; ses
+     morceaux (fond, ombre, tache) ne la remplacent que pendant l'effet. */
+  .splat-morceaux { position: absolute; top: 0; left: 0; width: 100%; height: 100%; visibility: hidden; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); pointer-events: none; }
+  .splat-morceaux img { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; }
+  .splat-joue .splat-morceaux { visibility: visible; }
+  .splat-joue > .icone { visibility: hidden; }
+  .splat-goutte { position: fixed; z-index: 5; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 34% 28%, #dbe6ff 0 9%, #3f7bff 24%, #1458ee 58%, #0a3fbd); }
   /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
   .porte.fermee { cursor: default; }
@@ -1289,7 +1300,7 @@ try {
   // son objet dans un rond de couleur, modelé en 3D et rendu une fois pour
   // toutes (images/menu, 480 px, sources dans le dossier de travail). Une
   // appli sans image garde un petit dessin.
-  const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"];
+  const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley", "mon-boulier"];
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
   const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="sync">`;
   function noeudImage(nom, largeur, hauteur) {
@@ -1485,6 +1496,124 @@ try {
     if (boite.open && typeof boite.close === "function") boite.close(); else boite.removeAttribute("open");
   }
   $("feuille-panne-fermer").addEventListener("click", fermerPanne);
+
+  // L'effet quand on appuie sur une porte (26/12/2026, essayé et gardé par
+  // Gwenaël) : la tache de SPLAT! s'écrase sous le doigt, rebondit et lance
+  // quelques gouttes ; les autres icônes s'enfoncent un peu. Un décor, rien de
+  // plus : il part au toucher, n'attend rien et ne retarde jamais l'ouverture.
+  // Aucun mouvement si l'appareil demande de réduire les animations.
+  // Un seul écouteur pour toute la grille : une porte redessinée garde l'effet.
+  const MORCEAUX_SPLAT = document.createElement("span");
+  MORCEAUX_SPLAT.className = "splat-morceaux";
+  MORCEAUX_SPLAT.setAttribute("aria-hidden", "true");
+  function animerPortes(grille) {
+    let relacher = null, doigt = null;
+    const lacher = tape => { doigt = null; if (relacher) { const suite = relacher; relacher = null; suite(tape); } };
+    const appuyer = (porte, x, y) => {
+      const rond = porte.querySelector(".rond-porte");
+      if (!rond || typeof rond.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const images = Array.from(MORCEAUX_SPLAT.children);
+      const tache = porte.dataset.cle === "splat" && images.length && images.every(img => img.complete && img.naturalWidth);
+      relacher = tache ? ecraserTache(rond, x, y) : enfoncerIcone(rond);
+    };
+    const porteDuGeste = event => (event.target instanceof Element ? event.target.closest("a.porte") : null);
+    grille.addEventListener("pointerdown", event => {
+      const porte = event.button === 0 && porteDuGeste(event);
+      if (!porte) return;
+      lacher(false);
+      doigt = event.pointerId;
+      const cadre = porte.querySelector(".rond-porte").getBoundingClientRect();
+      appuyer(porte, (event.clientX - cadre.left) / cadre.width, (event.clientY - cadre.top) / cadre.height);
+    });
+    // Partout sur la page : le doigt ou la souris a pu quitter l'icône.
+    document.addEventListener("pointerup", event => { if (event.pointerId === doigt) lacher(Boolean(porteDuGeste(event))); });
+    // Le doigt fait défiler la page : l'icône remonte, sans gouttes.
+    document.addEventListener("pointercancel", event => { if (event.pointerId === doigt) lacher(false); });
+    // La page quittée en plein appui, puis retrouvée : aucune icône ne reste enfoncée.
+    window.addEventListener("pagehide", () => lacher(false));
+    // Au clavier.
+    grille.addEventListener("click", event => {
+      const porte = event.detail === 0 && porteDuGeste(event);
+      if (porte) { lacher(false); appuyer(porte, .5, .5); lacher(true); }
+    });
+    // Les morceaux de la tache, une fois la page arrivée (44 Ko, gardés un an).
+    // Pas encore là : SPLAT! s'enfonce comme les autres.
+    window.addEventListener("load", () => MORCEAUX_SPLAT.append(...["fond", "ombre", "tache"].map(nom => noeudImage(`splat-${nom}`, 480, 480))));
+  }
+  function enfoncerIcone(rond) {
+    rond.getAnimations().forEach(animation => animation.cancel());
+    const bas = {transform: "scale(.92)"}, haut = {transform: "none"};
+    const descente = rond.animate([haut, bas], {duration: 80, easing: "ease-out", fill: "forwards"});
+    return () => {
+      const remonter = () => {
+        descente.cancel();
+        rond.animate([bas, {transform: "scale(1.03)", offset: .55}, haut], {duration: 240, easing: "ease-out"});
+      };
+      if (descente.playState === "finished") remonter(); else descente.onfinish = remonter;
+    };
+  }
+  function ecraserTache(rond, x, y) {
+    const [, ombre, tache] = MORCEAUX_SPLAT.children;
+    // La tache s'étale depuis le doigt, sans jamais trop sortir du rond.
+    const borne = v => `${Math.max(.3, Math.min(.7, v)) * 100}%`;
+    [tache, ombre].forEach(img => {
+      img.getAnimations().forEach(animation => animation.cancel());
+      img.style.transformOrigin = `${borne(x)} ${borne(y)}`;
+    });
+    // Juste au-dessus de l'icône, sous le point « à faire ».
+    if (MORCEAUX_SPLAT.parentNode !== rond) rond.querySelector(".icone").after(MORCEAUX_SPLAT);
+    rond.classList.add("splat-joue");
+    const etale = {duration: 90, easing: "cubic-bezier(.2, .8, .4, 1)", fill: "forwards"};
+    const descente = tache.animate([{transform: "none"}, {transform: "scale(1.17, 1.1) rotate(-3deg)"}], etale);
+    ombre.animate([{transform: "none", opacity: 1}, {transform: "scale(1.13, 1.06) rotate(-3deg)", opacity: .75}], etale);
+    let parties = false;
+    const gouttes = () => { if (!parties) { parties = true; lancerGouttes(rond); } };
+    let abandon = false;
+    const remonter = () => {
+      // Largeur, hauteur, angle, moment : une gelée qui se calme.
+      const pas = [[1.17, 1.1, -3, 0], [.86, .93, 3, .2], [1.09, 1.03, -2, .42], [.955, .985, 1.2, .62], [1.02, 1.005, -.5, .8], [1, 1, 0, 1]];
+      const rebond = force => pas.map(([l, h, angle, offset]) => ({offset, easing: "ease-in-out",
+        transform: `scale(${1 + (l - 1) * force}, ${1 + (h - 1) * force}) rotate(${angle}deg)`}));
+      ombre.getAnimations().forEach(animation => animation.cancel());
+      ombre.animate(rebond(.8), {duration: 560});
+      const retour = tache.animate(rebond(1), {duration: 560});
+      descente.cancel();
+      retour.onfinish = () => rond.classList.remove("splat-joue");
+    };
+    let relachee = false;
+    descente.onfinish = () => { if (!abandon) gouttes(); if (relachee) remonter(); };
+    return tape => {
+      if (tape) gouttes(); else abandon = true;
+      relachee = true;
+      if (descente.playState === "finished") remonter();
+    };
+  }
+  // Vers les cinq pointes de la tache, puis quatre plus petites entre elles.
+  // Posées sur la page (position fixe) : elles ne l'élargissent jamais.
+  function lancerGouttes(rond) {
+    const cadre = rond.getBoundingClientRect(), cote = cadre.width;
+    [-128, -62, -3, 82, 158, -95, -30, 38, 120].forEach((degres, i) => {
+      const grosse = i < 5;
+      const taille = cote * (grosse ? .075 : .045) * (.8 + Math.random() * .4);
+      const loin = cote * (grosse ? .6 : .5) * (.93 + Math.random() * .2);
+      const angle = (degres + Math.random() * 14 - 7) * Math.PI / 180;
+      const goutte = document.createElement("i");
+      goutte.className = "splat-goutte";
+      goutte.setAttribute("aria-hidden", "true");
+      goutte.style.width = goutte.style.height = `${taille}px`;
+      goutte.style.left = `${cadre.left + (cote - taille) / 2}px`;
+      goutte.style.top = `${cadre.top + (cadre.height - taille) / 2}px`;
+      const pose = (distance, echelle, chute) => `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance + chute}px) scale(${echelle})`;
+      document.body.append(goutte);
+      goutte.animate([
+        {transform: pose(cote * .3, .4, 0)},
+        {transform: pose(loin, 1.15, 0), offset: .42, easing: "ease-in"},
+        {transform: pose(loin * 1.03, 1, cote * .03), offset: .62, easing: "ease-in"},
+        {transform: pose(loin * 1.03, 0, cote * .1)}
+      ], {duration: 480 + Math.random() * 120, easing: "cubic-bezier(.1, .7, .3, 1)"}).onfinish = () => goutte.remove();
+    });
+  }
+  animerPortes($("applis"));
 
   // Un billet neuf au moment du clic : celui reçu à l'entrée peut avoir
   // expiré si l'élève a pris son temps. Si le serveur ne répond pas, on part
@@ -1773,6 +1902,17 @@ try {
           compte: typeof resume.lignes[0] === "string" ? resume.lignes[0] : "",
           soleils: Number.isInteger(resume.soleils) && resume.soleils > 0 ? resume.soleils : 0
         };
+      }
+    },
+    // Mon boulier (25/12/2026) : ses bonnes réponses du premier coup ; rien tant
+    // qu'il n'y en a pas.
+    "mon-boulier": {
+      url: "prof/mon_boulier_parcours.js?v=<?= htmlspecialchars($versionMonBoulier, ENT_QUOTES) ?>",
+      global: "MonBoulierParcours",
+      version: Number("<?= $formatMonBoulier === null ? '' : (int)$formatMonBoulier ?>") || null,
+      lecteur: (P, brut) => {
+        const resume = P.resumeTuile(brut);
+        return resume.vide ? null : {compte: resume.texte};
       }
     }
   };
@@ -2096,6 +2236,8 @@ try {
       if (nouveaux) gagne.push(pluriel(nouveaux, "nouveau niveau réussi", "nouveaux niveaux réussis"));
       if (victoires > nouveaux) fait.push(pluriel(victoires - nouveaux, "niveau rejoué", "niveaux rejoués"));
       if (!fait.length && !gagne.length) fait.push("Une partie");
+    } else if (cle === "mon-boulier") {
+      fait.push(scoreDuJour(lignes, "justes", "questions", "question") || "Du boulier");
     }
     return {cle, fait: fait.join(" · "), gagne: gagne.join(" · ")};
   }
@@ -2343,6 +2485,7 @@ try {
       const n = Number.isInteger(jauge.soleils) && jauge.soleils > 0 ? jauge.soleils : 0;
       return ecrire([monde ? monde.nom : "", n ? `☀\u00a0${n}` : ""].filter(Boolean).join(" · "), "", n ? ` soleil${n > 1 ? "s" : ""}` : "");
     }
+    if (cle === "mon-boulier") return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
     return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
   }
 
