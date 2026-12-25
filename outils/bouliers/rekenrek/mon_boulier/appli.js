@@ -116,23 +116,24 @@
   const rond = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d63a3a" stroke="#9c1f1f" stroke-width="1.2"/>`;
   // Les canards ont les couleurs du boulier : cinq rouges, puis cinq de l'autre couleur.
   const CANARD = (couleur) => `<path d="M9 27c0 9 8 13 18 13 11 0 16-7 16-18-4 3-9 4-13 3-4-2-6-3-7-6z" fill="${couleur}" stroke="#16304f" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="15" r="10" fill="${couleur}" stroke="#16304f" stroke-width="2"/><path d="M10 21c2 4 9 6 14 4l-2-5z" fill="${couleur}"/><path d="M7 13c-3 0-6 2-7 4 2 2 6 2 8 1z" fill="#f58220" stroke="#16304f" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14" cy="12.5" r="2" fill="#16304f"/><path d="M22 30c3 4 10 4 13-1" fill="none" stroke="#16304f" stroke-width="2" stroke-linecap="round"/>`;
-  // Une rangée de n petites billes, cinq rouges puis cinq blanches.
-  const rangeeBilles = (n, x, y, pas) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * pas}" cy="${y}" r="${pas / 2 - 0.2}" fill="${i < 5 ? "#d63a3a" : "#fff"}" stroke="${i < 5 ? "#9c1f1f" : "#7d8c9b"}" stroke-width=".7"/>`).join("");
+  // Une vraie tige : dix billes, n à gauche, les autres à droite.
+  const vraieRangee = (n, y, pas, large) => `<path d="M0 ${y}h${large}" stroke="#7d8c9b" stroke-width="${pas / 7}"/>${Array.from({ length: 10 }, (_, k) => `<circle cx="${k < n ? (k + 0.5) * pas : large - (9.5 - k) * pas}" cy="${y}" r="${pas / 2 - 0.2}" fill="${k < 5 ? "#d63a3a" : "#fff"}" stroke="${k < 5 ? "#9c1f1f" : "#7d8c9b"}" stroke-width=".7"/>`).join("")}`;
+  // Une tige a toujours dix billes ; quand un dessin n'en montre que quelques-unes, elles n'ont pas de tige.
   const DESSINS = [
-    `<path d="M3 24h42"/>${rond(9, 24)}${rond(20, 24)}${rond(38, 24)}`,
-    `<path d="M3 24h42"/>${rond(8, 24)}${rond(18, 24)}${rond(28, 24)}<path d="M43 36H31M35 31l-5 5 5 5"/>`,
-    `<path d="M3 15h42"/>${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}<path d="M20 31l4-3v14M20 42h8" opacity="0"/><text x="24" y="44" text-anchor="middle" font-size="20" font-weight="700" fill="#16304f" stroke="none">3</text>`,
+    `${rond(9, 24)}${rond(20, 24)}${rond(38, 24)}`,
+    `${rond(8, 24)}${rond(18, 24)}${rond(28, 24)}<path d="M43 36H31M35 31l-5 5 5 5"/>`,
+    `${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}<path d="M20 31l4-3v14M20 42h8" opacity="0"/><text x="24" y="44" text-anchor="middle" font-size="20" font-weight="700" fill="#16304f" stroke="none">3</text>`,
     '<path d="M31 31l12 12" stroke-width="6"/><circle cx="20" cy="20" r="15.5" fill="#fff"/><text x="20" y="27.5" text-anchor="middle" font-size="21" font-weight="700" fill="#16304f" stroke="none">7</text>',
     '<path d="M27 4L12 27h11l-3 17 16-24H25z" fill="#f9c23c"/>',
-    `<path d="M3 30h42"/>${rond(9, 30)}${rond(19, 30)}${rond(38, 30)}<path d="M19 20c3-8 14-8 17 0M37 13l-1 7-7-1"/>`,
+    `${rond(9, 30)}${rond(19, 30)}${rond(38, 30)}<path d="M19 20c3-8 14-8 17 0M37 13l-1 7-7-1"/>`,
     `${rond(8, 16)}${rond(18, 16)}${rond(28, 16)}${rond(38, 16)}${rond(8, 34)}${rond(18, 34)}`,
-    `<path d="M3 24h42"/>${rond(8, 24)}${rond(18, 24)}<path d="M25 11h20v26H25z" fill="#16304f"/><path d="M32 21c0-5 7-5 7-1 0 3-3.5 3-3.5 6M35.5 31v.2" stroke="#fff"/>`,
-    `<path d="M1 16h46M1 31h46" stroke-width="1.6"/>${rangeeBilles(10, 3.8, 16, 4.5)}${rangeeBilles(3, 3.8, 31, 4.5)}<path d="M36 31H22M26 26.5L21.5 31l4.5 4.5" stroke="#f58220" stroke-width="3"/>`,
+    `${rond(8, 24)}${rond(18, 24)}<path d="M25 11h20v26H25z" fill="#16304f"/><path d="M32 21c0-5 7-5 7-1 0 3-3.5 3-3.5 6M35.5 31v.2" stroke="#fff"/>`,
+    `${vraieRangee(10, 13, 4.1, 48)}${vraieRangee(3, 25, 4.1, 48)}<path d="M34 38H18M23 33l-5.500 5 5.500 5" stroke="#f58220" stroke-width="3.4"/>`,
     '<g font-size="15" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="8" y="29">1</text><text x="19" y="29">2</text><text x="30" y="29">3</text></g><path d="M37 24h8M41.5 20l4 4-4 4" stroke="#f58220"/>',
     `<g transform="translate(1.5 11) scale(.47)">${CANARD("#e25a5a")}</g><g transform="translate(24.5 11) scale(.47)">${CANARD("#e25a5a")}</g><path d="M4 36c3.5-4 6.5-4 10 0s6.5 4 10 0 6.5-4 10 0 6.5 4 10 0" stroke="#2f7fc4" stroke-width="3"/>`,
     `<path d="M6 8h36v24H24l-8 9v-9H6z" fill="#fff"/>${rond(15, 20, 4)}${rond(24.500, 20, 4)}<text x="34" y="25.5" text-anchor="middle" font-size="15" font-weight="700" fill="#16304f" stroke="none">?</text>`,
     '<path d="M16 40C10 24 20 8 30 10c9 2 6 16-14 30h20" stroke="#a9c6dc" stroke-width="7"/><path d="M18 17c4-7 9-8 12-7" stroke="#0a8f8a" stroke-width="5"/><circle cx="18" cy="17" r="4.500" fill="#f58220" stroke="none"/>',
-    `<path d="M3 15h42M3 33h42"/>${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}${rond(9, 33)}${rond(19, 33)}${rond(29, 33)}`,
+    `${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}${rond(9, 33)}${rond(19, 33)}${rond(29, 33)}`,
     `<rect x="4" y="8" width="9" height="32" rx="4" fill="#d63a3a" stroke="#9c1f1f"/><rect x="17" y="8" width="9" height="32" rx="4" fill="#d63a3a" stroke="#9c1f1f"/>${rond(37, 14)}${rond(37, 27)}`,
     '<path d="M18 12L5 24l13 12M30 12l13 12-13 12"/>',
     '<path d="M7 40V31h8v9zM20 40V21h8v19zM33 40V9h8v31z" fill="#f9c23c"/>',
@@ -150,7 +151,7 @@
   // Un grand dessin par groupe, qui se reconnaît sans savoir lire.
   const grandCadre = (d) => `<svg viewBox="0 0 64 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const DESSINS_GROUPES = {
-    compte: grandCadre(`<path d="M2 15h60M2 33h60"/>${[8, 19, 30, 41].map((x) => rond(x, 15)).join("")}${[8, 19].map((x) => rond(x, 33)).join("")}<path d="M52 33H40M44 28l-5 5 5 5" stroke="#f58220" stroke-width="3.4"/>`),
+    compte: grandCadre(`${[8, 19, 30, 41].map((x) => rond(x, 15)).join("")}${[8, 19].map((x) => rond(x, 33)).join("")}<path d="M52 33H40M44 28l-5 5 5 5" stroke="#f58220" stroke-width="3.4"/>`),
     ecrit: grandCadre('<text x="19" y="40" text-anchor="middle" font-size="42" font-weight="700" fill="#16304f" stroke="none">3</text><path d="M35 39l3-10L55 9l7 6-17 20z" fill="#f9c23c"/><path d="M50 15l7 6M35 39l3-10 7 6z" fill="#fff"/>'),
     compare: grandCadre(`${[44, 34, 24].map((y) => rond(14, y - 3, 4.6)).join("")}${[44, 34, 24, 14].map((y) => rond(50, y - 3, 4.6)).join("")}<path d="M24 26h16M29 21l-5 5 5 5M35 21l5 5-5 5" stroke="#f58220" stroke-width="3.4"/>`),
     cherche: grandCadre(`${rond(9, 24)}${rond(20, 24)}<rect x="30" y="7" width="31" height="34" rx="6" fill="#16304f"/><text x="45.5" y="34" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" stroke="none">?</text>`),
@@ -782,11 +783,10 @@
   function depart(n, cache) {
     const lignes = Math.floor(n / 10);
     const y = (r) => 6 + 11 * r;
-    const tiges = Array.from({ length: lignes + 1 }, (_, r) => `<path d="M0 ${y(r)}h104" stroke="#7d8c9b" stroke-width="1.4"/>`).join("");
-    const base = Array.from({ length: lignes }, (_, r) => rangeeBilles(10, 6, y(r), 10)).join("");
+    const base = Array.from({ length: lignes }, (_, r) => vraieRangee(10, y(r), 9, 104)).join("");
     const haut = Math.max(1, lignes) * 11;
-    const store = cache ? `<rect x="0" y="0" width="${n < 10 ? 51 : 104}" height="${haut + 0.5}" rx="3" fill="#16304f"/><text x="${n < 10 ? 25.5 : 52}" y="${haut / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${n}</text>` : "";
-    return `<svg class="depart" viewBox="0 0 104 ${y(lignes) + 6}" aria-hidden="true">${tiges}${base}${rangeeBilles((n % 10) + 3, 6, y(lignes), 10)}${store}</svg>`;
+    const store = cache ? `<rect x="0" y="0" width="${n < 10 ? 45.5 : 104}" height="${haut + 0.5}" rx="3" fill="#16304f"/><text x="${n < 10 ? 22.75 : 52}" y="${haut / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${n}</text>` : "";
+    return `<svg class="depart" viewBox="0 0 104 ${y(lignes) + 6}" aria-hidden="true">${base}${vraieRangee((n % 10) + 3, y(lignes), 9, 104)}${store}</svg>`;
   }
   const canard = (versDroite, rang = 1) => `<svg viewBox="-2 2 44 44" aria-hidden="true"${versDroite ? ' style="transform:scaleX(-1)"' : ""}>${CANARD(rang <= 5 ? "#e25a5a" : etat.bleu ? "#5fa3dd" : "#fff")}</svg>`;
   const MARE = '<svg class="mare" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="30" rx="19" ry="12" fill="#2f7fc4"/><path d="M8 28c3-3 5-3 8 0s5 3 8 0 5-3 8 0M10 35c3-3 5-3 8 0s5 3 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
