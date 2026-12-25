@@ -468,6 +468,41 @@ test("le journal garde l'aide et les poussées", () => {
   assert.deepEqual([1, 7, 10, 13, 36, 100].map(M.pousseesMini), [1, 1, 1, 2, 4, 10]);
 });
 
+test("l'entraînement, à toutes les classes : tous les nombres à égalité, aucun ne revient trop vite, jamais deux fois la même histoire", () => {
+  assert.ok(!M.portes(0, M.SUITE, 5).includes("rebours"), "jusqu'à 5, la comptine à l'envers n'aurait que deux questions");
+  const dix = M.nouvelleSerie(20, hasard(3), { activite: M.ENLEVER, porte: "dix" });
+  assert.ok(dix.nombres.filter((n) => Math.floor(n / 1000) - (n % 1000) === 10).length < 0.4 * dix.nombres.length, "« J'enlève avec 10 » : 10 n'est pas la réponse une fois sur deux");
+  for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const menu of Object.keys(M.MENUS)) for (const a of M.activites(p, menu, c)) {
+    if (a === COMPTER) continue;
+    for (const porte of M.portes(c, a, p).filter((x) => x !== "ecoute")) {
+      const ou = `${c} ${p} ${a} ${porte}`;
+      const suite = hasard(p + 31 * a + porte.length);
+      const s = M.nouvelleSerie(p, suite, { activite: a, porte });
+      const vus = new Map(s.nombres.map((n) => [n, 0]));
+      const poids = new Map();
+      for (const n of s.nombres) poids.set(n, (poids.get(n) || 0) + 1); // « tout mélangé » répète les sortes les plus courtes
+      const derniers = [];
+      let histoire = "";
+      for (let i = 0; i < Math.min(6000, 20 * s.nombres.length); i += 1) {
+        vus.set(s.nombre, vus.get(s.nombre) + 1);
+        if (s.nombres.length > 8) assert.ok(!derniers.slice(-3).includes(s.nombre), `${ou} : ${s.nombre} revient trop vite`);
+        if (s.histoire !== undefined) { assert.notEqual(`${s.histoire}`, histoire, ou); histoire = `${s.histoire}`; }
+        derniers.push(s.nombre);
+        M.repondre(s, s.attendu);
+        M.questionSuivante(s, suite);
+      }
+      if (s.nombres.length > 300) continue;
+      const autres = [...vus].map(([n, v]) => v / poids.get(n));
+      assert.ok(Math.max(...autres) - Math.min(...autres) <= 3, `${ou} : ${Math.min(...autres)} à ${Math.max(...autres)}`);
+    }
+  }
+});
+
+test("la feuille de style est entière : autant d'accolades ouvertes que fermées", () => {
+  const css = readFileSync(new URL("../outils/bouliers/rekenrek/mon_boulier/style.css", import.meta.url), "utf8");
+  assert.equal(css.split("{").length, css.split("}").length);
+});
+
 test("quatre choix : la bonne réponse n'a pas de place préférée", () => {
   const places = (activite, porte, choix) => {
     const vues = [0, 0, 0, 0];

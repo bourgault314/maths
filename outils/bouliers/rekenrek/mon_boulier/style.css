@@ -407,4 +407,4 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .message.reussite { min-height: 6rem; padding: .6rem 1.8rem .6rem 1.4rem; gap: .8rem; font-size: 3rem; }
 [data-forme="petite"] .reussite b { font-size: 2.1rem; }
 
-@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite, 
+@media (prefers-reduced-motion: reduce) { .bille, .store, .carte, .choix .action { transition: none; } .carton, .message.reussite { animation: none; } }

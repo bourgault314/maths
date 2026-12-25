@@ -156,7 +156,7 @@
 
   function portes(classe, activite, palier = CLASSES[classe].paliers.at(-1)) {
     if (activite === CONTINUER) return portesContinuer(classe, palier);
-    if (activite === SUITE) return ["ecoute", "suite", "rebours", "deux"].concat(palier === 100 ? ["dizaines"] : []);
+    if (activite === SUITE) return ["ecoute", "suite"].concat(palier > 5 ? ["rebours"] : [], ["deux"], palier === 100 ? ["dizaines"] : []);
     // Au-delà de dixième, les rangs se lisent sur les vingt billes : la quatorzième, c'est une rangée et quatre.
     if (activite === RANG && palier === 20) return PORTES[RANG].concat(["bille"]);
     if (activite === PROBLEMES) return portesProblemes(classe, palier);
@@ -222,6 +222,11 @@
     if (activite === PROBLEMES && porte === "fois") return de(2, 5).flatMap((a) => de(2, 10).filter((b) => a * b <= palier).map((b) => 1000 * a + b));
     if (activite === PARITE) return de(1, Math.min(palier, 99));
     if (activite === PROBLEMES) return de(2, palier);
+    if (activite === ENLEVER && porte === "dix") {
+      // « 14 − 10 » sort deux fois plus que « 14 − 4 », qui répond toujours 10.
+      const liste = calculs(activite, palier, porte);
+      return liste.concat(liste.filter((n) => n % 1000 === 10));
+    }
     if (activite === AJOUTER || activite === ENLEVER) return calculs(activite, palier, porte);
     if (activite === TABLES) {
       const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
@@ -241,7 +246,7 @@
   // en rouvrant une activité, on ne retombe pas sur les nombres qu'on vient de voir.
   function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "", avant = null } = {}) {
     const nombres = tirables(activite, palier, porte);
-    return questionSuivante({ palier, activite, porte, nombres, paquet: avant ? avant.paquet : melanger(nombres, hasard), nombre: avant ? avant.nombre : null, bonnes: 0, erreurs: 0 }, hasard);
+    return questionSuivante({ palier, activite, porte, nombres, paquet: avant ? avant.paquet : melanger(nombres, hasard), nombre: avant ? avant.nombre : null, recents: avant ? avant.recents : [], rates: avant ? avant.rates : [], bonnes: 0, erreurs: 0 }, hasard);
   }
 
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
@@ -263,7 +268,8 @@
       serie.unitesDabord = hasard() < 0.3; // « 4 unités et 3 dizaines » : on ne lit pas seulement les chiffres dans l'ordre
       if (porte === "nombre") serie.montre = 0;
       else {
-        serie.cherche = hasard() < 0.5 ? "dizaines" : "unites";
+        // Jusqu'à 20, « combien de dizaines ? » se répond presque toujours 1 : on demande plus souvent les unités.
+        serie.cherche = hasard() < (palier === 20 ? 0.25 : 0.5) ? "dizaines" : "unites";
         serie.attendu = serie.cherche === "dizaines" ? Math.floor(nombre / 10) : nombre % 10;
       }
     }
@@ -300,8 +306,13 @@
     }
     if (activite === PROBLEMES) {
       serie.montre = 0;
-      serie.histoire = Math.floor(hasard() * 3);
-      const b = 1 + Math.floor(hasard() * (nombre - 1));
+      // Jamais la même histoire deux fois de suite.
+      serie.histoire = serie.histoire === undefined ? Math.floor(hasard() * 3) : (serie.histoire + 1 + Math.floor(hasard() * 2)) % 3;
+      // La réponse 1 sortirait une fois sur cinq : quand elle tombe, on retire une fois.
+      const tirer = () => 1 + Math.floor(hasard() * (nombre - 1));
+      const un = (x) => (porte === "enleve" || (porte === "piste" && serie.histoire === 2) ? nombre - x : x) === 1;
+      let b = tirer();
+      if (un(b)) b = tirer();
       if (porte === "ajoute") serie.termes = [nombre - b, b];
       // « 3 de plus que », et la piste où l'on avance ; la troisième histoire fait reculer.
       if (porte === "deplus") serie.termes = [nombre - b, b];
@@ -376,14 +387,26 @@
   function questionSuivante(serie, hasard = Math.random) {
     if (serie.paquet.length <= REGLES.ecartApresErreur) serie.paquet = melanger(serie.nombres, hasard).concat(serie.paquet);
     // Jamais deux fois de suite le même nombre.
-    let i = serie.paquet.length - 1;
-    while (i > 0 && serie.paquet[i] === serie.nombre) i -= 1;
-    serie.nombre = serie.paquet.splice(i, 1)[0];
+    // Quand il y a de quoi varier, un nombre attend aussi trois questions, sauf s'il a été raté.
+    const { paquet, rates, recents } = serie;
+    const attend = (n) => n === serie.nombre || (serie.nombres.length > 8 && recents.includes(n) && !rates.includes(n));
+    let i = paquet.length - 1;
+    while (i > 0 && attend(paquet[i])) i -= 1;
+    if (attend(paquet[i])) i = Math.max(0, paquet.findLastIndex((n) => n !== serie.nombre));
+    serie.nombre = paquet.splice(i, 1)[0];
+    serie.recents = [...recents, serie.nombre].slice(-3);
+    serie.rates = rates.filter((n) => n !== serie.nombre);
     serie.aide = false;
     serie.essais = 0;
     serie.poussees = 0; // compté par l'écran pendant « Je construis »
     serie.etat = "cherche";
     return poser(serie, hasard);
+  }
+
+  // Un nombre raté, ou montré, revient deux questions plus tard.
+  function revenir(serie) {
+    serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.nombre);
+    serie.rates.push(serie.nombre);
   }
 
   // etat : « cherche » → « juste », ou « encore » → « juste » ou « montre ». Après l'aide : « refait », ou « encore ».
@@ -402,7 +425,7 @@
     serie.essais += 1;
     if (serie.essais === 1) {
       serie.erreurs += 1;
-      serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.nombre);
+      revenir(serie);
     }
     serie.etat = serie.essais >= ([COMPARER, SIGNES, PARITE].includes(serie.activite) ? 1 : REGLES.essais) ? "montre" : "encore";
     return serie.etat;
@@ -412,7 +435,7 @@
   // Le nombre revient deux questions plus tard, comme un nombre raté.
   function aider(serie) {
     if (estFinie(serie)) return serie.etat;
-    if (serie.essais === 0 && !serie.aide) serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.nombre);
+    if (serie.essais === 0 && !serie.aide) revenir(serie);
     if (serie.activite === RANGER) serie.poses = serie.ordre.length;
     serie.aide = true;
     serie.etat = "montre";
