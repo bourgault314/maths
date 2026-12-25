@@ -18,6 +18,9 @@
 //   patient      il ne touche à rien : Mon espace, écran du code, et « précédent » ensuite ne rend rien ;
 //   icone        par l'icône : « précédent » après un toucher ;
 //   minuteur     par l'icône : la déconnexion vient de la fin d'attente d'une évaluation ;
+//   liste        Mon espace choisi dans la liste du bouton « précédent » (appui long ; pas réglé dans Safari) ;
+//   icone-recharger  par l'icône : toute la fenêtre rechargée pendant l'attente ;
+//   prof         le jeton du professeur, dans le même onglet, reste ;
 //   navigateur-minuteur  pareil, dans le navigateur.
 const cp = require("node:child_process"), fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
 const playwright = require("playwright");
@@ -147,14 +150,15 @@ async function espaceFerme(p, quoi) {
   try {
     await new Promise(r => setTimeout(r, 700));
     nav = await playwright[WEBKIT ? "webkit" : "chromium"].launch();
-    const cas = async (nom, {icone = false, enJeu = false}, suite) => {
+    const cas = async (nom, {icone = false, enJeu = false, prof = false}, suite) => {
       if (process.env.CAS && !process.env.CAS.split(",").includes(nom)) return;
       const p = await ouvrirPage(nav, icone);
       try {
+        if (prof) await p.evaluate(() => sessionStorage.setItem("mathsgo-suivi-jeton", "x"));
         const ici = await repondre(p, icone, {enJeu});
         await suite(p, ici);
         await espaceFerme(p, nom);
-        assert.deepEqual(p.erreurs, []);
+        assert.equal(p.erreurs.join(" | "), "");
         console.log(`${nom} : bon`);
       } catch (e) {
         rates.push(nom);
@@ -178,6 +182,15 @@ async function espaceFerme(p, quoi) {
     await cas("en-jeu", {enJeu: true}, async (p, ici) => { await sortir(ici); await attendAuDepart(p, ici); await reculer(p); });
     await cas("recharger", {}, async (p, ici) => { await sortir(ici); await attendAuDepart(p, ici); await p.reload({waitUntil: "commit"}).catch(() => {}); });
     await cas("lien", {}, async (p, ici) => { await sortir(ici); await attendAuDepart(p, ici); await ici.evaluate(() => document.getElementById("lien-retour").click()); });
+    // (Le temps d'un appui long. Deux étapes en arrière : l'appli, puis Mon espace.)
+    const parLaListe = async (p, ici) => { await sortir(ici); await p.waitForTimeout(600); await ici.evaluate(() => window.history.go(-2)).catch(() => {}); };
+    // (Safari range à part la mémoire d'un cadre venu d'une autre adresse : oublier.php n'y peut rien,
+    // et l'espace se rouvre encore par la liste. Chrome, Edge et Android : réglé.)
+    if (!WEBKIT) await cas("liste", {}, parLaListe);
+    await cas("icone-recharger", {icone: true}, async (p, ici) => { await sortir(ici); await attendAuDepart(p, ici); await p.reload().catch(() => {});
+      // (Safari : la page qui meurt sous le rechargement perd ses scripts et le dit. La neuve, elle, est surveillée.)
+      p.erreurs = p.erreurs.filter(e => !/MathsGoCodeEnCases/.test(e)); });
+    if (!WEBKIT) await cas("prof", {prof: true}, async (p, ici) => { await parLaListe(p, ici); await p.waitForTimeout(2500); assert.equal(await p.evaluate(() => sessionStorage.getItem("mathsgo-suivi-jeton")), "x"); });
     await cas("patient", {}, async (p, ici) => { await sortir(ici); await p.waitForURL(ESPACE, {timeout: 6000}); await p.waitForTimeout(500); await reculer(p); });
     await cas("icone", {icone: true}, async (p, ici) => { await sortir(ici); await attendAuDepart(p, ici); await reculer(p); });
     if (APPLI === "defi-calcul") {
