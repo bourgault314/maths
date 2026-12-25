@@ -49,9 +49,9 @@
   // Cinq groupes, chacun dans l'ordre où l'on apprend : peu de cases à l'écran, pour qui ne lit pas encore.
   // Les numéros des activités sont dans le journal : ils ne changent pas.
   const MENUS = {
-    compte: [COMPTER, CONSTRUIRE, CONTINUER, SUITE, DIZAINES],
+    compte: [COMPTER, CONSTRUIRE, CONTINUER, SUITE, RANG, DIZAINES],
     ecrit: [LIRE, ECRIRE, TRACER, MANUSCRIT, FLASH],
-    compare: [VOISIN, COMPARER, SIGNES, RANGER, DROITE, RANG],
+    compare: [VOISIN, COMPARER, SIGNES, RANGER, DROITE],
     cherche: [CACHEES, DOUBLES, MOITIES, PARITE, PROBLEMES],
     calcule: [AJOUTER, ENLEVER, TABLES],
   };
