@@ -2366,6 +2366,8 @@
     let reglagesRates = false;
     let identiteEnVol = "";
     let demarre = false;
+    // Le réseau est revenu pendant une lecture : si elle échoue, on refait.
+    let retourEnAttente = false;
     // Une réponse sans « reglages » ne touche à rien.
     function noterReglages(code, reglages) {
       if (!reglages || typeof reglages !== "object" || Array.isArray(reglages)) return;
@@ -2683,9 +2685,15 @@
     // Le réseau revient : ce qui attendait part, et une ouverture faite hors
     // ligne se rattrape tout de suite, sans attendre la minute.
     function reprendreEnLigne() {
+      retourEnAttente = lectureEnVol || Boolean(identiteEnVol);
       if (!serveurPret || reglagesRates) reglagesLusLe = 0;
       reprendreLesEnvois();
       rafraichirReglages();
+    }
+    function apresLecture() {
+      if (!retourEnAttente || lectureEnVol || identiteEnVol) return;
+      retourEnAttente = false;
+      if (!serveurPret || reglagesRates) reprendreEnLigne();
     }
 
     async function chargerIdentite(code) {
@@ -2695,7 +2703,7 @@
       const reponse = await lireIdentiteDuServeur(code);
       if (identiteEnVol === code) identiteEnVol = "";
       if (code !== codeSuivi) return;
-      reglagesRates = reponse.statut !== 200 && reponse.statut !== 404;
+      reglagesRates = reponse.statut !== 404 && !(reponse.statut === 200 && reponse.donnees && reponse.donnees.ok);
       if (reponse.statut === 200 && reponse.donnees && reponse.donnees.ok) {
         suiviIdentite = {prenom: reponse.donnees.prenom || "", classe: reponse.donnees.classe || ""};
         sauverIdentiteOnglet(stockageSession(), code, suiviIdentite);
@@ -2705,6 +2713,7 @@
       }
       rendre.repere();
       if (!enJeu()) rendre.parcours();
+      apresLecture();
     }
 
     // L'état du repère, pour que chaque page le dessine : etat ∈ cache
@@ -3010,6 +3019,7 @@
           if (sync.dirty) partir();
         } else if (!suiviHorsLigne) {
           sync.revision = 0;
+          sauverCase();
           ecrireSync();
           if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); partir(); }
         } else if (sync.dirty && !serveurAncien) {
@@ -3021,6 +3031,7 @@
         }
         rendre.repere();
         if (!enJeu()) rendre.parcours();
+        apresLecture();
         direPret(!suiviHorsLigne);
       });
     }

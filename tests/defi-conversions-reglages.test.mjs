@@ -148,12 +148,13 @@ function banc({session = memoire(), local = memoire()} = {}) {
   b.client = P.creerClient({stockage: () => local, stockageSession: () => session, horloge: {now: () => b.heure}, rendre: {},
     fenetre: {addEventListener: (nom, f) => { ecoute[nom] = f; }, location: {assign() {}}},
     fetch: async (url, options) => {
+      if (b.coupure) { await b.coupure; throw new Error("coupé"); }
       if (!b.enLigne) throw new Error("hors ligne");
       if (String(url).includes("eleve.php")) { b.identites += 1; const r = b.regles; if (b.retenir) await b.retenir; return repond({ok: true, prenom: "Léa", classe: "6e A", reglages: r}); }
       const corps = JSON.parse(options.body);
       if (corps.parcours) { b.envois.push(corps.parcours); return repond({ok: true, revision: b.envois.length}); }
       b.lectures += 1;
-      return repond({ok: true, existe: true, revision: 1, version_min: P.VERSION, parcours: P.pourServeur ? P.pourServeur(P.creer()) : P.creer()});
+      return repond({ok: true, existe: b.existe !== false, revision: 1, version_min: P.VERSION, parcours: P.pourServeur ? P.pourServeur(P.creer()) : P.creer()});
     }});
   b.client.brancher();
   return b;
@@ -208,6 +209,35 @@ test("le réseau revient pendant « C'est toujours toi ? » : le bon code relit 
   assert.deepEqual([b.identites, b.lectures], [1, 1]);
   assert.equal(b.client.reglages.minutes, 15);
   assert.equal(b.client.etatRepere().etat, "ok");
+});
+
+test("le réseau revient pendant que les lectures du démarrage échouent : elles sont refaites", async () => {
+  const b = banc();
+  let lacher;
+  b.coupure = new Promise(ok => { lacher = ok; });
+  b.client.demarrerSuivi();
+  b.ecoute.online();
+  b.enLigne = true;
+  b.coupure = null;
+  lacher();
+  await b.laisser();
+  assert.deepEqual([b.identites, b.lectures, b.client.etatRepere().etat, b.client.reglages.minutes], [1, 1, "ok", 15]);
+});
+
+test("première fusion, rien encore au serveur : elle est aussi rangée sur l'appareil", async () => {
+  const un = banc();
+  const deux = banc({local: un.local});
+  un.existe = false;
+  const [a, z] = [premiere(1), premiere(2)];
+  un.client.demarrerSuivi();
+  deux.client.demarrerSuivi();
+  await un.laisser();
+  [[un, a], [deux, z]].forEach(([b, c]) => b.client.sauverParcours(P.gagner(P.creer(), c, "2026-12-25", {parTente: true}).parcours));
+  un.enLigne = true;
+  un.ecoute.online();
+  await new Promise(ok => setTimeout(ok, 900));
+  const range = P.charger(un.local, CODE);
+  assert.ok(P.estTenue(range, a) && P.estTenue(range, z), "les deux étoiles sur l'appareil");
 });
 
 test("les pages : la même liste de ceintures que la carte, et rien d'écrit en dur", () => {
