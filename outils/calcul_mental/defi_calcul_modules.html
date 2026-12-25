@@ -93,10 +93,10 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-11">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-1">
   <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-11">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
-<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
 <body>
   <!-- L'écran de chargement (24/12/2026) : l'icône de la tuile de Mon espace,
@@ -3817,6 +3817,8 @@
           return bouton;
         }));
         centrerCeintures();
+        // La couleur du haut suit la ceinture montrée (les trois noires ont la même).
+        for (let n = 1; n <= 9; n += 1) document.body.classList.toggle(`haut-ceinture-${n}`, n === Math.min(9, etage.etage));
         // La ceinture de l'étage affiché, et son compte. Le professeur lit
         // aussi la classe (« Ceinture jaune · CP · CE1 · CE2 »).
         const porteur = $("carte-porteur");
