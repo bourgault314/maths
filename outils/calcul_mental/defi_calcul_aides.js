@@ -4682,7 +4682,7 @@
     return null;
   }
   function jetonsManip(zone, options) {
-    const {depart, signe = 1, colonnes, pas = null, traces = [], surFini = null, sansReponse = false, guide = false} = options;
+    const {depart, signe = 1, colonnes, pas = null, traces = [], surFini = null, guide = false, sansReponse = false} = options;
     const regle = Object.assign({rang: options.rang, chiffre: options.chiffre, signe, colonnes}, pas ? {pas} : {});
     // (Les mêmes gestes avec de la monnaie : `pieces`.)
     const monnaie = options.pieces === true;
