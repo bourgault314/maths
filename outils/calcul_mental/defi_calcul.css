@@ -286,9 +286,6 @@ p { line-height: 1.5; }
 .result-verdict .hero-icon { margin: 0; color: var(--teal); font-size: 2.9rem; line-height: 1; }
 .result-verdict h1 { margin: 8px 0 0; color: var(--teal); font-size: clamp(1.55rem, 5.6vw, 2.1rem); line-height: 1.15; letter-spacing: -.01em; }
 .result-score { margin: 8px 0 0; color: var(--ink) !important; font-size: 1rem; font-weight: 850; line-height: 1.35; }
-/* Lot « après les calculs du jour » (20/12/2026) : « Il te reste 7 minutes : gagne une étoile ! » sous le score, et « Gagner une étoile » sous le cadre. */
-.result-score .ck-reste-temps { display: block; margin-top: 2px; color: var(--blue, #0b4fb3); font-size: 1.05em; }
-#result-suite > .ck-gagner-etoile:first-child { margin-bottom: 12px; }
 .result.is-fete .result-verdict { animation: fete-pop .5s ease-out; }
 .result.is-fete .hero-icon { font-size: 3.4rem; }
 .result.is-rate .result-verdict { border-color: #f1c2c2; background: linear-gradient(135deg, #fff1f1, #fff8f0); }
@@ -2271,20 +2268,6 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-carteg h2 { margin: 0; color: var(--ink); font-size: 1.55rem; font-weight: 900; line-height: 1.15; }
 .ck-carteg p { margin: 0; color: var(--ink); font-size: 1.02rem; font-weight: 750; line-height: 1.35; }
 .ck-carteg .eyebrow { color: var(--teal); }
-.ck-ligne-partie { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; width: 100%; max-width: 520px; box-sizing: border-box; padding: 12px 14px; border: 2px solid var(--line); border-radius: 16px; background: #fff; text-align: left; }
-.ck-ligne-partie > svg { grid-row: 1 / span 2; }
-.ck-ligne-partie b { color: var(--ink); font-weight: 900; }
-.ck-ligne-partie span { color: var(--ink); font-weight: 750; line-height: 1.35; }
-.ck-ligne-partie .boutons { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
-.ck-ligne-partie .boutons .secondary { min-height: 46px; }
-/* À l'ordinateur, la ligne d'une étoile partie tient sur sa hauteur de texte :
-   les deux boutons à droite (le bilan tient entier à 1366 × 657 avec deux
-   étoiles parties et leurs erreurs). */
-@media (min-width: 621px) {
-  .ck-ligne-partie { max-width: 640px; grid-template-columns: auto minmax(0, 1fr) auto; padding: 10px 12px; }
-  .ck-ligne-partie .boutons { grid-column: 3; grid-row: 1 / span 2; grid-template-columns: auto auto; gap: 8px; margin-top: 0; }
-  .ck-ligne-partie .boutons .secondary { min-height: 44px; padding: 10px 14px 7px; white-space: nowrap; }
-}
 .ck-liste { display: grid; gap: 6px; width: 100%; max-width: 520px; text-align: left; }
 .ck-liste > div { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 2px solid var(--line); border-radius: 14px; color: var(--ink); font-weight: 800; }
 .result .ck-but { margin: 0 auto; }
@@ -2429,16 +2412,62 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-rac-sous .inline-answer { margin: .08em 0 0; }
 
 /* Lot « réparations de l'audit » (planche RA-2) : la fin des calculs du jour, une ligne par étoile revenue. */
-.ck-etoiles-jour { margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 18px; background: #fff; text-align: left; }
-.ck-etoiles-jour-tete { margin: 0 0 6px; color: var(--ink, #143451); }
-.ck-etoiles-jour-tete span { color: #4b6478; font-size: .92em; }
-.ck-etoile-jour { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #e6eef5; color: var(--ink, #143451); }
-.ck-etoile-jour svg { flex: none; }
-.ck-etoile-jour b { flex: 1; min-width: 0; }
-.ck-etoile-jour span { flex: none; max-width: 52%; text-align: right; color: #4b6478; }
-.ck-etoile-jour.demain span { color: #9a5b00; font-weight: 700; }
-.ck-etoile-jour span.tenu b { display: block; color: #147447; font-weight: 900; }
-.ck-etoiles-jour-tenues { margin: 2px 0 4px; color: #147447; font-weight: 850; }
+/* Lot « l'écran Calculs du jour : faits » (25/12/2026, maquette validée) :
+   ni cadre autour du titre ni cadre autour de la liste ; un seul bloc de
+   couleur, l'étoile à gagner. Au téléphone, les autres choix sont en bas. */
+.result:has(.ck-bas-du-jour) .result-verdict { margin: 6px auto 16px; padding: 0; border: 0; background: none; }
+.result:has(.ck-bas-du-jour) .result-verdict h1 { margin: 0; text-wrap: balance; }
+.result:has(.ck-bas-du-jour) .result-score { margin-top: 4px; font-size: 1.12rem; }
+.seance-suite:has(> .ck-bas-du-jour) { justify-items: stretch; gap: 18px; width: 100%; margin: 0 auto; }
+.ck-a-gagner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px 14px 19px; border-radius: 20px; background: #e6f0fd; text-align: left; }
+.ck-reste-temps { grid-column: 1 / -1; margin: 0; color: var(--blue); font-size: 1.08rem; font-weight: 900; line-height: 1.3; text-align: center; }
+.ck-grande-case { display: grid; place-items: center; box-sizing: border-box; width: 50px; height: 46px; border: 2px solid var(--blue); border-radius: 13px; background: #fff; }
+.ck-grande-case.partie { border: 2px dashed #b97f00; background: #fffdf5; }
+.ck-a-gagner-nom { margin: 0; line-height: 1.25; }
+.ck-a-gagner-nom small { display: block; color: #4b6478; font-size: .88rem; font-weight: 650; }
+.ck-a-gagner-nom b { display: block; color: var(--ink); font-size: 1.08rem; font-weight: 850; text-wrap: balance; }
+.ck-a-gagner > .ck-gagner-etoile { grid-column: 1 / -1; place-content: center; min-height: 54px; font-size: 1.12rem; }
+.ck-etoiles-jour { padding: 0 4px; text-align: left; }
+.ck-etoiles-jour-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 6px; color: var(--ink); }
+.ck-etoiles-jour-tete b { font-size: 1.08rem; font-weight: 900; }
+.ck-etoiles-jour-tete span { color: #147447; font-weight: 800; }
+.ck-etoiles-jour-tete:has(+ .ck-etoiles-jour-tenues) { margin-bottom: 0; }
+.ck-etoiles-jour-tenues { margin: 0 0 7px; color: #147447; font-size: .95rem; font-weight: 700; }
+.ck-etoile-jour, .ck-ligne-partie { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 9px 0; border-top: 1px solid #dfe9f1; color: var(--ink); text-align: left; }
+.ck-etoile-jour > .ck-petite-case, .ck-ligne-partie > .ck-petite-case { grid-row: 1 / span 2; }
+.ck-petite-case.partie { border: 2px dashed #b97f00; background: #fffdf5; }
+.ck-etoile-jour > b, .ck-ligne-partie > b { font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.ck-etoile-jour > b + span, .ck-ligne-partie > b + span { margin-top: 1px; color: #4b6478; font-size: .93rem; line-height: 1.3; }
+.ck-etoile-jour.demain > b + span, .ck-ligne-partie > b + span { color: #9a5b00; font-weight: 700; }
+.ck-etoile-jour > .tenu b { color: #147447; font-weight: 850; }
+.ck-ligne-partie .boutons { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 9px 0 5px; }
+.ck-ligne-partie .boutons .secondary { min-height: 46px; }
+.ck-bas-du-jour { display: grid; justify-items: center; gap: 12px; }
+.ck-bas-du-jour > .ck-encore-jour, .ck-bas-du-jour > .ck-continuer { width: min(100%, 520px); margin: 0; }
+.ck-bas-du-jour > .ck-encore-jour { border-color: #b9d0e6; }
+.ck-bas-du-jour > .arreter { margin: 0; }
+@media (max-width: 620px) {
+  .result:has(.ck-bas-du-jour) .result-verdict h1 { font-size: clamp(1.55rem, 7.2vw, 1.85rem); }
+  html.dans-mon-espace .shell > .panel:has(> .result:not([hidden]) .ck-bas-du-jour) { display: flex; flex-direction: column; }
+  html.dans-mon-espace .result:not([hidden]):has(.ck-bas-du-jour) { flex: 1; display: flex; flex-direction: column; width: 100%; box-sizing: border-box; }
+  html.dans-mon-espace .seance-suite:has(> .ck-bas-du-jour) { flex: 1; display: flex; flex-direction: column; }
+  html.dans-mon-espace .ck-bas-du-jour { margin-top: auto; padding-bottom: 14px; }
+}
+/* À partir de la tablette, tout tient sur la largeur : le bouton à droite du
+   nom, la date de retour au bout de la ligne. */
+@media (min-width: 621px) {
+  .result:has(.ck-bas-du-jour) { margin: 14px auto; }
+  .result:has(.ck-bas-du-jour) .result-verdict { margin-bottom: 14px; }
+  .seance-suite:has(> .ck-bas-du-jour) { gap: 14px; }
+  .ck-a-gagner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 14px; padding: 12px 16px 17px; }
+  .ck-a-gagner > .ck-gagner-etoile { grid-column: 3; width: auto; min-height: 50px; padding-left: 22px; padding-right: 22px; }
+  .ck-etoile-jour { grid-template-columns: auto minmax(0, 1fr) auto; padding: 6px 0; }
+  .ck-etoile-jour > .ck-petite-case { grid-row: 1; }
+  .ck-etoile-jour > b + span { margin: 0; text-align: right; }
+  .ck-ligne-partie { grid-template-columns: auto minmax(0, 1fr) auto; padding: 7px 0; }
+  .ck-ligne-partie .boutons { grid-column: 3; grid-row: 1 / span 2; grid-template-columns: auto auto; gap: 8px; margin: 0 0 4px; }
+  .ck-ligne-partie .boutons .secondary { min-height: 44px; padding: 10px 14px 7px; white-space: nowrap; }
+}
 .ck-pause-jour { margin: 0 0 12px; }
 .ck-finir-jour { width: min(100%, 420px); margin: 0 auto; }
 .ck-continuer-parcours { margin-top: 12px; }

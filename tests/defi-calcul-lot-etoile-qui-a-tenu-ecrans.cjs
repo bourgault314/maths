@@ -163,21 +163,21 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
       for (let n = 0; n < 60 && await enJeu(p); n += 1) await repondre(p, 1500);
       const bilan = await texte(p, "#result");
       // (Lot « après les calculs du jour », 20/12/2026 : il reste du temps —
-      // « Calculs du jour : faits ! », les minutes, « Gagner une étoile »
-      // juste sous le cadre, avant la liste.)
-      assert.match(bilan, /^Calculs du jour : faits ! \d+ justes sur \d+ Il te reste \d+ minutes? : gagne une étoile ! Gagner une étoile \S/);
-      const premier = await p.evaluate(() => { const b = document.querySelector("#result-suite > :first-child"); return b ? {t: b.innerText.replace(/\s+/g, " ").trim(), primaire: b.classList.contains("primary")} : null; });
-      assert.ok(premier && /^Gagner une étoile /.test(premier.t) && premier.primaire, `« Gagner une étoile » en premier (${premier && premier.t})`);
+      // « Calculs du jour : faits ! », les minutes, puis, depuis le
+      // 25/12, le bloc de l'étoile à gagner, avant la liste.)
+      assert.match(bilan, /^Calculs du jour : faits ! \d+ justes sur \d+ Il te reste \d+ minutes? (Ta prochaine étoile|Une étoile à regagner|L’étoile que tu as choisie) \S.* Gagner cette étoile Tes étoiles du jour /);
+      const premier = await p.evaluate(() => { const b = document.querySelector("#result-suite > .ck-a-gagner:first-child > button"); return b ? {t: b.innerText.replace(/\s+/g, " ").trim(), primaire: b.classList.contains("primary")} : null; });
+      assert.ok(premier && /^Gagner cette étoile$/.test(premier.t) && premier.primaire, `« Gagner cette étoile » en premier (${premier && premier.t})`);
       // (Les 3 étoiles qui ont tenu le 8 reviennent aussi, par leurs autres
       // sortes : elles « tiennent », sans « a tenu » — leur retour n'était pas dû.)
-      assert.match(bilan, /Tes étoiles du jour · (\d+) gardées sur \1 8 ont tenu une semaine ou plus !/);
+      assert.match(bilan, /Tes étoiles du jour (\d+) gardées sur \1 8 ont tenu une semaine ou plus !/);
       const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => ({coche: Boolean(l.querySelector("span.tenu")), petite: l.firstElementChild.className, quand: l.querySelector(":scope > span:last-child").innerText.replace(/\s+/g, " ").trim()})));
       const tenues = lignes.filter(l => l.coche);
       // (Les 3 du 8 décembre gardent, au bilan, la case qu'elles ont sur la carte.)
       for (const l of lignes) assert.equal(l.petite, "ck-petite-case a-tenu", l.quand);
       assert.equal(tenues.length, 8);
-      for (const l of tenues) assert.equal(l.quand.replace(/\u00a0/g, " "), "a tenu 1 semaine revient dans 2 semaines");
-      for (const l of lignes.filter(l => !l.coche)) assert.match(l.quand.replace(/\u00a0/g, " "), /^tient : revient dans 1 semaine$/);
+      for (const l of tenues) assert.equal(l.quand.replace(/\u00a0/g, " "), "A tenu 1 semaine, revient dans 2 semaines");
+      for (const l of lignes.filter(l => !l.coche)) assert.match(l.quand.replace(/\u00a0/g, " "), /^Revient dans 1 semaine$/);
       const fin = await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.finDeSeance());
       assert.deepEqual([fin.retrouves.total, fin.retrouves.tenues], [8, 8], "« Séance terminée » comptera 8 étoiles qui ont tenu");
       await photo(p, `bilan-${appareil}`);

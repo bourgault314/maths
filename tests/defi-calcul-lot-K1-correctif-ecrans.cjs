@@ -436,7 +436,7 @@ async function cas(nom, f) {
       assert.match(ligne, /Deux calculs faux : l’étoile est partie\. Tu peux la regagner tout de suite\./);
       const boutons = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite .ck-ligne-partie button")].map(b => b.textContent.replace(/ /g, " ").trim()));
       assert.deepEqual(boutons, ["Je tente", "J’apprends"], "les deux boutons de la planche K1-4 sont là, même quand le paquet a fini la séance");
-      assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll("#result-suite > .boutons button")].map(b => b.textContent.trim())), ["Continuer"]);
+      assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll("#result-suite > .ck-bas-du-jour > .boutons button")].map(b => b.textContent.trim())), ["Continuer"]);
       await tient(s.page, largeur, hauteur, "le bilan, la séance finie");
       // « Je tente » : une séance neuve s'ouvre, et la tentative commence sur cette étoile.
       const finies = p.seance.n;
