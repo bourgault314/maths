@@ -2951,4 +2951,7 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
   obstacles (coraux massifs et turquoise ; tamarins des Hauts et rochers moussus ; lave cordée et cônes), choisis par la case
   (`sorteObstacle`, render.js), sans animation de plus. Marché : fond violet du soir au lieu du marron, trop proche de la canne.
   Les autres mondes restent tels quels ; la taille du plateau et les niveaux ne changent pas.
+- **25/12 : la valeur d'un soleil écrite une seule fois**, sur le rayon, comme pour 1 (Gwenael : « ce que j'aime pas, c'est la
+  bille »). Le soleil garde sa taille et son sourire. Pièce collée au soleil : le nombre, réduit, tient entre les deux
+  (`valeurCollee`, render.js). Essai refusé : le nombre dans le disque. La bille reste dans les ateliers.
 - (à compléter à chaque session)

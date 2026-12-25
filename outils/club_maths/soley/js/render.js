@@ -1084,16 +1084,26 @@ function targetSVG(t,stat,label='',index='',monde='',signe=null){
     ${cercle}${sable}${porteSVG(t)}<g class="maison${bouge?' non':''}"${bouge?retard:''}>${habit}${corps}</g>${badge}
   </g>`;
 }
-function sunSVG(sun,monde=''){
+/* LA VALEUR D'UN SOLEIL NE S'ÉCRIT QU'UNE FOIS (25/12/2026, Gwenael : « ce que j'aime pas,
+   c'est la bille qui est dessus … on avait toujours écrit sur les rayons »). Dans le jeu, le
+   nombre est sur le rayon, comme pour 1. La bille (`bille`) reste dans les deux ateliers, où
+   l'on choisit la valeur, et dans le jeu si aucun rayon ne sort du soleil. */
+const valeurSoleilR=v=>v[0]/v[1]>1?33:(v[0]/v[1]<1?21:27);
+/* pièce collée au soleil : le nombre, un peu réduit, tient entre le disque et la pièce */
+function valeurCollee(sg,sun){
+  const d=(valeurSoleilR(sg.val)+59)/2+1, k=VIRGULE?.78:.9;
+  return `<g transform="translate(${sun.x*CS+50+DX[sun.dir]*d},${sun.y*CS+50+DY[sun.dir]*d}) scale(${k})">${beamLblSVG(sg.id,0,9,sg.val)}</g>`;
+}
+function sunSVG(sun,monde='',bille=true){
   const px=sun.x*CS+50,py=sun.y*CS+50;
   const v=sun.val||[1,1];
   const big=v[0]/v[1]>1, small=v[0]/v[1]<1;
-  const r=big?33:(small?21:27), r1=r+3, r2=r+15;
+  const r=valeurSoleilR(v), r1=r+3, r2=r+15;
   let rays='';
   for(let a=0;a<8;a++){const th=a*Math.PI/4;
     rays+=`<line x1="${Math.cos(th)*r1}" y1="${Math.sin(th)*r1}" x2="${Math.cos(th)*r2}" y2="${Math.sin(th)*r2}" stroke="#ffc94d" stroke-width="${big?8:(small?5:6)}" stroke-linecap="round"/>`;}
   if(univers(monde))rays=univers(monde).rayons(r);
-  const badge=(v[0]!==1||v[1]!==1)?
+  const badge=bille&&(v[0]!==1||v[1]!==1)?
     (VIRGULE&&v[1]!==1
       ?`<g transform="translate(${r*0.85+6},${-r*0.85-6})"><circle r="23" fill="#fff3c4" stroke="#d99a2b" stroke-width="3.4"/>
      <text y="7.5" text-anchor="middle" font-size="22" font-weight="900" fill="#7a4a12">${fdec(v)}</text></g>`
@@ -1206,7 +1216,14 @@ function redraw(){
     for(let d=90;d<=len-20&&avale(lx,ly);d+=30)[lx,ly]=pose(d);
     s+=beamLblSVG(sg.id,lx,ly,sg.val);
   });
-  L.suns.forEach(sun=>{s+=sunSVG(sun,L.w);});
+  let collees='';
+  L.suns.forEach(sun=>{
+    const v=sun.val||[1,1], sg=sim.segs.find(g=>g.x1===sun.x&&g.y1===sun.y&&!g.parents.length);
+    const long=sg?CS*Math.hypot(sg.x2-sg.x1,sg.y2-sg.y1):0;
+    s+=sunSVG(sun,L.w,long<40);
+    if(!feq(v,[1,1])&&long>=40&&long<80)collees+=valeurCollee(sg,sun);
+  });
+  s+=collees;
   const signes=signesCases(sim);
   L.targets.forEach((t,i)=>{s+=targetSVG(t,sim.stats[i],L.targets.length>1?LETTRES_CASES[i]:'',i,L.w,signes[i]);});
   bd.insertAdjacentHTML('beforeend',s);
