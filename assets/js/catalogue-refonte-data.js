@@ -1652,7 +1652,7 @@ window.MATHSGO_CATALOGUE = {
     "outils/bouliers/rekenrek/mon_boulier.html": {
       "primaryNotion": "numeration",
       "primaryGroup": "entrainer",
-      "thumbnail": "assets/img/thumbnails/bouliers/mon-boulier.png?v=2",
+      "thumbnail": "assets/img/thumbnails/bouliers/mon-boulier.png?v=1",
       "collections": ["rekenrek"],
       "tags": ["rekenrek", "numeration", "entrainement"],
       "cardDescription": "S’entraîner seul à compter, lire, écrire les nombres et calculer jusqu’à 100, avec la voix qui lit les consignes."
