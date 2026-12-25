@@ -927,8 +927,8 @@
   function ecranGroupe() {
     const ici = [memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier];
     const suivante = E.prochaine(...ici, etat.menu);
-    const cartes = activites().map((a, i) => `<button class="carte${a === suivante ? " prochaine" : E.faite(...ici, a) ? " faite" : ""}" data-faire="activite" data-valeur="${a}"><span class="numero">${i + 1}</span>
-      ${coche(E.faite(...ici, a))}${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
+    const cartes = activites().map((a, i) => `<button class="carte${a === suivante ? " prochaine" : E.faite(...ici, a) ? " faite" : ""}" data-faire="activite" data-valeur="${a}"><span class="numero"${E.faite(...ici, a) ? ` role="img" aria-label="${i + 1}, ${T.valide}"` : ""}>${i + 1}</span>
+      ${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
     return `<main class="ecran"><div class="titre"><h1>${T.menus[etat.menu]}</h1>${boutonVoix("direGroupe")}</div><div class="cartes petites groupe">${cartes}</div></main>`;
   }
 
