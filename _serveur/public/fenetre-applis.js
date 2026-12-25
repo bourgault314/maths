@@ -35,6 +35,7 @@
   // « Se déconnecter » touché, mais l'appli finit d'envoyer la dernière réponse
   // (deux secondes au plus) : quoi qu'il arrive au cadre d'ici là, l'élève part.
   const TYPE_DEPART = "mathsgo-fenetre-depart";
+  const TYPE_COULEUR = "mathsgo-fenetre-couleur";
   // Un script de l'appli n'est pas arrivé : elle se montre, mais ne marche pas.
   const TYPE_INCOMPLETE = "mathsgo-fenetre-incomplete";
 
@@ -64,6 +65,17 @@
   // « dans-mon-espace » dans leur style.)
   const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan", "coffres", "defi-conversions"];
   const teinteDe = cle => (BLANCHES.includes(cle) && window.matchMedia("(max-width: 700px)").matches ? "#fff" : TEINTES[cle]);
+  // Leur écran d'accueil a la couleur de son icône : l'appli la donne elle-même
+  // (mon-espace-fenetre.js), et dit quand elle passe à un écran blanc.
+  // Une couleur, rien d'autre : ce qui n'en est pas une est ignoré.
+  const COULEUR = /^#[0-9a-f]{6}$/i;
+  function mettreLaCouleur(moi) {
+    if (ouverte !== moi || SOMBRES.includes(moi.cle)) return;
+    const {boite} = moi, couleur = boite.classList.contains("prete") ? moi.couleur : "";
+    boite.classList.toggle("coloree", Boolean(couleur));
+    boite.style.backgroundColor = couleur || teinteDe(moi.cle) || "";
+    teinterLeHaut(boite, moi.cle);
+  }
   // Un seul écran d'attente (Gwenaël, 24/12/2026). Ces deux applis ont le leur,
   // écrit dans leur page : on le découvre dès qu'il arrive. Pour les autres,
   // l'image de leur porte, jusqu'à ce qu'elles soient prêtes. (Celle de Défi
@@ -142,7 +154,7 @@
       boite.firstChild.prepend(image);
     }
     boite.querySelector("button").addEventListener("click", () => refermer(""));
-    const moi = ouverte = {boite, cadre: null, numero: ++numero};
+    const moi = ouverte = {boite, cadre: null, numero: ++numero, cle, couleur: ""};
     annoncer("mathsgo-fenetre-ouverte");
     document.body.append(boite);
     teinterLeHaut(boite, cle);
@@ -161,6 +173,7 @@
       if (moi.vue || ouverte !== moi || !ONT_LEUR_ATTENTE.includes(cle)) return;
       moi.vue = true;
       boite.classList.add("prete");
+      mettreLaCouleur(moi);
     };
     cadre.title = "Activité";
     // Un cadre en panne ne le dit pas : on demande aussi à la page si elle
@@ -172,6 +185,8 @@
       boite.classList.remove("prete");
       boite.classList.add("panne");
       // (Solèy en panne : écran clair, donc haut clair.)
+      moi.couleur = "";
+      mettreLaCouleur(moi);
       if (SOMBRES.includes(cle)) { boite.style.backgroundColor = ""; teinterLeHaut(boite); }
       boite.querySelector("p").textContent = "L’activité ne s’ouvre pas. Réessaie dans un moment.";
       cadre.remove();
@@ -195,6 +210,7 @@
     // (« finie » : tout est arrivé. Avant, si l'attente dure, « ← Mon espace »
     // reste au-dessus de l'appli : elle peut s'être montrée sans être prête.)
     boite.classList.add("prete");
+    mettreLaCouleur(moi);
     if (!moi.incomplete) boite.classList.add("finie");
     try { cadre.focus(); } catch (_) {}
   }
@@ -217,10 +233,18 @@
     const moi = ouverte, duCadre = Boolean(moi && moi.cadre && event.source === moi.cadre.contentWindow);
     if (type === TYPE_LA && event.origin === new URL(SITE).origin && duCadre) {
       moi.la = true;
+      // (Une page neuve dans le cadre : elle redira sa couleur, si elle en a une.)
+      moi.couleur = "";
+      mettreLaCouleur(moi);
       if (moi.arrivee) moi.arrivee();
       moi.canal = new MessageChannel();
       moi.canal.port1.onmessage = message => { if (ouverte === moi) refermer(String(message.data || "")); };
       event.source.postMessage({type: TYPE_CANAL}, event.origin, [moi.canal.port2]);
+      return;
+    }
+    if (type === TYPE_COULEUR && event.origin === new URL(SITE).origin && duCadre) {
+      moi.couleur = COULEUR.test(event.data.couleur) ? event.data.couleur : "";
+      mettreLaCouleur(moi);
       return;
     }
     if (type === TYPE_DEPART && event.origin === new URL(SITE).origin && duCadre) { moi.depart = true; return; }

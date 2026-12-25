@@ -144,7 +144,9 @@ async function demarrer() {
     await page.click("#hometotsub");
     await page.click("#homecreer");
     await page.waitForFunction(() => document.getElementById("eltabpartager"));
-    await page.evaluate(d => localStorage.setItem("soley-mes-niveaux:" + JSON.parse(sessionStorage.getItem("soley-atelier-eleve")).case, JSON.stringify(d)), plateau([6, 4]));
+    const espace = plateau([6, 4]);   // un univers inventé : le serveur l'accepte (format 3)
+    espace.brouillon.w = "espace";
+    await page.evaluate(d => localStorage.setItem("soley-mes-niveaux:" + JSON.parse(sessionStorage.getItem("soley-atelier-eleve")).case, JSON.stringify(d)), espace);
     await page.reload();
     await page.click("#eltabpartager");
     await page.waitForSelector("#ellibre", {state: "visible", timeout: 30000});

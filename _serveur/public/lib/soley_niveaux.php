@@ -33,11 +33,13 @@ const SOLEY_NIVEAUX_PAR_PROF = 300;
 // Ce que ce serveur accepte, dit à l'atelier : 2 = plateaux jusqu'à 10 × 9, 14 pièces,
 // 3 soleils, pièces scellées, écritures « 0,5 » et « 50 % ». Sans cette annonce, l'atelier
 // retient les niveaux qui ne tenaient pas dans le format d'avant (ancienFormat).
-const SOLEY_NIVEAU_FORMAT = 2;
+// 3 = aussi les huit univers inventés (UNIVERS_LIEN de partage-niveau.js).
+const SOLEY_NIVEAU_FORMAT = 3;
 const SOLEY_NIVEAU_OCTETS = 2250;      // 3 000 caractères une fois dans un lien
 const SOLEY_REFUS_GARDES_JOURS = 90;
 
-const SOLEY_NIVEAU_MONDES = ['lagon', 'canne', 'pitons', 'foret', 'volcan', 'soleils', 'marche', 'tunnels', 'mafate'];
+const SOLEY_NIVEAU_MONDES = ['lagon', 'canne', 'pitons', 'foret', 'volcan', 'soleils', 'marche', 'tunnels', 'mafate',
+    'espace', 'pyramides', 'dinosaures', 'banquise', 'pirates', 'retro', 'dragons', 'chats'];
 const SOLEY_NIVEAU_NOMS = [
     ['Le lagon', 0], ['Le volcan', 0], ['Le piton', 0], ['Le sentier', 0], ['Le rempart', 0],
     ['Le jardin', 0], ['Le marché', 0], ['Le cirque', 0], ['Le bassin', 0], ['Le récif', 0],

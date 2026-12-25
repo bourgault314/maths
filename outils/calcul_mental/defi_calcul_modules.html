@@ -93,10 +93,10 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-10">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-10">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-1">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-11">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
-<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
 <body>
   <!-- L'écran de chargement (24/12/2026) : l'icône de la tuile de Mon espace,
@@ -424,18 +424,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261224-10"></script>
-  <script src="./defi_calcul_problemes.js?v=20261224-10"></script>
-  <script src="./defi_calcul_core.js?v=20261224-10"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261224-10"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261224-10"></script>
-  <script src="./defi_calcul_aides.js?v=20261224-10"></script>
-  <script src="./defi_calcul_retenir.js?v=20261224-10"></script>
-  <script src="./defi_calcul_rappels.js?v=20261224-10"></script>
-  <script src="./defi_calcul_fiche.js?v=20261224-10"></script>
-  <script src="./defi_calcul_types.js?v=20261224-10"></script>
-  <script src="./defi_calcul_animations.js?v=20261224-10"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261224-10"></script>
+  <script src="./defi_calcul_enonces.js?v=20261224-11"></script>
+  <script src="./defi_calcul_problemes.js?v=20261224-11"></script>
+  <script src="./defi_calcul_core.js?v=20261224-11"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261224-11"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261224-11"></script>
+  <script src="./defi_calcul_aides.js?v=20261224-11"></script>
+  <script src="./defi_calcul_retenir.js?v=20261224-11"></script>
+  <script src="./defi_calcul_rappels.js?v=20261224-11"></script>
+  <script src="./defi_calcul_fiche.js?v=20261224-11"></script>
+  <script src="./defi_calcul_types.js?v=20261224-11"></script>
+  <script src="./defi_calcul_animations.js?v=20261224-11"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261224-11"></script>
   <script>
     (() => {
       "use strict";
@@ -3817,6 +3817,8 @@
           return bouton;
         }));
         centrerCeintures();
+        // La couleur du haut suit la ceinture montrée (les trois noires ont la même).
+        for (let n = 1; n <= 9; n += 1) document.body.classList.toggle(`haut-ceinture-${n}`, n === Math.min(9, etage.etage));
         // La ceinture de l'étage affiché, et son compte. Le professeur lit
         // aussi la classe (« Ceinture jaune · CP · CE1 · CE2 »).
         const porteur = $("carte-porteur");

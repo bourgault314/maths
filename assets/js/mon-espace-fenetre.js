@@ -51,6 +51,30 @@
   }
 
   try { window.parent.postMessage({type: "mathsgo-fenetre-la"}, ESPACE); } catch (_) {}
+
+  // La couleur du haut (25/12/2026). L'écran d'accueil de l'appli pose
+  // --haut-menu dans son style ; les autres écrans, rien. Mon espace met cette
+  // couleur derrière l'heure du téléphone. Dite seulement quand elle change.
+  var couleur = "";
+  var aVoir = false;
+  function direLaCouleur() {
+    aVoir = false;
+    var neuve = window.getComputedStyle(document.documentElement).getPropertyValue("--haut-menu").trim();
+    if (neuve === couleur) return;
+    couleur = neuve;
+    try { window.parent.postMessage({type: "mathsgo-fenetre-couleur", couleur: neuve}, ESPACE); } catch (_) {}
+  }
+  function regarder() {
+    if (aVoir) return;
+    aVoir = true;
+    window.requestAnimationFrame(direLaCouleur);
+  }
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(regarder).observe(document, {subtree: true, childList: false, attributes: true, attributeFilter: ["class", "hidden"]});
+    window.addEventListener("resize", regarder);
+    window.addEventListener("load", regarder);
+    regarder();
+  }
   // Un script de l'appli en échec pendant l'ouverture : la page finit de se
   // charger quand même, sans marcher. (Pas après : l'élève travaille.)
   window.addEventListener("error", function (evenement) {

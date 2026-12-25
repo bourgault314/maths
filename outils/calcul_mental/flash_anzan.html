@@ -955,9 +955,22 @@
       .rond { display: none; }
       .panel { box-shadow: none; }
     }
+    /* Son écran d'accueil prend la couleur de son icône (rouge), très claire, de
+       l'heure du téléphone jusque sous le titre, puis fondue vers le blanc
+       (Gwenaël, 25/12/2026). --haut-menu est lue par mon-espace-fenetre.js, qui
+       la donne à Mon espace pour la bande de l'heure. Les autres écrans restent
+       blancs. Retour en arrière : enlever ce bloc. */
+    @media (max-width: 620px) {
+      html.dans-mon-espace:has(body:not(.en-seance) #ecran-reglages:not([hidden])) { --haut-menu: #ffe0de; }
+      html.dans-mon-espace:has(body:not(.en-seance) #ecran-reglages:not([hidden])) body { background: none; }
+      html.dans-mon-espace:has(body:not(.en-seance) #ecran-reglages:not([hidden])) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 200px; background: linear-gradient(var(--haut-menu) 68px, #fff); pointer-events: none; }
+      html.dans-mon-espace:has(body:not(.en-seance) #ecran-reglages:not([hidden])) :is(.shell .panel, #ecran-reglages .bandeau) { background: none; border-color: transparent; box-shadow: none; }
+      html.dans-mon-espace:has(body:not(.en-seance) #ecran-reglages:not([hidden])) #ecran-reglages .eyebrow { color: #0a5a52; }
+      html.dans-mon-espace:has(body:not(.en-seance) #ecran-reglages:not([hidden])) .suivi-repere:not(.hors-ligne, .detache) { color: #3a4e5a; }
+    }
   </style>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
-<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
 <body>
   <main class="shell">

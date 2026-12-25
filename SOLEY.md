@@ -1131,6 +1131,19 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   `format: 2` ; tant qu'il ne le dit pas, l'atelier retient les niveaux hors `ancienFormat()` et
   l'explique (E29).
 
+### Les univers inventés de « Crée ton niveau » (24/12/2026, demande de Gwenael)
+- Huit univers hors de La Réunion, seulement dans l'atelier des élèves (« Loin de La Réunion ») : espace,
+  dragons, chats, pyramides, dinosaures, banquise, pirates, jeu vidéo rétro. Aucun niveau du jeu ne s'y passe.
+- Tout est dans `univers.js` (chargé AVANT render.js) : fond, six obstacles, maison endormie puis réveillée,
+  objet à ramasser, soleil. render.js y passe par `univers(w)`, qui rend `null` si le fichier n'est pas chargé.
+- Dessins à nous : aucune marque, aucun personnage ni décor connu, rien d'effrayant, aucun signe religieux,
+  jamais de bras tendu. Ni dégradé ni identifiant. Fond sombre. Ce qu'on ramasse se comprend d'un coup d'œil
+  (des cristaux dans l'espace : « j'ai pas trop compris » → une étoile filante).
+- La variante d'un obstacle suit son rang et non sa case : un chat qu'on déplace reste le même chat. Les blocs
+  des pyramides se soudent en murs ; un bloc seul devient une statue.
+- Le lien accepte ces univers (`UNIVERS_LIEN`). L'envoi au prof demande que le serveur annonce `format: 3`
+  (`SOLEY_NIVEAU_MONDES` dans `lib/soley_niveaux.php`, 25/12) ; sinon, l'atelier le dit et propose le lien. Batterie : E33.
+
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
   la LARGEUR dans 65 vues sur 70 ; la cacher ne grandit pas une case d'un pixel.

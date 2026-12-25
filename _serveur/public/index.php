@@ -357,6 +357,8 @@ try {
      boîte est celle que l'iPhone donne à la bande de l'heure : ne pas en mettre
      une autre sur ce qu'elle contient (d'où les dégradés de l'attente). */
   .fenetre-appli { position: fixed; inset: 0; z-index: 200; padding-bottom: env(safe-area-inset-bottom); background-color: #f6f8fb; }
+  /* (La couleur ne sert qu'à l'heure, en haut : le bas de l'écran reste blanc.) */
+  .fenetre-appli.coloree { background: #fff linear-gradient(#fff, #fff) 0 100% / 100% 50% no-repeat; }
   .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; opacity: 0; pointer-events: none; }
   .fenetre-appli.prete iframe { opacity: 1; pointer-events: auto; }
   /* L'attente : le fond de l'appli ouverte, et l'image de sa porte. */
@@ -387,6 +389,9 @@ try {
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
   body.sur-code .pied { background: none; border: 0; }
+  /* La page du code : le bleu de l'accueil, jusqu'en haut par l'icône (Gwenaël, 25/12/2026). */
+  body.sur-code { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
+  @media (max-width: 899px) { #ecran-code .logo-accueil { width: 216px; } }
   body.sur-code .pied img { display: none; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 22px; }
   #ecran-espace h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
@@ -404,7 +409,7 @@ try {
 
   /* --- Le fond : presque blanc, une teinte légère en haut, qui change chaque
      lundi (poserTeinte). Aucun décor : « épuré » (Gwenaël, 23/12/2026). ---- */
-  body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { --haut: #d3eaff; }
+  body:is(.sur-code, :has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))) { --haut: #d3eaff; }
   body:has(#ecran-espace:not([hidden])) { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
   /* « Mes cours » prend le même haut que Mon espace (24/12/2026). */
   body:has(#ecran-cours:not([hidden])) { background: #f6f8fb linear-gradient(180deg, var(--haut) 0, #f6f8fb 260px) no-repeat; }
@@ -412,7 +417,7 @@ try {
      son dégradé), et floute la limite : la couleur du haut, donc, pour que rien
      ne se voie (photos de Gwenaël, 24/12/2026). Couché, elle déborderait sur
      les côtés. Pour revenir en arrière : enlever cette règle. */
-  @media (orientation: portrait) { html.par-icone-iphone body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { background-color: var(--haut); } }
+  @media (orientation: portrait) { html.par-icone-iphone body:is(.sur-code, :has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))) { background-color: var(--haut); } }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="menthe"] { --haut: #cdf3e4; }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }

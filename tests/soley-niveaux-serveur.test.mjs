@@ -87,7 +87,7 @@ test("le serveur connaît les mêmes titres, les mêmes mondes et les mêmes pi�
   const [noms, adjectifs, mondes, pieces] = JSON.parse(r.stdout);
   assert.deepEqual(noms, plat(JEU.PN.NOMS_TITRE).map(([n, g]) => [n, g === "f" ? 1 : 0]));
   assert.deepEqual(adjectifs, plat(JEU.PN.ADJ_TITRE));
-  assert.deepEqual(mondes, plat(JEU.PN.MONDES));
+  assert.deepEqual(mondes, [...plat(JEU.PN.MONDES), ...plat(JEU.PN.UNIVERS_LIEN)]);
   assert.equal(pieces, PIECES.length);
 });
 
