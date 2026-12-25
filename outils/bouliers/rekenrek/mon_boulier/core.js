@@ -23,7 +23,9 @@
     { id: "ce", paliers: [20, 100], flash: [2, 1, 0.5], lettres: true, tete: true, voix: false },
   ];
 
-  const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7;
+  const COMPTER = 0, CONSTRUIRE = 1, LIRE = 2, ECRIRE = 3, FLASH = 4, VOISIN = 5, COMPARER = 6, CACHEES = 7,
+    CONTINUER = 8, SUITE = 9, RANG = 10, PROBLEMES = 11, TRACER = 12, DOUBLES = 13,
+    DIZAINES = 14, SIGNES = 15, RANGER = 16, DROITE = 17, AJOUTER = 18, ENLEVER = 19, MOITIES = 20, TABLES = 21, PARITE = 22;
   // « -tete » : la même question sans voir les billes, une fois qu'on a su la faire avec.
   const PORTES = {
     [COMPTER]: ["seul"],
@@ -33,12 +35,32 @@
     [VOISIN]: ["apres", "avant", "apres-tete", "avant-tete"],
     [COMPARER]: ["plus", "moins", "plus-tete", "moins-tete"],
     [CACHEES]: ["billes", "billes-tete"],
+    [RANG]: ["gauche", "droite", "place"],
+    [DIZAINES]: ["nombre", "dedans"],
+    [SIGNES]: ["seul"],
+    [RANGER]: ["croissant", "decroissant"],
+    [PARITE]: ["seul"],
+    [TABLES]: [2, 5, 10, 3, 4, 6, 7, 8, 9].map((t) => `table-${t}`).concat(["toutes", "trou"]),
+    [TRACER]: ["seul"],
+    [DOUBLES]: ["billes", "billes-tete"],
   };
 
-  // Comparer demande deux bouliers à l'écran : jusqu'à 20. Les billes cachées complètent à 5, 10, 20 ou 100.
-  function activites(palier) {
-    return [COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN]
-      .concat(palier <= 20 ? [COMPARER] : [], palier === 59 ? [] : [CACHEES]);
+  // Deux menus, dans l'ordre où l'on apprend. Les numéros des activités sont dans le journal : ils ne changent pas.
+  const MENUS = {
+    nombres: [COMPTER, CONSTRUIRE, CONTINUER, LIRE, ECRIRE, TRACER, FLASH, SUITE, DIZAINES, VOISIN, COMPARER, SIGNES, RANGER, DROITE, RANG],
+    calcul: [CACHEES, DOUBLES, MOITIES, PARITE, AJOUTER, ENLEVER, TABLES, PROBLEMES],
+  };
+  // Où chaque activité a du sens : [du palier, au palier, à partir de la classe].
+  const LIMITES = {
+    [CONTINUER]: [10, 100], [COMPARER]: [5, 20], [RANG]: [5, 20], [TRACER]: [5, 10], [DOUBLES]: [10, 100], [DIZAINES]: [20, 100, 1],
+    [SIGNES]: [10, 100, 1], [RANGER]: [10, 100, 1], [AJOUTER]: [10, 100, 1], [ENLEVER]: [10, 100, 1], [MOITIES]: [10, 100, 1], [TABLES]: [100, 100, 2], [PARITE]: [20, 100, 2],
+  };
+
+  function activites(palier, menu = "nombres", classe = 0) {
+    return MENUS[menu].filter((a) => {
+      const [min, max, des = 0] = LIMITES[a] || [5, 100];
+      return palier >= min && palier <= max && classe >= des && !(a === CACHEES && palier === 59);
+    });
   }
 
   const FR = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
@@ -62,7 +84,79 @@
     return FR_DIZAINES[dizaine] + (reste === 1 || reste === 11 ? "-et-" : "-") + FR[reste];
   }
 
-  function portes(classe, activite) {
+  // Rang dans une file, jusqu'à dix : « premier », « 1er ».
+  const FR_RANGS = ["", "premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième"];
+  const EN_RANGS = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+  function rang(n, langue, enChiffres = false) {
+    if (!enChiffres) return (langue === "en" ? EN_RANGS : FR_RANGS)[n];
+    if (langue === "en") return n + ({ 1: "st", 2: "nd", 3: "rd" }[n] || "th");
+    return n + (n === 1 ? "er" : "e");
+  }
+
+  // Je continue : partir de 5, de 10 ou de dizaines entières sans les recompter, puis sans même les voir (« -cache »).
+  // La grande section va au-delà de dix : c'est là qu'on apprend à ne plus repartir de un.
+  function portesContinuer(classe, palier) {
+    if (palier > 20) return ["dizaines", "dizaines-cache"];
+    if (palier === 20) return ["dix", "dix-cache"];
+    return classe === 0 ? ["cinq", "dix", "dix-cache"] : ["cinq", "cinq-cache"];
+  }
+
+  // Les additions et les soustractions, une façon de faire à la fois (celles des outils du site), puis mélangées.
+  // Chaque règle dit quels calculs y entrent ; « passage » change de dizaine, « neuf » ajoute ou enlève 8 ou 9.
+  const u = (n) => n % 10;
+  const CALCULS = {
+    [AJOUTER]: {
+      petits: (a, b, p) => p === 10,
+      cinq: (a, b, p) => (p === 10 ? a === 5 || b === 5 : p === 20 && a >= 5 && b >= 5 && a < 10 && b < 10),
+      dix: (a, b, p) => p === 20 && (a === 10 || b === 10),
+      passage: (a, b, p) => b < 10 && u(a) + b > 10 && (p === 20 ? a < 10 && a > 1 && b > 1 : p > 20 && a > 10),
+      presque: (a, b, p) => p <= 20 && Math.abs(a - b) === 1,
+      neuf: (a, b, p) => p >= 20 && (b === 9 || (b === 8 && p === 20)) && (p === 20 || a > 10),
+      dixneuf: (a, b, p) => p === 100 && a > 10 && (b === 9 || b === 19 || b === 29), // au CE1, à la place de « neuf »
+      trou: (a, b, p) => p === 10 || (p === 20 && a <= 10 && b <= 10), // les tables d'addition dans l'autre sens : 4 + ? = 12
+      unites: (a, b, p) => p > 20 && a > 10 && b < 10 && u(a) && u(a) + b < 10,
+      dizaines: (a, b, p) => p > 20 && u(b) === 0 && a > 10,
+      suivante: (a, b, p) => p > 20 && b < 10 && u(a) && u(a) + b === 10,
+      deux: (a, b, p) => p > 20 && a > 10 && b > 10 && u(a) && u(b),
+    },
+    [ENLEVER]: {
+      petits: (a, b, p) => p === 10,
+      cinq: (a, b, p) => p === 10 && a > 5 && (b === 5 || a - b === 5),
+      dix: (a, b, p) => p === 20 && a > 10 && (b === 10 || a - b === 10),
+      passage: (a, b, p) => b < 10 && (p === 20 ? a > 10 && a < 19 && b > a - 10 && b > 1 : p > 20 && a > 10 && u(a) < b),
+      neuf: (a, b, p) => p >= 20 && (b === 9 || (b === 8 && p === 20)) && a > (p === 20 ? 10 : 20),
+      unites: (a, b, p) => p > 20 && a > 10 && b < 10 && u(a) >= b,
+      dizaines: (a, b, p) => p > 20 && u(b) === 0 && a > 10,
+      deux: (a, b, p) => p > 20 && a > 10 && b > 10 && u(a) && u(b),
+    },
+  };
+  function calculs(activite, palier, facon) {
+    const liste = [];
+    for (let a = 1; a <= palier; a += 1) {
+      for (let b = 1; activite === AJOUTER ? a + b <= palier : b < a; b += 1) {
+        const regles = CALCULS[activite];
+        // « melange » : tout, sauf enlever un nombre à deux chiffres.
+        const melees = Object.keys(regles).filter((f) => !(facon === "melange" && f === "deux"));
+        if (facon === "tout" || facon === "melange" ? melees.some((f) => regles[f](a, b, palier)) : regles[facon](a, b, palier)) liste.push(1000 * a + b);
+      }
+    }
+    return liste;
+  }
+
+  // Les histoires, dans l'ordre du programme de maternelle (2025) ; chercher l'écart entre deux collections vient au CP.
+  const portesProblemes = (classe, palier) => ["ajoute", "enleve", "cherche", "deplus", "piste", "partage"].concat(palier >= 10 ? ["fois"] : [], classe > 0 ? ["ecart"] : []);
+
+  function portes(classe, activite, palier = CLASSES[classe].paliers.at(-1)) {
+    if (activite === CONTINUER) return portesContinuer(classe, palier);
+    if (activite === SUITE) return ["ecoute", "suite", "rebours", "deux"].concat(palier === 100 ? ["dizaines"] : []);
+    if (activite === PROBLEMES) return portesProblemes(classe, palier);
+    if (activite === MOITIES) return [classe === 2 && palier === 100 ? "grandes" : "seul"];
+    if (activite === DROITE) return ["lire", "placer"].concat(palier > 20 ? ["entre"] : []);
+    if (activite === AJOUTER || activite === ENLEVER) {
+      // Enlever un nombre à deux chiffres en changeant de dizaine attend le CE1.
+      const dela = (f) => (activite === ENLEVER && f === "deux" && classe < 2) || (activite === AJOUTER && f === (classe < 2 || palier < 100 ? "dixneuf" : "neuf"));
+      return Object.keys(CALCULS[activite]).filter((f) => !dela(f) && calculs(activite, palier, f).length > 3).concat([activite === ENLEVER && classe < 2 ? "melange" : "tout"]);
+    }
     if (activite === FLASH) return CLASSES[classe].flash.map((s) => `flash-${s}`);
     return PORTES[activite].filter((p) => (p !== "lettres" || CLASSES[classe].lettres) && (!p.endsWith("-tete") || CLASSES[classe].tete));
   }
@@ -80,8 +174,8 @@
     return rangees.reduce((a, b) => a + b, 0);
   }
 
-  function melanger(palier, hasard = Math.random) {
-    const paquet = Array.from({ length: palier }, (_, i) => i + 1);
+  function melanger(nombres, hasard = Math.random) {
+    const paquet = [...nombres];
     for (let i = paquet.length - 1; i > 0; i -= 1) {
       const j = Math.floor(hasard() * (i + 1));
       [paquet[i], paquet[j]] = [paquet[j], paquet[i]];
@@ -91,8 +185,50 @@
 
   // ---- Une série de questions, sans fin (le haut du paquet est la fin du tableau) ----
 
+  const de = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+
+  // La comptine : le pas, et jusqu'où elle va. Quatre nombres se suivent ; le dernier manque.
+  const comptine = (porte, palier) => ({
+    suite: { pas: 1, max: Math.max(30, palier) },
+    rebours: { pas: -1, max: palier },
+    deux: { pas: 2, max: Math.max(20, palier) },
+    dizaines: { pas: 10, max: 100 },
+  }[porte]);
+
+  // Les nombres qu'une série fait tourner.
+  function tirables(activite, palier, porte) {
+    if (activite === CONTINUER) return porte.startsWith("cinq") ? de(6, 10) : porte.startsWith("dizaines") ? de(11, palier).filter((n) => n % 10) : de(11, 20);
+    if (activite === SUITE) {
+      const { pas, max } = comptine(porte, palier);
+      if (pas < 0) return de(1, Math.max(2, max - 3));
+      return de(1 + 3 * pas, max).filter((n) => pas < 10 || n % 10 === 0);
+    }
+    if (activite === RANG) return de(1, Math.min(10, palier));
+    if (activite === TRACER) return de(0, 9);
+    if (activite === DOUBLES) return palier <= 20 ? de(1, palier / 2) : [11, 12, 13, 14, 15, 20, 25, 30, 35, 40, 45, 50].filter((n) => 2 * n <= palier);
+    // Au CP, les dizaines se coupent en deux (46, c'est 40 et 6) ; au CE1, toutes (70, c'est 60 et 10).
+    if (activite === MOITIES) return de(palier > 20 ? 10 : 1, palier / 2).map((n) => 2 * n).filter((n) => palier <= 20 || porte === "grandes" || n % 20 < 10);
+    if (activite === PROBLEMES && porte === "partage") return de(1, Math.floor(palier / 2));
+    if (activite === PROBLEMES && porte === "fois") return de(2, 5).flatMap((a) => de(2, 10).filter((b) => a * b <= palier).map((b) => 1000 * a + b));
+    if (activite === PARITE) return de(1, Math.min(palier, 99));
+    if (activite === PROBLEMES) return de(2, palier);
+    if (activite === AJOUTER || activite === ENLEVER) return calculs(activite, palier, porte);
+    if (activite === TABLES) {
+      const tables = porte.startsWith("table-") ? [Number(porte.slice(6))] : de(2, 10);
+      return tables.flatMap((t) => de(1, 10).map((n) => 1000 * n + t));
+    }
+    if (activite === DIZAINES) return de(11, palier);
+    if (activite === RANGER || activite === SIGNES) return de(1, palier);
+    if (activite === DROITE) return de(1, palier).filter((n) => (porte === "entre" ? n > 10 && n % 10 : n % 5));
+    return de(1, palier);
+  }
+
+  // Le boulier se cache d'un geste pendant ces calculs-là : « avec », puis « sans », dans la même série.
+  const SANS_BOULIER = [AJOUTER, ENLEVER, MOITIES, TABLES];
+
   function nouvelleSerie(palier, hasard = Math.random, { activite = LIRE, porte = "" } = {}) {
-    return questionSuivante({ palier, activite, porte, paquet: melanger(palier, hasard), nombre: 0, bonnes: 0, erreurs: 0 }, hasard);
+    const nombres = tirables(activite, palier, porte);
+    return questionSuivante({ palier, activite, porte, nombres, paquet: melanger(nombres, hasard), nombre: null, bonnes: 0, erreurs: 0 }, hasard);
   }
 
   // À partir du nombre tiré : ce que le boulier montre, et la réponse attendue.
@@ -104,6 +240,66 @@
     if (activite === VOISIN && porte === "apres") serie.montre = nombre - 1;
     if (activite === VOISIN && porte === "avant") serie.attendu = nombre - 1;
     if (activite === CACHEES) serie.montre = palier - nombre;
+    if (activite === CONTINUER) serie.montre = porte.startsWith("cinq") ? 5 : Math.floor((nombre - 1) / 10) * 10;
+    if (activite === DOUBLES) serie.attendu = 2 * nombre;
+    if (activite === SUITE) {
+      const { pas } = comptine(porte, palier);
+      serie.bande = [3, 2, 1].map((k) => nombre - k * pas);
+    }
+    if (activite === DIZAINES) {
+      serie.unitesDabord = hasard() < 0.3; // « 4 unités et 3 dizaines » : on ne lit pas seulement les chiffres dans l'ordre
+      if (porte === "nombre") serie.montre = 0;
+      else {
+        serie.cherche = hasard() < 0.5 ? "dizaines" : "unites";
+        serie.attendu = serie.cherche === "dizaines" ? Math.floor(nombre / 10) : nombre % 10;
+      }
+    }
+    if (activite === SIGNES) {
+      // Une fois sur six le même nombre, une fois sur trois les chiffres échangés (34 et 43), sinon au hasard.
+      const x = hasard();
+      const envers = Number([...String(nombre)].reverse().join(""));
+      const autre = x < 0.17 ? nombre : x < 0.5 && nombre > 9 && envers > 9 && envers <= palier ? envers : 1 + Math.floor(hasard() * palier);
+      serie.termes = [nombre, autre];
+      serie.attendu = Math.sign(nombre - autre) + 1; // 0 : « < », 1 : « = », 2 : « > »
+    }
+    if (activite === RANGER) {
+      const autres = melanger(de(1, palier).filter((n) => n !== nombre), hasard).slice(0, 3);
+      serie.cartes = melanger([nombre, ...autres], hasard);
+      serie.ordre = [...serie.cartes].sort((a, b) => (porte === "croissant" ? a - b : b - a));
+      serie.poses = 0;
+      serie.attendu = serie.ordre[0];
+    }
+    if (activite === DROITE) {
+      serie.debut = palier <= 10 ? 0 : Math.floor(nombre / 10) * 10;
+      if (porte === "entre") serie.attendu = serie.debut;
+    }
+    if (activite === MOITIES) serie.attendu = nombre / 2;
+    if (activite === PARITE) serie.attendu = nombre % 2; // 0 : pair, 1 : impair
+    if ([AJOUTER, ENLEVER, TABLES].includes(activite) || (activite === PROBLEMES && porte === "fois")) {
+      const [a, b] = [Math.floor(nombre / 1000), nombre % 1000];
+      serie.termes = [a, b];
+      serie.montre = a;
+      serie.attendu = activite === AJOUTER ? a + b : activite === ENLEVER ? a - b : a * b;
+      // Des additions et des tables à trou : 34 + ? = 40, 3 × ? = 12.
+      serie.trou = (activite === AJOUTER && porte === "suivante") || porte === "trou";
+      serie.total = serie.attendu;
+      if (serie.trou) serie.attendu = b;
+    }
+    if (activite === PROBLEMES) {
+      serie.montre = 0;
+      serie.histoire = Math.floor(hasard() * 3);
+      const b = 1 + Math.floor(hasard() * (nombre - 1));
+      if (porte === "ajoute") serie.termes = [nombre - b, b];
+      // « 3 de plus que », et la piste où l'on avance ; la troisième histoire fait reculer.
+      if (porte === "deplus") serie.termes = [nombre - b, b];
+      if (porte === "piste") {
+        serie.termes = serie.histoire === 2 ? [nombre, b] : [nombre - b, b];
+        if (serie.histoire === 2) serie.attendu = nombre - b;
+      }
+      if (porte === "enleve") { serie.termes = [nombre, b]; serie.attendu = nombre - b; }
+      if (porte === "partage") serie.termes = [2 * nombre, 2];
+      if (porte === "cherche" || porte === "ecart") { serie.termes = [nombre - b, nombre]; serie.attendu = b; }
+    }
     if (activite === COMPARER) {
       let autre = 1 + Math.floor(hasard() * (palier - 1));
       if (autre >= nombre) autre += 1;
@@ -113,8 +309,57 @@
     return serie;
   }
 
+  // Le boulier au début de la question, puis quand la réponse est connue.
+  function plateau(serie, fini = false) {
+    const { activite, palier, nombre, montre, attendu } = serie;
+    const grand = palier > 20;
+    if (activite === DOUBLES) return grand ? [...ranger(nombre, 50), ...ranger(nombre, 50)] : [nombre, nombre];
+    if (activite === PARITE) return grand ? [] : [Math.ceil(nombre / 2), Math.floor(nombre / 2)]; // deux par deux
+    if (activite === MOITIES) return !grand ? (fini ? [attendu, attendu] : ranger(nombre, 20)) : fini ? [...ranger(attendu, 50), ...ranger(attendu, 50)] : ranger(nombre, 100);
+    // Une table se voit : tant de rangées de tant de billes.
+    if (activite === TABLES) return Array.from({ length: 10 }, (_, r) => (r < serie.termes[0] ? serie.termes[1] : 0));
+    if (activite === AJOUTER) {
+      const [a, b] = serie.termes;
+      if (fini) return ranger(serie.total, Math.max(20, palier));
+      return !grand && !serie.trou && a <= 10 && b <= 10 ? [a, b] : ranger(a, Math.max(20, palier));
+    }
+    if (activite === PROBLEMES && serie.porte === "fois" && serie.termes[0] <= palier / 10) return fini ? Array.from({ length: Math.ceil(palier / 10) }, (_, r) => (r < serie.termes[0] ? serie.termes[1] : 0)) : ranger(0, palier);
+    if (activite === DIZAINES) return ranger(fini ? nombre : montre, palier);
+    // Les billes cachées restent où elles sont : c'est le rideau qui s'ouvre.
+    const n = fini && activite !== CACHEES ? attendu : activite === CONSTRUIRE || activite === ECRIRE ? 0 : montre;
+    return ranger(n, activite === CONTINUER && palier === 10 && !serie.porte.startsWith("cinq") ? 20 : palier);
+  }
+
+  // Une façon de faire, montrée après une erreur puis avec la réponse : 8 + 5 = 8 + 2 + 3. Vide quand il n'y a rien à couper.
+  function chemin(serie) {
+    const { activite, termes, nombre } = serie;
+    if (activite === MOITIES && nombre > 20 && nombre % 20) return `${(nombre - (nombre % 20)) / 2} + ${(nombre % 20) / 2}`;
+    if (serie.trou || (activite !== AJOUTER && activite !== ENLEVER)) return "";
+    const [a, b] = termes;
+    if (activite === AJOUTER) {
+      if (b === 19 || b === 29) return `${a} + ${b + 1} − 1`;
+      if (b === 9 || b === 8) return a + b > 10 ? `${a} + 10 − ${10 - b}` : "";
+      if (serie.porte === "presque") return `${Math.min(a, b)} + ${Math.min(a, b)} + 1`;
+      if (serie.porte === "cinq" && a > 5 && b > 5) return `5 + 5 + ${a - 5} + ${b - 5}`;
+      if (b < 10 && u(a) + b > 10) return `${a} + ${10 - u(a)} + ${b - 10 + u(a)}`;
+      return b > 10 && u(b) ? `${a} + ${b - u(b)} + ${u(b)}` : "";
+    }
+    if ((b === 9 || b === 8) && a > 10 && u(a) < b) return `${a} − 10 + ${10 - b}`;
+    if (b < 10 && a > 10 && u(a) === 0) return `${a - 10} + 10 − ${b}`;
+    if (b < 10 && u(a) && u(a) < b) return `${a} − ${u(a)} − ${b - u(a)}`;
+    return b > 10 && u(b) ? `${a} − ${b - u(b)} − ${u(b)}` : "";
+  }
+
+  // Le calcul tel qu'on l'écrit, pour le détail des erreurs ; vide ailleurs.
+  function ecriture({ activite, termes, trou, total, nombre, attendu }) {
+    const signe = { [AJOUTER]: "+", [ENLEVER]: "−", [TABLES]: "×" }[activite];
+    if (signe) return trou ? `${termes[0]}${signe}?=${total}` : termes.join(signe);
+    if (activite === DOUBLES) return `${nombre}+${nombre}`;
+    return activite === MOITIES ? `${nombre}÷2` : "";
+  }
+
   function questionSuivante(serie, hasard = Math.random) {
-    if (serie.paquet.length <= REGLES.ecartApresErreur) serie.paquet = melanger(serie.palier, hasard).concat(serie.paquet);
+    if (serie.paquet.length <= REGLES.ecartApresErreur) serie.paquet = melanger(serie.nombres, hasard).concat(serie.paquet);
     // Jamais deux fois de suite le même nombre.
     let i = serie.paquet.length - 1;
     while (i > 0 && serie.paquet[i] === serie.nombre) i -= 1;
@@ -137,8 +382,23 @@
       serie.erreurs += 1;
       serie.paquet.splice(Math.max(0, serie.paquet.length - REGLES.ecartApresErreur), 0, serie.nombre);
     }
-    serie.etat = serie.essais >= (serie.activite === COMPARER ? 1 : REGLES.essais) ? "montre" : "encore";
+    serie.etat = serie.essais >= ([COMPARER, SIGNES, PARITE].includes(serie.activite) ? 1 : REGLES.essais) ? "montre" : "encore";
     return serie.etat;
+  }
+
+  // Ranger : on touche les cartes dans l'ordre. « suite » : c'est la bonne, il en reste.
+  function toucherCarte(serie, valeur) {
+    if (serie.etat === "juste" || serie.etat === "montre") return serie.etat;
+    if (valeur === serie.attendu && serie.poses < serie.ordre.length - 2) {
+      serie.poses += 1;
+      serie.attendu = serie.ordre[serie.poses];
+      serie.etat = "cherche";
+      return "suite";
+    }
+    const etat = repondre(serie, valeur);
+    // Il n'en reste plus qu'une : elle se pose seule.
+    if (etat === "juste" || etat === "montre") serie.poses = serie.ordre.length;
+    return etat;
   }
 
   // Le bravo arrive à 10, 20, 30… au moment où la bonne réponse tombe.
@@ -146,8 +406,8 @@
     return serie.etat === "juste" && serie.bonnes % REGLES.bravoTousLes === 0;
   }
 
-  // Quatre réponses en lettres : la bonne et trois voisines, rangées.
-  function choixEnLettres(n, palier) {
+  // Quatre réponses : la bonne et trois voisines, rangées.
+  function choixVoisins(n, palier) {
     const choix = [n];
     for (const ecart of [1, -1, 10, -10, 2, -2, 3, -3, 4]) {
       const v = n + ecart;
@@ -174,12 +434,16 @@
   }
 
   // ---- Le journal : une ligne par question posée, sur l'appareil seulement ----
-  // { t: instant, c: classe, a: activité, p: palier, m: porte, n: nombre attendu, e: réponses fausses }
+  // { t: instant, c: classe, a: activité, p: palier, m: porte, n: nombre attendu, e: réponses fausses, o: calcul écrit }
   // Une question est réussie du premier coup quand « e » est vide.
 
   function noter(journal, serie, contexte, valeur, instant) {
-    if (serie.etat === "juste" && serie.essais === 0) journal.push({ t: instant, ...contexte, p: serie.palier, n: serie.attendu, e: [] });
-    else if (serie.etat !== "juste" && serie.essais === 1) journal.push({ t: instant, ...contexte, p: serie.palier, n: serie.attendu, e: [valeur] });
+    const ligne = (e) => {
+      const o = ecriture(serie);
+      return { t: instant, ...contexte, p: serie.palier, n: serie.attendu, e, ...(o ? { o } : {}) };
+    };
+    if (serie.etat === "juste" && serie.essais === 0) journal.push(ligne([]));
+    else if (serie.etat !== "juste" && serie.essais === 1) journal.push(ligne([valeur]));
     else if (serie.etat !== "juste") journal[journal.length - 1].e.push(valeur);
     if (journal.length > REGLES.journalMax) journal.splice(0, journal.length - REGLES.journalMax);
     return journal;
@@ -193,7 +457,7 @@
 
   // Rangé court (des listes, l'instant en secondes) : une réponse tient en une quarantaine de caractères.
   function ecrireJournal(journal) {
-    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e }) => [Math.floor(t / 1000), c, a, p, m, n, e]));
+    return JSON.stringify(journal.map(({ t, c, a, p, m, n, e, o }) => [Math.floor(t / 1000), c, a, p, m, n, e].concat(o ? [o] : [])));
   }
 
   const entier = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
@@ -202,9 +466,10 @@
     let lu = null;
     try { lu = JSON.parse(texte); } catch { return []; }
     if (!Array.isArray(lu)) return [];
-    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e]) => ({ t: t * 1000, c, a, p, m, n, e }))
-      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, CACHEES)
-        && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-([\d.]+|tete))?$/.test(l.m)
+    return lu.filter((l) => Array.isArray(l)).map(([t, c, a, p, m, n, e, o]) => ({ t: t * 1000, c, a, p, m, n, e, ...(o === undefined ? {} : { o }) }))
+      .filter((l) => Number.isFinite(l.t) && entier(l.c, 0, CLASSES.length - 1) && entier(l.a, COMPTER, PARITE)
+        && entier(l.p, 1, 100) && entier(l.n, 0, 100) && typeof l.m === "string" && /^[a-z]+(-[\d.]+)?(-(tete|cache))?$/.test(l.m)
+        && (l.o === undefined || /^[\d+−×÷=?]{3,12}$/.test(l.o))
         && Array.isArray(l.e) && l.e.every((x) => entier(x, 0, 999)))
       .slice(-REGLES.journalMax);
   }
@@ -236,14 +501,14 @@
       if (l.a === COMPTER) continue;
       total += 1;
       if (l.e.length === 0) justes += 1;
-      if (l.a === COMPARER) continue;
+      if ([COMPARER, RANG, SIGNES, RANGER, PARITE].includes(l.a)) continue;
       if (l.a <= FLASH) {
         if (!nombres.has(l.n)) nombres.set(l.n, []);
         nombres.get(l.n).push(l);
       }
       for (const reponse of l.e) {
-        const c = `${l.n}|${reponse}`;
-        if (!confusions.has(c)) confusions.set(c, { n: l.n, reponse, fois: 0, activites: [] });
+        const c = `${l.o || ""}|${l.n}|${reponse}`;
+        if (!confusions.has(c)) confusions.set(c, { ...(l.o ? { o: l.o } : {}), n: l.n, reponse, fois: 0, activites: [] });
         const conf = confusions.get(c);
         conf.fois += 1;
         if (!conf.activites.includes(l.a)) conf.activites.push(l.a);
@@ -276,9 +541,11 @@
   }
 
   const api = {
-    REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, activites,
+    REGLES, CLASSES, COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES,
+    CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES, DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE,
+    MENUS, activites, rang, plateau, chemin, ecriture, calculs, toucherCarte, SANS_BOULIER,
     enLettres, portes, secondesFlash, ranger, somme, melanger, nouvelleSerie, questionSuivante, repondre, estBravo,
-    choixEnLettres, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
+    choixVoisins, geste, noter, noterCompte, ecrireJournal, relireJournal, etatNombre, bilan, relire,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulier = api;
