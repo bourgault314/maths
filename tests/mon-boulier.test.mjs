@@ -1147,3 +1147,67 @@ test("je décompose et la table : leurs numéros pour le suivi, et leurs évalua
     else for (const n of [5, 6, 7, 8, 9, 10]) assert.ok(vus.get(`assiettes ${n}`) > 500, `${n}`);
   }
 });
+
+const J = require("../outils/bouliers/rekenrek/mon_boulier/jour.js");
+const NIVEAUX = M.CLASSES.flatMap((c, classe) => c.paliers.map((palier) => [classe, palier]));
+test("le nombre du jour : à tous les niveaux et pour tous les nombres, trois questions au moins, chacune avec sa bonne réponse", () => {
+  for (const [classe, palier] of NIVEAUX) {
+    const vus = new Set();
+    for (const n of J.nombres(palier)) {
+      const cases = J.possibles(classe, palier, n);
+      assert.ok(cases.length >= 3 || (palier === 5 && cases.length === 3), `${classe} ${palier} ${n} : ${cases.length}`);
+      for (const { genre, questions } of cases) {
+        vus.add(genre);
+        for (const q of questions) {
+          const s = J.question(q);
+          assert.ok(M.entier(s.attendu, 0, 100), `${genre} ${n} : ${s.attendu}`);
+          assert.ok([s.nombre, s.montre, s.termes?.[0]].includes(n) || genre === "partage", `${genre} parle bien de ${n}`);
+          if (genre === "autrement") {
+            assert.ok(M.aTrouver(s).length > 0, `une autre façon existe pour ${n}`);
+            assert.ok(M.aTrouver(s).every((f) => f.every((x) => x >= 1 && x <= 10)), "dix billes par rangée");
+            assert.equal(M.essayerFacon(s, M.ranger(n, 20)), n > 10 ? "deja" : "vide");
+            assert.equal(M.essayerFacon(s, M.aTrouver(s)[0]), "juste");
+          } else assert.equal(M.repondre(s, s.attendu), "juste");
+        }
+      }
+    }
+    assert.deepEqual([...vus].sort(), J.casesPour(classe, palier).filter((g) => !(palier === 5 && g === "double") && !(palier === 10 && g === "dizaines")).sort(), `${classe} ${palier}`);
+  }
+});
+
+test("le nombre du jour : le même pour toute la classe, tous les nombres passent, jamais deux jours de suite", () => {
+  for (const [classe, palier] of NIVEAUX) {
+    const taille = J.nombres(palier).length;
+    const comptes = new Map();
+    let avant = 0;
+    for (let jour = 20000 - (20000 % taille); jour < 20000 - (20000 % taille) + 20 * taille; jour += 1) {
+      const n = J.nombreDuJour(palier, jour);
+      assert.notEqual(n, avant);
+      avant = n;
+      comptes.set(n, (comptes.get(n) || 0) + 1);
+    }
+    assert.deepEqual([...comptes.values()], Array(taille).fill(20));
+    const [a, b] = [0, 0].map(() => J.carte({ classe, palier, jour: 20450 }));
+    assert.deepEqual(a, b);
+    assert.equal(new Set(a.cases.map((c) => c.genre)).size, 4);
+  }
+});
+
+test("le nombre du jour : une case ratée revient une fois, puis garde la réponse ; le nombre caché se cherche d'abord", () => {
+  const c = J.carte({ classe: 0, palier: 10, jour: 20450 });
+  assert.equal(c.donne, true);
+  assert.equal(J.prochaine(c), 0);
+  while (J.avancer(c, false)) { /* toutes ses questions */ }
+  assert.equal(c.cases[0].etat, "");
+  for (const i of [1, 2, 3]) { assert.equal(J.prochaine(c), i); c.ici = i; while (J.avancer(c, true)) { /* idem */ } assert.equal(c.cases[i].etat, "juste"); }
+  assert.equal(J.prochaine(c), 0);
+  c.ici = 0;
+  J.avancer(c, false);
+  assert.equal(c.cases[0].etat, "montre");
+  assert.ok(J.finie(c));
+  const cache = J.carte({ classe: 1, palier: 20, jour: 20450, tour: 1, vus: [6, 7, 8] });
+  assert.equal(J.connu(cache), false);
+  assert.ok(cache.nombre > 8);
+  J.avancer(cache, false);
+  assert.equal(J.connu(cache), true, "montré : on continue la carte");
+});

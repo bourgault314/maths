@@ -561,3 +561,85 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .tiroir button { width: 6.4rem; height: 11rem; }
 [data-forme="petite"] .tiroir svg { height: 9.6rem; }
 [data-forme="large"] .mise.trop { max-height: 34rem; }
+
+/* Le nombre du jour : la carte, un nombre au centre et quatre cases autour */
+.bandeau-jour { display: flex; align-items: center; gap: 2rem; padding: 1.2rem 3rem 1.2rem 1.4rem; border-radius: 2.8rem; background: #fff; box-shadow: 0 .6rem 0 #c3d9ea; font-size: 3.2rem; transition: transform .2s ease-out; }
+.bandeau-jour strong { min-width: 9rem; padding: .4rem 1.4rem; border-radius: 1.8rem; background: var(--encre); color: #fff; font-size: 5rem; line-height: 1.2; }
+.bandeau-jour.lu, .case-jour.lu { transform: scale(1.03); outline: .6rem solid var(--orange); }
+.menu:has(.bandeau-jour) { gap: 2.2rem; }
+.jour { gap: 1.8rem; padding: 1.6rem 2rem; }
+.carte-jour { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 1.8rem; width: 100%; max-width: 114rem; flex: 1; max-height: 74rem; }
+.case-jour { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; min-width: 0; min-height: 24rem; padding: 1.8rem 1.4rem; border: .5rem solid #fff; border-radius: 2.8rem; background: #fff; text-align: center; transition: transform .2s ease-out; }
+.case-jour > b { font-size: 2.9rem; line-height: 1.15; }
+.case-jour .dans { flex: 1; width: 100%; display: grid; place-items: center; }
+.case-jour.prochaine { border-color: var(--orange); box-shadow: 0 .6rem 0 #f3b981; }
+.case-jour.faite { background: #f3fbf5; border-color: #a9d9c4; }
+.case-jour.attend { opacity: .5; }
+/* Le nombre mord sur le coin de chaque case : les deux du bas écartent leur titre. */
+.case-jour:nth-child(3) > b { padding-right: 9rem; }
+.case-jour:nth-child(4) > b { padding-left: 9rem; }
+.case-jour:nth-child(n + 3) .dans { padding-top: 2.4rem; }
+.case-jour .valide { top: auto; bottom: 1rem; width: 4.2rem; height: 4.2rem; }
+.case-jour:nth-child(odd) .valide { right: auto; left: 1rem; }
+.centre-jour { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 21rem; height: 17rem; border: .6rem solid var(--encre); border-radius: 3.4rem; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.centre-jour small { font-size: 1.9rem; color: var(--gris); }
+.centre-jour strong { font-size: 9rem; line-height: 1; }
+.pied-jour { display: flex; align-items: center; justify-content: center; gap: 2rem; }
+.billes-jour { width: 42rem; max-width: 100%; height: auto; }
+.billes-jour.cent { width: auto; height: 17rem; }
+.calcul-jour { display: flex; align-items: center; justify-content: center; gap: .6rem 1rem; font-size: 3.8rem; font-weight: 700; white-space: pre-wrap; }
+.calcul-jour i, .rond-jour i { min-width: 8rem; height: 8rem; padding: 0 1rem; border: .4rem solid #a9c6dc; border-radius: 1.8rem; background: #fff; display: grid; place-items: center; font-style: normal; font-weight: 700; }
+.calcul-jour.deux-lignes { display: grid; grid-template-columns: auto auto; gap: .6rem 1.2rem; justify-items: start; }
+.calcul-jour.deux-lignes i { height: 6rem !important; }
+.case-jour:nth-child(-n + 2) .dans { padding-bottom: 3rem; }
+.calcul-jour .vide, .rond-jour .vide { border-style: dashed; border-color: #8ba0b5; color: #5d7389; }
+.calcul-jour .trouve, .rond-jour .trouve { border-color: #0a8f8a; color: var(--vert); }
+.rond-jour { position: relative; width: 28rem; height: 17.6rem; font-size: 3.4rem; }
+.rond-jour svg { position: absolute; inset: 0; }
+.rond-jour i { position: absolute; left: 1.4rem; bottom: 0; min-width: 0; width: 8rem; padding: 0; border-radius: 50%; }
+.rond-jour .tout { left: 10rem; top: 0; border-color: var(--bleu); }
+.rond-jour i:last-child { left: auto; right: 1.4rem; }
+.ecrit-jour { display: flex; gap: 1rem; }
+.ecrit-jour svg { width: 11rem; height: 15.4rem; border: .3rem solid #a9c6dc; border-radius: 1.6rem; background: #fff; fill: none; stroke: #0a8f8a; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.ligne-jour { width: 44rem; max-width: 100%; height: auto; }
+.ligne-jour text { font-size: 8px; font-weight: 700; fill: var(--encre); }
+.ligne-jour .trouve { fill: var(--vert); }
+.cadres-jour { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; --c: 5.4rem; }
+.cadres-jour > span { display: grid; grid-template-columns: repeat(5, var(--c)); border: .2rem solid var(--encre); }
+.cadres-jour > span > * { width: var(--c); height: var(--c); border: .15rem solid var(--encre); display: grid; place-items: center; }
+.cadres-jour:has(> :nth-child(2)) { --c: 4rem; }
+.cadres-jour i { width: 78%; height: 78%; border-radius: 50%; border: .15rem solid #7d8c9b; background: radial-gradient(circle at 32% 28%, #fff, #f1f3f5 55%, #b9c2cb); }
+.cadres-jour i.r { border-color: #9c1f1f; background: radial-gradient(circle at 32% 28%, #ff8a8a, #d63a3a 55%, #9c1f1f); }
+.bleu .cadres-jour i:not(.r) { border-color: #1b5488; background: radial-gradient(circle at 32% 28%, #8fc6f5, #2f7fc4 55%, #1b5488); }
+.grand-cadre { padding: 2rem; border-radius: 2.4rem; background: #fff; }
+.grand-cadre .cadres-jour { --c: 12rem; gap: 2.4rem; }
+.grand-cadre .cadres-jour:has(> :nth-child(2)) { --c: 9.6rem; }
+[data-forme="haute"] .carte-jour { max-height: 80rem; }
+[data-forme="haute"] .calcul-jour { font-size: 3rem; gap: .4rem .6rem; }
+[data-forme="haute"] .calcul-jour i { min-width: 7rem; height: 7rem; }
+[data-forme="haute"] .cadres-jour:has(> :nth-child(2)) { --c: 3.4rem; }
+[data-forme="petite"] .carte-jour { grid-auto-rows: auto; }
+[data-forme="petite"] .case-jour > b { padding: 0 !important; }
+[data-forme="petite"] .case-jour .dans { padding: 0 !important; }
+[data-forme="petite"] .calcul-jour.deux-lignes i { height: 4.6rem !important; }
+[data-forme="petite"] .ecrit-jour svg { width: 7rem; height: 9.8rem; }
+[data-forme="petite"] .case-jour .valide { width: 3.2rem; height: 3.2rem; bottom: .4rem; }
+[data-forme="petite"] .case-jour .valide svg { width: 2rem !important; height: 2rem !important; }
+[data-forme="haute"] .grand-cadre .cadres-jour:has(> :nth-child(2)) { flex-direction: column; align-items: center; }
+[data-forme="petite"] .carte-jour { gap: 1rem; max-height: none; flex: none; }
+[data-forme="petite"] .centre-jour { position: static; transform: none; grid-column: 1 / -1; order: -1; width: auto; height: auto; flex-direction: row; gap: 2rem; padding: .6rem; }
+[data-forme="petite"] .centre-jour small { font-size: 2.2rem; }
+[data-forme="petite"] .centre-jour strong { font-size: 6rem; }
+[data-forme="petite"] .case-jour { min-height: 20rem; padding: 1.2rem .6rem; }
+[data-forme="petite"] .case-jour > b { font-size: 2rem; }
+[data-forme="petite"] .calcul-jour { font-size: 2rem; gap: .3rem; }
+[data-forme="petite"] .calcul-jour i { min-width: 5rem; height: 5rem; padding: 0 .4rem; border-radius: 1.2rem; }
+[data-forme="petite"] .billes-jour.cent { height: 13rem; }
+[data-forme="petite"] .cadres-jour { --c: 3.6rem; }
+[data-forme="petite"] .cadres-jour:has(> :nth-child(2)) { --c: 3rem; }
+[data-forme="petite"] .rond-jour { zoom: .7; }
+[data-forme="petite"] .grand-cadre { padding: 1rem; }
+[data-forme="petite"] .grand-cadre .cadres-jour, [data-forme="petite"] .grand-cadre .cadres-jour:has(> :nth-child(2)) { --c: 7.6rem; }
+[data-forme="petite"] .bandeau-jour { font-size: 2.6rem; }
+[data-forme="petite"] .bandeau-jour strong { font-size: 3.6rem; min-width: 7rem; }
+@media (prefers-reduced-motion: reduce) { .bandeau-jour, .case-jour { transition: none; } }
