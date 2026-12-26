@@ -140,7 +140,7 @@ test("cases, plus de ? : la droite à sauts, J'écris et l'aide", () => {
 // ---- 4e famille : le tableau des rangs (« compter en dizaines »), 22 étoiles.
 // La cellule cherchée est une case vide ; en J'écris, elle attend la réponse
 // de la ligne (la ligne suivante l'écrit) et ce que l'élève tape s'y écrit.
-const RANGS = ["A10-1", "A10-4", "A11-1", "A2-1", "A2-2", "A2-6", "A3-1", "A3-2", "A3-3", "A3-4", "A3-5", "M1-11", "M12-1", "D8-2", "D8-3", "D8-4", "D8-5", "D11-1", "D11-2", "D14-1", "D14-3"];
+const RANGS = ["A10-1", "A10-4", "A11-1", "A2-2", "A3-1", "A3-2", "A3-3", "A3-4", "A3-5", "M1-11", "M12-1", "D8-2", "D8-3", "D8-4", "D8-5", "D11-1", "D11-2", "D14-1", "D14-3"];
 const rangDe = x => {
   if (!x || typeof x !== "object") return null;
   if (x.outil === "tableau-rang") return x;
@@ -274,11 +274,13 @@ test("cases, plus de ? : la barre sur la droite graduée, J'écris et l'aide", (
 // bande de la table, le calcul littéral, les deux barres « écart ».
 const DERNIERS = {
   "t3-pile": ["X8-1", "P6-1", "L2-8", "E1-4", "S1-1", "G1-1", "C5-2", "P7-1"],
-  numeration: ["D1-1", "D1-2", "D1-3", "D4-1", "D4-2", "D4-3", "F1-1", "F1-4"],
+  numeration: ["D1-1", "D1-2", "D1-3", "D4-1", "D4-2", "F1-1", "F1-4"],
   bande: ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7"],
   "tableau-fleches": ["M4-8"], // (lot « aides du programme »)
   litteral: ["L2-1", "L2-2", "L2-3", "L2-4", "L2-5", "L2-6"],
   "deux-barres": ["C3-1", "C3-2", "C3-3"],
+  // (25/12/2026 : le calcul en ligne, au lieu du tableau.)
+  "decimaux-en-ligne": ["A2-1", "A2-6", "D4-3"],
 };
 const sousDessin = (x, outil) => {
   if (!x || typeof x !== "object") return null;

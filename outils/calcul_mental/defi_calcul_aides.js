@@ -834,7 +834,9 @@
   //              et le saut direct attend la fin
   //   directEnCours : la fin, le saut direct se trace, tous les sauts pâles
   //   film     : (« On fait ensemble », 25/12/2026) combien de sauts sont
-  //              faits ; le dernier se trace, ceux d'avant restent nets.
+  //              faits ; le dernier se trace, ceux d'avant restent nets ; les
+  //              points d'après ne sont pas encore là (`arriveeConnue` : sauf
+  //              le dernier, donné par l'énoncé).
   //              `fige` : le dessin fini de « À retenir », rien ne se trace.
   function droiteSauts(o) {
     const g = geometrieDroite(o);
@@ -930,6 +932,9 @@
     const vides = Array.isArray(o.vides) ? o.vides : [];
     plan.valeurs.forEach((valeur, index) => {
       if (caches.includes(index)) return;
+      // (« On fait ensemble » : un nombre arrive avec sa flèche, pas avant.)
+      if (enFilm && index > o.film && !(o.arriveeConnue && index === o.sauts.length)) return;
+      const vient = enFilm && !o.fige && index > 0 && index === o.film && !(o.arriveeConnue && index === o.sauts.length);
       const x = plan.x[index];
       if (vides.includes(index)) {
         s += `<line x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
@@ -941,9 +946,9 @@
       const w = Math.max(T.mini, nombre(valeur).length * T.carPoint + 18);
       const style = acquis ? ["#e5f7eb", "#147447", "#147447", 2.5] : inconnue ? ["#fff", "#0755b8", "#0755b8", 3.5] : ["#fff", "#9fb6c6", "#143451", 2];
       const hp = T.point + 13;
-      s += `<line x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`
+      s += `${vient ? '<g class="dc-fl-bout">' : ""}<line x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`
         + `<rect${inconnue ? ' data-cherche=""' : ""} x="${x - w / 2}" y="${y + 15}" width="${w}" height="${hp}" rx="8" fill="${style[0]}" stroke="${style[1]}" stroke-width="${style[3]}"/>`
-        + `<text${inconnue && remplir === `p${index}` ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${x}" y="${y + 5.5 + hp}" text-anchor="middle" font-size="${T.point}" fill="${style[2]}">${texte}</text>`;
+        + `<text${inconnue && remplir === `p${index}` ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${x}" y="${y + 5.5 + hp}" text-anchor="middle" font-size="${T.point}" fill="${style[2]}">${texte}</text>${vient ? "</g>" : ""}`;
     });
     // Lot C4a (planches 9 à 13, validées le 22/11) : deux sauts, et la
     // dizaine passée par le petit saut marquée d'un trait plus long et de
@@ -1740,6 +1745,12 @@
         const vont = cherches.filter(rang => attendus.get(rang) === res.get(rang));
         return vont.length ? Object.assign({}, x, {remplir: "res", remplirNombre: r}) : x;
       }
+      if (x.outil === "decimaux-en-ligne" && x.ligneDizaine && !x.tape) {
+        // (La ligne dont la case attend la réponse : 1, puis 79 + 1.)
+        const {n, d} = x.ligneDizaine;
+        const ici = x.lignes.some(l => (l.gaucheCase && l.gaucheCase.ici) || l.droite.some(m => m.ici));
+        return ici && [d, x.valeur, n + d].some(meme) ? Object.assign({}, x, {remplir: true}) : x;
+      }
       if (x.outil === "bande" && !x.trous && x.masque && !x.fini && Number.isInteger(x.cherche)) {
         return meme(x.cherche * x.table) ? Object.assign({}, x, {remplir: true}) : x;
       }
@@ -2434,6 +2445,8 @@
     if (finiVu || o.cherche !== "nombre" || pris !== o.parts) s += accoladeHaut(gauche + 2, gauche + o.parts * w - 2, y1 - 3, nombre(o.total));
     const partVue = !cache || o.cherche !== "part" || (ecrit && (o.trouves === true || finiVu));
     const etat = cache && o.cherche === "part" ? (partVue ? "trouve" : "cherche") : "";
+    // (`premiere` : une seule part posée, le reste de la barre à remplir.)
+    if (o.premiere) return `${s}${casesSvg(gauche, y1, [w, L - w], [nombre(part), ""], ["", ""])}</svg>`;
     s += casesSvg(gauche, y1, Array(o.parts).fill(w), Array(o.parts).fill(partVue ? nombre(part) : ""), Array(o.parts).fill(etat));
     for (let k = o.parts; k < casesTotal; k += 1) {
       s += `<rect x="${gauche + k * w}" y="${y1}" width="${w}" height="${BARRES.rang}" fill="#fff" stroke="#143451" stroke-width="2.5" stroke-dasharray="7 5"/>`
@@ -4774,7 +4787,7 @@
       return `${signe > 0 ? "En tout" : "Il reste"} : ${liste}.`;
     };
     const texteNormal = () => (guide && etat.fini ? phraseLue() : etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
-      ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)} : touche le paquet de 10.`
+      ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)}\u00a0: touche le paquet de 10.`
       : etat.phase === "casse"
         ? monnaie
           ? `Pas assez de pièces de ${dit(enCours().rang)}. Échange ${etat.echange === 1 ? "un billet" : "une pièce"} de ${dit(etat.echange)} contre ${nomme(10, etat.echange - 1)}.`
@@ -4890,7 +4903,8 @@
     // Après un geste accepté : une colonne de 10 jetons ou plus attend son
     // échange (la plus à droite d'abord, jetonsSuite) ; sinon, c'est fini.
     function toucherReserve(rang) {
-      const {chiffre} = enCours();
+      // (Le sens du pas : 126 + 99, un jeton de 100 en plus, puis un de 1 en moins.)
+      const {chiffre, signe: sens} = enCours();
       const apres = jetonsGeste(jeu, {reserve: rang}, regle);
       bloc.dispatchEvent(new CustomEvent("jeton", {bubbles: true, detail: {rang, accepte: Boolean(apres)}}));
       if (etat.fini) return;
@@ -4902,7 +4916,7 @@
       etat.vientDEchanger = false;
       etat.venus.clear();
       etat.partis.clear();
-      if (signe > 0) etat.venus.set(rang, chiffre);
+      if (sens > 0) etat.venus.set(rang, chiffre);
       else etat.partis.set(rang, chiffre);
       if (etat.fini) bloc.classList.add("est-finie");
       dessiner();
@@ -6333,9 +6347,13 @@
     // (23/12, « rien ne bouge » : la phrase du haut s'efface à la 2e étape,
     // `placeConsigne` garde sa place — le calcul ne remonte pas.)
     const place = !consigne.length && Array.isArray(o.placeConsigne) ? o.placeConsigne : [];
-    const gaucheL = decLargeur(`${o.lignes[0].gauche} `, taille) + 4;
+    // (`gaucheCase` : « 79 + □ », la case à gauche du premier « = ».)
+    const gaucheCase = o.lignes[0].gaucheCase;
+    const gaucheL = decLargeur(`${o.lignes[0].gauche} `, taille) + 4 + (gaucheCase ? caseL + 6 : 0);
     const egalL = decLargeur("= ", taille);
-    const largeurs = o.lignes.map(l => (l.gauche ? gaucheL : 0) + egalL + l.droite.reduce((x, m) => x + larg(m), 0));
+    // (La place de la case reste gardée une fois le nombre trouvé : 21 + □ = 30.)
+    const place1 = m => (o.ligneDizaine && m.c !== undefined && m.c !== "orange" && !/[+−]/.test(m.t) ? Math.max(larg(m), caseL + 4) : larg(m));
+    const largeurs = o.lignes.map(l => (l.gauche ? gaucheL : 0) + egalL + l.droite.reduce((x, m) => x + place1(m), 0));
     const W = Math.ceil(Math.max(...largeurs, ...consigne.concat(place, o.largeurPour || []).map(t => decLargeur(t, 15) + 4)) + 2 * marge);
     const xEgal = marge + gaucheL;
     let y = 4;
@@ -6353,19 +6371,24 @@
       const haut = y;
       const base = haut + 30;
       if (l.gauche) s += `<text x="${marge}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.encre}">${alEchapper(l.gauche)}</text>`;
+      if (l.gaucheCase) {
+        const xg = xEgal - caseL - 8;
+        s += l.gaucheCase.ici && o.tape ? caseATaper(xg, haut + 4, caseL, 36, taille)
+          : `<text x="${xg.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[l.gaucheCase.ici ? "bleu" : l.gaucheCase.c] || DEC_LIGNE.encre}"${(l.gaucheCase.ici || l.gaucheCase.t === "?") && o.remplir ? ' class="dc-miroir" data-case="seul" data-vide="">' : `>${l.gaucheCase.ici ? "?" : l.gaucheCase.t}`}</text>`;
+      }
       s += `<text x="${xEgal.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.encre}">=</text>`;
       let x = xEgal + egalL;
       let souligne = null;
       l.droite.forEach(m => {
         const w = larg(m);
         if (m.accolade === "de") accolade = {de: x, a: x + w, base};
-        if (m.accolade === "a" && accolade) accolade.a = x + w;
+        if (m.accolade === "a" && accolade) { accolade.a = x + w; accolade.sous = m.ici ? 9 : 5; }
         // (La case désignée : centrée sous la pointe, sans dépasser la ligne.)
         const xm = m.accolade === "pointe" && accolade && accolade.base < base
           ? Math.min(Math.max(x, (accolade.de + accolade.a) / 2 - w / 2), W - marge - w) : x;
         if (m.ici) {
           s += o.tape ? caseATaper(xm + 2, haut + 4, caseL, 36, taille)
-            : `<text x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.bleu}">?</text>`;
+            : `<text${o.remplir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.bleu}">${o.remplir ? "" : "?"}</text>`;
         } else if (m.accolade === "pointe") {
           s += `<text x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[m.c] || DEC_LIGNE.encre}">${alEchapper(m.t)}</text>`;
         } else {
@@ -6373,11 +6396,12 @@
         }
         if (m.sous) souligne = {de: x, a: x + w, texte: m.sous};
         else if (m.dans && souligne) souligne.a = x + w;
-        x += w;
+        // (Ce qui suit la case désignée : « 13 + 0,4 ».)
+        x = (m.accolade === "pointe" ? xm : x) + w;
       });
       y = haut + 40;
       if (accolade && accolade.base === base) {
-        const x1 = accolade.de + 2, x2 = accolade.a - 2, xc = (x1 + x2) / 2, h = 5, yb = base + 5;
+        const x1 = accolade.de + 2, x2 = accolade.a - 2, xc = (x1 + x2) / 2, h = 5, yb = base + accolade.sous;
         s += `<path class="dc-accolade" d="M${x1.toFixed(1)},${yb} q0,${h} ${h},${h} L${(xc - h).toFixed(1)},${yb + h} q${h},0 ${h},${h} q0,-${h} ${h},-${h} L${(x2 - h).toFixed(1)},${yb + h} q${h},0 ${h},-${h}" fill="none" stroke="${DEC_LIGNE.orange}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
       if (souligne) {
@@ -6391,7 +6415,7 @@
     // la même hauteur — le calcul en ligne de 40 − 3 a la consigne puis
     // 2 lignes, ensuite 3 lignes.)
     const H = Math.ceil(Math.max(y + 4, o.hauteurMin || 0));
-    const dit = o.lignes.map(l => `${l.gauche ? `${l.gauche} ` : ""}= ${l.droite.map(m => (m.ici ? "une case à remplir" : m.t)).join("")}`).join(", ");
+    const dit = o.lignes.map(l => `${l.gauche ? `${l.gauche} ` : ""}${l.gaucheCase ? `${l.gaucheCase.ici || l.gaucheCase.t === "?" ? "un nombre à trouver" : l.gaucheCase.t} ` : ""}= ${l.droite.map(m => (m.ici ? "une case à remplir" : m.t)).join("")}`).join(", ");
     return `<svg class="dc-decimaux-en-ligne" data-serre="" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${alEchapper(`${consigne.join(" ")} ${dit}`.trim())}">${s}</svg>`;
   }
   function chaineLargeur(texte, taille) {
@@ -7773,10 +7797,12 @@
       x += w;
     });
     // (Le compte et le signe : dans les étapes, la phrase est au-dessus.)
+    // (`place`, « On fait ensemble » : la même hauteur à chaque étape, et le
+    // compte écrit dès que les négatifs sont en rouge.)
     let bas = y + h + 30;
-    if (guide === null) {
+    if (guide === null || o.place) {
       const n = o.negatifs;
-      s += `<text x="${W / 2}" y="${bas + 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${n} ${n > 1 ? "facteurs négatifs" : "facteur négatif"} : ${n % 2 ? "impair, le produit est négatif" : "pair, le produit est positif"}</text>`;
+      if (guide !== 0) s += `<text x="${W / 2}" y="${bas + 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${n} ${n > 1 ? "facteurs négatifs" : "facteur négatif"} : ${n % 2 ? "impair, le produit est négatif" : "pair, le produit est positif"}</text>`;
       bas += 32;
     }
     if (guide === null || guide >= 2) {
@@ -7828,14 +7854,14 @@
       x += w;
     });
     let bas = y + h + 30;
-    if (guide === null) {
+    if (guide === null || o.place) {
       // (Seuls les deux nombres connus se comptent : la réponse, déjà écrite
       // dans sa case, n'en fait pas partie — relecture du 23/12/2026.)
       const connus = o.quotient ? [o.produit, connu] : [connu, o.produit];
       const n = connus.filter(v => v < 0).length;
       [`Les deux nombres connus : ${relatif(connus[0])} et ${relatif(connus[1])}.`,
         `${n ? n : "Aucun"} négatif${n > 1 ? "s" : ""} : le ${o.quotient ? "quotient" : "facteur"} est ${n % 2 ? "négatif" : "positif"}.`].forEach((ligne, i) => {
-        s += `<text x="${W / 2}" y="${bas + 24 + i * 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${ligne}</text>`;
+        if (guide !== 0) s += `<text x="${W / 2}" y="${bas + 24 + i * 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${ligne}</text>`;
       });
       bas += 56;
     }
@@ -9524,10 +9550,11 @@
       };
       // (Un coin vide, `coin: ""` : des coordonnées, pas une multiplication.)
       cel(0, 0, [{t: g.coin === undefined ? "×" : g.coin}], {tete: true});
-      g.haut.forEach((m, i) => cel(i + 1, 0, m, {tete: true, quand: pas.tetes}));
+      const trouvee = m => (m.some(x => x.cache !== undefined) ? pas.tetes : undefined);
+      g.haut.forEach((m, i) => cel(i + 1, 0, m, {tete: true, quand: trouvee(m)}));
       g.gauche.forEach((m, j) => {
-        cel(0, j + 1, m, {tete: true, quand: pas.tetes});
-        g.haut.forEach((_, i) => { const k = j * nc + i; cel(i + 1, j + 1, g.cases[k], {orange: (g.orange || []).includes(k), quand: pas.cases}); });
+        cel(0, j + 1, m, {tete: true, quand: trouvee(m)});
+        g.haut.forEach((_, i) => { const k = j * nc + i; cel(i + 1, j + 1, g.cases[k], {orange: (g.orange || []).includes(k), quand: Array.isArray(pas.cases) ? pas.cases[k] : pas.cases}); });
       });
       return s;
     }};

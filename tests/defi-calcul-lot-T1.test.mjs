@@ -79,7 +79,9 @@ test("Lot T1, choix 2 : 8 + 5 — le point trouvé s'écrit en vert, le suivant 
   const e = CORE.dessinAEtapes({outil: "droite-sauts", depart: 8, sauts: [{val: 2}, {val: 3}], direct: 5, inconnues: [1, 2]}, "8 + 5 = □", 13);
   assert.ok(calcul && e);
   assert.deepEqual([...e.dessins[0].inconnues], [1]);
-  assert.deepEqual([...e.dessins[0].vides], [2]);
+  // (25/12/2026 : le trait d'après attend sa flèche, il n'est plus dessiné vide.)
+  assert.deepEqual([...e.dessins[0].caches], [2]);
+  assert.equal(e.dessins[0].vides, undefined);
   assert.deepEqual([...e.dessins[1].inconnues], [2]);
   assert.deepEqual([...e.dessins[1].vides], []);
   assert.deepEqual([...e.dessins[1].acquis], [1]);

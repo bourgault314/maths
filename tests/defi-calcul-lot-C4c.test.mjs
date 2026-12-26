@@ -224,10 +224,11 @@ test("Écart : pile sur le nombre rond, le tableau en unités (2 + □ = 10), an
     const {n, m} = c.donnees;
     if (n % 10 !== 0 && m === Math.ceil(n / 10) * 10) {
       pile += 1;
-      assert.equal(aide.outil, "tableau-rang", c.texte);
+      // (25/12/2026 : le calcul en ligne, 6 990 + 6 + □, au lieu du tableau.)
+      assert.equal(aide.outil, "decimaux-en-ligne", c.texte);
       assert.equal(espaces(aide.etape.texte), `${n % 10} + □ = 10`);
       assert.equal(aide.etape.reponse, 10 - n % 10);
-      assert.equal(CORE.imageDe(c).outil, "tableau-rang");
+      assert.equal(CORE.imageDe(c).outil, "decimaux-en-ligne");
       assert.equal(espaces(CORE.nouveauteDe(c, "A8-2").texte), "Nouveau : j’arrive pile sur le nombre rond : je complète les unités à 10.");
     } else {
       assert.equal(aide.outil, "droite-sauts", c.texte);
@@ -295,7 +296,7 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   TIRAGES["M2-2"].concat(TIRAGES["F5-1"]).forEach(c => assert.match(c.cle, /^(M2|F5)-\d-/));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261225-6/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261225-6/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261226-3/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261226-3/);
   assert.match(await lire("../_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot anzan-[a-z0-9-]+$|^lot mon-boulier-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });
