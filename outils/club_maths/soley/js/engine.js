@@ -732,7 +732,7 @@ function fermerCours(){
   if(coursApresVictoire){
     coursApresVictoire=false;
     document.getElementById('winov').classList.add('show');
-    document.getElementById('nextbtn').focus({preventScroll:true});
+    boutonVictoire().focus({preventScroll:true});
   }else{
     /* le cours suivant de la file garde le même retour de focus */
     const r=coursRetour;
@@ -967,6 +967,15 @@ function niveauSuivant(i){
   if(!LV[i].defi&&LV[o[k+1]].defi)return null;
   return o[k+1];
 }
+/* LES DÉFIS À LA FIN D'UN MONDE (26/12/2026, essai de la nièce de Gwenael : le lagon fini, seul
+   « Monde suivant » s'affichait et elle ne savait pas qu'il y avait des défis). Après le dernier
+   niveau ordinaire, la fenêtre des soleils propose AUSSI les défis pas encore réussis ; ils
+   restent facultatifs. Liste vide partout ailleurs, et quand tous les défis sont réussis. */
+const defisAProposer=i=>LV[i].defi||niveauSuivant(i)!==null?[]
+  :idxMonde(LV[i].w).filter(j=>LV[j].defi&&!save.done[lvId(j)]);
+/* le bouton doré de la fenêtre des soleils : les défis quand ils sont proposés, sinon la suite */
+const boutonVictoire=()=>{const d=document.getElementById('defibtn');
+  return d&&!d.hidden?d:document.getElementById('nextbtn');};
 const reussisMonde=wid=>idxSeuil(wid).filter(i=>save.done[lvId(i)]).length;
 const parNiveau=i=>LV[i].sol.length;
 const seuilMonde=wi=>wi<=0?0:Math.ceil(5*idxSeuil(WORLDS[wi].aCote||WORLDS[wi-1].id).length/8);
@@ -1255,7 +1264,14 @@ function startCelebration(sim){
     const e=etoiles(cur);
     document.getElementById('winstars').innerHTML=nomsSoleils(cur).map((nom,k)=>
       `<span role="img" class="${k<e?'gagne':''}" aria-label="${nom} : ${k<e?'soleil gagné':'pas encore'}">${soleilIco(k<e,28)}<b>${nom}</b></span>`).join('');
-    document.getElementById('winmsg').textContent='';   /* « Lévé ! » et les trois soleils nommés disent tout */
+    /* « Lévé ! » et les trois soleils nommés disent tout, sauf qu'il reste des défis */
+    const defis=defisAProposer(cur),dbt=document.getElementById('defibtn');   /* pas de bouton dans les ateliers */
+    if(dbt){
+      dbt.hidden=!defis.length;
+      dbt.textContent=defis.length>1?'Essayer les défis':'Essayer le défi';
+    }
+    document.getElementById('winmsg').textContent=
+      dbt&&defis.length?`Il reste ${defis.length} défi${defis.length>1?'s':''} dans ce monde.`:'';
     const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
     const ici=mondeDeverrouille(L.w);   /* arrivé par un lien dans un monde fermé : c'est la carte qui suit */
     /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode
