@@ -9123,9 +9123,7 @@
         // Un calcul long rapetisse pour tenir sur sa ligne, puis passe à la
         // ligne ; un grand dessin se serre pour laisser le bouton à l'écran.
         const ecrit = ligne.firstChild;
-        const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
-        for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
-        if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        serrerCalcul(ligne, ecrit);
         // (Le boulier se serre aussi ; la place de ses trois lignes, écrites
         // une à une, est gardée dès le début.)
         if (perles) for (let part = 0.95; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.05) lieu.style.setProperty("--part", part.toFixed(2));
@@ -9193,6 +9191,20 @@
         for (let part = 0.95; part > 0.3 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.05) lieu.style.setProperty("--part", part.toFixed(2));
       }
 
+      // Le calcul long rapetisse pour tenir sur sa ligne, puis passe à la ligne.
+      // (La police du « 𝑥 » arrive parfois après : mesuré de nouveau quand
+      // elle est là, sinon la dernière case dépassait du bord.)
+      function serrerCalcul(ligne, ecrit) {
+        const serrer = () => {
+          if (!ligne.isConnected || ecrit.classList.contains("sur-deux-lignes")) return;
+          const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
+          for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
+          if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        };
+        serrer();
+        if (document.fonts && document.fonts.status === "loading") document.fonts.ready.then(serrer);
+      }
+
       // « On te montre » qui bouge : l'élève touche « Suivant », le dessin
       // fait un geste, et le calcul se remplit quand le dessin le dit.
       function montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}) {
@@ -9226,9 +9238,7 @@
           }
         });
         const ecrit = ligne.firstChild;
-        const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
-        for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
-        if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        serrerCalcul(ligne, ecrit);
         ajusterDessin(dessin, ecrit);
       }
 
