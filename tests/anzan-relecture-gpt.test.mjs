@@ -199,9 +199,10 @@ test("M2, M3, M4 : pas deux fois le même calcul en libre ; sans retenue, jamais
   assert.ok(formes.size > 4, "l'ordre des largeurs varie");
 });
 
-test("Mon espace : la porte des épreuves n'est qu'une adresse, sans billet ni code, et la page y ramène", () => {
-  const porte = /function porteEpreuves\(\) \{[\s\S]*?\n  \}/.exec(lire("_serveur/public/index.php"))[0];
-  assert.match(porte, /epreuves_soroban\.html\?espace=1"/);
-  assert.doesNotMatch(porte, /billet|code/i);
-  assert.match(lire("outils/calcul_mental/epreuves_soroban.js"), /adresse\.get\("espace"\) === "1"[\s\S]{0,120}https:\/\/suivi\.mathsgo\.re\//);
+test("les épreuves à imprimer s'ouvrent depuis l'écran des grades des deux Anzan, et la flèche y ramène — pas de troisième icône", () => {
+  for (const [f, d] of [["flash_anzan", "anzan"], ["anzan_fois", "anzan-fois"]]) {
+    assert.ok(lire(`outils/calcul_mental/${f}.html`).includes(`href="./epreuves_soroban.html?epreuve=tete&amp;depuis=${d}"`));
+    assert.ok(lire("outils/calcul_mental/epreuves_soroban.js").includes(`["./${f}.html", "`));
+  }
+  assert.doesNotMatch(lire("_serveur/public/index.php"), /epreuves_soroban/);
 });

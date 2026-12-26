@@ -54,20 +54,4 @@ def composer(nom,haut,bas):
         base=Image.alpha_composite(base,omb); cal=Image.new('RGBA',(W,H),(0,0,0,0)); cal.paste(i,(x,y)); base=Image.alpha_composite(base,cal)
     al=np.asarray(base).copy(); al[...,3]=alpha.astype('uint8'); base=Image.fromarray(al,'RGBA')
     base.save(D+f'{nom}.webp',quality=90,method=6); return base
-# l'imprimante blanche des épreuves : une feuille qui entre, une qui sort
-def imprimante():
-    k=8; im=Image.new('RGBA',(134*k,134*k),(0,0,0,0)); d=ImageDraw.Draw(im)
-    R=lambda x0,y0,x1,y1,r,c: d.rounded_rectangle([v*k for v in (x0,y0,x1,y1)],radius=r*k,fill=c)
-    R(31,6,103,60,8,(238,240,246,255)); R(31,6,103,56,8,(255,255,255,255))
-    R(4,42,130,104,17,(214,218,228,255)); R(4,40,130,99,17,(250,251,253,255))
-    d.ellipse([v*k for v in (106,53,117,64)],fill=(8,168,159,255))
-    R(24,74,110,83,4.5,(120,132,152,255))
-    R(31,78,103,130,7,(222,226,234,255)); R(31,78,103,126,7,(255,255,255,255))
-    for y in (91,102,113): R(43,y,91 if y<113 else 74,y+5,2.5,(7,85,184,255))
-    return im.resize((536,536),Image.LANCZOS)
-S['imprimante']=imprimante()
-if __name__=='__main__':
-    import sys
-    # Les deux premières sont en ligne : on ne les refait que si on le demande.
-    if 'tout' in sys.argv: composer('boulier-plus','plus','moins'); composer('boulier-fois','fois','divise')
-    composer('boulier-epreuves','imprimante',None)
+composer('boulier-plus','plus','moins'); composer('boulier-fois','fois','divise')

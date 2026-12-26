@@ -172,6 +172,16 @@ s { display: inline-block; min-width: 1.5em; padding: 0 3px; text-align: center;
 .hist-score { text-align: right; font-weight: 950; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .hist-score small { display: block; font-size: .68rem; font-weight: 800; color: #8a4c0a; }
 .historique-ecran .bas { width: 100%; max-width: 380px; margin: 16px auto 0; }
+/* Le lien vers les épreuves : sous la liste au téléphone ; à côté du texte sur grand écran, où la liste remplit la hauteur. */
+#grades-liste-vue:not([hidden]) { display: flex; flex-direction: column; }
+.gr-tete { display: contents; }
+.gr-epreuves { order: 9; display: flex; align-items: center; justify-content: center; gap: 7px; width: fit-content; min-height: 44px; margin: 6px auto -8px; padding: 0 12px; color: var(--blue); font-weight: 850; font-size: .92rem; text-decoration: none; }
+.gr-epreuves:hover { text-decoration: underline; text-underline-offset: 3px; }
+.gr-epreuves svg { width: 19px; height: 19px; }
+@media (min-width: 1024px) {
+  .gr-tete { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .gr-epreuves { min-height: 0; margin: 2px 0 0; }
+}
 .lien-effacer { display: block; margin: 18px auto 0; padding: 10px 12px; min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 800; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .hist-confirm { margin: 16px auto 0; width: 100%; max-width: 420px; padding: 14px; border: 2px solid #cfe2ed; border-radius: 16px; background: #f8fcff; text-align: center; }
 .hist-confirm p { margin: 0 0 10px; color: var(--ink); font-weight: 900; }

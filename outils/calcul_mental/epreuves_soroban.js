@@ -13,11 +13,12 @@
   const etat = {epreuve: "soroban", kyu: "10", type: "complete", feuilles: 1, corrige: true, numero: hasard(), page: 0};
   // Un lien peut ouvrir une feuille précise : ?epreuve=tete&kyu=6&feuille=fois&n=12345
   const adresse = new URLSearchParams(location.search);
-  // Venu de Mon espace : la flèche y ramène, jamais vers le site.
-  if (adresse.get("espace") === "1") {
+  // Venu d'un Anzan : la flèche y ramène (un élève suivi ne retombe jamais sur le site).
+  const anzan = {anzan: ["./flash_anzan.html", "Anzan"], "anzan-fois": ["./anzan_fois.html", "Anzan × ÷"]}[adresse.get("depuis")];
+  if (Array.isArray(anzan)) {
     const retour = document.getElementById("retour");
-    retour.href = "https://suivi.mathsgo.re/";
-    retour.setAttribute("aria-label", "Retour à mon espace");
+    retour.href = anzan[0];
+    retour.setAttribute("aria-label", `Retour à ${anzan[1]}`);
   }
   if (C.EPREUVES[adresse.get("epreuve")]) etat.epreuve = adresse.get("epreuve");
   if (C.kyuDe(adresse.get("kyu"))) etat.kyu = adresse.get("kyu");

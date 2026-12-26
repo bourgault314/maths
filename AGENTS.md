@@ -608,8 +608,8 @@ fusion, pas encore branché au serveur de suivi), la page `anzan_fois.js` et
 corrigé. Moteur `epreuves_soroban_core.js`, page `epreuves_soroban.js`, sources
 `_sources/epreuves-soroban/PRECISIONS.md`. Un numéro de feuille donne toujours la même feuille : ne pas toucher au
 tirage sans le vouloir. Rien n'est enregistré. On écrit « soroban », pas « boulier ».
-Dans Mon espace, l'élève qui a Anzan ou Anzan × ÷ a une porte vers cette page (`porteEpreuves`, sans billet ni
-code) ; `?espace=1` y fait de la flèche un retour à Mon espace.
+On y vient aussi par un lien de l'écran « Les grades » des deux Anzan (`?depuis=anzan` ou `anzan-fois`) : la flèche
+ramène alors à l'appli, jamais au site. Pas d'icône à part dans Mon espace (Gwenaël : « trois, c'est trop »).
 
 ## Titres pour Google (depuis le 25/12/2026)
 

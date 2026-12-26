@@ -55,6 +55,7 @@ require __DIR__ . '/lib/bd.php';
 require __DIR__ . '/lib/archives.php';
 require __DIR__ . '/lib/journal.php';
 require_once __DIR__ . '/lib/auth.php';
+require_once __DIR__ . '/lib/limite.php';
 
 // Chaque purge à part : une qui échoue n'empêche pas les autres, mais la
 // tâche finit en échec (code 1), et OVH le signale dans son courriel.
@@ -99,6 +100,16 @@ $compteurs = $etape('compteurs', function () use ($pdo): int {
     return $requete->rowCount();
 });
 if ($compteurs !== null) echo "  compteurs clos effacés : $compteurs\n";
+// Audit du 26/12/2026, point 3 : le seul endroit où des essais de codes en
+// masse, venus de beaucoup d'adresses, se voient sans qu'on les cherche.
+$essais = $etape('essais de codes', fn() => echecs_du_jour(jour_local(time() - 86400)));
+if ($essais !== null) {
+    echo "  essais refusés hier (codes élèves ou liens inconnus) : $essais\n";
+    if ($essais > ECHECS_DU_JOUR_ALERTE) {
+        echo "  ATTENTION : beaucoup plus que des fautes de frappe. Quelqu'un essaie peut-être des codes en masse"
+            . " (voir « Si on essaie des codes en masse » dans EXPLOITATION.md).\n";
+    }
+}
 $lignesJournal = $etape('journal', fn() => purger_journal($pdo));
 if ($lignesJournal !== null) echo "  journal : $lignesJournal ligne(s) de plus de douze mois effacée(s).\n";
 $orphelins = $etape('records sans élève', fn() => purger_records_orphelins($pdo));

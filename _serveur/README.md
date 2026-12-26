@@ -571,10 +571,17 @@ dernière création d'élève, création de la classe.
   l'en-tête `Authorization` ou le corps. Une adresse s'inscrit en clair dans
   les journaux de l'hébergeur, un corps non.
 - Progression plafonnée à 40 ko ; 300 requêtes / 5 min par code. Par adresse
-  IP, seuls les **échecs** (codes inconnus) sont comptés — 60 / 5 min — pour
-  qu'un collège entier derrière une seule adresse ne soit jamais freiné, et
-  qu'une énumération de codes le soit dès le 61ᵉ essai (y compris sur les bons
-  codes, sinon la réponse trahirait lesquels existent).
+  IP, seuls les **échecs** (codes inconnus) sont comptés, pour qu'un collège
+  entier derrière une seule adresse ne soit jamais freiné : au-delà de 60 en
+  5 min, chaque requête de l'adresse attend 1,5 s mais répond juste ; au-delà
+  de 600, elle est refusée (429) jusqu'à la fin des 5 min.
+- **Les essais de codes en masse** (`lib/limite.php`, audit du 26/12/2026,
+  point 3) : en IPv6, un réseau /48 est refusé au-delà de 1 800 échecs par
+  5 min, tous ses blocs /64 confondus. Le total des échecs du jour, toutes adresses confondues, est
+  montré par `menage.php` et `verifier.php`, avec « ATTENTION » au-delà de
+  2 000 ; il ne freine **personne**, exprès : un frein commun à tous
+  permettrait à n'importe qui de fermer l'espace élèves. Aucun code d'élève
+  n'est changé par ces règles.
 - **Connexion du professeur, deux seuils qui ne font pas la même chose**
   (`lib/limite.php`, lot serveur B) : **60 échecs par adresse pendant les
   10 min qui suivent le premier** refusent net (429) — c'est ce seuil qui borne
@@ -591,7 +598,8 @@ dernière création d'élève, création de la classe.
 - La table `compteurs` ne contient ni adresse IP ni code en clair (clés
   hachées avec un secret), l'incrément tient en une instruction (UPSERT), et
   les fenêtres fermées sont effacées à chaque appel : aucune adresse n'y
-  survit plus de cinq minutes. **Une fenêtre est ouverte par la première
+  survit plus de cinq minutes (dix pour les mots de passe). Le total des échecs
+  du jour, gardé trois jours, n'est qu'un nombre. **Une fenêtre est ouverte par la première
   tentative comptée** et court à partir d'elle (lot limiteur, 07/09/2026).
   Elle était auparavant alignée sur l'horloge — des tranches communes à tout le
   monde, qui remettaient le compteur à zéro à heure fixe. Comme ces frontières

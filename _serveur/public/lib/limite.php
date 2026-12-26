@@ -26,6 +26,21 @@
 // seuil RALENTIT maintenant (1,5 s) au lieu de refuser. Le seuil par ADRESSE,
 // lui, garde son refus net : c'est lui qui borne la dépense (une adresse qui
 // dépasse 60 échecs est refusée SANS dormir).
+//
+// Une sixième, apprise par l'audit du 26/12/2026 (point 3) : le ralentissement
+// ne ralentit QUE celui qui attend chaque réponse. Des demandes lancées en
+// parallèle dorment ensemble ; ce qui borne vraiment les essais de codes, c'est
+// le refus, donc 600 par cinq minutes, toute la journée. D'où deux ajouts, qui
+// ne comptent toujours que des échecs et ne changent aucun code d'élève :
+//  - en IPv6, le réseau /48 a son propre plafond : qui en possède un dispose
+//    de 65 536 blocs /64, donc d'autant de compteurs neufs ;
+//  - le total des échecs du jour, toutes adresses confondues, est gardé trois
+//    jours : le ménage de la nuit et verifier.php le montrent. Il ne freine
+//    PERSONNE — un frein commun à tous serait l'outil idéal pour fermer
+//    l'espace élèves à tout le monde.
+// Abaisser le seuil de 600 a été écarté pour la même raison : derrière l'adresse
+// d'un collège, il suffirait d'un élève qui s'amuse pour fermer la porte aux
+// autres encore plus facilement.
 
 declare(strict_types=1);
 
@@ -38,6 +53,15 @@ const ECHECS_ADRESSE_RALENTIE = 60;
 // laisser des processus PHP dormir sans fin sur un hébergement mutualisé.
 const ECHECS_ADRESSE_BLOQUEE = 600;
 const RALENTISSEMENT_ADRESSE_US = 1500000;
+// Le réseau IPv6 /48, sur la même fenêtre de cinq minutes. Trois fois le seuil
+// d'une adresse : un bloc /64 est refusé bien avant de pouvoir, à lui seul,
+// fermer ses voisins.
+const ECHECS_RESEAU_BLOQUE = 1800;
+// La surveillance : échecs du jour (jour de La Réunion), toutes adresses
+// confondues. Un nombre par jour, rien d'autre. Au-delà du seuil, le compte
+// rendu du ménage dit « ATTENTION ».
+const FENETRE_ECHECS_DU_JOUR = 259200;
+const ECHECS_DU_JOUR_ALERTE = 2000;
 
 // Connexion prof : seuls les ÉCHECS comptent, par adresse et par identifiant,
 // sur dix minutes. Treize professeurs d'un même collège qui se connectent le
@@ -133,20 +157,19 @@ function refuser_trop_de_demandes(string $cle, int $secondes): never
         ['Retry-After' => (string)max(1, $fin - $maintenant)]);
 }
 
-// Compte cet appel et rend le total de la fenêtre courante.
+// Compte cet appel, sans rien lire ni purger.
 //
 // Une ligne dont la fin est encore dans le futur est incrémentée ; une ligne
 // expirée est remplacée par un compte de 1 et une fenêtre neuve. Les deux
 // moteurs disent la même chose, et l'instant courant leur est passé plutôt que
 // relu : deux appels à time() encadrant une seconde ne donneraient pas le même
 // verdict aux deux endroits.
-function compter(string $cle, int $secondes): int
+function inscrire_au_compteur(string $cle, int $secondes): void
 {
     $pdo = bd();
     $maintenant = time();
     $fin = $maintenant + $secondes;
     $cle = cle_compteur($cle, $secondes);
-    purger_compteurs($pdo, $maintenant);
 
     if (pilote($pdo) === 'mysql') {
         // L'ordre des deux affectations compte : « nombre » lit encore
@@ -164,9 +187,16 @@ function compter(string $cle, int $secondes): int
                fenetre = CASE WHEN fenetre > ? THEN fenetre ELSE ? END'
         )->execute([$cle, $fin, $maintenant, $maintenant, $fin]);
     }
+}
 
+// Compte cet appel et rend le total de la fenêtre courante.
+function compter(string $cle, int $secondes): int
+{
+    $pdo = bd();
+    purger_compteurs($pdo, time());
+    inscrire_au_compteur($cle, $secondes);
     $requete = $pdo->prepare('SELECT nombre FROM compteurs WHERE cle = ?');
-    $requete->execute([$cle]);
+    $requete->execute([cle_compteur($cle, $secondes)]);
     $nombre = (int)$requete->fetchColumn();
     $requete->closeCursor();
     return $nombre;
@@ -207,15 +237,21 @@ function limiter_deja_atteint(string $cle, int $maximum, int $secondes): void
 //    (des processus PHP qui dorment coûtent cher sur un hébergement partagé) ;
 //  - au-delà de ECHECS_ADRESSE_RALENTIE : la requête attend 1,5 s, puis
 //    répond comme d'habitude — 200 pour un bon code, 404 sinon.
-// Le ralentissement suffit à fermer l'énumération : à 1,5 s par essai, une
-// adresse teste au mieux 2 400 codes à l'heure sur un milliard possibles. On
-// n'a plus besoin de refuser les bons codes pour cacher leur 200, et une
-// classe qui se trompe n'empêche plus le reste du collège d'entrer.
+// Une classe qui se trompe n'empêche donc pas le reste du collège d'entrer.
+// Le ralentissement seul ne ferme pas l'énumération (des demandes parallèles
+// dorment ensemble) : c'est le refus qui la borne. Une adresse essaie au plus
+// 600 codes par cinq minutes, soit 172 800 par jour sur un milliard possibles :
+// c'est long pour tomber sur un élève, et l'alerte du ménage arrive le
+// lendemain matin (compter_echec_du_jour()).
 function freiner_adresse(string $adresse): void
 {
     $echecs = compte_courant('echec-ip:' . $adresse, FENETRE_ECHECS_ADRESSE);
     if ($echecs > ECHECS_ADRESSE_BLOQUEE) {
         refuser_trop_de_demandes('echec-ip:' . $adresse, FENETRE_ECHECS_ADRESSE);
+    }
+    $reseau = reseau_limite($adresse);
+    if ($reseau !== null) {
+        limiter_deja_atteint('echec-reseau:' . $reseau, ECHECS_RESEAU_BLOQUE, FENETRE_ECHECS_ADRESSE);
     }
     if ($echecs > ECHECS_ADRESSE_RALENTIE) {
         usleep(RALENTISSEMENT_ADRESSE_US);
@@ -248,7 +284,27 @@ function freiner_identifiant(string $identifiant): void
 // échec de la fenêtre répond déjà 429.
 function compter_echec_adresse(string $adresse): void
 {
+    compter_echec_du_jour();
+    $reseau = reseau_limite($adresse);
+    if ($reseau !== null) inscrire_au_compteur('echec-reseau:' . $reseau, FENETRE_ECHECS_ADRESSE);
     limiter('echec-ip:' . $adresse, ECHECS_ADRESSE_BLOQUEE, FENETRE_ECHECS_ADRESSE);
+}
+
+// La surveillance ne doit jamais changer une réponse : si ce compte échoue,
+// l'élève reçoit quand même son « Code inconnu ».
+function compter_echec_du_jour(): void
+{
+    try {
+        inscrire_au_compteur('echecs-du-jour:' . jour_local(), FENETRE_ECHECS_DU_JOUR);
+    } catch (Throwable $e) {
+        error_log('compter_echec_du_jour: ' . $e->getMessage());
+    }
+}
+
+// Les échecs d'un jour (« 2026-12-26 »), gardés trois jours.
+function echecs_du_jour(string $jour): int
+{
+    return compte_courant('echecs-du-jour:' . $jour, FENETRE_ECHECS_DU_JOUR);
 }
 
 // ------------------------------------------- le mot de passe d'installation
@@ -490,4 +546,15 @@ function adresse_limitee(): string
         return $adresse;
     }
     return inet_ntop(substr($binaire, 0, 8) . str_repeat("\0", 8)) . '/64';
+}
+
+// Le réseau /48 d'un bloc rendu par adresse_limitee() (« 2001:db8:1:2::/64 »
+// donne « 2001:db8:1::/48 »), ou null en IPv4. Un particulier reçoit en général
+// un /56 ou un /60, un établissement ou un loueur de serveurs un /48 entier.
+function reseau_limite(string $adresse): ?string
+{
+    if (!str_ends_with($adresse, '/64')) return null;
+    $binaire = @inet_pton(substr($adresse, 0, -3));
+    if ($binaire === false || strlen($binaire) !== 16) return null;
+    return inet_ntop(substr($binaire, 0, 6) . str_repeat("\0", 10)) . '/48';
 }

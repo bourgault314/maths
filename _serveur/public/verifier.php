@@ -346,6 +346,15 @@ if ($autorise) {
         $lignesCompteurs = (int)$pdo->query('SELECT COUNT(*) FROM compteurs')->fetchColumn();
         return "en place ($lignesCompteurs compteur(s) en cours, purgés à chaque appel)";
     });
+    // Audit du 26/12/2026 (point 3) : les échecs de tout le monde, par jour.
+    verif($lignes, "Essais refusés (codes élèves ou liens inconnus)", function () {
+        $hier = echecs_du_jour(jour_local(time() - 86400));
+        $aujourdhui = echecs_du_jour(jour_local());
+        $detail = "hier : $hier ; aujourd'hui : $aujourdhui";
+        return max($hier, $aujourdhui) > ECHECS_DU_JOUR_ALERTE
+            ? $detail . " — ATTENTION, beaucoup plus que des fautes de frappe : quelqu'un essaie peut-être des codes en masse (EXPLOITATION.md)"
+            : $detail . " (des fautes de frappe, en général ; alerte au-delà de " . ECHECS_DU_JOUR_ALERTE . ")";
+    });
     // Lot 5 (03/09/2026) : le limiteur compte les échecs PAR ADRESSE. Si le
     // serveur voyait l'adresse d'un équipement placé devant lui (équilibreur,
     // mandataire) au lieu de celle du visiteur, toute la planète partagerait
