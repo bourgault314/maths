@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Anzan × ÷ : multiplier et diviser de tête | maths&amp;go</title>
+  <meta name="description" content="Multiplications et divisions de tête, sans inscription : taille des nombres au choix, explication après chaque calcul, et des grades du 10e kyu au 10e dan.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
+  <link rel="stylesheet" href="./anzan_fois.css?v=20261226-1">
+<script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <div id="sonde-hauteur" aria-hidden="true"></div>
+    <section class="panel" id="panel">
+      <div id="ecran-reglages" class="reglages-ecran">
+        <div class="bandeau">
+          <div class="cadre-haut">
+            <a class="rond" id="lien-retour" href="../index.html?domain=nombres-calculs&amp;notion=calcul-mental" aria-label="Retour au calcul mental" title="Calcul mental"><svg viewBox="0 0 24 24" fill="none" stroke="#143451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+            <div class="titre-bloc">
+              <p class="eyebrow">Soroban</p>
+              <h1 id="titre" tabindex="-1">Anzan × ÷</h1>
+            </div>
+            <button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button>
+          </div>
+          <div class="modes onglets" role="group" aria-label="Opération">
+            <button type="button" class="onglet" data-operation="fois" aria-pressed="true"><span><b class="sig" aria-hidden="true">×</b> Multiplications</span><small>de tête, sans poser</small></button>
+            <button type="button" class="onglet" data-operation="divise" aria-pressed="false"><span><b class="sig" aria-hidden="true">÷</b> Divisions</span><small>elles tombent juste</small></button>
+          </div>
+        </div>
+        <div class="reglages-corps">
+          <div class="grille" id="grille">
+            <div class="bloc">
+              <span class="lab" id="lab-a"></span>
+              <span class="pas"><button type="button" data-pas="a" data-sens="-1" aria-label="Un chiffre de moins">−</button><output id="val-a" aria-live="polite"></output><button type="button" data-pas="a" data-sens="1" aria-label="Un chiffre de plus">+</button></span>
+            </div>
+            <div class="bloc">
+              <span class="lab" id="lab-b"></span>
+              <span class="pas"><button type="button" data-pas="b" data-sens="-1" aria-label="Un chiffre de moins">−</button><output id="val-b" aria-live="polite"></output><button type="button" data-pas="b" data-sens="1" aria-label="Un chiffre de plus">+</button></span>
+            </div>
+            <div class="bloc large">
+              <span class="lab">Temps limite <small>par calcul</small></span>
+              <span class="pas"><button type="button" data-pas="limite" data-sens="-1" aria-label="Moins de temps">−</button><output id="val-limite" aria-live="polite"></output><button type="button" data-pas="limite" data-sens="1" aria-label="Plus de temps">+</button></span>
+            </div>
+            <div class="bloc large">
+              <span class="lab" id="lab-calculs">Calculs</span>
+              <span class="options trois" role="group" aria-labelledby="lab-calculs">
+                <button type="button" class="option" data-calculs="5">5</button>
+                <button type="button" class="option" data-calculs="10">10</button>
+                <button type="button" class="option" data-calculs="20">20</button>
+              </span>
+            </div>
+            <p class="resume" id="resume-reglages"></p>
+          </div>
+          <div class="bas-pile">
+            <div class="bas">
+              <button type="button" class="primary partir" id="partir">C’est parti<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg></button>
+              <button type="button" class="secondary historique-bouton" id="vers-historique" hidden>📜 Historique</button>
+            </div>
+            <button type="button" class="bandeau-grades" id="vers-grades">
+              <span class="bg-kimono" aria-hidden="true">🥋</span>
+              <span class="bg-texte"><span class="bg-titre">Les grades</span><span class="bg-det" id="bg-det"></span></span>
+              <svg class="bg-fleche" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ecran-historique" class="historique-ecran" hidden>
+        <div class="bandeau">
+          <div class="cadre-haut">
+            <button type="button" class="rond" id="historique-retour" aria-label="Retour aux réglages" title="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="#143451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <div class="titre-bloc"><p class="eyebrow">Soroban</p><h1 id="historique-titre" tabindex="-1">Mon historique</h1></div>
+            <button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button>
+          </div>
+        </div>
+        <div class="historique-corps">
+          <p class="hist-compte" id="historique-compte"></p>
+          <ol class="liste hist-liste" id="historique-liste" aria-label="Mes séances"></ol>
+          <div class="bas"><button type="button" class="secondary" id="historique-plus" hidden>Voir les séances précédentes</button></div>
+          <button type="button" class="lien-effacer" id="historique-effacer">Effacer mon historique</button>
+          <div id="historique-confirm" class="hist-confirm" role="group" aria-labelledby="historique-confirm-texte" hidden>
+            <p id="historique-confirm-texte">Effacer tout ton historique et tes grades&nbsp;? Cette action ne peut pas être annulée.</p>
+            <div class="hist-confirm-boutons">
+              <button type="button" class="danger" id="historique-confirm-oui">Effacer</button>
+              <button type="button" class="secondary" id="historique-confirm-non">Garder</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ecran-grades" class="historique-ecran grades-ecran" hidden>
+        <div class="bandeau">
+          <div class="cadre-haut">
+            <button type="button" class="rond" id="grades-retour" aria-label="Retour aux réglages" title="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="#143451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <div class="titre-bloc"><p class="eyebrow" id="grades-eyebrow"></p><h1 id="grades-titre" tabindex="-1">Les grades</h1></div>
+            <button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button>
+          </div>
+        </div>
+        <div class="historique-corps" id="grades-liste-vue">
+          <p class="hist-compte" id="grades-compte"></p>
+          <div class="options gr-groupes trois-groupes" id="grades-groupes" role="group" aria-label="Les niveaux"></div>
+          <ol class="gr-liste" id="grades-liste" aria-label="Les grades"></ol>
+        </div>
+        <div class="fiche-grade avec-carte" id="grades-fiche-vue" hidden>
+          <p class="niv" id="fiche-niveau"></p>
+          <div class="fiche-haut avec-carte">
+            <div class="fiche-tableau">
+              <div class="options fiche-etapes" id="fiche-etapes" role="group" aria-label="Les étapes du grade" hidden></div>
+              <ol class="regles" id="fiche-regles"></ol>
+              <p class="fiche-conseil" id="fiche-conseil" hidden></p>
+            </div>
+            <div class="fiche-carte-place" id="fiche-carte-place"></div>
+          </div>
+          <div class="fiche-boutons">
+            <div>
+              <button type="button" class="secondary" id="fiche-entrainer">🎯&nbsp;M’entraîner</button>
+              <p class="fiche-note">5&nbsp;calculs corrigés un par un, sans chrono</p>
+            </div>
+            <div>
+              <button type="button" class="primary" id="fiche-passer">Je tente ▶</button>
+              <p class="fiche-note">Comme à l’examen&nbsp;: correction à la fin</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ecran-seance" class="seance" hidden>
+        <div class="bandeau">
+          <div class="jeu-haut">
+            <button type="button" class="rond" id="retour" aria-label="Arrêter la séance"><svg viewBox="0 0 24 24" fill="none" stroke="#143451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <span class="compte" id="compte" aria-live="polite"></span>
+            <span class="haut-droite"><span class="chrono-pastille" id="chrono-global" role="timer" aria-label="Temps qui reste" hidden><span aria-hidden="true">⏱</span><span id="chrono-global-s"></span></span><span class="chrono" id="chrono" hidden><span id="chrono-s"></span></span><button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button></span>
+          </div>
+        </div>
+        <div class="seance-corps">
+          <div id="vue-jeu" class="vue-jeu">
+            <div class="scene" id="scene">
+              <div class="decompte" id="decompte" hidden></div>
+              <div class="operation" id="operation" hidden></div>
+            </div>
+            <div class="zone-rep" id="zone-rep" hidden>
+              <output class="case vide" id="case" aria-label="Ta réponse"></output>
+              <div class="keypad" id="keypad">
+                <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+                <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+                <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+                <button type="button" data-key="clear">Effacer</button><button type="button" data-key="0">0</button><button type="button" data-key="backspace" aria-label="Effacer le dernier chiffre"><svg viewBox="0 0 26 20" fill="none" stroke="#2c4a63" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h15v16H8L2 10z"/><path d="M12 7l6 6M18 7l-6 6" stroke-linecap="round"/></svg></button>
+              </div>
+              <div class="valider rangee" id="rangee-valider"><button type="button" class="secondary revoir" id="passer" hidden>Passer →</button><button type="button" class="primary" id="valider" disabled>Valider</button></div>
+              <p class="astuce astuce-clavier">Au clavier&nbsp;: les chiffres, <kbd>⌫</kbd> et <kbd>Entrée</kbd></p>
+            </div>
+          </div>
+
+          <div id="vue-correction" class="correction" hidden>
+            <div class="centre">
+              <div class="verdict" id="verdict"></div>
+              <div class="calcul" id="bloc-calcul">
+                <button type="button" class="tete" id="voir-calcul" aria-expanded="false" aria-controls="suite"><span>Comment faire</span><span aria-hidden="true" id="voir-calcul-fleche">▾</span></button>
+                <div class="suite etapes-calcul" id="suite" hidden></div>
+              </div>
+            </div>
+            <div class="bas">
+              <button type="button" class="primary" id="suivant">Calcul suivant →</button>
+              <p class="astuce astuce-clavier"><kbd>Entrée</kbd> pour continuer</p>
+            </div>
+          </div>
+
+          <div id="vue-fin" class="fin" hidden>
+            <div class="fin-grade" id="fin-grade" hidden>
+              <div class="emoji" id="fin-grade-emoji" aria-hidden="true"></div>
+              <div class="et-pips" id="fin-grade-pips" aria-hidden="true" hidden></div>
+              <div class="titre-fin" id="fin-grade-titre"></div>
+              <div class="fin-grade-corps">
+                <div class="fin-carte" id="fin-grade-carte" hidden></div>
+                <div class="fin-grade-bilan">
+                  <div class="fin-grade-note">
+                    <div class="score" id="fin-grade-score"></div>
+                    <div class="points" id="fin-grade-points" aria-hidden="true"></div>
+                    <div class="ouvert" id="fin-grade-ouvert" hidden></div>
+                    <p class="sous" id="fin-grade-sous" hidden></p>
+                  </div>
+                  <div class="actions" id="fin-grade-actions">
+                    <button type="button" class="secondary" id="fin-grade-a"></button>
+                    <button type="button" class="primary" id="fin-grade-b"></button>
+                  </div>
+                  <button type="button" class="lien-calculs" id="fin-grade-calculs" aria-expanded="false" aria-controls="liste">Voir mes calculs</button>
+                </div>
+              </div>
+            </div>
+            <div class="tete-fin">
+              <div class="score" id="score"></div>
+              <span class="tag" id="tag-fin"></span>
+              <p class="fin-temps" id="fin-temps" hidden></p>
+            </div>
+            <ol class="liste" id="liste"></ol>
+            <div class="actions" id="fin-actions">
+              <button type="button" class="secondary" id="vers-reglages"></button>
+              <button type="button" class="primary" id="rejouer">Rejouer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./anzan_fois_core.js?v=20261226-1"></script>
+  <script src="./anzan_fois_parcours.js?v=20261226-1"></script>
+  <script src="./anzan_fois.js?v=20261226-1"></script>
+</body>
+</html>
