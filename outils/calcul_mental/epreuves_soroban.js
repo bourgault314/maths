@@ -10,7 +10,7 @@
   const LETTRES = {colonnes: "A", fois: "B", divise: "C"};
   const hasard = () => C.NUMERO_MIN + Math.floor(Math.random() * (C.NUMERO_MAX - C.NUMERO_MIN + 1));
 
-  const etat = {epreuve: "boulier", kyu: "10", type: "complete", feuilles: 1, corrige: true, numero: hasard(), page: 0};
+  const etat = {epreuve: "soroban", kyu: "10", type: "complete", feuilles: 1, corrige: true, numero: hasard(), page: 0};
   // Un lien peut ouvrir une feuille précise : ?epreuve=tete&kyu=6&feuille=fois&n=12345
   const adresse = new URLSearchParams(location.search);
   if (C.EPREUVES[adresse.get("epreuve")]) etat.epreuve = adresse.get("epreuve");
@@ -34,7 +34,7 @@
     return p.length === 1 ? ["complete"] : ["complete", ...p];
   };
   const estDebut = () => C.partiesDe(etat.epreuve, etat.kyu).length === 1;
-  const mode = () => (etat.epreuve === "boulier" ? "au boulier" : "de tête");
+  const mode = () => (etat.epreuve === "soroban" ? "au soroban" : "de tête");
   const nomKyu = () => C.kyuDe(etat.kyu).nom.replace(" ", I);
 
   // ------------------------------------------------------------- les morceaux d'une feuille
@@ -43,7 +43,7 @@
   const avecVirgules = () => Boolean(C.regleDe(etat.epreuve, etat.kyu).virgules);
   const avecMoins = l => l.some(c => c.termes.some(x => x < 0));
   const nomColonnes = l => (avecMoins(l) ? "Additions et soustractions" : "Additions");
-  const auxEuros = () => etat.epreuve === "boulier" && bareme().minutes === 30;
+  const auxEuros = () => etat.epreuve === "soroban" && bareme().minutes === 30;
 
   function pied(n, corrige) {
     const m = document.createElement("img");
@@ -181,13 +181,13 @@
 
   // ------------------------------------------------------------- le corrigé
   function sommes(liste, debut) {
-    const g = el("div", "sommes");
+    const g = el("div", liste.some(c => c.resultat.n > 9999999999) ? "sommes longues" : "sommes");
     g.style.setProperty("--col", liste.length === 50 ? 10 : 5);
     liste.forEach((c, i) => g.append(el("div", "", el("b", "", String(debut + i)), C.reponse(auxEuros() ? {...c, euros: true} : c))));
     return g;
   }
   function solutions(liste, quoi, debut, rang) {
-    const t = el("table", "calculs");
+    const t = el("table", liste.some(c => C.reponse(c).length > 15) ? "calculs longs" : "calculs");
     t.style.setProperty("--rang", `${rang}mm`);
     liste.forEach((c, i) => t.append(el("tr", i && i % 10 === 0 ? "moitie" : "", el("td", "", String(debut + i)), el("td", "", operation(c, quoi)), el("td", "", C.reponse(c)))));
     return t;

@@ -18,11 +18,11 @@
     {cle: "p2", nom: "pré-2e kyu", jp: "準二級"}, {cle: "2", nom: "2e kyu", jp: "二級"}, {cle: "p1", nom: "pré-1er kyu", jp: "準一級"},
     {cle: "1", nom: "1er kyu", jp: "一級"}
   ];
-  // Au boulier. colonnes : [combien, nombres, chiffres], soustractions par colonne
+  // Au soroban. colonnes : [combien, nombres, chiffres], soustractions par colonne
   // (colonnes 3, 5, 7 et 9). fois / divise : [combien, chiffres du 1er, chiffres du
   // 2e] — en division, le diviseur puis le résultat. virgules : combien, par
   // moitié (sans unité, puis en euros).
-  const BOULIER = {
+  const SOROBAN = {
     "10": {colonnes: [[10, 5, 2]], moins: 1, fois: [[20, 2, 1]], divise: null, minutes: 20, seuil: 60},
     "9": {colonnes: [[10, 5, 2]], moins: 1, fois: [[20, 2, 1]], divise: null, minutes: 20, seuil: 120},
     "8": {colonnes: [[10, 8, 2]], moins: 2, fois: [[10, 3, 1]], divise: [[10, 1, 2]], minutes: 20, seuil: 120},
@@ -52,7 +52,7 @@
     "p1": {colonnes: [[10, 7, 3], [10, 10, 3]], fois: [[15, 2, 2], [8, 2, 3], [7, 3, 2]], divise: [[15, 2, 2], [8, 2, 3], [7, 3, 2]], ordre: true, seuil: 400},
     "1": {colonnes: [[20, 10, 3]], fois: [[15, 3, 2], [15, 2, 3]], divise: [[15, 2, 3], [15, 3, 2]], seuil: 400}
   };
-  const EPREUVES = {boulier: BOULIER, tete: TETE};
+  const EPREUVES = {soroban: SOROBAN, tete: TETE};
   const AVEC_PROBLEMES = ["p3", "3", "p2", "2", "p1", "1"];
   const PARTIES = ["colonnes", "fois", "divise"];
   const NUMERO_MIN = 10000, NUMERO_MAX = 99999, FEUILLES_MAX = 30;
@@ -336,7 +336,7 @@
   const regleDe = (epreuve, kyu) => EPREUVES[epreuve][kyu];
   function partiesDe(epreuve, kyu) {
     const g = regleDe(epreuve, kyu);
-    return [...PARTIES.filter(p => g[p]), ...(epreuve === "boulier" && AVEC_PROBLEMES.includes(kyu) ? ["problemes"] : [])];
+    return [...PARTIES.filter(p => g[p]), ...(epreuve === "soroban" && AVEC_PROBLEMES.includes(kyu) ? ["problemes"] : [])];
   }
   function partie(epreuve, kyu, numero, quoi, serie = 1) {
     const r = hasardDe(`${epreuve}|${kyu}|${numero}|${quoi}|${serie}`);

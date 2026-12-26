@@ -13,6 +13,10 @@ export const SEO_TEXTES = {
     title: "Flash anzan en ligne : calcul mental au soroban",
     description: "Entraînement à l’anzan en français, sans inscription : additions et soustractions, vitesse au choix, nombres en flash ou en colonne, et 40 grades du 20e kyu au 20e dan."
   },
+  "outils/calcul_mental/epreuves_soroban.html": {
+    title: "Épreuves de soroban à imprimer, du 10e au 1er kyu",
+    description: "Feuilles d’examen de soroban à imprimer, en français : additions, multiplications, divisions et problèmes, avec le soroban ou de tête, avec le corrigé."
+  },
   "outils/calcul_mental/anzan_fois.html": {
     title: "Multiplication et division de tête : anzan en ligne",
     description: "Multiplications et divisions de tête, en français et sans inscription : taille des nombres au choix, explication après chaque erreur, et des grades du 10e kyu au 10e dan."
