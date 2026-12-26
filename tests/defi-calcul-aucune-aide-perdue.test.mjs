@@ -18,6 +18,10 @@ const EN_LIGNE = JSON.parse(lire("./defi-calcul-aides-en-ligne-20261223.json")).
 // Enlevé exprès le 25/12 : à A2-6 (248 + □ = 250), les jetons et leurs places
 // vides, puis la droite, remplacent le tableau des rangs.
 EN_LIGNE["A2-6"] = EN_LIGNE["A2-6"].filter(nom => nom !== "tableau-rang");
+// Enlevé exprès le 25/12 (Gwenaël : « c'est validé pour ce que tu proposes à
+// la place ») : là où une dizaine passe, le calcul en ligne montre l'échange
+// que le tableau cachait (79 + 1 = 70 + 9 + 1 ; 8,19 + 0,06 = 8,2 + 0,05).
+for (const [cle, dessin] of [["A2-1", "tableau-rang"], ["A8-2", "tableau-rang"], ["D4-3", "numeration"]]) EN_LIGNE[cle] = EN_LIGNE[cle].filter(nom => nom !== dessin);
 const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
 const morceau = (debut, fin) => {
   const i = page.indexOf(debut);

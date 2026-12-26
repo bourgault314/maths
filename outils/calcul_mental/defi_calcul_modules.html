@@ -110,8 +110,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261225-9">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261225-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261226-2">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -444,18 +444,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261225-6"></script>
-  <script src="./defi_calcul_problemes.js?v=20261225-6"></script>
-  <script src="./defi_calcul_core.js?v=20261225-6"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261225-6"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261225-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261225-6"></script>
-  <script src="./defi_calcul_retenir.js?v=20261225-6"></script>
-  <script src="./defi_calcul_rappels.js?v=20261225-6"></script>
-  <script src="./defi_calcul_fiche.js?v=20261225-6"></script>
-  <script src="./defi_calcul_types.js?v=20261225-6"></script>
-  <script src="./defi_calcul_animations.js?v=20261225-6"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261225-6"></script>
+  <script src="./defi_calcul_enonces.js?v=20261226-3"></script>
+  <script src="./defi_calcul_problemes.js?v=20261226-3"></script>
+  <script src="./defi_calcul_core.js?v=20261226-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261226-3"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261226-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261226-3"></script>
+  <script src="./defi_calcul_retenir.js?v=20261226-3"></script>
+  <script src="./defi_calcul_rappels.js?v=20261226-3"></script>
+  <script src="./defi_calcul_fiche.js?v=20261226-3"></script>
+  <script src="./defi_calcul_types.js?v=20261226-3"></script>
+  <script src="./defi_calcul_animations.js?v=20261226-3"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261226-3"></script>
   <script>
     (() => {
       "use strict";
@@ -6704,7 +6704,7 @@
       // barres.)
       const DETAIL_APPRENDS = Object.freeze({perles: "avec les perles et la droite", "perles-tableau": "avec les perles et le tableau de numération",
         // (Planche N12, 19/12/2026 : A11-2 apprend avec les perles, puis en ligne, 50 − 2 = 40 + 10 − 2.)
-        "perles-ligne": "avec les perles et le calcul en ligne",
+        "perles-ligne": "avec les perles et le calcul en ligne", "en-ligne": "avec le calcul en ligne",
         "perles-deux-barres": "avec les perles et les deux barres", "perles-barres": "avec les perles et le schéma en barres", glisse: "avec le glisse-nombres et le tableau", aucun: "avec la droite", barres: "avec le schéma en barres", bande: "avec la bande de la table", rectangle: "avec le rectangle",
         toucher: "en touchant le calcul à faire", carre: "avec le carré de 100", "carre-op": "avec les carrés de 100", numeration: "avec le tableau de numération", jetons: "avec le tableau à jetons", bandes: "avec les bandes de fractions", "deux-barres": "avec les deux barres", facteurs: "en regroupant les facteurs", partage: "en décomposant le nombre", fleches: "avec les flèches au numérateur et au dénominateur",
         billes: "avec les billes"});
@@ -6713,7 +6713,7 @@
       // bande ; M8 : le rectangle ; C3 : les deux barres ; M10, M12, D1-3).
       // Modules lot 6b : F3-3 (pas de billes), le schéma du tout et de ses parts.
       const OUTILS_IMAGE = Object.freeze({barres: "barres", "barres-fois": "barres", parts: "barres", "barre-droite": "barres", "tout-parts": "barres", "bandes-droite": "bandes", bande: "bande", rectangle: "rectangle", "deux-barres": "deux-barres", facteurs: "facteurs", partage: "partage", numeration: "numeration",
-        "tableau-rang": "numeration", "fois-fraction": "fleches", "fois-fractions": "fleches"});
+        "tableau-rang": "numeration", "decimaux-en-ligne": "en-ligne", "fois-fraction": "fleches", "fois-fractions": "fleches"});
       function outilApprends(apprends) {
         if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "tableau-rang") return "perles-tableau";
         if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "decimaux-en-ligne") return "perles-ligne";
@@ -8981,26 +8981,46 @@
         : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛])?\s*[=≈]\s*□$/u, ""));
       const phraseFinie = t => (/[.!?…]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
       const reponseDans = (dit, ligne) => [...ligne.querySelectorAll(".expected-answer")].some(r => r.textContent.trim() && (` ${dit} `.match(/[\d,\u202f]+/g) || []).includes(r.textContent.trim()));
-      // Pendant les calculs d'un type : l'exemple du début, puis retour au
-      // même calcul. (Le même calcul que l'exemple : il compte comme aidé.)
+      // Pendant les calculs d'un type, « On fait ensemble » anime LE CALCUL EN
+      // COURS, une correction animée ; au retour, un autre calcul du même
+      // type. Le calcul montré ne compte ni juste, ni faux. (Gwenaël,
+      // 25/12/2026 : « ça aurait été bien que ça soit adapté à l'exemple qui
+      // est en cours ».) Pour revenir à l'exemple du début, puis au même
+      // calcul : `false`.
+      const MONTRER_LE_CALCUL_EN_COURS = true;
       function revoirEnsemble() {
         const serie = state.serie;
         if (!state.running || !serie || !serie.points || state.waitingForContinue) return;
         const q = serie.questions[serie.index], exemple = calculDExemple(cleDe(serie.module, serie.niveau), serie.type);
         if (exemple && exemple.texte === q.calcul.texte) q.aideVue = true;
+        const enCours = MONTRER_LE_CALCUL_EN_COURS ? q.calcul : null;
         const lecture = {eleve: changementsDEleve, epoque: epoqueDuParcours()};
         const retour = () => {
           if (changementsDEleve !== lecture.eleve || epoqueDuParcours() !== lecture.epoque) { versAccueil(); return; }
-          japEcran = null; state.serie = serie; state.running = true; show("play"); reposerQuestion(serie);
+          japEcran = null; state.serie = serie; state.running = true; show("play");
+          if (enCours) poserUnAutre(serie, q); else reposerQuestion(serie);
         };
         retourDeLExemple = retour;
-        montrerExemple(serie.module, serie.niveau, serie.type, "Revenir au calcul", retour);
+        montrerExemple(serie.module, serie.niveau, serie.type, enCours ? "Un autre calcul" : "Revenir au calcul", retour, "On te montre", enCours);
         retourDeLExemple = null;
       }
+      // Un autre calcul à la place de celui qu'on vient de lui montrer, dans le
+      // même onglet. (S'il n'y en a pas d'autre, un fait par cœur seul dans son
+      // cas : le même revient, et compte comme aidé.)
+      function poserUnAutre(serie, q) {
+        const suivant = nouveauCalcul(serie, q.casCle);
+        serie.questions[serie.index] = Object.assign(suivant, {reprise: q.reprise}, suivant.calcul.texte === q.calcul.texte ? {aideVue: true} : {});
+        renderQuestion();
+        ajusterEchelle();
+      }
       let retourDeLExemple = null;
-      function montrerExemple(id, n, type, bouton, action, titre = "On te montre") {
+      // (`enCours` : le calcul que l'élève a sous les yeux, au lieu de l'exemple.)
+      function montrerExemple(id, n, type, bouton, action, titre = "On te montre", enCours = null) {
         const cle = cleDe(id, n);
-        const calcul = calculDExemple(cle, type);
+        const exemple = calculDExemple(cle, type);
+        const calcul = enCours || exemple;
+        // (La phrase écrite pour l'exemple, avec ses nombres, ne va qu'à lui.)
+        const phraseDuType = type.phrase && !(enCours && /\d/.test(type.phrase) && enCours.texte !== (exemple || {}).texte) ? type.phrase.split("𝑥").join((enCours && enCours.lettre) || "𝑥") : "";
         if (!calcul) { action(); return; }
         const zone = document.createElement("div");
         zone.className = "jap-exemple";
@@ -9036,7 +9056,7 @@
         // (Un schéma qui s'explique lui-même — des étapes écrites — n'a pas
         // besoin de la phrase de la leçon en plus.)
         const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution && lecon.represente.texte === calcul.texte ? lecon.represente.solution.phrase || "" : "";
-        const dit = type.phrase || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
+        const dit = phraseDuType || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
         if (etapes) {
           // (Une étape sans phrase : la phrase de la méthode, si elle ne donne
           // pas la réponse ; sinon elle attend la fin.)
@@ -9066,7 +9086,7 @@
         const mots = t => (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []);
         const ecrits = new Set(mots([...zone.querySelectorAll("svg text")].map(x => x.textContent).join(" ")));
         const siens = mots(dit);
-        const dejaDit = !type.phrase && siens.length > 3 && siens.filter(m => ecrits.has(m)).length >= siens.length * .75;
+        const dejaDit = !phraseDuType && siens.length > 3 && siens.filter(m => ecrits.has(m)).length >= siens.length * .75;
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
@@ -9229,6 +9249,8 @@
         const zone = document.createElement("div");
         zone.className = "jap-cours";
         zone.append(carteDeLaFiche(cleDe(id, n)));
+        const faits = tousLesFaits(cleDe(id, n));
+        if (faits) zone.querySelector(".dc-retenir").append(faits);
         // (« Revoir les étapes » : le dessin de la carte se refait, étape par
         // étape, avec la phrase de chacune. Demande de Gwenaël, 25/12/2026.)
         const {apprends} = CORE.niveauDe(cleDe(id, n)).niveau;
@@ -9319,7 +9341,7 @@
         const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
         const serrerLaCarte = () => {
           zone.style.zoom = "";
-          for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
+          for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : zone.querySelector(".dc-faits") ? 0.68 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
           // (Le bouton restait sous l'écran, L2-4 : le dessin se serre à son tour.)
           const grand = [...zone.querySelectorAll(".dc-aide > svg")].sort((a, b) => b.clientHeight - a.clientHeight)[0];
           // (Jusqu'aux trois cinquièmes ; plus bas seulement si tout reste lisible.)
@@ -10838,6 +10860,45 @@
       // (le socle des textes) et « Je le retrouve » (le reste, chaque bloc
       // avec le petit calcul qui y mène) ; une carte sans « Je le retrouve »
       // n'a pas de titre de partie.
+      // Tous les faits d'une étoile par cœur, sous la règle (À retenir) :
+      // defi_calcul_retenir.js dit lesquels et comment.
+      function tousLesFaits(cle) {
+        const faits = RETENIR && RETENIR.faits ? RETENIR.faits(cle) : null;
+        if (!faits) return null;
+        const bloc = document.createElement("div");
+        bloc.className = "dc-faits";
+        const titre = document.createElement("p");
+        titre.className = "dc-faits-titre";
+        titre.textContent = "À apprendre par cœur";
+        bloc.append(titre);
+        if (faits.coeur || faits.liste) {
+          const coeur = faits.liste ? {titre: "", blocs: [faits]} : CORE.carteParCoeur(cle);
+          const carte = carteParCoeur(faits.blocs ? Object.assign({}, coeur, {blocs: coeur.blocs.slice(0, faits.blocs)}) : coeur);
+          const [nom] = carte.querySelectorAll(".dc-coeur-titre");
+          if (/^Sous |^Sur /.test(nom.textContent)) titre.textContent = nom.textContent;
+          nom.remove();
+          carte.querySelectorAll(".dc-coeur-partie, .dc-coeur-chemin").forEach(e => e.remove());
+          bloc.append(...carte.childNodes);
+          bloc.classList.add("dc-coeur");
+          return bloc;
+        }
+        const groupes = document.createElement("div");
+        groupes.className = `dc-faits-groupes${faits.groupes.length > 1 ? " plusieurs" : ""}`;
+        faits.groupes.forEach(colonne => {
+          const col = document.createElement("div");
+          colonne.forEach(paires => {
+            const groupe = document.createElement("div");
+            groupe.className = "dc-faits-groupe";
+            const somme = (a, b) => { const e = document.createElement("span"); e.textContent = soude(`${a} + ${b} = ${a + b}`); return e; };
+            groupe.classList.toggle("sans-envers", paires.every(([a, b]) => a === b));
+            paires.forEach(([a, b]) => groupe.append(somme(a, b), ...(a !== b ? [somme(b, a)] : paires.every(([x, y]) => x === y) ? [] : [document.createElement("span")])));
+            col.append(groupe);
+          });
+          groupes.append(col);
+        });
+        bloc.append(groupes);
+        return bloc;
+      }
       function carteParCoeur(coeur) {
         const carte = document.createElement("div");
         carte.className = "dc-coeur";
@@ -13981,7 +14042,7 @@
       // Après un J'apprends arrêté : ce que l'élève retrouvera demain.
       // (Lot correctif du 29/11 : « perles-deux-barres » et « perles-barres »
       // manquaient — la ligne disait « ✓ fait » sans nom d'étape.)
-      const REPRISE = Object.freeze({perles: "avec les perles", "perles-tableau": "avec les perles", "perles-ligne": "avec les perles", "perles-deux-barres": "avec les perles", "perles-barres": "avec les perles", glisse: "avec le glisse-nombres", aucun: "avec la droite", barres: "avec le schéma en barres", bande: "avec la bande de la table", rectangle: "avec le rectangle",
+      const REPRISE = Object.freeze({perles: "avec les perles", "perles-tableau": "avec les perles", "perles-ligne": "avec les perles", "en-ligne": "avec le calcul en ligne", "perles-deux-barres": "avec les perles", "perles-barres": "avec les perles", glisse: "avec le glisse-nombres", aucun: "avec la droite", barres: "avec le schéma en barres", bande: "avec la bande de la table", rectangle: "avec le rectangle",
         toucher: "en touchant le calcul à faire", carre: "avec le carré de 100", "carre-op": "avec les carrés de 100", numeration: "avec le tableau de numération", jetons: "avec le tableau à jetons", bandes: "avec les bandes de fractions", "deux-barres": "avec les deux barres", facteurs: "en regroupant les facteurs", partage: "en décomposant le nombre", fleches: "avec les flèches",
         billes: "avec les billes"});
 
