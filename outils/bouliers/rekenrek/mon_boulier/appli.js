@@ -1201,8 +1201,8 @@
   // Autant de billes que de canards : tous de la même couleur et en désordre, pour qu'on les compte.
   function lesCanards() {
     const { places, nombre } = etat.serie;
-    const un = (k) => `<g transform="translate(${(k % 6) * 25 + ((k * 7) % 5)} ${Math.floor(k / 6) * 25 + ((k * 5) % 4)}) scale(.5)">${CANARD("#f9c23c")}</g>`;
-    return `<div class="troupe"><svg viewBox="0 0 152 52" aria-hidden="true">${places.map(un).join("")}</svg><span class="etiquette">${fini() ? nombre : ""}</span></div>`;
+    const un = (k) => `<g transform="translate(${(k % 6) * 25 + ((k * 7) % 5)} ${Math.floor(k / 6) * 25 + ((k * 5) % 4)}) scale(.46)">${CANARD("#f9c23c")}</g>`;
+    return `<div class="troupe"><svg viewBox="-2 0 155 52" aria-hidden="true">${places.map(un).join("")}</svg><span class="etiquette">${fini() ? nombre : ""}</span></div>`;
   }
 
   // Je compare : deux bouliers, on touche celui qu'on choisit ; les nombres se montrent après, ou d'abord si c'est de tête.
