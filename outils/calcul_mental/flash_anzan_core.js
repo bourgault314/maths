@@ -57,6 +57,11 @@
     colonne: Object.freeze({operations: "plusmoins", chiffresMin: 3, chiffresMax: 3, nombres: 8, limite: 0, calculs: 10})
   });
 
+  // Le Flash proposé à qui n'a encore rien réglé (26/12/2026) : facile, pour
+  // ne pas tout rater au premier « C'est parti ». À part de DEFAUTS, qui
+  // répare des réglages abîmés et que le serveur recopie : lui ne bouge pas.
+  const DEPART_FLASH = Object.freeze({operations: "plus", chiffresMin: 1, chiffresMax: 1, nombres: 5, temps: 15, calculs: 10, son: "bip"});
+
   // ---------------------------------------------------------------------
   // Les cartes des grades (lot « anzan-cartes », 07/11/2026)
   // ---------------------------------------------------------------------
@@ -1424,6 +1429,7 @@
     SONS,
     OPERATIONS,
     DEFAUTS,
+    DEPART_FLASH,
     normaliser,
     pas,
     changerChiffres,
