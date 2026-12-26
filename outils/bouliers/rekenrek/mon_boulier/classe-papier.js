@@ -47,12 +47,13 @@
   const somme = (a, b, t, classe) => (classe === 0 ? ligne(a, "et", b, '<span class="colle">, c’est</span>', t) : ligne(a, "+", b, "=", t));
   const aEcrire = (texte = "") => `<i class="a-ecrire${texte ? " trouve" : ""}">${texte}</i>`;
   const rond = (tout, a, b) => `<span class="tout-parties"><svg viewBox="0 0 60 36"><path d="M26 12L14 24M34 12L46 24" stroke="${ENCRE}" stroke-width="1"/></svg><i class="rond tout">${tout}</i><i class="rond gauche">${a}</i><i class="rond droit">${b}</i></span>`;
-  function droite(debut, { fleche = null, reponse = false, bouts = true, ecrit = null } = {}) {
+  function droite(debut, { fleche = null, reponse = false, bouts = true, donne = null, ecrit = null } = {}) {
     const x = (i) => 8 + 9 * i;
     const couleur = reponse ? "#08706c" : ENCRE;
-    return `<svg class="droite" viewBox="0 0 106 34"><path d="M3 17h99M98 13.500l4.500 3.500-4.500 3.500" fill="none" stroke="${ENCRE}" stroke-width="1"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${x(i)} ${i % 5 ? 15 : 13.500}v${i % 5 ? 4 : 7}" stroke="${ENCRE}" stroke-width=".9"/>`).join("")}${bouts ? [0, 10].map((i) => `<text x="${x(i)}" y="30" text-anchor="middle">${debut + i}</text>`).join("") : [0, 10].map((i) => `<rect x="${x(i) - 7}" y="22.500" width="14" height="10.500" rx="2" fill="#fff" stroke="#8ba0b5" stroke-width=".7"/>${ecrit ? `<text class="trouve" x="${x(i)}" y="30.500" text-anchor="middle">${debut + i}</text>` : ""}`).join("")}${fleche === null ? "" : `<path d="M${x(fleche)} 1.500v9M${x(fleche) - 2.6} 7.500l2.600 3.200 2.600-3.200" fill="none" stroke="${couleur}" stroke-width="1.600" stroke-linecap="round"/>`}${ecrit && fleche % 10 ? `<text class="trouve" x="${x(fleche)}" y="27" text-anchor="middle">${debut + fleche}</text>` : ""}</svg>`;
+    return `<svg class="droite" viewBox="0 0 106 34"><path d="M3 17h99M98 13.500l4.500 3.500-4.500 3.500" fill="none" stroke="${ENCRE}" stroke-width="1"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${x(i)} ${i % 5 ? 15 : 13.500}v${i % 5 ? 4 : 7}" stroke="${ENCRE}" stroke-width=".9"/>`).join("")}${bouts ? [0, 10].map((i) => `<text x="${x(i)}" y="30" text-anchor="middle">${debut + i}</text>`).join("") : [0, 10].map((i) => (donne !== null && debut + i !== donne ? `<text x="${x(i)}" y="30.500" text-anchor="middle">${debut + i}</text>` : `<rect x="${x(i) - 7}" y="22.500" width="14" height="10.500" rx="2" fill="#fff" stroke="#8ba0b5" stroke-width=".7"/>${ecrit ? `<text class="trouve" x="${x(i)}" y="30.500" text-anchor="middle">${debut + i}</text>` : ""}`)).join("")}${fleche === null ? "" : `<path d="M${x(fleche)} 1.500v9M${x(fleche) - 2.6} 7.500l2.600 3.200 2.600-3.200" fill="none" stroke="${couleur}" stroke-width="1.600" stroke-linecap="round"/>`}${ecrit && fleche % 10 ? `<text class="trouve" x="${x(fleche)}" y="27" text-anchor="middle">${debut + fleche}</text>` : ""}</svg>`;
   }
-  const bande = (n = null, ecrit = "") => `<span class="bande">${Array.from({ length: 10 }, (_, i) => `<b class="${i + 1 === n ? "ici" : ""}">${i + 1 === n ? ecrit : [1, 5, 10].includes(i + 1) ? i + 1 : ""}</b>`).join("")}</span>`;
+  // « place » : le nombre à placer. Sa case reste vide, même quand elle porte d'habitude un repère.
+  const bande = (palier, n = null, ecrit = "", place = 0) => `<span class="bande">${Array.from({ length: Math.min(10, palier) }, (_, i) => `<b class="${i + 1 === n ? "ici" : ""}">${i + 1 === n ? ecrit : [1, 5, 10].includes(i + 1) && i + 1 !== place ? i + 1 : ""}</b>`).join("")}</span>`;
   const cadres = (cases, n = 0, bleu = false) => `<span class="cadres">${Array.from({ length: cases / 10 }, (_, k) => `<svg viewBox="0 0 101 41">${Array.from({ length: 10 }, (__, i) => { const [x, y] = [0.5 + 20 * (i % 5), 0.5 + 20 * Math.floor(i / 5)]; return `<rect x="${x}" y="${y}" width="20" height="20" fill="#fff" stroke="${ENCRE}" stroke-width="1"/>${10 * k + i < n ? `<circle cx="${x + 10}" cy="${y + 10}" r="7.500" fill="${i < 5 ? "#e23b3b" : bleu ? "#8cc3ee" : "#fff"}" stroke="${ENCRE}" stroke-width=".9"/>` : ""}`; }).join("")}</svg>`).join("")}</span>`;
 
   // ---- Les images du nombre du jour, au tableau comme sur papier ----
@@ -61,7 +62,7 @@
   const LEVES = [[], [1], [1, 2], [1, 2, 3], [1, 2, 3, 4], [0, 1, 2, 3, 4]];
   const IMAGES = {
     doigts: (n) => (n === null ? [5, 5] : parts(n)).map((x, i, l) => uneMain({ doigts: LEVES[x], miroir: l.length > 1 && i === 0 })).join(""),
-    des: (n) => (n === null ? [0, 0] : n === 6 ? [6] : parts(n)).map((x) => (x ? unDe({ points: x }) : `<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="20" fill="#fff" stroke="${ENCRE}" stroke-width="3.5"/></svg>`)).join(""),
+    des: (n) => (n === null ? [0, 0] : n <= 6 ? [n, 0] : parts(n)).map((x) => (x ? unDe({ points: x }) : `<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="20" fill="#fff" stroke="${ENCRE}" stroke-width="3.5"/></svg>`)).join(""),
     canards: (n, bleu) => `<svg viewBox="-3 0 250 98">${Array.from({ length: 10 }, (_, i) => `<g transform="translate(${50 * (i % 5)} ${50 * Math.floor(i / 5)})"${n !== null && i >= n ? ' opacity=".25"' : ""}>${CANARD(i < 5 ? "#ef7a7a" : bleu ? "#8cc3ee" : "#fff")}</g>`).join("")}</svg>`,
     // Une barre pour dix, un rond pour un.
     dessin: (n) => { if (n === null) return ""; const [d, r] = [Math.floor(n / 10), n % 10]; const large = 14 * d + 14 * Math.min(5, r) + 6; return `<svg viewBox="0 0 ${large} 64">${Array.from({ length: d }, (_, i) => `<rect x="${14 * i + 2}" y="2" width="10" height="60" fill="#f6b26b" stroke="${ENCRE}" stroke-width="1"/>${Array.from({ length: 9 }, (__, k) => `<path d="M${14 * i + 2} ${6 * k + 8}h10" stroke="${ENCRE}" stroke-width=".6"/>`).join("")}`).join("")}${Array.from({ length: r }, (_, i) => `<circle cx="${14 * d + 10 + 14 * (i % 5)}" cy="${r > 5 ? 24 + 16 * Math.floor(i / 5) : 32}" r="5" fill="#f6b26b" stroke="${ENCRE}" stroke-width="1"/>`).join("")}</svg>`; },
@@ -78,7 +79,7 @@
     if (n !== null) return C.CASES[genre].titre({ n, classe, palier });
     if (genre === "lire") return "Construis-le";
     if (genre === "cadre") return `Cadre à ${palier > 10 ? 20 : 10} cases`;
-    if (genre === "completer") return palier === 20 ? "Complète à 10 ou à 20" : palier === 59 ? "Complète à la dizaine suivante" : `Complète à ${palier}`;
+    if (genre === "completer") return palier === 20 || palier === 59 ? "Complète à la dizaine suivante" : `Complète à ${palier}`;
     return genre === "savoir" ? `Qu’est-ce que tu sais sur ${boite()} ?` : C.CASES[genre].titre({ n: 0, classe, palier });
   }
   function caseDuJour(genre, n, reglage, vu) {
@@ -93,19 +94,19 @@
       case "lire": return n === null ? billes() : boulier(pose(n, palier), { poussees: true, bleu });
       case "construire": return billes(n && pose(n, palier));
       case "autrement": return billes(n && (M.facons(n, 2, 10).filter((f) => f.join() !== pose(n, 20).join()).at(-1) || pose(n, 20)));
-      case "ecrire": return classe === 0 ? `<span class="modeles">${Array.from({ length: palier > 10 ? 20 : 10 }, (_, i) => `<b>${chiffres(i + 1)}</b>`).join("")}</span>` : `<i class="boite haute${vu ? " trouve" : ""}">${vu ? n : ""}</i>`;
+      case "ecrire": return classe === 0 ? `<span class="modeles">${Array.from({ length: Math.min(20, palier) }, (_, i) => `<b>${chiffres(i + 1)}</b>`).join("")}</span>` : `<i class="boite haute${vu ? " trouve" : ""}">${vu ? n : ""}</i>`;
       case "cadre": return cadres(n === null ? (palier > 10 ? 20 : 10) : n > 10 ? 20 : 10, vu ? n : 0, bleu);
       case "completer": { const but = n === null ? ([20, 59].includes(palier) ? "" : palier) : C.but(n, palier); return somme(D, T(but - n), boite(but, false), classe); }
       case "lettres": return aEcrire(vu ? mot(n) : "");
       case "double": return (palier <= 20 ? billes(n && [n, n]) : "") + somme(D, D, T(2 * n), classe);
       case "moitie": return somme(T(n / 2), T(n / 2), D, classe);
       case "partage": return rond(N, vu ? `<em>${a}</em>` : "", vu ? `<em>${b}</em>` : "");
-      case "barres": return `<span class="barres"><i>${N}</i><span><i>${vu ? `<em>${a}</em>` : ""}</i><i>${vu ? `<em>${b}</em>` : ""}</i></span></span>`;
+      case "barres": return `<span class="barres"><i>${N}</i><span><i${vu ? ` style="flex-grow:${Math.max(a, n / 4)}"` : ""}>${vu ? `<em>${a}</em>` : ""}</i><i${vu ? ` style="flex-grow:${Math.max(b, n / 4)}"` : ""}>${vu ? `<em>${b}</em>` : ""}</i></span></span>`;
       case "famille": return `<span class="famille">${ligne(T(a), "+", T(b), "=", D)}${ligne(T(b), "+", T(a), "=", D)}${ligne(D, "−", T(a), "=", T(b))}${ligne(D, "−", T(b), "=", T(a))}</span>`;
-      case "decomposer": return `<span class="lignes">${(vu ? C.ecritures(n) : Array(3).fill("")).slice(0, 3).map((e) => `<span>${D} = ${aEcrire(e)}</span>`).join("")}</span>`;
+      case "decomposer": return `<span class="lignes">${(vu ? C.ecritures(n, palier) : Array(3).fill("")).slice(0, 3).map((e) => `<span>${D} = ${aEcrire(e)}</span>`).join("")}</span>`;
       case "dizaines": return ligne(T(Math.floor(n / 10)), pluriel(vu ? Math.floor(n / 10) : 2, "dizaine"), T(n % 10), pluriel(vu ? n % 10 : 2, "unité")).replace("calcul", "calcul long");
       case "voisins": case "dixautour": { const e = genre === "voisins" ? 1 : 10; const m = e === 1 ? ["juste avant", "juste après"] : ["dix de moins", "dix de plus"]; return `<span class="trois"><small>${m[0]}</small><small></small><small>${m[1]}</small>${T(n - e)}${D}${T(n + e)}</span>`; }
-      case "ligne": return classe === 0 ? bande(vu ? n : null, vu ? n : "") : droite(n === null ? 0 : n === 100 ? 90 : 10 * Math.floor(n / 10), { bouts: false, ecrit: vu, reponse: true, fleche: vu ? (n === 100 ? 10 : n % 10) : null });
+      case "ligne": return classe === 0 ? bande(palier, vu ? n : null, vu ? n : "", n) : droite(n === null ? 0 : n === 100 ? 90 : 10 * Math.floor(n / 10), { bouts: false, donne: n, ecrit: vu, reponse: true, fleche: vu ? (n === 100 ? 10 : n % 10) : null });
       case "doigts": case "des": case "canards": case "dessin": return image(genre, vu ? n : null, bleu);
       case "suite": case "rebours": return ligne(D, ...[1, 2, 3].map((k) => T(genre === "suite" ? n + k : n - k)));
       case "comparer": return ligne(T(n - 1), "&lt;", D, "&lt;", T(n + 1));
@@ -148,8 +149,8 @@
       case M.MANUSCRIT: case M.ECRIRE: return "Écris le nombre en chiffres.";
       case M.TRACER: return "Repasse sur les chiffres, puis écris-les tout seul.";
       case M.MONTRER: return porte === "de" ? "Combien de points ?" : "Combien de doigts sont levés ?";
-      case M.SUITE: return "Quel nombre vient après ?";
-      case M.RANG: return porte === "place" ? "Quelle est la place du canard entouré ?" : porte === "bille" ? `Entoure la ${M.rang(n, "fr")} bille.` : `Entoure le ${M.rang(n, "fr")} canard en partant de la mare.`;
+      case M.SUITE: return C.consigneComptine(porte);
+      case M.RANG: return porte === "place" ? "Quelle est la place du canard entouré ?" : porte === "bille" ? `Pars d’en haut à gauche. Entoure la ${M.rang(n, "fr")} bille.` : `Entoure le ${M.rang(n, "fr")} canard en partant de la mare.`;
       case M.DIZAINES: return porte === "nombre" ? "Écris le nombre." : s.cherche === "dizaines" ? "Combien de dizaines entières ?" : "Quel est le chiffre des unités ?";
       case M.VOISIN: return porte.startsWith("apres") ? "Écris le nombre juste après." : "Écris le nombre juste avant.";
       case M.COMPARER: return porte === "autant" ? "Entoure la lettre où il y a autant de billes que de canards." : porte.startsWith("plus") ? "Entoure la lettre où il y a le plus de billes." : "Entoure la lettre où il y a le moins de billes.";
@@ -162,7 +163,7 @@
       case M.DOUBLES: return "Trouve le double.";
       case M.MOITIES: return "Trouve la moitié.";
       case M.PARITE: return "Entoure « pair » ou « impair ».";
-      case M.PROBLEMES: return "Lis, cherche, puis écris ta réponse.";
+      case M.PROBLEMES: return s.classe === 0 ? "Écoute l’histoire, cherche, puis écris ta réponse." : "Lis, cherche, puis écris ta réponse.";
       case M.COLONNES: case M.RETRAIT: return porte === "posee" ? "Calcule." : "Pose l’opération et calcule.";
       default: return "Calcule.";
     }
@@ -209,11 +210,11 @@
       case M.RANGER: return `${ligne(...s.cartes.map(donne))}<span class="fleche">→</span>${ligne(...s.cartes.map(() => vide).join(porte === "croissant" ? "|&lt;|" : "|&gt;|").split("|"))}`;
       case M.DROITE: {
         if (porte === "entre") return ligne(vide, donne(n));
-        const dessin = classe === 0 ? bande(porte === "lire" ? n : null) : droite(n === 100 ? 90 : 10 * Math.floor(n / 10), { fleche: porte === "lire" ? (n === 100 ? 10 : n % 10) : null });
+        const dessin = classe === 0 ? bande(palier, porte === "lire" ? n : null, "", n) : droite(n === 100 ? 90 : 10 * Math.floor(n / 10), { fleche: porte === "lire" ? (n === 100 ? 10 : n % 10) : null });
         return porte === "lire" ? dessin + vide : donne(n) + dessin;
       }
       case M.CACHEES: return boulier(M.ranger(s.montre, palier), { bleu, cache: M.ranger(s.montre, palier) }) + vide;
-      case M.DECOMPOSER: return porte === "rond" ? rond(n, s.montre, "") : donne(n) + `<span class="facons">${Array(3).fill(ligne(...Array(porte === "trois" ? 3 : 2).fill(vide).join(`|${classe ? "+" : "et"}|`).split("|"))).join("")}</span>`;
+      case M.DECOMPOSER: return porte === "rond" ? rond(n, s.montre, "") : donne(n) + `<span class="facons">${Array(Math.min(3, M.faconsDe(s).length)).fill(ligne(...Array(porte === "trois" ? 3 : 2).fill(vide).join(`|${classe ? "+" : "et"}|`).split("|"))).join("")}</span>`;
       case M.DOUBLES: return somme(n, n, vide, classe);
       case M.MOITIES: return somme(vide, vide, n, classe);
       case M.PARITE: return `<b class="nombre">${n}</b><span class="pair"><span>pair</span><span>impair</span></span>`;
@@ -226,27 +227,28 @@
   function reponse(s) {
     const { activite: a, porte, nombre: n, attendu, classe } = s;
     const R = (x = attendu) => `<b>${x}</b>`;
+    const egalite = (a, b, t) => (classe === 0 ? `${a} et ${b}, c’est ${t}` : `${a} + ${b} = ${t}`); // pas de signe en grande section
     if (porte === "claps") return `${R(n)} ${pluriel(n, "claquement")}`;
     if (porte === "oreille") return `${R(n)} ${mot(n)}`;
     switch (a) {
       case M.FLASH: case M.MONTRER: return R(n);
       case M.LIRE: return porte === "lettres" ? `${n} : ${R(mot(n))}` : R(n);
-      case M.CONSTRUIRE: return `${R(n)} ${n > 10 ? `: ${M.ranger(n, 100).filter(Boolean).length > 2 ? `${Math.floor(n / 10)} rangées${n % 10 ? ` et ${n % 10}` : ""}` : M.ranger(n, 20).filter(Boolean).join(" et ")}` : pluriel(n, "bille")}`;
+      case M.CONSTRUIRE: return `${R(n)} ${n > 10 ? `: ${M.ranger(n, 100).filter(Boolean).length > 2 ? `${Math.floor(n / 10)} rangées${n % 10 ? ` et ${n % 10} ${pluriel(n % 10, "bille")}` : ""}` : M.ranger(n, 20).filter(Boolean).join(" et ")}` : pluriel(n, "bille")}`;
       case M.CONTINUER: return `jusqu’à ${n} : encore ${R(n - s.montre)}`;
       case M.MANUSCRIT: case M.ECRIRE: return `${mot(n)} : ${R(n)}`;
       case M.SUITE: return `${s.bande.join(", ")}, ${R()}`;
-      case M.RANG: return porte === "place" ? `${R()}<sup>${attendu === 1 ? "er" : "e"}</sup>` : porte === "bille" ? `la ${R(M.rang(n, "fr"))} bille` : `le ${R(M.rang(n, "fr"))}${porte === "droite" ? ", mare à droite" : ""}`;
+      case M.RANG: return porte === "place" ? `${R()}<sup>${attendu === 1 ? "er" : "e"}</sup>` : porte === "bille" ? `la ${R(M.rang(n, "fr"))} bille${n > 10 ? `, la ${n - 10}<sup>${n === 11 ? "re" : "e"}</sup> en bas` : ""}` : `le ${R(M.rang(n, "fr"))}${porte === "droite" ? ", mare à droite" : ""}`;
       case M.DIZAINES: return porte === "nombre" ? R() : `${n} : ${R()} ${pluriel(attendu, s.cherche === "dizaines" ? "dizaine" : "unité")}`;
       case M.VOISIN: return porte.startsWith("apres") ? `${s.montre}, ${R()}` : `${R()}, ${s.montre}`;
       case M.COMPARER: return `${R("ABC"[s.paire.indexOf(attendu)])} (${s.paire.join(porte === "autant" ? ", " : " et ")})`;
-      case M.COUVERTS: return porte === "chiffres" ? `${R(n)} ${pluriel(n, "cuillère")}` : porte === "manque" ? `${n} − ${s.montre} = ${R()}` : R();
+      case M.COUVERTS: return porte === "chiffres" ? `${R(n)} ${pluriel(n, "cuillère")}` : porte === "manque" ? `${s.montre} sur ${n} : il en manque ${R()}` : R();
       case M.SIGNES: return `${s.termes[0]} ${R(["&lt;", "=", "&gt;"][attendu])} ${s.termes[1]}`;
       case M.RANGER: return R(s.ordre.join(porte === "croissant" ? " &lt; " : " &gt; "));
       case M.DROITE: return porte === "entre" ? `${R()}, ${n}` : R(n);
-      case M.CACHEES: return `${s.montre} + ${R()} = ${s.palier}`;
-      case M.DECOMPOSER: return porte === "rond" ? `${n}, c’est ${s.montre} et ${R()}` : `${n} : ${M.faconsDe(s).map((f) => f.join("+")).join(", ")}…`;
-      case M.DOUBLES: return `${n} + ${n} = ${R()}`;
-      case M.MOITIES: return `${R()} + ${R()} = ${n}`;
+      case M.CACHEES: return egalite(s.montre, R(), s.palier);
+      case M.DECOMPOSER: return porte === "rond" ? `${n}, c’est ${s.montre} et ${R()}` : `${n} : ${M.faconsDe(s).map((f) => f.join(classe ? " + " : " et ")).join(", ")}`;
+      case M.DOUBLES: return egalite(n, n, R());
+      case M.MOITIES: return egalite(R(), R(), n);
       case M.PARITE: return `${n} : ${R(n % 2 ? "impair" : "pair")}`;
       case M.PROBLEMES: return C.calculDuProbleme(s).replace(/\[(\d+)\]/g, "<b>$1</b>");
       case M.COLONNES: case M.RETRAIT: return `${s.termes.join(a === M.RETRAIT ? " − " : " + ")} = ${R()}`;
@@ -258,7 +260,13 @@
   // Une seule colonne pour ce qui est large, deux pour le reste.
   const LARGES = [M.PROBLEMES, M.RANG, M.RANGER, M.TRACER];
   const enUneColonne = (s) => LARGES.includes(s.activite) || (s.activite === M.DROITE && s.classe === 0);
-  const niveau = ({ classe, palier }) => `${NOMS[classe]}, jusqu’à ${palier}`;
+  // En haut de la feuille : la classe et jusqu'où vont les nombres. « Je continue » à partir de 10 va jusqu'à 20 dès la grande
+  // section, comme dans l'appli ; les tables de 6 à 9 viennent après le CE1. La feuille le dit.
+  function niveau({ classe, palier }, questions = []) {
+    const loin = Math.max(palier, ...questions.filter((s) => s.activite === M.CONTINUER || (s.activite === M.SUITE && palier === 5)).map((s) => 10 * Math.ceil(s.nombre / 10)));
+    const plus = questions.some((s) => s.activite === M.TABLES && s.termes.some((x) => x > 5 && x < 10) && !["table-2", "table-3", "table-4", "table-5", "table-10"].includes(s.porte));
+    return `${NOMS[classe]}${plus ? " et plus" : ""}, jusqu’à ${palier === 59 ? 59 : loin}`;
+  }
   function lesQuestions(questions, { lignes, debut = 0, seule, bleu, haut = "" }) {
     const [s] = questions;
     return `<ol class="liste-questions q-${s.activite} m-${s.porte.replace("-tete", "")} p${s.palier}${s.palier > 20 ? " cent" : ""} c${s.classe}${enUneColonne(s) ? " une" : ""}${estOral(s) && s.activite !== M.CONSTRUIRE ? " oral" : ""}" style="--lignes:${lignes}${haut}" start="${debut + 1}">${questions.map((q, k) => `<li><b class="numero">${debut + k + 1}</b>${seule ? "" : `<h3>${consigne(q)}</h3>`}<div>${enonce(q, bleu)}</div></li>`).join("")}</ol>`;
@@ -272,20 +280,22 @@
     for (let i = 0; i < questions.length; i += parPage) {
       const ici = questions.slice(i, i + parPage);
       const suite = i > 0;
-      pages.push(`<section class="page"><header><div><h1>${titre}</h1><small>${niveau(reglage)}</small></div>${version ? `<b class="version">${version}</b>` : ""}${note ? `<b class="note">${suite ? "suite" : "<i></i> / 10"}</b>` : ""}</header>
+      pages.push(`<section class="page"><header><div><h1>${titre}</h1><small>${niveau(reglage, questions)}</small></div>${version ? `<b class="version">${version}</b>` : ""}${note ? `<b class="note">${suite ? "suite" : "<i></i> / 10"}</b>` : ""}</header>
         <p class="qui"><span>Prénom</span><i></i><span>Date</span><i class="court"></i></p>${seule ? `<h2>${consigne(s)}</h2>` : ""}
         ${lesQuestions(ici, { lignes: Math.ceil(parPage / (enUneColonne(s) ? 1 : 2)), debut: i, seule, bleu: reglage.bleu })}${LOGO}${SIGNATURE}</section>`);
     }
     return pages;
   }
-  function pageCorrige(titre, listes, noms, reglage, regle = "") {
+  // Sans corrigé, il reste la feuille du professeur quand les questions se disent ou se montrent.
+  const enTete = (corrige) => (corrige ? "Corrigé" : "À lire par le professeur");
+  function pageCorrige(titre, listes, noms, reglage, regle = "", corrige = true) {
     const dire = aDire(listes[0][0]);
-    return `<section class="page corrige"><header><div><h1>Corrigé · ${titre}</h1><small>${niveau(reglage)}</small></div></header>${dire ? `<h2>${dire}</h2>` : ""}
+    return `<section class="page corrige"><header><div><h1>${enTete(corrige)} · ${titre}</h1><small>${niveau(reglage, listes.flat())}</small></div></header>${dire ? `<h2>${dire}</h2>` : ""}
       <div class="colonnes-corrige${listes.length === 1 && listes[0].length > 10 ? " partage" : ""}">${listes.map((l, i) => `<div>${noms[i] ? `<h3>Version ${noms[i]}</h3>` : ""}<ol>${l.map((s) => `<li>${reponse(s)}</li>`).join("")}</ol></div>`).join("")}</div>${regle ? `<p>${regle}</p>` : ""}${LOGO}${SIGNATURE}</section>`;
   }
   function pagesExercice({ titre, questions, corrige, ...reglage }) {
-    const aCorriger = corrige && questions[0].activite !== M.TRACER;
-    return { couchee: false, pages: [...feuilles(questions, { titre, ...reglage }), ...(aCorriger ? [pageCorrige(titre, [questions], [""], reglage)] : [])] };
+    const aCorriger = (corrige || estOral(questions[0])) && questions[0].activite !== M.TRACER;
+    return { couchee: false, pages: [...feuilles(questions, { titre, ...reglage }), ...(aCorriger ? [pageCorrige(titre, [questions], [""], reglage, "", corrige)] : [])] };
   }
   // Une dictée est lue à toute la classe en même temps : une seule version.
   const uneVersion = (questions) => estOral(questions[0]);
@@ -293,7 +303,7 @@
     const listes = deuxVersions && !uneVersion(versions[0]) ? versions : [versions[0]];
     const noms = listes.length > 1 ? ["A", "B"] : [""];
     return { couchee: false, pages: [...listes.flatMap((l, i) => feuilles(l, { titre: `Évaluation · ${titre}`, note: true, version: noms[i], ...reglage })),
-      ...(corrige ? [pageCorrige(titre, listes, noms, reglage, `Réussi à partir de ${M.REGLES.evaluation.valide} bonnes réponses sur ${M.REGLES.evaluation.questions}, comme dans l’appli.`)] : [])] };
+      ...(corrige || estOral(listes[0][0]) ? [pageCorrige(titre, listes, noms, reglage, `Réussi à partir de ${M.REGLES.evaluation.valide} bonnes réponses sur ${M.REGLES.evaluation.questions}, comme dans l’appli.`, corrige)] : [])] };
   }
 
   // ---- La feuille mélangée ----
@@ -353,15 +363,17 @@
     const poses = paquets.flat();
     const total = poses.reduce((t, e) => t + e.versions[0].length, 0);
     const titre = note ? "Évaluation" : "Exercices";
+    const toutes = poses.flatMap((e) => e.versions.flat());
+    const duProf = poses.filter((e) => corrige || estOral(e.versions[0][0]));
     const bloc = ({ rang, nom, versions, lignes, haut }, v) => {
       const l = versions[v];
       const seule = new Set(l.map(consigne)).size === 1;
       return `<div class="exercice"><h2><b class="rang">${rang}</b><span>${seule ? consigne(l[0]) : nom}</span>${note ? `<em class="points-exercice">… / ${l.length}</em>` : ""}</h2>${lesQuestions(l, { lignes, seule, bleu: reglage.bleu, haut: `;height:${haut}mm` })}</div>`;
     };
-    const pages = noms.flatMap((nom, v) => paquets.map((paquet, k) => `<section class="page melee"><header><div><h1>${titre}${k ? " (suite)" : ""}</h1><small>${niveau(reglage)}</small></div>${nom ? `<b class="version">${nom}</b>` : ""}${note && !k ? `<b class="note"><i></i> / ${total}</b>` : ""}</header>
+    const pages = noms.flatMap((nom, v) => paquets.map((paquet, k) => `<section class="page melee"><header><div><h1>${titre}${k ? " (suite)" : ""}</h1><small>${niveau(reglage, toutes)}</small></div>${nom ? `<b class="version">${nom}</b>` : ""}${note && !k ? `<b class="note"><i></i> / ${total}</b>` : ""}</header>
         <p class="qui">${k ? "" : '<span>Prénom</span><i></i><span>Date</span><i class="court"></i>'}</p>${paquet.map((e) => bloc(e, v)).join("")}${LOGO}${SIGNATURE}</section>`));
-    const corriges = noms.map((nom, v) => `<section class="page corrige"><header><div><h1>Corrigé · ${titre}</h1><small>${niveau(reglage)}</small></div>${nom ? `<b class="version">${nom}</b>` : ""}</header><div class="corrige-mele">${poses.map((e) => { const l = e.versions[v].filter((s) => s.activite !== M.TRACER); return l.length ? `<div><h3>${e.rang}. ${e.nom}</h3>${aDire(l[0]) ? `<p>${aDire(l[0])}</p>` : ""}<ol>${l.map((s) => `<li>${reponse(s)}</li>`).join("")}</ol></div>` : ""; }).join("")}</div>${LOGO}${SIGNATURE}</section>`);
-    return { couchee: false, pages: [...pages, ...(corrige ? corriges : [])] };
+    const corriges = (corrige ? noms : [""]).map((nom, v) => `<section class="page corrige"><header><div><h1>${enTete(corrige)} · ${titre}</h1><small>${niveau(reglage, toutes)}</small></div>${nom ? `<b class="version">${nom}</b>` : ""}</header><div class="corrige-mele">${duProf.map((e) => { const l = e.versions[v].filter((s) => s.activite !== M.TRACER); return l.length ? `<div><h3>${e.rang}. ${e.nom}</h3>${aDire(l[0]) ? `<p>${aDire(l[0])}</p>` : ""}<ol>${l.map((s) => `<li>${reponse(s)}</li>`).join("")}</ol></div>` : ""; }).join("")}</div>${LOGO}${SIGNATURE}</section>`);
+    return { couchee: false, pages: [...pages, ...(duProf.length ? corriges : [])] };
   }
 
   // Un « ? » ne passe jamais seul à la ligne.

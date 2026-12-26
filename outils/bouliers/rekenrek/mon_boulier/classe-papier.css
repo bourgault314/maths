@@ -199,7 +199,7 @@
 
 @media print {
   html, body { height: auto; overflow: visible; background: #fff; }
-  body > :not(#papier) { display: none !important; }
+  body:has(#papier > *) > :not(#papier) { display: none !important; }
   #papier { display: block; }
   .page { break-after: page; break-inside: avoid; }
   .page:last-child { break-after: auto; }

@@ -234,6 +234,7 @@ footer p { font-size: 2.3rem; }
 .a-17 .texte { width: 100%; align-items: center; }
 .a-17 .bande { font-size: 14rem; }
 .parle { width: 34rem; height: 34rem; border-radius: 50%; background: var(--bleu); color: #fff; display: grid; place-items: center; }
+.parle + small { max-width: 60rem; font-size: 3rem; text-align: center; }
 .parle svg { width: 19rem; height: 19rem; }
 .posee { display: grid; grid-template-columns: 1em 1.1em 1.1em; justify-items: center; font-weight: 700; line-height: 1.12; }
 .posee small { height: 1.1em; font-size: .5em; color: var(--orange); filter: brightness(.8); }

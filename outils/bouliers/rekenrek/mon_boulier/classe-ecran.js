@@ -89,7 +89,7 @@
   const pluriel = (n, un) => `${un}${n > 1 ? "s" : ""}`;
   // La ligne : une bande de cases en grande section, une demi-droite graduée ensuite.
   function droite(n, { fleche, ecrit, bande }) {
-    if (bande) return `<span class="bande">${Array.from({ length: 10 }, (_, i) => `<b class="${fleche && i + 1 === n ? "ici" : ""}">${i + 1 === n ? (ecrit ? n : fleche ? "?" : "") : [1, 5, 10].includes(i + 1) ? i + 1 : ""}</b>`).join("")}</span>`;
+    if (bande) return `<span class="bande">${Array.from({ length: Math.min(10, etat.palier) }, (_, i) => `<b class="${fleche && i + 1 === n ? "ici" : ""}">${i + 1 === n ? (ecrit ? n : fleche ? "?" : "") : [1, 5, 10].includes(i + 1) ? i + 1 : ""}</b>`).join("")}</span>`;
     const debut = n === 100 ? 90 : Math.floor(n / 10) * 10;
     const x = (i) => 8 + 9 * i;
     const loin = (i) => i === n - debut || (ecrit && Math.abs(n - debut - i) === 1);
@@ -137,7 +137,7 @@
       case "autrement":
       case "lire": {
         const bille = grand ? tailleBille(c.rangees, 56, 138) : tailleBille(c.rangees, 24, 60);
-        return boulier(id, c.rangees, bille, { touche: grand }) + (c.genre === "lire" && grand ? ligne(boite(n, vu)) : c.genre === "autrement" && vu ? ligne(...(etat.classe ? [c.rangees[0], "+", c.rangees[1]] : [c.rangees[0], "et", c.rangees[1]])) : "");
+        return boulier(id, c.rangees, bille, { touche: grand && (c.genre !== "lire" || vu) }) + (c.genre === "lire" && grand ? ligne(boite(n, vu)) : c.genre === "autrement" && vu ? ligne(...(etat.classe ? [c.rangees[0], "+", c.rangees[1]] : [c.rangees[0], "et", c.rangees[1]])) : "");
       }
       case "ecrire": return ligne(`<i class="boite haute${vu ? " trouve" : " vide"}">${vu ? n : ""}</i>`);
       case "cadre": return cadres(vu ? n : 0, n > 10 ? 20 : 10);
@@ -148,7 +148,7 @@
       case "partage": { const [a, b] = coupe(c); return `<span class="tout-parties"><svg viewBox="0 0 60 36" aria-hidden="true"><path d="M26 12L14 24M34 12L46 24" stroke="#16304f" stroke-width="1"/></svg><i class="rond tout">${N}</i><i class="rond gauche ${vu ? "trouve" : "vide"}">${vu ? a : "?"}</i><i class="rond droit ${vu ? "trouve" : "vide"}">${vu ? b : "?"}</i></span>`; }
       case "barres": { const [a, b] = coupe(c); return `<span class="barres"><i>${N}</i><span><i class="${vu ? "trouve" : "vide"}" style="flex-grow:${vu ? Math.max(a, n / 4) : 1}">${vu ? a : "?"}</i><i class="${vu ? "trouve" : "vide"}" style="flex-grow:${vu ? Math.max(b, n / 4) : 1}">${vu ? b : "?"}</i></span></span>`; }
       case "famille": { const [a, b] = coupe(c); const x = (v) => boite(v, vu); return `<span class="famille">${ligne(x(a), "+", x(b), "=", N)}${ligne(x(b), "+", x(a), "=", N)}${ligne(N, "−", x(a), "=", x(b))}${ligne(N, "−", x(b), "=", x(a))}</span>`; }
-      case "decomposer": return `<span class="famille">${C.ecritures(n).map((e) => ligne(N, "=", vu ? `<em>${e}</em>` : '<i class="boite longue vide"></i>')).slice(0, grand ? 4 : 3).join("")}</span>`;
+      case "decomposer": return `<span class="famille">${C.ecritures(n, etat.palier).map((e) => ligne(N, "=", vu ? `<em>${e}</em>` : '<i class="boite longue vide"></i>')).slice(0, grand ? 4 : 3).join("")}</span>`;
       case "dizaines": { const [d, r] = [Math.floor(n / 10), n % 10]; return ligne(boite(d, vu), pluriel(vu ? d : 2, "dizaine"), boite(r, vu), pluriel(vu ? r : 2, "unité")); }
       case "voisins": return ligne(boite(n - 1, vu), boite(N, vu, false), boite(n + 1, vu));
       case "dixautour": return ligne(boite(n - 10, vu), boite(N, vu, false), boite(n + 10, vu));
@@ -245,6 +245,7 @@
     synthese.cancel();
     synthese.speak(parole);
   }
+  const sansVoix = () => { const voix = window.speechSynthesis?.getVoices(); return !voix || (voix.length > 0 && !voix.some((v) => /^fr/i.test(v.lang))); };
   const taire = () => window.speechSynthesis?.cancel();
 
   function consigne(s) {
@@ -261,7 +262,7 @@
       case M.CONSTRUIRE: return aEcouter(s) ? "Construis le nombre que tu entends" : "Construis ce nombre sur ton boulier";
       case M.MANUSCRIT: return aEcouter(s) ? "Écris le nombre que tu entends" : "Écris ce nombre en chiffres";
       case M.MONTRER: return s.porte === "de" ? "Combien de points ?" : "Combien de doigts sont levés ?";
-      case M.SUITE: return "Quel nombre vient après ?";
+      case M.SUITE: return C.consigneComptine(s.porte);
       case M.DIZAINES: return s.porte === "nombre" ? "Quel est ce nombre ?" : s.cherche === "dizaines" ? `Dans ${s.nombre}, combien de dizaines entières ?` : `Dans ${s.nombre}, quel est le chiffre des unités ?`;
       case M.VOISIN: return s.porte === "apres" ? "Quel nombre vient juste après ?" : "Quel nombre vient juste avant ?";
       case M.SIGNES: return "Quel signe va au milieu ?";
@@ -314,14 +315,15 @@
         return `${grand ? pousses(q, id) : vu ? "" : ligne(N)}${vu ? `<span class="toutes">${M.faconsDe(s).map((f) => `<em>${f.join(s.classe ? " + " : " et ")}</em>`).join("")}</span>` : ""}`;
       case M.FLASH: {
         const rangees = M.plateau(s);
-        if (!grand || vu || q.flash === "visible") return petit(q.rangees || rangees) + (vu ? ligne(T(s.attendu)) : "");
+        if (!grand && !vu) return ligne(T(s.attendu)); // les billes ne se remontrent pas avant la correction
+        if (vu || q.flash === "visible") return petit(q.rangees || rangees) + (vu ? ligne(T(s.attendu)) : "");
         const bille = tailleBille(rangees, rangees.length > 4 ? 50 : 40, 138);
         return `<button class="rideau" data-faire="eclair" style="width:${bille * (rangees.length > 4 ? 15.4 : 16.4)}rem;height:${rangees.length * bille * (rangees.length > 4 ? 1.1 : 1.35)}rem">${q.flash === "attend" ? "Regardez bien…" : "?"}</button>`;
       }
       case M.CONSTRUIRE:
       case M.MANUSCRIT:
         if (s.activite === M.CONSTRUIRE && !aEcouter(s)) return ligne(s.porte === "lettres" ? `<i class="boite longue">${mot(N)}</i>` : boite(N, vu, false));
-        return aEcouter(s) ? (vu ? ligne(T(N)) : grand ? `<button class="parle" data-faire="reecouter" aria-label="Réécouter">${HAUT_PARLEUR}</button>` : ligne(T(N))) : ligne(`<i class="boite longue">${mot(N)}</i>`, T(N));
+        return aEcouter(s) ? (vu ? ligne(T(N)) : grand ? `<button class="parle" data-faire="reecouter" aria-label="Réécouter">${HAUT_PARLEUR}</button>${sansVoix() ? "<small>Cet appareil n’a pas de voix française. Choisis une autre façon de jouer.</small>" : ""}` : ligne(T(N))) : ligne(`<i class="boite longue">${mot(N)}</i>`, T(N));
       case M.MONTRER: return `<span class="images">${s.images.map((x) => (s.porte === "de" ? unDe(x) : uneMain(x))).join("")}</span>${vu ? (s.parts.length > 1 ? somme(...s.parts, T(N)) : ligne(T(N))) : ""}`;
       case M.SUITE: return ligne(...s.bande.map((x) => boite(x, vu, false)), T(s.attendu));
       case M.DIZAINES: {
@@ -416,12 +418,12 @@
     const { classe, palier, numero, fichesVoulues, voulues, nombre } = etat;
     const ici = { classe, palier };
     const pris = [];
-    const autre = (cases) => { let n = 0; for (let i = 0; i < 40; i += 1) { n = C.nombreAuHasard(cases, ici, pris.at(-1)); if (!pris.includes(n)) break; } pris.push(n); return n; };
+    const autre = (cases) => { let n = 0; for (let i = 0; i < 200; i += 1) { n = C.nombreAuHasard(cases, ici, pris.at(-1)); if (!pris.includes(n)) break; } pris.push(n); return n; };
     if (fichesVoulues === "nouvelles") {
       const pour = Array.from({ length: COMBIEN }, () => (numero === "un" ? nombre : autre(["construire"])));
       return C.fichesNouvelles(ici, pour).map((cases, i) => ({ cases, nombre: numero === "vide" ? null : pour[i] }));
     }
-    const modeles = fichesVoulues === "toutes" ? lesFiches().map(([, cases]) => cases) : Array(numero === "differents" ? COMBIEN : 1).fill(voulues);
+    const modeles = fichesVoulues === "toutes" ? lesFiches().map(([, cases]) => cases) : Array(numero === "differents" ? Math.min(COMBIEN, C.combienVont(voulues, ici)) : 1).fill(voulues);
     return modeles.map((cases) => {
       if (numero === "vide") return { cases, nombre: null };
       const n = numero === "un" ? nombre : autre(cases);
@@ -529,7 +531,7 @@
     const mini = '<span class="mini-fiche"><i></i><i></i><i></i><i></i><b>14</b></span>';
     return `<main class="accueil"><h1>Mon boulier, avec toute la classe</h1>${onglets()}
       <div class="portes"><button data-faire="reglerJour">${mini}<b>Le nombre du jour</b><small>Un nombre, quatre cases à remplir ensemble</small></button>
-      <button data-faire="reglerQuestions"><span class="mini-ardoise">8 + 5</span><b>Questions pour l’ardoise</b><small>5 ou 10 questions, puis on corrige ensemble</small></button>
+      <button data-faire="reglerQuestions"><span class="mini-ardoise">${etat.classe ? "8 + 5" : "5 et 3"}</span><b>Questions pour l’ardoise</b><small>5 ou 10 questions, puis on corrige ensemble</small></button>
       <button data-faire="ouvrirImprimer"><span class="mini-feuilles"><i></i><i><b>14</b></i></span><b>Imprimer</b><small>Fiches à plastifier, exercices, évaluations</small></button></div>
       <div class="pied-accueil"><a href="https://mathsgo.re/outils/bouliers/rekenrek/rekenrek.html" target="_blank" rel="noopener">Boulier seul, à manipuler</a><button data-faire="couleur"><i class="r"></i><i class="${etat.bleu ? "b" : ""}"></i>Billes ${etat.bleu ? "rouges et bleues" : "rouges et blanches"}</button>${pleinPossible ? `<button data-faire="plein">${PLEIN}Plein écran</button>` : ""}</div></main>`;
   }
@@ -538,6 +540,8 @@
   function dessiner() {
     racine.className = `e-${etat.ecran}${etat.bleu ? " bleu" : ""}${etat.crayon ? " ecrit" : ""}`;
     racine.innerHTML = ECRANS[etat.ecran]();
+    // Hors de l'écran « Imprimer », le raccourci du navigateur imprime ce qu'on voit, pas la dernière feuille.
+    if (!surPapier()) document.getElementById("papier").replaceChildren();
     glisser();
     ajuster();
     ajusterPages();

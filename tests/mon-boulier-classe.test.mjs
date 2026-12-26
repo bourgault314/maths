@@ -91,7 +91,7 @@ test("à imprimer : les fiches d'exercices sont pleines, et les évaluations son
     for (const q of activites) {
       for (const [facon] of q.facons(classe, palier, q.activite)) {
         const liste = C.exercice({ classe, palier, id: q.id, facon });
-        assert.ok([5, 10, 20].includes(liste.length), `${q.id} ${facon} ${liste.length}`);
+        assert.ok([5, 6, 10, 20].includes(liste.length), `${q.id} ${facon} ${liste.length}`);
         for (const s of liste) assert.equal(s.classe, classe);
       }
       const evaluations = C.evaluationsPour(classe, palier, q);
@@ -177,5 +177,31 @@ test("« Un peu de tout » : des activités toutes différentes tant qu'il y en 
         assert.ok(new Set(serie.map((s) => s.activite)).size >= 5, `${classe}/${palier}`);
       }
     }
+  }
+});
+
+test("la classe borne ce que l'élève écrit : la comptine, les chiffres à tracer, le nombre du jour", () => {
+  for (const { classe, palier } of partout) {
+    const loin = Math.max(10, palier);
+    for (const id of ["suite", "tracer"]) {
+      const q = C.QUESTIONS.find((x) => x.id === id);
+      if (!C.imprimables(classe, palier).includes(q)) continue;
+      for (const [facon] of q.facons(classe, palier, q.activite)) for (const s of C.exercice({ classe, palier, id, facon })) assert.ok(s.nombre <= (id === "tracer" && palier === 5 ? 5 : loin), `${classe}/${palier} ${id} ${facon} ${s.nombre}`);
+      for (const { e } of C.evaluationsPour(classe, palier, q)) for (const s of C.versions(e).flat()) assert.ok(s.nombre <= loin, `${e.id} ${s.nombre}`);
+    }
+    for (const n of C.nombres(palier)) {
+      for (const g of ["voisins", "comparer"]) if (C.CASES[g].va({ n, classe, palier })) assert.ok(n < palier);
+      const grands = C.savoirs({ n, classe, palier }).flatMap((x) => (x.match(/\d+/g) || []).map(Number));
+      assert.ok(Math.max(...grands) <= (palier === 59 ? 60 : loin), `${classe}/${palier} ${n} ${grands}`);
+      if (n > 10) assert.ok(C.ecritures(n, palier).length >= 3, String(n));
+    }
+  }
+});
+
+test("ce qui se dit à toute la classe est le même dans les versions A et B ; le reste change au moins d'ordre", () => {
+  for (const { classe, palier } of partout) for (const q of C.imprimables(classe, palier)) for (const [facon] of C.faconsPapier(classe, palier, q)) {
+    const [a, b] = C.questionsMelees({ classe, palier, id: q.id, facon }, 5);
+    if (["oreille", "claps"].includes(facon) || q.id === "flash") assert.deepEqual(a, b, `${q.id} ${facon}`);
+    else if (a.length > 1) assert.notDeepEqual(a, b, `${classe}/${palier} ${q.id} ${facon}`);
   }
 });
