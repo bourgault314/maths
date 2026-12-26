@@ -562,6 +562,8 @@
   const alterne = (grand, petit) => Array.from({length: 10}, (_, i) => (i % 2 ? petit : grand));
   const dansColonne = largeurs => [Object.freeze({l: largeurs, hasard: true}), Object.freeze({l: largeurs, moins: 4, places: [2, 8], hasard: true})];
   const libre = (largeurs, mini, maxi) => Object.freeze({l: largeurs, ok: a => entre(a.retenues, mini, maxi), hasard: true});
+  // « On dépasse 100 » : pas 60 + 40, qui fait 100 pile.
+  const plusDeCent = ok => a => ok(a) && a.total > 100;
   const PROFILS = Object.freeze({
     // ---- un chiffre, additions ----
     direct2: {l: fois(1, 2), ok: seulement("D")},
@@ -581,7 +583,7 @@
     deuxUnUn: {l: [2, 1, 1], ok: a => a.tigesRetenue === "0" && !a.n.CASC && entre(a.retenues, 1, 2) && a.total < 100},
     aucune22: {l: [2, 2], ok: a => a.retenues === 0},
     unites22: {l: [2, 2], ok: a => a.tigesRetenue === "0" && !a.n.CASC},
-    centaine22: {l: [2, 2], ok: a => a.tigesRetenue === "1" && !a.n.CASC},
+    centaine22: {l: [2, 2], ok: a => a.tigesRetenue === "1" && !a.n.CASC && a.total > 100},
     double22: {l: [2, 2], ok: a => a.tigesRetenue === "01" && !a.n.CASC},
     cascade22: {l: [2, 2], ok: a => a.n.CASC >= 1},
     // ---- trois chiffres, additions ----
@@ -610,9 +612,9 @@
     cEmprunt22: {l: [2, 2], signes: [[1, -1]], ok: a => a.emprunts === 1},
     // C12 — le geste annoncé est celui d'UN nombre, le 2e ou le 3e ; l'autre
     // entre sans aucune retenue (64 + 52 + 31 : seul 52 fait passer la centaine).
-    cCentaine222: {l: fois(2, 3), ok: unSeulGeste(r => r.tiges === "1" && !r.cascade)},
-    cDouble222: {l: fois(2, 3), ok: unSeulGeste(r => r.tiges === "01" && !r.cascade)},
-    cCascade222: {l: fois(2, 3), ok: unSeulGeste(r => r.cascade)},
+    cCentaine222: {l: fois(2, 3), ok: plusDeCent(unSeulGeste(r => r.tiges === "1" && !r.cascade))},
+    cDouble222: {l: fois(2, 3), ok: plusDeCent(unSeulGeste(r => r.tiges === "01" && !r.cascade))},
+    cCascade222: {l: fois(2, 3), ok: plusDeCent(unSeulGeste(r => r.cascade))},
     cEmpruntCentaine: {l: fois(2, 3), signes: [[1, 1, -1]], ok: a => a.tigesEmprunt.indexOf("1") >= 0 && !a.n.casc},
     cEmpruntDizaine: {l: fois(2, 3), signes: [[1, -1, 1], [1, 1, -1]], ok: a => a.tigesEmprunt === "0" && !a.n.casc},
     // L'emprunt en cascade (116 − 18, où la dizaine vide fait prendre sur la
