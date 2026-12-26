@@ -155,6 +155,14 @@ function parcoursDeKevin(combien) {
       assert.deepEqual(Object.values(apres[i]).map(x => JSON.stringify(x)).sort(), Object.values(avant).map(x => JSON.stringify(x)).sort());
       Object.keys(apres[i]).forEach(cle => assert.match(cle, /^[0-9a-f]{16}$/));
     });
+    // Rouverte : une empreinte déjà rangée ne bouge plus (celle-ci, débarrassée
+    // des signes interdits dans un code, ressemblait à un code).
+    await page.evaluate(() => localStorage.setItem("mathsgo-defi-calcul-cas", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("mathsgo-defi-calcul-cas")), {a877e5ad31688336: {essai: 4}}))));
+    const range = () => page.evaluate(cles => cles.map(cle => localStorage.getItem(cle)), Object.keys(appareil));
+    const avant = await range();
+    await page.reload();
+    for (let i = 0; i < 40; i += 1) await attendre(page, 100);
+    assert.deepEqual(await range(), avant);
     await page.context().close();
   });
   await essai("Entrée sur le livre puis sur la flèche, atteints avec Tab : ils s'ouvrent, rien n'est validé", async () => {

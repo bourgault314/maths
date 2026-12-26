@@ -8373,10 +8373,12 @@
           ecrireAppareil(cle, tout);
         });
       }
+      // (Une empreinte n'est pas un code : `codeValide` en retire des signes et
+      // pouvait la prendre pour un.)
       function retirerLesCodesEnClair() {
         if (MODE_PROF) return;
         if (codeSuivi) rangerSousLEmpreinte(codeSuivi);
-        const reste = [...new Set(CLES_PAR_CODE.flatMap(cle => Object.keys(lireAppareil(cle))).filter(PARCOURS.codeValide))];
+        const reste = [...new Set(CLES_PAR_CODE.flatMap(cle => Object.keys(lireAppareil(cle))).filter(cle => !/^[0-9a-f]{16}$/.test(cle) && PARCOURS.codeValide(cle)))];
         const suivant = () => { if (reste.length) { rangerSousLEmpreinte(reste.shift()); setTimeout(suivant, 30); } };
         if (reste.length) setTimeout(suivant, 30);
       }
