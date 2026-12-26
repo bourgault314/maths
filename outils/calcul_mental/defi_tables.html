@@ -1714,54 +1714,96 @@
     .stick-help-button[aria-expanded="true"] { color: #075b55; background: #e7f8f5; }
     .question.stick-trace .number-stick {
       width: min(100%, 720px);
-      padding: 2px;
-      border-width: 2px;
-      border-radius: 8px;
-      box-shadow: 0 2px 5px rgba(43, 67, 84, .1);
-    }
-    .question.stick-trace .number-stick-cell {
-      min-height: 45px;
-      grid-template-rows: 15px minmax(30px, 1fr);
+      --bande-etiquette: 15px; --bande-part: 20px; --bande-trait: 4px; --bande-valeur: 22px;
     }
     /* Lot R1 : 11 px au moins pour les étiquettes de l'aide « Voir la bande »
        (7,7 px sur un téléphone, audit A8). */
     .question.stick-trace .number-stick-multiplier { font-size: clamp(.6875rem, 1.5vw, .8rem); }
-    .question.stick-trace .number-stick-value {
-      min-height: 30px;
-      font-size: clamp(.8rem, 2.2vw, .95rem);
-    }
+    .question.stick-trace .number-stick-value { font-size: clamp(.8rem, 2.2vw, .95rem); }
+    .question.stick-trace .number-stick-part { font-size: .85rem; }
+    /* La bande est une LONGUEUR (lot du 26/12/2026, demande de Gwenaël : le
+       « number stick » des Anglais) : dix parts égales, « 3 » dans chacune, et
+       les résultats sous les TRAITS. 4 × 3, c'est quatre parts de 3 : on lit 12
+       au bout. Avant, le 0 occupait une case, et 4 × 3 en remplissait cinq.
+       Onze colonnes égales, une par trait (étiquette, trait, résultat) ; les
+       dix parts vont du milieu de la première au milieu de la dernière : une
+       part a donc exactement la largeur d'une colonne. */
     .number-stick {
+      --bande-etiquette: 18px; --bande-part: 34px; --bande-trait: 7px; --bande-valeur: 30px;
+      --bande-bois: #8a6236;
+      --bande-fil: calc(2.02px / var(--echelle, 1));
+      position: relative;
       width: min(100%, 680px);
       display: grid;
       grid-template-columns: repeat(11, minmax(0, 1fr));
       margin: 0 auto;
-      padding: 3px;
-      overflow: hidden;
-      border: 3px solid #9a7143;
-      border-radius: 10px;
-      background: #c99a62;
-      box-shadow: 0 3px 8px rgba(43, 67, 84, .12);
     }
+    /* Un seul trait, de la même épaisseur partout : le contour, les séparations
+       et les bouts (le 0 et le 10 × tombent SUR le contour, pas à côté).
+       L'épaisseur est divisée par l'échelle de la colonne : 2 px d'ÉCRAN, sinon
+       les arrondis donnent un trait sur deux plus fin que son voisin. */
+    .number-stick-parts {
+      position: absolute;
+      top: var(--bande-etiquette);
+      left: calc(100% / 22);
+      width: calc(100% * 10 / 11);
+      height: var(--bande-part);
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      box-sizing: border-box;
+      background: #f8fbfd;
+    }
+    .number-stick-parts::before, .number-stick-parts::after {
+      content: "";
+      position: absolute;
+      left: calc(var(--bande-fil) / -2);
+      right: calc(var(--bande-fil) / -2);
+      height: var(--bande-fil);
+      background: var(--bande-bois);
+    }
+    .number-stick-parts::before { top: 0; }
+    .number-stick-parts::after { bottom: 0; }
+    .number-stick-part {
+      min-width: 0;
+      padding-top: 1px;
+      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .number-stick-part.est-faite { color: #075b55; background: #c9ece6; }
+    .number-stick-part.est-suivante { color: var(--blue); background: #dbeafe; }
+    /* Dans la bande à trous : la longueur cherchée, sans le nombre — sinon on
+       additionne au lieu de se souvenir. */
+    .number-stick-part.est-cherchee { background: #dbeafe; }
     .number-stick-cell {
       position: relative;
       min-width: 0;
-      min-height: 60px;
       display: grid;
-      grid-template-rows: 18px minmax(42px, 1fr);
-      border: 1px solid #b9cfda;
-      border-left: 0;
-      background: #f8fbfd;
+      grid-template-rows: var(--bande-etiquette) var(--bande-valeur);
+      row-gap: calc(var(--bande-part) + var(--bande-trait));
       line-height: 1;
     }
-    .number-stick-cell:first-child { border-left: 1px solid #b9cfda; border-radius: 6px 0 0 6px; }
-    .number-stick-cell:last-child { border-radius: 0 6px 6px 0; }
+    /* Le trait : il traverse la bande et descend jusqu'au résultat. */
+    .number-stick-cell::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      top: var(--bande-etiquette);
+      left: calc(50% - var(--bande-fil) / 2);
+      width: var(--bande-fil);
+      height: calc(var(--bande-part) + var(--bande-trait) - 1px);
+      background: var(--bande-bois);
+    }
+    .number-stick-cell.is-current::before { background: var(--blue); }
+    .number-stick-cell.is-current .number-stick-multiplier { color: var(--blue); }
     .number-stick-multiplier {
       min-width: 0;
       display: grid;
       place-items: center;
-      border-bottom: 1px solid #d8e5eb;
       color: #526c80;
-      background: #fff;
       font-size: clamp(.52rem, 1.8vw, .72rem);
       font-weight: 900;
       line-height: 1;
@@ -1776,18 +1818,22 @@
     .number-stick-multiplier .fois { font-size: .82em; }
     .number-stick-value {
       min-width: 0;
-      min-height: 42px;
+      margin: 0 1px;
+      padding-top: 1px;
+      box-sizing: border-box;
       display: grid;
       place-items: center;
+      border-radius: 5px;
       color: #708596;
-      background: #f8fbfd;
       font-size: clamp(.7rem, 2.7vw, 1.05rem);
       font-weight: 950;
       line-height: 1;
     }
-    .number-stick-cell.is-filled .number-stick-value { color: #075b55; background: #e7f8f5; }
+    .number-stick-cell.is-filled .number-stick-value { color: #075b55; }
     .number-stick-cell.is-current { z-index: 1; }
-    .number-stick-cell.is-current .number-stick-value { box-shadow: inset 0 0 0 3px var(--blue); }
+    .number-stick-cell.is-current .number-stick-value { background: #fff; box-shadow: inset 0 0 0 2px var(--blue); }
+    /* « 100 » : trois chiffres dans une colonne de 32 px, au téléphone. */
+    .number-stick-value.est-longue { padding-right: .06em; letter-spacing: -.06em; }
     .number-stick-cell.is-new { z-index: 2; }
     .number-stick-cell.is-new .number-stick-value { animation: stick-pop .35s ease-out; color: #fff; background: var(--teal); box-shadow: inset 0 0 0 2px #075b55; }
     .number-stick-cell.has-draft .number-stick-value { color: var(--blue); background: #eef6ff; }
@@ -1795,17 +1841,6 @@
        ambre, jamais verte : on voit qu'elle a été donnée, pas trouvée. */
     .number-stick-cell.is-given .number-stick-value,
     .number-stick-cell.is-new.is-given .number-stick-value { color: #8a4b00; background: #fff1d6; box-shadow: inset 0 0 0 2px #e0a34a; }
-    /* Les sauts « + 7 » sous la bande (idée de Claire) : gris-bleu pour les
-       sauts faits, bleu pour le saut à faire vers la case bleue. */
-    .bande-sauts { margin: 0 auto; }
-    .bande-sauts svg { display: block; overflow: visible; }
-    .bande-sauts .saut { color: #52708f; }
-    .bande-sauts .saut.est-suivant { color: var(--blue); }
-    .bande-sauts .saut path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-    .bande-sauts .saut.est-suivant path { stroke-width: 2.6; }
-    .bande-sauts .saut path.pointe { fill: currentColor; stroke: none; }
-    .bande-sauts .saut text { fill: currentColor; font-weight: 800; }
-    .bande-sauts .saut.est-suivant text { font-weight: 950; }
     .number-stick-cell.is-empty .number-stick-value::after { content: ""; width: 42%; height: 2px; border-radius: 99px; background: #c7d7e0; }
     .number-stick-cell.has-draft .number-stick-value::after { display: none; }
     .expression.is-stick-activity { font-size: clamp(1.8rem, 6vw, 2.8rem); }
@@ -2074,12 +2109,11 @@
       .challenge-playing #question-count { font-size: .92rem; line-height: 1.15; }
       .challenge-playing .status strong { flex-shrink: 0; white-space: nowrap; }
       .challenge-playing .status strong.no-timer { padding: 4px 9px; font-size: .84rem; }
-      .challenge-playing .number-stick { padding: 2px; border-width: 2px; border-radius: 8px; }
-      .challenge-playing .number-stick-cell { min-height: 54px; grid-template-rows: 16px minmax(38px, 1fr); }
       /* Lot R1 : les étiquettes de la bande à 11 px au moins (9,4 px avant,
          audit A8) et les nombres un peu plus grands — c'est la bande qu'on lit. */
       .challenge-playing .number-stick-multiplier { font-size: .6875rem; }
-      .challenge-playing .number-stick-value { min-height: 38px; font-size: clamp(.8rem, 3.4vw, .95rem); }
+      .challenge-playing .number-stick-value { font-size: clamp(.85rem, 3.8vw, 1rem); }
+      .challenge-playing .number-stick-value.est-longue { font-size: clamp(.8rem, 3.5vw, .95rem); }
       .challenge-playing .answer-feedback { min-height: 36px; margin-top: 2px; padding: 5px 10px; font-size: .95rem; }
       /* Sur téléphone le pavé se cale en bas de la carte, là où le pouce est
          à l'aise ; le calcul et la correction restent en haut. */
@@ -2414,7 +2448,8 @@
        fait qu'on ne regarde pas les résultats ») : la bande et l'addition
        restent sous les yeux, le boulier sous le pouce. */
     .perles-scene { flex: 1 1 auto; min-height: 132px; width: 100%; display: grid; grid-auto-rows: max-content; align-content: space-evenly; justify-content: center; justify-items: center; row-gap: clamp(8px, 1.4vh, 16px); }
-    .question.perles-main .number-stick { max-width: 100%; }
+    /* Au-dessus du boulier, une bande plus basse : la hauteur va aux perles. */
+    .question.perles-main .number-stick { max-width: 100%; --bande-part: 24px; --bande-trait: 5px; --bande-valeur: 24px; }
     .perles-cadre {
       position: relative;
       border-radius: 10px;
@@ -2515,20 +2550,26 @@
     /* La bande, plus grande dès la tablette : il y a la place, et l'écriture
        complète (« 10×3 », collée) doit se lire d'un rang de classe. */
     @media (min-width: 621px) {
-      .number-stick { width: min(100%, 760px); padding: 4px; }
-      .number-stick-cell { min-height: 74px; grid-template-rows: 22px minmax(50px, 1fr); }
+      .number-stick { width: min(100%, 760px); --bande-etiquette: 22px; --bande-part: 40px; --bande-trait: 9px; --bande-valeur: 36px; }
       .number-stick-multiplier { font-size: .82rem; }
-      .number-stick-value { min-height: 50px; font-size: 1.4rem; }
-      .question.stick-trace .number-stick { width: min(100%, 760px); }
-      .question.stick-trace .number-stick-cell { min-height: 52px; grid-template-rows: 17px minmax(35px, 1fr); }
+      .number-stick-value { font-size: 1.4rem; }
+      .number-stick-part { font-size: 1.3rem; }
+      .question.perles-main .number-stick { --bande-part: 27px; --bande-trait: 6px; --bande-valeur: 33px; }
+      .question.stick-trace .number-stick { width: min(100%, 760px); --bande-etiquette: 17px; --bande-part: 22px; --bande-trait: 4px; --bande-valeur: 22px; }
       .question.stick-trace .number-stick-multiplier { font-size: .78rem; }
-      .question.stick-trace .number-stick-value { min-height: 35px; font-size: 1.02rem; }
+      .question.stick-trace .number-stick-value { font-size: 1.02rem; }
+      .question.stick-trace .number-stick-part { font-size: .95rem; }
     }
     @media (min-width: 1040px) {
-      .number-stick { width: min(100%, 860px); }
-      .number-stick-cell { min-height: 86px; grid-template-rows: 26px minmax(58px, 1fr); }
+      .number-stick { width: min(100%, 860px); --bande-etiquette: 26px; --bande-part: 46px; --bande-trait: 10px; --bande-valeur: 42px; }
       .number-stick-multiplier { font-size: .95rem; }
-      .number-stick-value { min-height: 58px; font-size: 1.7rem; }
+      .number-stick-value { font-size: 1.7rem; }
+      .number-stick-part { font-size: 1.5rem; }
+      .question.perles-main .number-stick { --bande-part: 30px; --bande-trait: 6px; --bande-valeur: 36px; }
+    }
+    /* Un écran bas (vidéoprojecteur, 1280 × 590) : la hauteur manque. */
+    @media (min-width: 621px) and (max-height: 699px) {
+      .question.stick-main .number-stick { --bande-etiquette: 22px; --bande-part: 38px; --bande-trait: 8px; --bande-valeur: 36px; }
     }
     /* Sur un grand écran, la carte du défi n'est plus contrainte en hauteur :
        sans cette hauteur, le boulier n'aurait aucune place à mesurer. */
@@ -6106,12 +6147,10 @@
         corps.classList.remove("mesure-cadre");
         racine.style.setProperty("--echelle", z.toFixed(3));
         if (window.scrollY !== defilement) window.scrollTo(0, defilement);
-        if (z.toFixed(3) !== avant) retracerSauts();
       }
       window.addEventListener("resize", ajusterEchelle);
       window.addEventListener("resize", ajusterFiche);
       window.addEventListener("resize", ajusterExpression);
-      window.addEventListener("resize", retracerSauts);
       let TOTAL = 20;
       let DURATION = null;
       const ALL_TABLES = [...CORE.ALL_TABLES];
@@ -6657,10 +6696,22 @@
         return element.offsetWidth ? element.getBoundingClientRect().width / element.offsetWidth : 1;
       }
 
-      function createNumberStick(table, revealedMultipliers, {activeMultiplier = null, newMultiplier = null, draftMultiplier = null, draftValue = "", givenMultipliers = null} = {}) {
+      function createNumberStick(table, revealedMultipliers, {activeMultiplier = null, newMultiplier = null, draftMultiplier = null, draftValue = "", givenMultipliers = null, activite = "aide"} = {}) {
         const stick = document.createElement("div");
         stick.className = "number-stick";
         stick.setAttribute("role", "list");
+        // Les dix parts, derrière les traits. Un dessin : les lecteurs d'écran
+        // lisent déjà chaque résultat (aria-label des cases).
+        const parts = document.createElement("span");
+        parts.className = "number-stick-parts";
+        parts.setAttribute("aria-hidden", "true");
+        for (const etat of partsDeLaBande(activite, revealedMultipliers, activeMultiplier)) {
+          const part = document.createElement("span");
+          part.className = `number-stick-part ${etat}`.trim();
+          if (etat === "est-faite" || etat === "est-suivante") part.textContent = String(table);
+          parts.append(part);
+        }
+        stick.append(parts);
         for (let multiplier = 0; multiplier <= 10; multiplier += 1) {
           const cell = document.createElement("span");
           const multiplierLabel = document.createElement("span");
@@ -6703,6 +6754,7 @@
           } else {
             cell.setAttribute("aria-label", `${multiplier} fois ${table}, pas encore rempli`);
           }
+          value.classList.toggle("est-longue", value.textContent.length > 2);
           cell.append(multiplierLabel, value);
           stick.append(cell);
         }
@@ -6753,6 +6805,7 @@
           newMultiplier: state.lastRevealedLearnMultiplier,
           draftMultiplier: stickOnly ? question?.multiplier : null,
           draftValue: stickOnly ? state.answer : "",
+          activite: stickOnly ? state.configuration.learnActivity : "aide",
           givenMultipliers: stickOnly ? new Set([...state.casesDonnees, ...state.casesMontrees, ...(state.correctionBande === null ? [] : [state.correctionBande])]) : null
         });
         if (!stickOnly) {
@@ -6778,13 +6831,7 @@
           ? "Complète la case bleue."
           : question?.multiplier === 0 ? "Commence à 0."
             : suitUnePleine ? `Ajoute ${table}.` : "Complète la case bleue.";
-        // Lot « sauts » (idée de Claire, décisions du 30/09) : sous la bande,
-        // un arc « + 7 » d'une case à la suivante.
-        const dessin = document.createElement("div");
-        dessin.className = "bande-sauts";
-        dessin.setAttribute("aria-hidden", "true");
-        zone.replaceChildren(instruction, stick, dessin);
-        tracerSauts(stick, dessin, table, sautsDeLaBande(state.configuration.learnActivity, visibles, question?.multiplier));
+        zone.replaceChildren(instruction, stick);
       }
 
       // Audit 4 : les cases écrites dans la bande — complétées, montrées après
@@ -6798,104 +6845,33 @@
         return visibles;
       }
 
-      // Les sauts à dessiner sous la bande. Un saut relie deux cases voisines
-      // déjà remplies. Dans « Je construis la bande », on montre en plus le
-      // saut À FAIRE, de la dernière case vers la case bleue : c'est ce que
-      // l'activité enseigne. Dans la bande à trous, rien avant la réponse —
-      // sinon on additionne au lieu de se souvenir.
+      // Les sauts de la bande : ses parts à écrire. Un saut relie deux traits
+      // voisins déjà remplis. Dans « Je construis la bande » et sous les perles,
+      // on montre en plus le saut À FAIRE, du dernier trait vers la case bleue :
+      // c'est ce que l'activité enseigne. Ailleurs (l'aide), rien avant la
+      // réponse — sinon on additionne au lieu de se souvenir.
       function sautsDeLaBande(activite, remplies, multiplicateur) {
         const faits = [];
         for (let k = 0; k < CASES_BANDE - 1; k += 1) {
           if (remplies.has(k) && remplies.has(k + 1)) faits.push(k);
         }
-        const suivant = activite === "construct" && multiplicateur > 0
+        const suivant = ["construct", "beads"].includes(activite) && multiplicateur > 0
           && remplies.has(multiplicateur - 1) && !remplies.has(multiplicateur)
           ? multiplicateur - 1 : null;
         return {faits, suivant};
       }
 
-      // Le dessin : un arc sous la bande, du milieu d'une case au milieu de
-      // la suivante, qui descend puis remonte vers la case d'arrivée (pointe
-      // de flèche), « + 7 » en dessous. La place est réservée même sans arc :
-      // le pavé ne saute pas quand le premier apparaît.
-      function tracerSauts(stick, dessin, table, {faits, suivant}) {
-        const cadre = stick.getBoundingClientRect();
-        if (!cadre.width) {
-          // Écran pas encore affiché : on mesure à l'image suivante.
-          window.requestAnimationFrame(() => { if (stick.isConnected) tracerSauts(stick, dessin, table, {faits, suivant}); });
-          return;
-        }
-        dessin.dataset.table = String(table);
-        dessin.dataset.sauts = JSON.stringify({faits, suivant});
-        const cases = stick.querySelectorAll(".number-stick-cell");
-        // Petits arcs sur un téléphone, et sur un écran bas (vidéoprojecteur
-        // en 1280 × 590) où la place manque en hauteur.
-        const petit = cases[0].getBoundingClientRect().width < 40 || window.innerHeight < 700;
-        const creux = petit ? 13 : 20;
-        const police = petit ? 12 : 17;
-        const hauteur = creux + police + 10;
-        const pointe = petit ? 6 : 9;
-        const demi = petit ? 3.6 : 5.5;
-        // Audit 3 : getBoundingClientRect rend des pixels d'écran, mais le
-        // dessin vit DANS la colonne mise à l'échelle (--echelle). On ramène
-        // les mesures en pixels de la colonne, sinon l'échelle s'applique deux
-        // fois et les sauts glissent hors de leurs cases.
-        const echelle = stick.offsetWidth ? cadre.width / stick.offsetWidth : 1;
-        const largeur = Math.round(cadre.width / echelle);
-        const NS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(NS, "svg");
-        svg.setAttribute("width", String(largeur));
-        svg.setAttribute("height", String(hauteur));
-        svg.setAttribute("viewBox", `0 0 ${largeur} ${hauteur}`);
-        const centre = k => {
-          const r = cases[k].getBoundingClientRect();
-          return (r.left + r.width / 2 - cadre.left) / echelle;
-        };
-        const arrondi = n => Math.round(n * 10) / 10;
-        const tous = faits.map(k => [k, false]).concat(suivant === null ? [] : [[suivant, true]]);
-        for (const [k, estSuivant] of tous) {
-          const x1 = centre(k) + 3;
-          const x2 = centre(k + 1) - 3;
-          const xm = (x1 + x2) / 2;
-          const haut = 1;
-          const arrivee = haut + 2;
-          const groupe = document.createElementNS(NS, "g");
-          groupe.setAttribute("class", estSuivant ? "saut est-suivant" : "saut");
-          groupe.dataset.de = String(k);
-          const arc = document.createElementNS(NS, "path");
-          arc.setAttribute("d", `M${arrondi(x1)},${haut} Q${arrondi(xm)},${haut + 2 * creux} ${arrondi(x2)},${arrivee}`);
-          // La pointe suit la tangente à l'arrivée, qui remonte vers la case.
-          const tx = x2 - xm;
-          const ty = arrivee - (haut + 2 * creux);
-          const n = Math.hypot(tx, ty);
-          const ux = tx / n;
-          const uy = ty / n;
-          const bx = x2 - ux * pointe;
-          const by = arrivee - uy * pointe;
-          const fleche = document.createElementNS(NS, "path");
-          fleche.setAttribute("class", "pointe");
-          fleche.setAttribute("d", `M${arrondi(x2)},${arrivee} L${arrondi(bx - uy * demi)},${arrondi(by + ux * demi)} L${arrondi(bx + uy * demi)},${arrondi(by - ux * demi)}Z`);
-          const texte = document.createElementNS(NS, "text");
-          texte.setAttribute("x", String(arrondi(xm)));
-          texte.setAttribute("y", String(haut + creux + police + 3));
-          texte.setAttribute("text-anchor", "middle");
-          texte.setAttribute("font-size", String(police));
-          texte.textContent = `+\u202f${table}`;
-          groupe.append(arc, fleche, texte);
-          svg.append(groupe);
-        }
-        dessin.style.width = `${largeur}px`;
-        dessin.style.height = `${hauteur}px`;
-        dessin.replaceChildren(svg);
-      }
-
-      // Une bande redimensionnée (téléphone tourné, fenêtre élargie) : les
-      // cases ont bougé, on retrace les mêmes sauts.
-      function retracerSauts() {
-        const dessin = document.querySelector("#learn-sequence .bande-sauts");
-        const stick = dessin?.previousElementSibling;
-        if (!dessin || !stick || !dessin.dataset.sauts) return;
-        tracerSauts(stick, dessin, Number(dessin.dataset.table), JSON.parse(dessin.dataset.sauts));
+      // L'état des dix parts (la part k va du trait k au trait k + 1). La bande
+      // se construit : une part vide se remplit de « 3 » à chaque étape (choix
+      // de Gwenaël, 26/12/2026). Dans la bande à trous, jamais de nombre : la
+      // longueur cherchée, de 0 à la case bleue, et c'est tout.
+      function partsDeLaBande(activite, remplies, multiplicateur) {
+        const parts = Array(CASES_BANDE - 1).fill("");
+        if (activite === "gaps") return parts.map((_, k) => k < multiplicateur ? "est-cherchee" : "");
+        const {faits, suivant} = sautsDeLaBande(activite, remplies, multiplicateur);
+        faits.forEach(k => { parts[k] = "est-faite"; });
+        if (suivant !== null) parts[suivant] = "est-suivante";
+        return parts;
       }
 
       // Vrai à la 1re erreur sur ce calcul (et la compte) : l'élève réessaie
@@ -7034,9 +7010,6 @@
         maxi: 55, mini: 14,
         ecart: 10, ecartSerre: 5, perleAuDoigt: 22
       });
-      // La bande : 3 px de marge intérieure et 3 px de bord de chaque côté
-      // (.number-stick), donc 12 px qui ne sont pas des cases.
-      const BANDE_BORDURES = 12;
       // Les onze cases de la bande : 0 × table jusqu'à 10 × table.
       const CASES_BANDE = 11;
       // Lot « sauts » (décision du 30/09/2026) : dans la bande, à la 3e erreur
@@ -7130,7 +7103,7 @@
         addition.className = "perles-addition";
         addition.setAttribute("role", "status");
         addition.setAttribute("aria-live", "polite");
-        const bande = createNumberStick(table, state.revealedLearnResults, {activeMultiplier: 1});
+        const bande = createNumberStick(table, state.revealedLearnResults, {activeMultiplier: 1, activite: "beads"});
         const tableFinale = document.createElement("ol");
         tableFinale.className = "perles-table";
         const terminer = document.createElement("button");
@@ -7266,7 +7239,6 @@
         const dom = boulier.dom;
         const etiquettes = dom ? [...dom.bande.querySelectorAll(".number-stick-multiplier")] : [];
         if (!etiquettes.length) return largeurBoulier;
-        const bordures = BANDE_BORDURES;
         // R4 bis : la largeur du TEXTE, mesurée sur son span (au dixième de
         // pixel, la même sur toutes les machines pour une police donnée). Le
         // lot R4 lisait scrollWidth sur l'étiquette elle-même, qui est
@@ -7279,12 +7251,12 @@
           return texte ? texte.getBoundingClientRect().width : etiquette.scrollWidth;
         };
         const besoin = Math.max(...etiquettes.map(largeurTexte));
-        const caseActuelle = (largeurBoulier - bordures) / etiquettes.length;
+        const caseActuelle = largeurBoulier / etiquettes.length;
         // Le texte est centré dans sa case : tant qu'il n'est pas plus large
         // qu'elle, rien ne se voit (au pire un demi-pixel sur chaque bord).
         if (besoin <= caseActuelle) return largeurBoulier;
         const dispo = dom.scene.clientWidth || largeurBoulier;
-        return Math.min(dispo, Math.ceil(besoin * etiquettes.length) + bordures);
+        return Math.min(dispo, Math.ceil(besoin * etiquettes.length));
       }
 
       function dessinerBoulier(animer) {
@@ -7504,9 +7476,8 @@
       }
 
       // Audit 4 (01/10/2026) : dans l'addition des perles, chaque « + 2 » est
-      // écrit en bleu, la couleur du saut « + 2 » de « Je construis la
-      // bande » — la même bande, le même geste. Pas de flèches sous la bande
-      // des perles : l'addition les remplace (et dit « 9 + 1 + 2 » quand on
+      // écrit en bleu, la couleur de la part à ajouter de « Je construis la
+      // bande » — la même bande, le même geste (et l'addition dit « 9 + 1 + 2 » quand on
       // change de rangée, ce qu'une flèche ne dit pas), et la place manque.
       function ecrireAddition(zone, phrase) {
         const morceaux = phrase.split(/(\+\s\d+)/).filter(Boolean).map(bout => {
@@ -7626,7 +7597,8 @@
         dom.addition.classList.toggle("est-figee", boulier.figee);
         const bande = createNumberStick(boulier.table, state.revealedLearnResults, {
           activeMultiplier: boulier.finie ? null : boulier.etape + 1,
-          newMultiplier: boulier.figee ? boulier.etape : null
+          newMultiplier: boulier.figee ? boulier.etape : null,
+          activite: "beads"
         });
         bande.style.width = dom.bande.style.width;
         dom.bande.replaceWith(bande);

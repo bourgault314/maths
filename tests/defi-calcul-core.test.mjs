@@ -1580,6 +1580,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // (Lot « aides concrètes », Gwenaël, 23/12 : des jetons de 100, 10 et 1
         // au-delà de 100 dans A10-4, A10-5 et A11-1.)
         if (m && /^(A3-[235]|A4-[34]|A7-[23]|A10-[345]|A11-[134])$/.test(cle)) assert.equal(m.outil, "jetons", `${cle} : ${c.texte}`);
+        // (Lot « les aides dans l'ordre », 25/12 : 126 + 99, les jetons aussi.)
+        else if (m && /^(A5-[2-6]|A6-[1-4])$/.test(cle)) assert.ok(m.outil === "jetons" && m.arrondi, `${cle} : ${c.texte}`);
         else assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
       }
     });
@@ -1784,7 +1786,8 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
     } else if (a.represente.outil === "decimaux-en-ligne") {
       // (Planche N12, 19/12/2026 : A11-2 — 50 − 2 = 40 + 10 − 2 = 40 + □ —,
       // le calcul en ligne au lieu du tableau « 4 | 10 ».)
-      assert.equal(cle, "A11-2");
+      // (25/12/2026 : 79 + □ = 80, 248 + □ = 250 et 3,96 + 0,05 aussi.)
+      assert.ok(["A11-2", "A2-1", "A2-6", "D4-3"].includes(cle), cle);
       assert.ok(a.represente.image.ligneDizaine && a.represente.image.lignes.some(l => l.droite.some(m => m.ici)), `${cle} : la case à trouver`);
     } else {
       assert.equal(a.represente.outil, "droite-sauts", cle);
@@ -1906,9 +1909,10 @@ test("l'image d'une erreur montre la réponse, le pas oublié en gras", () => {
   const a2 = CORE.diagnostiquer(complement(37, 100), 3);
   assert.deepEqual(a2.image, {outil: "droite-sauts", depart: 37, sauts: [{val: 3}, {val: 60}], gras: 2});
   // Un complément à un seul saut n'a rien à mettre en gras. (Lot C4b : le
-  // complément à la dizaine suivante, 433 + □ = 440, se fait au tableau.)
-  assert.equal(CORE.diagnostiquer(complement(433, 440, true), 440).image.outil, "tableau-rang");
-  assert.equal(CORE.diagnostiquer(complement(37, 40, true), 40).image.outil, "tableau-rang");
+  // complément à la dizaine suivante, 433 + □ = 440, se fait au tableau ; en
+  // ligne depuis le 25/12/2026, 430 + 3 + 7.)
+  assert.equal(CORE.diagnostiquer(complement(433, 440, true), 440).image.outil, "decimaux-en-ligne");
+  assert.equal(CORE.diagnostiquer(complement(37, 40, true), 40).image.outil, "decimaux-en-ligne");
 });
 
 test("lire une réponse, écrire un nombre, la clé d'un calcul", () => {
@@ -2327,6 +2331,8 @@ test("modules lot 2 : les erreurs connues, reconnues avec leur phrase, sans la r
         assert.ok(!nombresDe(d.texte).includes(c.reponse), `${c.texte} → ${reponse} : la phrase donne la réponse (${d.texte})`);
         // (Lot C4a : A3, le tableau des rangs ; lot C4c : A8, pile sur le nombre rond.)
         // (Lot « aides du programme » : A6, 39 − 9, le tableau aussi.)
+        // (25/12/2026 : A8 pile sur le nombre rond, le calcul en ligne.)
+        if (id === "A8" && CORE.aideDe(c).ligneDizaine) { assert.equal(d.image.outil, "decimaux-en-ligne", c.texte); return; }
         assert.equal(d.image.outil, id === "A3" || ((id === "A8" || id === "A6") && CORE.aideDe(c).outil === "tableau-rang") ? "tableau-rang" : "droite-sauts");
       });
     });
@@ -2920,6 +2926,8 @@ function jouerJetons(m) {
 }
 
 // L'outil de l'entraînement d'un calcul du lot 5.
+// (Le calcul en ligne : le nombre de la dernière ligne.)
+const arriveeEnLigne = image => Number(image.lignes[image.lignes.length - 1].droite.map(m => m.t).join("").replace(/\s/g, "").replace(",", "."));
 function verifierOutilLot5(c) {
   const aide = CORE.aideDe(c);
   const image = CORE.imageDe(c);
@@ -2937,6 +2945,16 @@ function verifierOutilLot5(c) {
     const attendu = AIDES.chiffresDansColonnes(c.reponse, m.colonnes);
     apres.forEach((chiffre, i) => assert.ok(chiffre === "" || chiffre === attendu[i], `${c.texte} : la bande lit ${CORE.formaterNombre(c.reponse)}`));
     assert.doesNotMatch(m.consigne + m.refus, /zéro|virgule/i);
+    return;
+  }
+  // D4-3 (25/12/2026) : l'échange se fait en ligne, 3,34 + 0,7 + 0,1, après
+  // les jetons ; seul 0,6 + 0,4 = 1 garderait le tableau.
+  if (image.ligneDizaine) {
+    assert.equal(`${c.module}-${c.niveau}`, "D4-3");
+    assert.equal(arriveeEnLigne(image), c.reponse, `${c.texte} : la correction montre la réponse`);
+    assert.ok(aide.lignes.some(l => l.droite.some(x => x.ici)), `${c.texte} : une case à remplir`);
+    sansLaReponse(AIDES.dessinerImage(aide), c.reponse, c.texte);
+    if (m) assert.equal(jouerJetons(m).valeur, c.reponse, c.texte);
     return;
   }
   // D1 et D4 : la correction, le tableau de numération rempli.
@@ -3025,6 +3043,13 @@ function verifierApprendsLot5(fiche, niveau, cle) {
     return;
   }
   sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} je représente`);
+  if (cle === "D4-3") {
+    assert.equal(arriveeEnLigne(a.represente.solution.image), a.represente.reponse, `${cle} : la correction montre la réponse`);
+    assert.equal(arriveeEnLigne(a.image), a.exemple.reponse, `${cle} : À retenir`);
+    assert.equal(a.manipule.outil, "jetons");
+    assert.equal(jouerJetons(a.manipule).valeur, a.exemple.reponse);
+    return;
+  }
   assert.equal(a.represente.solution.image.outil, "numeration");
   assert.equal(nombreDuBas(a.represente.solution.image), a.represente.reponse, `${cle} : la correction montre la réponse`);
   // « À retenir » : le tableau du calcul montré, rempli (lot 3a).
@@ -3199,7 +3224,11 @@ test("modules lot 5 : les dessins nouveaux tiennent leurs promesses", () => {
   assert.equal((vert.match(/fill="#147447">/g) || []).length, 2);
   // D4 : ce qui ne change pas en gris, le chiffre qui change « ? », la
   // retenue en petit 1 rouge (deux pour 3,96 + 0,05).
-  const d4 = CORE.aideDe(lot5("D4-3").find(c => c.retenues.length === 2));
+  // (D4-3 se calcule en ligne depuis le 25/12/2026 ; le tableau à retenues
+  // sait toujours les dessiner.)
+  assert.equal(CORE.aideDe(lot5("D4-3").find(c => c.retenues.length === 2)).outil, "decimaux-en-ligne");
+  const d4 = {outil: "numeration", lignes: [{nombre: 3.96, unite: 0, texte: "3,96"}, {nombre: 5, unite: -2, texte: "+ 0,05"}],
+    resultat: {nombre: 4.01, unite: 0, texte: ""}, garder: [], retenue: [-1, 0], inconnue: true};
   assert.equal((AIDES.dessinerImage(d4).match(/<circle[^>]*stroke="#c62828"/g) || []).length, 2);
   assert.ok(d4.garder.length >= 0 && cherchees(d4) === 3, "trois chiffres changent : deux retenues et le rang ajouté");
   const d41 = CORE.aideDe(impose("D4-1", "5,24 + 0,5 = □"));
@@ -4207,10 +4236,14 @@ function verifierOutilLot7a(c) {
   // Lot 6 « programmes 2 » : un entier et un décimal (2,3 + 4) — le tableau
   // de numération, les unités avec les unités ; pas de carrés à toucher.
   if (c.module === "D6" && (Number.isInteger(c.donnees.a) || Number.isInteger(c.donnees.b))) {
-    assert.equal(aide.outil, "numeration", c.texte);
-    assert.equal(image.outil, "numeration", c.texte);
+    // (25/12/2026 : 9 + 4,4 passe la dizaine, le calcul en ligne ; les jetons avant.)
+    const outil = c.reponse > 10 ? "decimaux-en-ligne" : "numeration";
+    assert.equal(aide.outil, outil, c.texte);
+    assert.equal(image.outil, outil, c.texte);
     sansLaReponse(AIDES.dessinerImage(aide), c.reponse, `${c.texte} (aide)`);
-    assert.equal(CORE.manipulationDe(c), null, c.texte);
+    const jetons = CORE.manipulationDe(c);
+    assert.equal(jetons.outil, "jetons", c.texte);
+    assert.equal(CORE.exact(jetons.pas.reduce((x, p) => x + p.chiffre * 10 ** p.rang, jetons.depart)), c.reponse, `${c.texte} : unités, puis dixièmes`);
     return;
   }
   assert.equal(aide.outil, "carre-op", c.texte);

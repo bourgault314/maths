@@ -121,10 +121,11 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // telle qu'avant, dont seule la première flèche se trace ; puis les
         // flèches qui restent ; à la fin, le saut direct.)
         // (Lot T1, choix de Gwenaël du 19/12 : un seul « ? » à la fois — les
-        // arrivées d'après restent un trait vide, `vides`.)
+        // arrivées d'après restent un trait vide, `vides`. Depuis le 25/12 :
+        // cachées, `caches`, le trait vient avec sa flèche.)
         const enTrou = aide.sauts.some(s => s.masque);
         const inconnues = Array.isArray(aide.inconnues) ? aide.inconnues : aide.sauts.map((_, i) => i + 1);
-        assert.deepEqual(d.dessins[0], Object.assign({}, aide, {enCours: [1]}, enTrou ? (d.dessins[0].directCache ? {direct: d.dessins[0].direct, directCache: true} : {}) : {inconnues: inconnues.filter(i => i === 1), vides: inconnues.filter(i => i !== 1)}),
+        assert.deepEqual(d.dessins[0], Object.assign({}, aide, {enCours: [1]}, enTrou ? (d.dessins[0].directCache ? {direct: d.dessins[0].direct, directCache: true} : {}) : {inconnues: inconnues.filter(i => i === 1), caches: inconnues.filter(i => i !== 1)}),
           "au début, l'aide telle qu'avant, la première flèche en cours, un seul « ? »");
         // (24/12 : avec un trou, la 2e question cherche tout le saut, dessous.)
         if (d.dessins[1].directMasque) assert.equal(Math.abs(d.dessins[1].direct), Math.abs(calcul.reponse), calcul.texte);

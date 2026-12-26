@@ -195,7 +195,6 @@ test("le résultat de la bande compte les cases trouvées du premier coup", () =
 function largeurDeLaBande({largeurBoulier, texte, scene}) {
   const etiquettes = Array.from({length: 11}, () => ({firstElementChild: {getBoundingClientRect: () => ({width: texte})}, scrollWidth: 0}));
   const jouer = new Function("ARG", `
-    const BANDE_BORDURES = 12;
     const boulier = {dom: {bande: {querySelectorAll: () => ARG.etiquettes}, scene: {clientWidth: ARG.scene}}};
     ${source("largeurBande")}
     return largeurBande;
@@ -204,36 +203,35 @@ function largeurDeLaBande({largeurBoulier, texte, scene}) {
 }
 
 test("la bande suit le boulier, sauf quand ses étiquettes n’y tiennent plus", () => {
-  // iPhone de 402 px, table de 10 : cases de (365 − 12) / 11 = 32,09 px.
+  // iPhone de 402 px, table de 10 : colonnes de 365 / 11 = 33,2 px (plus de bord depuis le 26/12).
   // « 10×10 » à 11 px fait 28,1 px sous Linux (Chromium, DejaVu) et 32 px au
   // plus sous Windows (Segoe UI) : ça tient, la bande ne bouge pas d'un pixel.
   assert.equal(largeurDeLaBande({largeurBoulier: 365, texte: 28.1, scene: 372}), 365);
   assert.equal(largeurDeLaBande({largeurBoulier: 365, texte: 32, scene: 372}), 365);
   // Sur l'iPhone (SF Rounded, plus large), le même texte dépasse la case —
   // c'est ce que Gwenaël a vu le 13/09 : la bande s'élargit juste ce qu'il
-  // faut (32,3 × 11 + 12 = 368), et reste dans la scène (372).
-  assert.equal(largeurDeLaBande({largeurBoulier: 365, texte: 32.3, scene: 372}), Math.ceil(32.3 * 11) + 12);
-  // 1366 × 768 : 38,8 px (Linux) ou 44 px (Windows) dans des cases de 44,5 — rien ne change.
+  // faut (33,5 × 11 = 369), et reste dans la scène (372).
+  assert.equal(largeurDeLaBande({largeurBoulier: 365, texte: 33.5, scene: 372}), Math.ceil(33.5 * 11));
+  // 1366 × 768 : 38,8 px (Linux) ou 44 px (Windows) dans des colonnes de 45,6 — rien ne change.
   assert.equal(largeurDeLaBande({largeurBoulier: 502, texte: 38.8, scene: 716}), 502);
   assert.equal(largeurDeLaBande({largeurBoulier: 502, texte: 44, scene: 716}), 502);
   // Un dixième de pixel de trop, en revanche, élargit : le texte est centré,
   // au-delà de la case il mord sur les bords des deux côtés.
-  assert.notEqual(largeurDeLaBande({largeurBoulier: 502, texte: 44.6, scene: 716}), 502);
+  assert.notEqual(largeurDeLaBande({largeurBoulier: 502, texte: 45.7, scene: 716}), 502);
   assert.match(html, /if \(besoin <= caseActuelle\) return largeurBoulier;/, "le texte tient dans la case, ou pas");
   assert.match(html, /return texte \? texte\.getBoundingClientRect\(\)\.width : etiquette\.scrollWidth;/, "la largeur du span du texte, pas celle de l'étiquette");
   // Vidéoprojecteur 1280 × 590 : le boulier tombe à 292 px, les étiquettes
-  // demandent 38,8 px — la bande prend 11 × 38,8 + 12, arrondi, et le boulier
+  // demandent 38,8 px — la bande prend 11 × 38,8, arrondi, et le boulier
   // ne change pas.
-  assert.equal(largeurDeLaBande({largeurBoulier: 292, texte: 38.8, scene: 716}), Math.ceil(38.8 * 11) + 12);
+  assert.equal(largeurDeLaBande({largeurBoulier: 292, texte: 38.8, scene: 716}), Math.ceil(38.8 * 11));
   // 1366 × 650 : même cause, même effet.
-  assert.equal(largeurDeLaBande({largeurBoulier: 334, texte: 38.8, scene: 716}), Math.ceil(38.8 * 11) + 12);
+  assert.equal(largeurDeLaBande({largeurBoulier: 334, texte: 38.8, scene: 716}), Math.ceil(38.8 * 11));
   // Jamais plus large que la scène : sur un téléphone de 320 px la bande prend
   // toute la place et s'arrête là (les étiquettes de la table de 10 y restent
   // un peu justes — écran hors des tailles de référence).
   assert.equal(largeurDeLaBande({largeurBoulier: 271, texte: 28.1, scene: 290}), 290);
   // Une bande pas encore dessinée (aucune étiquette) garde la largeur du boulier.
   const jouer = new Function(`
-    const BANDE_BORDURES = 12;
     const boulier = {dom: {bande: {querySelectorAll: () => []}, scene: {clientWidth: 716}}};
     ${source("largeurBande")}
     return largeurBande;
@@ -243,7 +241,7 @@ test("la bande suit le boulier, sauf quand ses étiquettes n’y tiennent plus",
 
 test("la bande garde sa place sous la consigne et au-dessus du boulier", () => {
   assert.match(html, /dom\.bande\.style\.width = `\$\{largeurBande\(interieur \+ montant \* 2\)\}px`;/);
-  assert.match(html, /const BANDE_BORDURES = 12;/, "3 px de marge et 3 px de bord de chaque côté");
+  assert.doesNotMatch(html, /BANDE_BORDURES/, "plus de bord ni de marge : une colonne = un onzième de la bande");
   assert.match(html, /scene\.append\(bande, addition, cadre\);/, "l’ordre du lot R1 ne change pas");
   // La bande rebâtie à chaque geste reprend la largeur mesurée.
   assert.match(html, /bande\.style\.width = dom\.bande\.style\.width;/);
