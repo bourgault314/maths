@@ -693,7 +693,7 @@
       default: { // la ligne
         const debut = palier <= 10 ? 0 : Math.floor(n / 10) * 10;
         const x = (i) => 8 + 9 * i;
-        return `<svg class="ligne-jour" viewBox="0 0 106 34" aria-hidden="true"><path d="M3 19h98M97 15l5 4-5 4" fill="none" stroke="#16304f" stroke-width="1.200"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${x(i)} ${i % 5 ? 16.500 : 15}v${i % 5 ? 5 : 8}" stroke="#16304f" stroke-width="1"/>`).join("")}${su ? [0, 10].map((i) => `<text x="${x(i)}" y="32" text-anchor="middle">${debut + i}</text>`).join("") : ""}${fait ? `<text class="trouve" x="${x(n - debut)}" y="32" text-anchor="middle">${n}</text><path d="M${x(n - debut)} 3v9M${x(n - debut) - 3} 9l3 4 3-4" fill="none" stroke="#f58220" stroke-width="1.800"/>` : ""}</svg>`;
+        return `<svg class="ligne-jour" viewBox="0 0 106 34" aria-hidden="true"><path d="M3 19h98M97 15l5 4-5 4" fill="none" stroke="#16304f" stroke-width="1.200"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${x(i)} ${i % 5 ? 16.500 : 15}v${i % 5 ? 5 : 8}" stroke="#16304f" stroke-width="1"/>`).join("")}${su ? [0, 10].filter((i) => !fait || Math.abs(n - debut - i) !== 1).map((i) => `<text x="${x(i)}" y="32" text-anchor="middle">${debut + i}</text>`).join("") : ""}${fait ? `<text class="trouve" x="${x(n - debut)}" y="32" text-anchor="middle">${n}</text><path d="M${x(n - debut)} 3v9M${x(n - debut) - 3} 9l3 4 3-4" fill="none" stroke="#f58220" stroke-width="1.800"/>` : ""}</svg>`;
       }
     }
   }
