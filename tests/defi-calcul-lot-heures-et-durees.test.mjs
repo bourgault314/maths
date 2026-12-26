@@ -139,6 +139,19 @@ test("le journal des calculs ratés : chaque calcul se relit, et les numéros d'
   ["H0;1", "H18;1;2", "H6", "Hx", ""].forEach(k => assert.equal(CORE.dureeEntiere(k), null, k));
 });
 
+test("l'axe n'écrit pas les minutes de la réponse : le dernier bond se cherche (« 7 h 50 + 33 min »)", () => {
+  // (Gwenaël, 26/12/2026 : « 8 h », puis « 23 min », et la réponse était lue.)
+  let vus = 0;
+  ["H1-6", "H1-9"].forEach(cle => TIRES[cle].filter(q => /^(du-minutes|du-heures|dc-ajoute)$/.test(q.forme)).forEach(q => {
+    vus += 1;
+    const {temps} = CORE.imageDe(q).blocs.find(b => b.temps);
+    const [trou] = temps.bonds[temps.bonds.length - 1].n;
+    assert.deepEqual([trou.t, trou.vu, trou.cache], ["?", String(q.reponse[1]), 1], net(q.texte));
+    assert.doesNotMatch(net(CORE.niveauDe(cle).module.aide(q).consigne || ""), new RegExp(`\\bet ${q.reponse[1]} min`), net(q.texte));
+  }));
+  assert.ok(vus > 30, String(vus));
+});
+
 test("chaque dessin se dessine, avec et sans la réponse", () => {
   CLES.forEach(cle => TIRES[cle].forEach(q => [CORE.imageDe(q), CORE.niveauDe(cle).module.aide(q)].forEach(image => {
     const svg = AIDES.dessinerImage(image);
@@ -220,7 +233,7 @@ test("l'axe du temps : le bond le plus long est la durée la plus longue ; coup�
   Object.keys(ETOILES).forEach(cle => {
     for (let graine = 1; graine <= 80; graine += 1) CORE.genererTentative(cle, {graine}).forEach(c => (c.px.image.blocs || []).filter(b => b.temps && b.temps.bonds.length > 1).forEach(({temps}) => {
       vus += 1;
-      const bonds = temps.bonds.map(b => ({m: minutes(b.n.map(x => x.t).join("")), l: b.l, coupe: Boolean(b.coupe)}));
+      const bonds = temps.bonds.map(b => ({m: minutes(b.n.map(x => x.vu ?? x.t).join("")), l: b.l, coupe: Boolean(b.coupe)}));
       if (bonds.some(b => b.m === 720)) return;
       bonds.forEach(a => bonds.forEach(b => {
         if (a.m === b.m) assert.equal(a.l, b.l, `${cle} ${net(c.texte)}`);

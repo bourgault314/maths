@@ -4478,7 +4478,7 @@
     erreurs: A11_ERREURS, image: a10Image, aide: a10Aide, manipulation: plusPerles, difficulte: plusDifficulte,
     niveaux: [
       {
-        n: 1, titre: "sans passage", nom: "Soustraire 1, 2… 8 sans passer la dizaine", palier: 2, type: "P",
+        n: 1, titre: "sans passage", nom: "Soustraire 1, 2… 9 sans passer la dizaine", palier: 2, type: "P",
         composer: a11Niveau1,
         imposes: [ligne("A11", 1, 157, -5)],
         apprends: plusApprends({
@@ -4515,7 +4515,7 @@
         })
       },
       {
-        n: 3, titre: "passage de la centaine", nom: "Soustraire 2, 3… 9\u00a0: la centaine change", palier: 3, type: "P",
+        n: 3, titre: "passage de la centaine", nom: "Soustraire 1, 2… 9\u00a0: la centaine change", palier: 3, type: "P",
         composer: a11Niveau3,
         imposes: [ligne("A11", 3, 601, -4), ligne("A11", 3, 3005, -8)],
         apprends: plusApprends({
@@ -7544,10 +7544,15 @@
     return Object.freeze(Object.assign({}, fabriquer("M3", niveau, "trou-facteur", [x, "×", TROU, "=", r], c, calcul.donnees)));
   }
   const m3Rangs = calcul => colonnesDe(calcul.donnees.p);
-  const m3Image = calcul => ({outil: "tableau-fleches", depart: calcul.donnees.t, arrivee: calcul.donnees.r, p: calcul.donnees.p, operation: "×"});
+  const m3Tableau = calcul => ({outil: "tableau-fleches", depart: calcul.donnees.t, arrivee: calcul.donnees.r, p: calcul.donnees.p, operation: "×"});
+  // (« 70 × □ = 210 » : les étapes disent d'où vient 21, et le nombre trouvé.)
+  function m3Image(calcul) {
+    const {c1, c2, t, p, r} = calcul.donnees;
+    return Object.assign(m3Tableau(calcul), calcul.forme === "trou-facteur" ? {debut: `${f(r)}, c’est ${t} × ${f(p)}.`, conclusion: `${c1} × ${c2} = ${t}, donc ${calcul.texte.replace(CASE, f(calcul.reponse))}.`} : {});
+  }
   // Le trou : le nombre du bas est donné (1 400), celui du haut (14) est à
   // trouver.
-  const m3Aide = calcul => Object.assign(m3Image(calcul), calcul.forme === "trou-facteur" ? {haut: "cherche"} : {inconnue: true});
+  const m3Aide = calcul => Object.assign(m3Tableau(calcul), calcul.forme === "trou-facteur" ? {haut: "cherche"} : {inconnue: true});
   function m3Phrase(calcul) {
     const {c1, c2, t, p, r} = calcul.donnees;
     if (calcul.forme === "trou-facteur") return fr(`Regarde : ${f(r)} = ${t} × ${f(p)}, et ${c1} × ${c2} = ${t}.`);
@@ -15778,7 +15783,9 @@
   const d10Cherche = calcul => calcul.forme === "fait-un" && calcul.donnees.b === 0;
   // (Le nombre cherché : l'aide cache la flèche, « × ? », et garde la place
   // de « × 100 » ; la correction l'écrit en vert.)
-  const d10FaitImage = calcul => Object.freeze(Object.assign(d10FaitTableau(calcul), d10Cherche(calcul) ? {masque: true, etiquetteTrouvee: true} : {}));
+  // (« 1 = 10 × 1/□ » : 0,1, c'est la fraction ; le nombre cherché, c'est 10.)
+  const d10FaitImage = calcul => Object.freeze(Object.assign(d10FaitTableau(calcul), d10Cherche(calcul) ? {masque: true, etiquetteTrouvee: true} : {},
+    calcul.forme === "fraction" ? {conclusion: `C’est 1/${f(calcul.reponse)} : le nombre cherché est ${f(calcul.reponse)}.`} : {}));
   const d10FaitAide = calcul => Object.freeze(Object.assign(d10FaitTableau(calcul), d10Cherche(calcul) ? {masque: true, etiquetteTrouvee: false} : {inconnue: true}));
   // « 0,01 × □ = 1 » : 0,01, c'est 1 centième ; il faut 100 centièmes pour
   // faire 1. « 10 × □ = 1 » : il faut 10 dixièmes pour faire 1.
@@ -21725,7 +21732,7 @@
           return [[fqT(f(decimal)), fqT("="), ...brute, ...xM], [...produit, fqT("="), fqT("1")]];
         })()
         : [[...produit, fqT("="), croise, fqT("="), fqT("1")]];
-      image = Object.assign({titre: FI_TITRE, lignes}, decimal !== null ? {sansEgal: true} : {});
+      image = Object.assign({titre: FI_TITRE, lignes, conclusion: `Le produit vaut 1 : ${forme === "fi-produit" ? "le facteur qui manque" : `l’inverse de ${decimal !== null ? f(decimal) : fqEcrit(x)}`}, c’est ${fqEcrit(r)}.`}, decimal !== null ? {sansEgal: true} : {});
       phrase = decimal !== null
         ? fr(`Regarde : ${f(decimal)} = ${fqEcrit(x)}, et ${fqEcrit(x)} × ${fqEcrit(r)} = 1. L’inverse de ${f(decimal)} est ${fqEcrit(r)}.`)
         : fr(`Regarde : ${fqEcrit(x)} × ${fqEcrit(r)} = ${x[0] * x[1]}/${x[0] * x[1]} = 1. ${forme === "fi-produit" ? `Le facteur qui manque est ${fqEcrit(r)}` : `L’inverse de ${fqEcrit(x)} est ${fqEcrit(r)}`}.`);
@@ -32696,8 +32703,13 @@
   const poserPaquets = lecteur => { lecteurDePaquets = typeof lecteur === "function" ? lecteur : null; };
   function pbPaquet(cle, graine) {
     const lu = lecteurDePaquets ? lecteurDePaquets(cle) : null;
-    return lu ? {de: type => (lu.compteurs || [])[type] || 0, eleve: lu.eleve >>> 0}
-      : {de: type => PB.brouiller(graine, cle, type) % (10 * PB.combien(cle, type)), eleve: graine >>> 0};
+    const auHasard = type => PB.brouiller(graine, cle, type) % (10 * PB.combien(cle, type));
+    // (Un compteur arrivé au bout n'avance plus, deux appareils gardent le plus
+    // grand : la place vient alors de la graine, sinon les mêmes problèmes
+    // reviendraient toujours.)
+    const auBout = (c, type) => c >= PB.COMPTEUR_MAX - PB.combien(cle, type);
+    return lu ? {de: type => { const c = (lu.compteurs || [])[type] || 0; return auBout(c, type) ? auHasard(type) : c; }, eleve: lu.eleve >>> 0}
+      : {de: auHasard, eleve: graine >>> 0};
   }
   // Les `k` prochaines cartes d'un type, sans les histoires déjà posées.
   function pbCartes(cle, type, k, {de, eleve}, pris = new Set()) {
@@ -32725,7 +32737,9 @@
   }
   // « Je tente » : huit problèmes, chaque type deux fois (trois types : trois,
   // trois et deux, à tour de rôle). Jamais deux du même type, ni deux mêmes
-  // réponses, à la suite.
+  // réponses, à la suite. On mélange les types ; les cartes d'un même type
+  // gardent l'ordre du paquet (une carte passée avant une autre la sautait :
+  // des histoires revenaient avant que toutes soient passées).
   function pbTentative(cle, graine) {
     const paquet = pbPaquet(cle, graine);
     const T = PB.typesDe(cle).length;
@@ -32735,7 +32749,9 @@
     let suite = choisis;
     let gene = Infinity;
     for (let essai = 0; essai < 600 && gene > 0; essai += 1) {
-      const ordre = melanger(rng, choisis.slice());
+      const files = {};
+      choisis.forEach(c => (files[c.forme] = files[c.forme] || []).push(c));
+      const ordre = melanger(rng, choisis.slice()).map(c => files[c.forme].shift());
       const note = ordre.reduce((n, c, i) => n + (i && c.forme === ordre[i - 1].forme ? 10 : 0) + (i && memeReponseV2b(c.reponse, ordre[i - 1].reponse) ? 1 : 0), 0);
       if (note < gene) { gene = note; suite = ordre; }
     }
@@ -32964,6 +32980,8 @@
   // Une heure et une durée : j'avance, ou je recule, par l'heure pile.
   const HD_FIN = `${CASE}\u00a0h ${CASE}`;
   const hdDeuxCases = t => [mcK(f(Math.floor(t / 60)), 0), "\u00a0h\u00a0", mcK(String(t % 60).padStart(2, "0"), 1)];
+  // (Le dernier bond, ce sont les minutes de la réponse : il se cherche, le
+  // dessin ne l'écrit pas avant. Quand on recule, ce ne sont pas elles.)
   const hdArrivee = (niveau, forme, d, m, {enMinutes = false} = {}) => {
     const h = Math.floor(m / 60);
     const r = d + m;
@@ -32972,8 +32990,8 @@
     const [x, y] = [pile - apres, r - pile];
     const faux = [Math.floor(d / 60) + h, d % 60 + m % 60];
     return hdCalcul(niveau, forme, `${hdHeure(d)} + ${enMinutes ? hdMin(m) : hdDuree(m)} = ${HD_FIN}`, [Math.floor(r / 60), r % 60], {
-      blocs: [enMinutes && bL([`${m}\u00a0min = ${hdDuree(m)}`]), hdAxe([hdHeure(d), ...(h ? [hdHeure(apres)] : []), hdHeure(pile), hdDeuxCases(r)], hdBonds([...(h ? [[`${h}\u00a0h`, 60 * h]] : []), [hdMin(x), x], [hdMin(y), y]]))],
-      rappel: enMinutes ? `${m} min, c’est ${hdDuree(m)}.` : h ? "Les heures d’abord, puis je passe par l’heure pile." : `${m} min, c’est ${x} min et ${y} min.`, phrase: `${hdHeure(apres)} + ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} + ${y} min = ${hdHeure(r)}.`,
+      blocs: [enMinutes && bL([`${m}\u00a0min = ${hdDuree(m)}`]), hdAxe([hdHeure(d), ...(h ? [hdHeure(apres)] : []), hdHeure(pile), hdDeuxCases(r)], hdBonds([...(h ? [[`${h}\u00a0h`, 60 * h]] : []), [hdMin(x), x], [[mcK(f(y), 1), "\u00a0min"], y]]))],
+      rappel: enMinutes ? `${m} min, c’est ${hdDuree(m)}.` : h ? "Les heures d’abord, puis je passe par l’heure pile." : `Je vais d’abord à ${hdHeure(pile)} : ${x} min. Combien de minutes reste-t-il ?`, phrase: `${hdHeure(apres)} + ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} + ${y} min = ${hdHeure(r)}.`,
       etapes: [[`${hdHeure(apres)} + ${x} min = ? h`, Math.floor(r / 60)], [`${m % 60} − ${x} = ?`, r % 60]], noms: HD_HMIN,
       brut: faux, code: [9, d, m, enMinutes ? 1 : 0]
     });

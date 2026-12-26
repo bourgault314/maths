@@ -527,8 +527,11 @@
       const ajoute = /0/.test(arrivee);
       const p = virgule(im.p);
       const signes = im.etiquette && im.etiquette !== `${im.operation} ${p}` ? (/^1$|^1,0*$/.test(virgule(im.depart)) ? `${im.etiquette} : c` : `${im.etiquette}, c’est ${im.operation} ${p} : c`) : `${im.operation} ${p} : c`;
-      const phrases = [`J’écris ${virgule(im.depart)} dans le tableau.`, `${signes}haque chiffre ${monte ? "monte" : "descend"} ${enRangs(im.p)}.`];
+      const phrases = [`${im.debut ? `${im.debut} ` : ""}J’écris ${virgule(im.depart)} dans le tableau.`, `${signes}haque chiffre ${monte ? "monte" : "descend"} ${enRangs(im.p)}.`];
       if (ajoute) phrases.push(`J’écris les 0 : ${chiffres}.`);
+      // (« 70 × □ = 210 », « 1 = 10 × 1/□ » : le tableau ne montre pas le
+      // nombre cherché, la dernière phrase le dit.)
+      if (im.conclusion) phrases[phrases.length - 1] += ` ${im.conclusion}`;
       // (« 10⁴ = □ » : la réponse ne se dit pas avant que les chiffres bougent.)
       return devoile(im, phrases, boites => {
         const bas = Math.min(...boites.filter(b => b.type === "rect" && b.y1 > 118).map(b => b.y1), 1e4);
@@ -679,6 +682,10 @@
         const dit = (n, texte) => { const enParts = fraction(n, d); return texte === enParts ? texte : `${texte}, c’est ${enParts}`; };
         const simple = n => (im.gros && n % im.gros === 0 ? fraction(n / im.gros, d / im.gros) : fraction(n, d));
         const tout = n => (n === d ? "1" : simple(n));
+        // (« 63/8 = □ + □/8 » : 56/8, ce sont les 7 unités entières.)
+        const entiers = bas.de / d;
+        if (!im.retire && entiers % 1 === 0 && pris % d && pris - bas.de < d) return calculer([cacher(haut.length, {pris: bas.de})],
+          [`${entiers > 1 ? `${entiers} × ${d} = ${bas.de} : ` : ""}${fraction(bas.de, d)}, c’est ${entiers}.`, `De ${fraction(bas.de, d)} à ${fraction(pris, d)}, il manque ${bas.texte} : ${fraction(pris, d)} = ${entiers} + ${bas.texte}.`]);
         return im.retire
           ? calculer([cacher(1, {retire: 0})], [`Je pars de ${dit(pris, haut[0].texte)}.`, `Il doit rester ${dit(bas.de, simple(bas.de))} : j’enlève ${bas.texte}.`])
           : calculer([cacher(haut.length, {pris: bas.de})], [`J’ai ${dit(bas.de, deja.texte)}. Je veux ${dit(pris, tout(pris))}.`, `De ${fraction(bas.de, d)} à ${fraction(pris, d)}, il manque ${bas.texte}.`]);
@@ -695,7 +702,9 @@
       if (haut.length === 4 && suivis && bas.de % d === 0) return calculer([cacher(2, {pris: bas.de}), cacher(4)],
         [`Les entiers ensemble : ${haut[0].texte} + ${haut[1].texte} = ${bas.de / d}.`, `Puis les morceaux : ${haut[2].texte} + ${haut[3].texte}.`, `En tout : ${bas.de / d} + ${bas.texte}.`]);
       if (im.gros && haut[0] && (haut[0].de || bas.de || haut[0].a !== bas.a)) return null;
-      if (im.blocs && haut.length === 1) phrases = [`1, c’est ${fraction(d, d)}.`, `${fraction(haut[0].a, d)}, c’est ${haut[0].a / d} fois ${fraction(d, d)} : ${haut[0].a / d}.`, `Il reste ${bas.texte} : ${haut[0].a / d} + ${bas.texte}.`];
+      // (« 4 + 2/6 = □/6 » : au-dessus de la barre, il n'y a que les 2/6.)
+      if (im.blocs && haut.length === 1 && haut[0].de) phrases = [`1, c’est ${fraction(d, d)}.`, `${haut[0].de / d}, c’est ${haut[0].de / d} fois ${fraction(d, d)} : ${fraction(haut[0].de, d)}.`, `${fraction(haut[0].de, d)} + ${haut[0].texte} = ${bas.texte}.`];
+      else if (im.blocs && haut.length === 1) phrases = [`1, c’est ${fraction(d, d)}.`, `${fraction(haut[0].a, d)}, c’est ${haut[0].a / d} fois ${fraction(d, d)} : ${haut[0].a / d}.`, `Il reste ${bas.texte} : ${haut[0].a / d} + ${bas.texte}.`];
       else if (!im.blocs && im.gros && haut.length === 1) phrases = [`Je place ${haut[0].texte} sur la barre.`, `Je coupe chaque part en ${im.gros} : ${im.gros} fois plus de parts, plus petites. ${haut[0].texte} = ${bas.texte}.`];
       if (!phrases) return null;
       return devoile(im, phrases, boites => {
@@ -784,9 +793,13 @@
         if (!reste || !nombre) return null;
         // (Chaque ligne s'écrit quand on y est, à sa place.)
         const [geste, fin] = im.lignes;
+        // (5𝑥 + 3 = 4𝑥 + 12 : le 3 reste à gauche, avec le 𝑥.)
+        const seul = (im.gauche.find(p => p.v !== undefined) || {v: 0}).v;
+        const plus = seul ? ` ${seul < 0 ? "−" : "+"} ${virgule(Math.abs(seul))}` : "";
+        const suite = [...(seul ? [`${seul < 0 ? "J’ajoute" : "J’enlève"} ${virgule(Math.abs(seul))}`] : []), ...(reste > 1 ? [`${seul ? "je" : "Je"} divise par ${reste}`] : [])].join(", puis ");
         const attend = l => Object.assign({}, l, {texte: "", valeur: undefined});
         const etat = (barre, lignes) => Object.freeze(Object.assign({}, im, barre ? {} : {gauche: nu(im.gauche), droite: nu(im.droite)}, {lignes}));
-        return devoile(im, ["Les deux côtés valent autant.", `J’enlève ${enX(taches)} de chaque côté : c’est toujours égal.`, `Il reste ${enX(reste)} = ${virgule(nombre.v)}. ${reste > 1 ? `Je divise par ${reste} : ` : ""}${X} = ${fin.valeur}.`], chaque(() => 0),
+        return devoile(im, ["Les deux côtés valent autant.", `J’enlève ${enX(taches)} de chaque côté : c’est toujours égal.`, `Il reste ${enX(reste)}${plus} = ${virgule(nombre.v)}. ${suite ? `${suite} : ` : ""}${X} = ${fin.valeur}.`], chaque(() => 0),
           [etat(false, [attend(geste), attend(fin)]), etat(true, [geste, attend(fin)])]);
       }
       if (im.sorte === "cotes" && im.a && im.valeur) return devoile(im, [`${im.membre} : ${X} est multiplié par ${virgule(im.a)}.`, `Je divise les deux côtés par ${virgule(im.a)}.`, `${X} = ${virgule(im.c)} ÷ ${im.a < 0 ? `(${virgule(im.a)})` : virgule(im.a)} = ${im.valeur}.`], chaque(b => (b.y < 48 ? 0 : b.y < 102 ? 1 : 2)));
@@ -845,7 +858,11 @@
     facteurs(im) {
       const {facteurs: f, paire: [i, j], groupe, reste} = im;
       const [g, d] = [f[i], f[j]];
-      const debut = im.avant ? `${im.avant.split(" × ")[0]}, c’est ${f.slice(0, f.length - 1).join(" × ")}.` : "Je cherche deux nombres faciles à multiplier.";
+      // (240 × 25, c'est 240 × 5 × 5 : le nombre coupé est le deuxième ;
+      // 16 × 25, c'est 4 × 4 × 25 : le premier.)
+      const [un, deux] = (im.avant || "").split(" × ");
+      const coupe = un === virgule(f[0]) ? [deux, f.slice(1)] : [un, f.slice(0, -1)];
+      const debut = im.avant ? `${coupe[0]}, c’est ${coupe[1].map(virgule).join(" × ")}.` : "Je cherche deux nombres faciles à multiplier.";
       return devoile(im, [debut, `${virgule(g)} × ${virgule(d)} = ${virgule(groupe)} : je commence par eux.`, `${virgule(reste)} × ${virgule(groupe)} = ${virgule(reste * groupe)}.`], boites => {
         const [haut, bas] = [boites.filter(b => b.type === "rect" && b.y1 > 60 && b.y1 < 90)[0], boites.filter(b => b.y1 > 126)];
         return boites.map(b => (bas.includes(b) ? 2 : b.y < haut.y1 ? 1 : 0));
@@ -1177,7 +1194,7 @@
       }
       if (im.unite) {
         const {n} = im.unite;
-        return devoile(im, [`Une part, c’est ${fraction(1, n)}.`, `Il faut ${n} parts pour faire 1.`, `${fraction(1, n)} × ${n} = 1 : l’inverse de ${fraction(1, n)}, c’est ${n}.`], boites => {
+        return devoile(im, [`Une part, c’est ${fraction(1, n)}.`, `Il faut ${n} parts pour faire 1.`, im.unite.part ? `${n} × ${fraction(1, n)} = 1 : l’inverse de ${n}, c’est ${fraction(1, n)}.` : `${fraction(1, n)} × ${n} = 1 : l’inverse de ${fraction(1, n)}, c’est ${n}.`], boites => {
           const bas = Math.max(...boites.filter(x => x.type === "rect").map(x => x.y2));
           return boites.map(x => (x.y > bas + 25 ? 2 : x.y < bas - 42 ? 1 : 0));
         });
@@ -1221,11 +1238,16 @@
         for (let i = 2; i < phrases.length - 1; i += 1) phrases[i] = "Je simplifie.";
         phrases[phrases.length - 1] = reste;
       } else if (im.accolade && phrases.length === 4) {
-        phrases.splice(0, 4, "Je cherche ce qui se calcule en premier.", "D’abord la multiplication.", `Elle vaut ${fraction(...im.accolade.q)}. Puis le reste du calcul.`, "");
+        const {q, de, a} = im.accolade;
+        const sous = im.lignes[0].slice(de, a + 1).map(m => m.t);
+        const operation = [["(", sous.includes("+") ? "l’addition entre parenthèses" : "la soustraction entre parenthèses"], ["÷", "la division"], ["×", "la multiplication"]].find(([signe]) => sous.includes(signe))[1];
+        phrases.splice(0, 4, "Je cherche ce qui se calcule en premier.", `D’abord ${operation}.`, `Elle vaut ${q[1] === 1 ? q[0] : fraction(...q)}. Puis le reste du calcul.`, "");
       } else if (im.titre && seul && !im.serre && im.lignes[0].some(m => m.f)) {
         phrases[1] = "Je simplifie.";
         phrases[phrases.length - 1] = reste;
       } else if (im.groupee) phrases.forEach((t, i) => { if (i > 1 && i < phrases.length - 1) phrases[i] = "Je groupe pour calculer plus vite."; else if (i === phrases.length - 1 && reste) phrases[i] = reste.replace("Il reste", "En tout :"); });
+      // (Le produit vaut 1 : l'inverse se dit, c'est lui qu'on cherche.)
+      if (im.conclusion) phrases[phrases.length - 1] = im.conclusion;
       if (seul && ecris(im.lignes[0]) === "") return null;
       return devoile(im, phrases, plan.rangs);
     }

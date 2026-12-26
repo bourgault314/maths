@@ -164,7 +164,7 @@
       {n: 2, nom: "Avec une soustraction", axes: ["sorte 1"], exemple: "358 − 85 = □ − 82", graine: 1}
     ],
     "F9-3": [
-      {n: 1, nom: "Même dénominateur", axes: ["sorte 0","sorte 1","sorte 2"]},
+      {n: 1, nom: "Avec deux fractions", axes: ["sorte 0","sorte 1","sorte 2"]},
       {n: 2, nom: "Avec des entiers", axes: ["sorte 3"], exemple: "(1 + 1/6) + (2 + 1/3) = 3 + □/6", graine: 1}
     ],
     "P7-4": [
@@ -426,7 +426,7 @@
     "X9-1": [
       {n: 1, nom: "Multiplier", axes: ["sorte 0"]},
       {n: 2, nom: "Diviser", axes: ["sorte 1"], exemple: "√54 ÷ √6 = □", graine: 1},
-      {n: 3, nom: "Le carré d’une racine carrée", axes: ["sorte 2","sorte 3"], exemple: "(4√2)² = □", graine: 1}
+      {n: 3, nom: "Carré et racine carrée", axes: ["sorte 2","sorte 3"], exemple: "(4√2)² = □", graine: 1}
     ],
     "X9-2": [
       {n: 1, nom: "De √50 à 5√2", axes: ["sorte 0","sorte 1"]},
@@ -474,7 +474,7 @@
       {n: 3, nom: "Retrouver un point", axes: ["sorte 2"], exemple: "A(9 ; 7), milieu de [AB] : M(2 ; 3) ; B(□ ; □)", graine: 1}
     ],
     "G1-2": [
-      {n: 1, nom: "Somme", axes: ["sorte 0"]},
+      {n: 1, nom: "Somme, différence", axes: ["sorte 0"]},
       {n: 2, nom: "Déterminant", axes: ["sorte 1","sorte 3"], exemple: "u⃗(−3 ; 4), v⃗(−1 ; 4) ; det(u⃗, v⃗) = □", graine: 3},
       {n: 3, nom: "Colinéaires", axes: ["sorte 2"], exemple: "u⃗(3 ; 1), v⃗(6 ; k) colinéaires : k = □", graine: 1}
     ],
@@ -535,7 +535,7 @@
     ],
     "W1-1": [
       {n: 1, nom: "Produit scalaire", axes: ["sorte 0"]},
-      {n: 2, nom: "Norme", axes: ["sorte 1"], exemple: "u⃗(4 ; −1) : ‖u⃗‖² = □", graine: 2},
+      {n: 2, nom: "Norme au carré", axes: ["sorte 1"], exemple: "u⃗(4 ; −1) : ‖u⃗‖² = □", graine: 2},
       {n: 3, nom: "Orthogonaux", axes: ["sorte 2"], exemple: "u⃗(−2 ; k) · v⃗(−6 ; 4) = 0 : k = □", graine: 4}
     ],
     "W1-2": [
@@ -545,7 +545,7 @@
     ],
     "W1-3": [
       {n: 1, nom: "Lire l’équation", axes: ["sorte 0"]},
-      {n: 2, nom: "Trouver le rayon", axes: ["sorte 1"], exemple: "centre (0 ; −5), passe par A(−3 ; −6) : r² = □", graine: 1},
+      {n: 2, nom: "Trouver r²", axes: ["sorte 1"], exemple: "centre (0 ; −5), passe par A(−3 ; −6) : r² = □", graine: 1},
       {n: 3, nom: "Équation développée", axes: ["sorte 2"], exemple: "𝑥² + 𝑦² − 4𝑥 + 10𝑦 = 4 : centre (□ ; □)", graine: 2}
     ],
     "P9-1": [
