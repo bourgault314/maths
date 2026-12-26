@@ -176,7 +176,8 @@ toute la base). `verifier.php` devient rouge tant que l'un d'eux traîne, et
   voit Léa… », lot 3 de la page) : ce qu'un élève voit = ce que voit sa classe
   **+** ce qu'on lui a donné, on n'enlève jamais ce que la classe a. Rangé dans
   `eleves.ajouts` (JSON : `{"coffres":{}}` = Coffres entière en plus,
-  `{"splat":{"mondes":[3]}}` = le monde 3 en plus ; un ajout reste rangé même
+  `{"splat":{"mondes":[3]}}` = le monde 3 en plus, ou le monde 3 seul si la
+  classe n'a pas SPLAT! ; un ajout reste rangé même
   quand la classe finit par avoir la même chose), écrit par `eleves.acces`
   `{eleve_id, ajouts}` (propriétaire, lecture stricte, remplace la colonne
   entière, journalisé), rendu au professeur par `tableau` (par élève :

@@ -352,7 +352,7 @@ test("« Régler Coffres magiques » : les trois niveaux et les quatre opératio
   assert.equal(regle.$("qui-voit-etat").textContent, "Ouvert à toute la CM1 · niveau 2 · addition");
   const sans = reglerRejoue({classe: classeCM1(["defi-tables"], {coffres: {niveaux: [2]}}), eleves: eleves(), appli: "coffres"});
   sans.f.ouvrirRegler("coffres");
-  assert.equal(sans.corps().tous(n => n.tag === "input" && n.dataset.liste).length, 0, "la classe n'a pas Coffres : rien à régler pour elle");
+  assert.equal(sans.corps().tous(n => n.tag === "input" && n.dataset.liste && !n.dataset.eleve).length, 0, "la classe n'a pas Coffres : rien à régler pour elle");
   assert.deepEqual(titres(sans.corps()), ["Ou seulement pour quelques élèves"]);
   assert.doesNotMatch(page, /id="coffres-reglages"|data-niveau=|data-operation=/, "plus de cases dans Réglages");
 });
