@@ -179,8 +179,8 @@ test("les évaluations : la liste figée est celle de l'appli, et chacune revien
       }
     }
   }
-  assert.ok(combien > P.EVALUATIONS_MAX);
-  assert.equal(P.evaluations(toutes).length, P.EVALUATIONS_MAX);
+  assert.ok(combien <= P.EVALUATIONS_MAX, "une réussite à chaque évaluation de l'appli tient, du début à la fin");
+  assert.equal(P.evaluations(toutes).length, combien);
 });
 
 test("une évaluation est à part : ni question d'entraînement, ni perdue entre deux appareils, et une ligne abîmée s'écarte seule", () => {
@@ -432,6 +432,9 @@ test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se 
   // Ratée avant minuit, réussie juste après sur la même carte : c'est la réussite qui reste.
   const nuit = jouee(P.creer(), [jour, false, 11 * 60 + 59]);
   assert.equal(etatDe(P.fusionner(nuit, P.noterCarte(nuit, 1, { ...garde, r: { [boite]: [jour, 0, 0, jour + 1] } }, midi + 12 * 3600000 + 20000, boite))), 0);
+  // La même seconde (après minuit, sur deux appareils) : la réussite reste.
+  const [oui, non] = [true, false].map((juste) => jouee(jouee(P.creer(), [jour - 1, false]), [jour, juste, 12 * 60 + 1]));
+  for (const x of [P.fusionner(oui, non), P.fusionner(non, oui)]) assert.equal(etatDe(x), 0);
   // Une écriture illisible : la case est faite, le jour compte, la boîte n'a pas bougé.
   const illisible = P.noterCarte(P.creer(), 1, { ...garde, e: ["montre", "", "", ""], r: {} }, midi);
   assert.deepEqual([illisible.boites, Object.keys(illisible.carnet)], [undefined, [String(jour)]]);

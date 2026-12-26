@@ -433,10 +433,10 @@
     const rangees = niveaux.flatMap((n) => n.groupes.flatMap((g) => g.rangees)).sort((x, y) => y.dernier - x.dernier);
     const bloquees = rangees.filter((r) => r.bloque);
     const seances = lesSeances(journal, evaluations, P.cartesCommencees(brut));
-    const duJour = P.resumeProf(brut).dernier || "";
+    const duJour = P.dernierDuJour(brut);
     return {
-      // La carte d'aujourd'hui remplace celle d'hier : le jour travaillé reste, dans le carnet.
-      derniere: duJour > seances[0].jour ? { jour: duJour, nom: "Le nombre du jour" } : seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
+      // Une carte remplacée (« Une autre carte », ou le lendemain) n'est plus dans les séances : ses boîtes disent quand elle a été jouée.
+      derniere: duJour > seances[0].t ? { jour: P.jourDe(duJour), nom: "Le nombre du jour" } : seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
       reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length, revoir: revoirDuJour(brut),
       juge: rangees.some((r) => r.jugee),
       prets: rangees.filter((r) => r.etat === "prete").map((r) => ({ nom: r.nom, p: r.p })),

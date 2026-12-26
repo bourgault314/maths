@@ -30,7 +30,7 @@
 //       puis cinq par question, dix questions au plus (zéros ensuite) :
 //         porte × 101 + attendu ; le nombre tiré ; la réponse fausse plus 1 (0 : juste) ;
 //         les nombres de la question deux par deux, (a + 1) × 102 + b + 1 (0 : aucun)
-//       Au-delà de 138, la dernière et la dernière réussie de chaque évaluation restent.
+//       Au-delà de 230, la dernière et la dernière réussie de chaque évaluation restent.
 //     - `carnet` : [questions, justes du premier coup] sous le numéro de chaque
 //       jour de travail, 300 jours : il reste quand les réponses anciennes sortent.
 //     - `cartes`, `boites`, `vus` : « Le nombre du jour » (jour.js), une liste par classe (1 : GS, 2 : CP, 3 : CE1).
@@ -117,7 +117,7 @@
   const QUESTIONS_MAX = 10; // par évaluation : la règle de Gwenaël
   const LARGEUR_EVALUATION = 4 + 5 * QUESTIONS_MAX;
   const EVALUATIONS_PAR_LISTE = 46;
-  const EVALUATIONS_MAX = 3 * EVALUATIONS_PAR_LISTE;
+  const EVALUATIONS_MAX = 5 * EVALUATIONS_PAR_LISTE;
   const BORNES_EVALUATION = Object.freeze([[1, 99999], [0, 86399], [0, 9999], [0, 440],
     ...Array.from({ length: QUESTIONS_MAX }, () => [[0, 99999], [0, 100100], [0, 1000], [0, 10403], [0, 10403]]).flat()]);
   const BORNES_CARNET = Object.freeze([[0, 99999], [0, 99999]]);
@@ -276,17 +276,20 @@
 
   // Deux appareils : une seule règle, pour que toutes les copies tombent d'accord dans n'importe quel ordre. On ne mélange
   // rien : une carte ou une boîte se garde entière. La carte : le jour le plus récent, puis la dernière ouverte ce jour-là, puis
-  // la plus avancée (en ouvrir une vide n'efface pas celle qui est faite), puis la dernière touchée. La boîte : la dernière vue.
+  // la plus avancée (en ouvrir une vide n'efface pas celle qui est faite), puis la dernière touchée. La boîte : la dernière vue ; à la même
+  // seconde, la réussite.
   const avance = (carte) => carte.slice(8).filter(Boolean).length;
   const ordreCartes = (x, y) => comparer(x.carte.slice(0, 2), y.carte.slice(0, 2)) || avance(x.carte) - avance(y.carte)
     || comparer(x.carte, y.carte) || x.vus.length - y.vus.length || comparer(x.vus, y.vus);
+
+  const ordreBoites = (x, y) => comparer(x.slice(0, 3), y.slice(0, 3)) || y[3] - x[3] || comparer(x, y);
 
   function fusionnerJours(a, b) {
     return a.map((x, c) => {
       const y = b[c];
       const { carte, vus } = !x.carte || (y.carte && ordreCartes(x, y) < 0) ? y : x;
       const boites = new Map();
-      for (const r of x.boites.concat(y.boites)) if (!boites.has(r[0]) || comparer(boites.get(r[0]), r) < 0) boites.set(r[0], r);
+      for (const r of x.boites.concat(y.boites)) if (!boites.has(r[0]) || ordreBoites(boites.get(r[0]), r) < 0) boites.set(r[0], r);
       return { carte, vus, boites: [...boites.values()] };
     });
   }
@@ -336,6 +339,11 @@
     return lire(parcours).jours.filter(({ carte }) => carte && avance(carte)).map(({ carte }) => ({
       jour: dateDuJour(carte[0]), t: instantDe(carte[0], carte[2]), faites: avance(carte), justes: carte.slice(8).filter((e) => e === 1).length,
     }));
+  }
+
+  // L'instant de sa dernière réponse au « Nombre du jour », même sur une carte remplacée depuis (0 : aucune).
+  function dernierDuJour(parcours) {
+    return Math.max(0, ...lire(parcours).jours.flatMap(({ boites }) => boites.map((r) => instantDe(r[1], r[2]))));
   }
 
   // Pour le professeur : ce qui a été raté deux fois de suite, le plus récent d'abord. L'évaluation reste réussie.
@@ -1573,7 +1581,7 @@
     PALIERS, PORTES, EVALUATIONS, ACTIVITES, CASES_DU_JOUR, BORNES_CARTE, BORNES_BOITE, BOITES_MAX, VUS_MAX, LARGEUR, PAR_LISTE, LISTES, REPONSES_MAX, JOURS_MAX, BORNES_REPONSE, BORNES_CARNET,
     QUESTIONS_MAX, LARGEUR_EVALUATION, EVALUATIONS_PAR_LISTE, EVALUATIONS_MAX, BORNES_EVALUATION,
     TEXTES, GARDE_INACTIVITE_MS, GARDE_ESSAIS_MAX, ENVOI_GROUPE_MS, ITERATIONS_EMPREINTE, LONGUEUR_EMPREINTE, LONGUEUR_CODE, DUREE_CONSERVATION_MS,
-    creer, normaliser, estVide, fusionner, pourServeur, noter, noterEvaluation, noterCarte, carteDuJour, cartesCommencees, aRevoirDuJour, lignes, evaluations, rangeeDe, ligneDe, lienDe, jourDe: (instant) => dateDuJour(numeroDuJour(instant)), resumeProf, resumeTuile, resumeSuivi,
+    creer, normaliser, estVide, fusionner, pourServeur, noter, noterEvaluation, noterCarte, carteDuJour, cartesCommencees, dernierDuJour, aRevoirDuJour, lignes, evaluations, rangeeDe, ligneDe, lienDe, jourDe: (instant) => dateDuJour(numeroDuJour(instant)), resumeProf, resumeTuile, resumeSuivi,
     sha256Hex, selAppareil, empreinteCode, cleStockage, charger, sauver, cleSync, chargerSync, sauverSync, effacerSync, purger, clesRevelentUnCode,
     normaliserCode, codeValide, chargerCode, sauverCode, effacerCode, nettoyerPrenom, chargerIdentiteOnglet, sauverIdentiteOnglet,
     lireEntree, creerClient
