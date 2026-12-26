@@ -75,7 +75,7 @@ async function demarrer() {
   };
   // Le nombre du jour : « Les doubles », réussis en évaluation, ratés deux fois de suite hier.
   const hier = Math.floor(Date.now() / 86400000) - 1;
-  etats["Léa"] = P.noterCarte(etats["Léa"], 1, { j: hier, p: 10, n: 4, g: ["construire", "double", "completer", "voisins"], e: ["juste", "montre", "juste", "juste"], r: { "double|10": [hier, 2, 0, hier + 1] }, v: [4] }, Date.now() - 86400000);
+  etats["Léa"] = P.noterCarte(etats["Léa"], 1, { j: hier, o: 1, p: 10, n: 4, g: ["construire", "double", "completer", "voisins"], e: ["juste", "montre", "juste", "juste"], r: { "double|10": [hier, 2, 0, hier + 1] }, v: [4] }, Date.now() - 86400000);
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-test-mon-boulier-"));
   fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, { recursive: true });
   fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${path.join(dossier, "test.sqlite")}'], 'origines' => ['https://mathsgo.re', 'https://suivi.mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST-ASSEZ-LONG', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);

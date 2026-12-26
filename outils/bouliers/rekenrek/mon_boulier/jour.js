@@ -120,16 +120,16 @@
   }
   // Le jour, en numéro, à l'heure de l'appareil.
   const numeroDuJour = (date) => Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
-  // Une carte à partir de ce qui est gardé : { j: jour, p: palier, n: nombre, g: ses quatre cases, e: où elles en sont,
+  // Une carte à partir de ce qui est gardé : { j: jour, o: son rang ce jour-là, p: palier, n: nombre, g: ses quatre cases, e: où elles en sont,
   // r: les boîtes, v: les nombres déjà vus }. Rien si ce n'est pas une vraie carte.
   function depuis(garde, classe) {
     const { j, p, n, g, e } = garde || {};
     if (!M.entier(j, 0, 99999) || !M.CLASSES[classe]?.paliers.includes(p) || p < 10 || !nombres(p).includes(n) || !Array.isArray(g) || g.length !== 4 || !Array.isArray(e)) return null;
     if (!premieresPour(classe, p).includes(g[0]) || new Set(g).size !== 4 || !g.slice(1).every((x) => casesPour(classe, p).includes(x))) return null;
     const cases = g.map((genre, i) => ({ genre, questions: CASES[genre]({ n, palier: p, classe, hasard: hasardDe(j) }), etape: 0, rate: false, etat: ["juste", "montre"].includes(e[i]) ? e[i] : "" }));
-    return cases.every((c) => c.questions) ? { classe, palier: p, jour: j, nombre: n, donne: g[0] === "construire", ici: 0, cases, revu: revuDe(garde, classe), vus: Array.isArray(garde.v) ? garde.v.filter((x) => nombres(p).includes(x)).slice(-99) : [] } : null;
+    return cases.every((c) => c.questions) ? { classe, palier: p, jour: j, rang: M.entier(garde.o, 1, 99) ? garde.o : 1, nombre: n, donne: g[0] === "construire", ici: 0, cases, revu: revuDe(garde, classe), vus: Array.isArray(garde.v) ? garde.v.filter((x) => nombres(p).includes(x)).slice(-99) : [] } : null;
   }
-  const garder = (c) => ({ j: c.jour, p: c.palier, n: c.nombre, g: c.cases.map((x) => x.genre), e: c.cases.map((x) => x.etat), r: c.revu, v: c.vus });
+  const garder = (c) => ({ j: c.jour, o: c.rang, p: c.palier, n: c.nombre, g: c.cases.map((x) => x.genre), e: c.cases.map((x) => x.etat), r: c.revu, v: c.vus });
 
   // Les boîtes : « double|10 » → [dernier jour où on l'a vu, 0 : réussi, 1 : raté, 2 : raté encore, sa boîte, jour où il doit revenir].
   const ATTENTES = [3, 7, 30]; // en jours
@@ -195,7 +195,7 @@
   }
   function carte(quoi) {
     const tirage = tirer(quoi);
-    return tirage && depuis({ j: quoi.jour, ...tirage, e: [], r: revuDe(quoi.garde, quoi.classe) }, quoi.classe);
+    return tirage && depuis({ j: quoi.jour, o: quoi.garde?.j === quoi.jour ? Math.min(99, (M.entier(quoi.garde.o, 1, 99) ? quoi.garde.o : 1) + 1) : 1, ...tirage, e: [], r: revuDe(quoi.garde, quoi.classe) }, quoi.classe);
   }
 
   // Les activités à retravailler, là où elles se trouvent dans les menus.
@@ -207,12 +207,14 @@
       .filter(([, p]) => p === palier).map(([a]) => a);
   }
 
-  const meme = (a, b) => a.jour === b.jour && a.palier === b.palier && a.nombre === b.nombre && a.cases.every((x, i) => x.genre === b.cases[i].genre);
-  // La carte ouverte reprend les boîtes de la mémoire et, si c'est la même carte, les cases faites ailleurs.
+  const meme = (a, b) => a.jour === b.jour && a.rang === b.rang && a.palier === b.palier && a.nombre === b.nombre && a.cases.every((x, i) => x.genre === b.cases[i].genre);
+  // La carte ouverte reprend les boîtes de la mémoire et les cases faites ailleurs. Rend faux quand la mémoire en a une autre,
+  // ou plus aucune : celle de l'écran est dépassée.
   function actualiser(c, gardee) {
-    if (!gardee) return;
+    if (!gardee || !meme(c, gardee)) return false;
     c.revu = gardee.revu;
-    if (meme(c, gardee)) c.cases.forEach((x, i) => { x.etat ||= gardee.cases[i].etat; });
+    c.cases.forEach((x, i) => { x.etat ||= gardee.cases[i].etat; });
+    return true;
   }
 
   // Tant que l'enfant n'a pas trouvé le nombre caché, le reste attend.

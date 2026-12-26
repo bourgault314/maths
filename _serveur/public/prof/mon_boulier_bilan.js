@@ -251,9 +251,9 @@
   }
   // Les cases qui ne sont pas tout à fait une façon de jouer : leur nom, et le geste à refaire.
   const CASES_A_PART = {
-    cadre: { nom: "Le cadre à dix cases", conseil: "Remplir d’abord la rangée de 5, puis compléter. Le même travail se fait avec les billes." },
+    cadre: { nom: "Le cadre à dix cases", conseil: "Remplir les cases dans l’ordre, sans en sauter : une rangée pleine, c’est 5. Le même travail se fait avec les billes." },
     voisins: { nom: "Le voisin, juste avant et juste après", conseil: "Ajouter une seule bille pour le nombre d’après, en enlever une seule pour le nombre d’avant." },
-    dixautour: { nom: "Dix de plus, dix de moins", conseil: "Ajouter une rangée entière, puis en enlever une : seules les dizaines changent." },
+    dixautour: { nom: "Dix de plus, dix de moins", conseil: "Ajouter une rangée entière, puis en enlever une : les unités ne changent pas." },
     ecrire: { conseil: "Refaire le geste dans « Je trace », puis écrire le nombre dicté." },
   };
   function revoirDuJour(brut) {
@@ -409,7 +409,7 @@
       s.t = l.t;
       seances.set(cle, s);
     });
-    const duJour = cartes.map((x) => ({ jour: x.jour, nom: "Le nombre du jour", questions: x.faites, reussies: x.justes, t: x.t }));
+    const duJour = cartes.map((x) => ({ jour: x.jour, nom: "Le nombre du jour", cases: true, questions: x.faites, reussies: x.justes, t: x.t }));
     return [...seances.values(), ...duJour].concat(evaluations.map((x) => {
       const e = evaluationsDe(x.c, x.p, E.activiteDe(x)).find((y) => y.id === x.e);
       return { jour: P.jourDe(x.t), nom: e ? nomDeLEvaluation(e) : P.ACTIVITES[E.activiteDe(x)], evaluation: true, justes: E.note(x), sur: x.q.length, reussie: E.reussie(x), t: x.t };
@@ -433,8 +433,10 @@
     const rangees = niveaux.flatMap((n) => n.groupes.flatMap((g) => g.rangees)).sort((x, y) => y.dernier - x.dernier);
     const bloquees = rangees.filter((r) => r.bloque);
     const seances = lesSeances(journal, evaluations, P.cartesCommencees(brut));
+    const duJour = P.resumeProf(brut).dernier || "";
     return {
-      derniere: seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
+      // La carte d'aujourd'hui remplace celle d'hier : le jour travaillé reste, dans le carnet.
+      derniere: duJour > seances[0].jour ? { jour: duJour, nom: "Le nombre du jour" } : seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
       reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length, revoir: revoirDuJour(brut),
       juge: rangees.some((r) => r.jugee),
       prets: rangees.filter((r) => r.etat === "prete").map((r) => ({ nom: r.nom, p: r.p })),

@@ -34,11 +34,11 @@
 //     - `carnet` : [questions, justes du premier coup] sous le numéro de chaque
 //       jour de travail, 300 jours : il reste quand les réponses anciennes sortent.
 //     - `cartes`, `boites`, `vus` : « Le nombre du jour » (jour.js), une liste par classe (1 : GS, 2 : CP, 3 : CE1).
-//       La carte, onze entiers : le jour, la seconde où elle a bougé, le palier et le nombre (rang × 101 + nombre),
+//       La carte, douze entiers : le jour, son rang ce jour-là (1, 2…), la seconde où elle a bougé, le palier et le nombre (rang × 101 + nombre),
 //       ses quatre cases (rang dans CASES_DU_JOUR), puis où elles en sont (0 à faire, 1 juste, 2 réponse montrée).
-//       Une boîte, huit entiers : la compétence (rang dans CASES_DU_JOUR × 8 + palier), le dernier jour où on l'a vue, la
-//       seconde, 0 réussie, 1 ratée ou 2 ratée encore, sa boîte, le jour où elle revient, le jour de la dernière réussite
-//       et celui de l'échec d'avant (0 : aucun). `vus` : les nombres déjà donnés.
+//       Une boîte, six entiers : la compétence (rang dans CASES_DU_JOUR × 8 + palier), le dernier jour où on l'a vue, la
+//       seconde, 0 réussie, 1 ratée ou 2 ratée encore, sa boîte et le jour où elle revient.
+//       `vus` : les nombres déjà donnés.
 //     Ni prénom, ni texte, ni durée, ni voix, ni tracé du doigt.
 //  2. CE QU'ON EN LIT : le journal de core.js (« Mon bilan » et le détail de
 //     l'adulte marchent tels quels), la porte de Mon espace, Ma classe.
@@ -122,8 +122,8 @@
     ...Array.from({ length: QUESTIONS_MAX }, () => [[0, 99999], [0, 100100], [0, 1000], [0, 10403], [0, 10403]]).flat()]);
   const BORNES_CARNET = Object.freeze([[0, 99999], [0, 99999]]);
   const ETATS_DU_JOUR = ["", "juste", "montre"];
-  const BORNES_CARTE = Object.freeze([[1, 99999], [0, 86399], [0, 504], [0, 99], [0, 99], [0, 99], [0, 99], [0, 2], [0, 2], [0, 2], [0, 2]]);
-  const BORNES_BOITE = Object.freeze([[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999], [0, 99999], [0, 99999]]);
+  const BORNES_CARTE = Object.freeze([[1, 99999], [1, 99], [0, 86399], [0, 504], [0, 99], [0, 99], [0, 99], [0, 99], [0, 2], [0, 2], [0, 2], [0, 2]]);
+  const BORNES_BOITE = Object.freeze([[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999]]);
   const BOITES_MAX = 120; // par classe : toutes les cases à tous les paliers tiennent
   const VUS_MAX = 99;
 
@@ -256,7 +256,7 @@
 
   // ----------------------------------------------------- le nombre du jour
   //
-  // Par classe : { carte: ses onze entiers ou null, boites: [rangées], vus: [nombres] }.
+  // Par classe : { carte: ses douze entiers ou null, boites: [rangées], vus: [nombres] }.
 
   const dansBornes = (rangee, bornes) => rangee.length === bornes.length && rangee.every((v, i) => Number.isInteger(v) && v >= bornes[i][0] && v <= bornes[i][1]);
   const joursVides = () => Array.from({ length: CLASSES }, () => ({ carte: null, boites: [], vus: [] }));
@@ -267,40 +267,27 @@
     return joursVides().map((_, c) => {
       const carte = liste(brut.cartes, c);
       return {
-        carte: dansBornes(carte, BORNES_CARTE) && PALIERS[Math.floor(carte[2] / 101)] ? carte : null,
+        carte: dansBornes(carte, BORNES_CARTE) && PALIERS[Math.floor(carte[3] / 101)] ? carte : null,
         boites: groupes(liste(brut.boites, c), BORNES_BOITE.length).filter((r) => dansBornes(r, BORNES_BOITE) && Boolean(PALIERS[r[0] % 8])),
         vus: liste(brut.vus, c).filter((n) => Number.isInteger(n) && n >= 1 && n <= 100),
       };
     });
   }
 
-  const memeCarte = (x, y) => x[0] === y[0] && comparer(x.slice(2, 7), y.slice(2, 7)) === 0;
-  // La même carte sur deux appareils : les cases faites sur l'un ou sur l'autre.
-  const reunir = (x, y) => [x[0], Math.max(x[1], y[1]), ...x.slice(2, 7), ...x.slice(7).map((e, i) => Math.max(e, y[7 + i]))];
-  // « Une autre carte », le même jour : le nombre d'avant est juste avant le sien dans les nombres vus.
-  const suit = (x, y) => (x.carte[0] === y.carte[0] && x.carte[2] !== y.carte[2] && x.vus.at(-2) === y.carte[2] % 101 ? 1 : 0);
+  // Deux appareils : une seule règle, pour que toutes les copies tombent d'accord dans n'importe quel ordre. On ne mélange
+  // rien : une carte ou une boîte se garde entière. La carte : le jour le plus récent, puis la dernière ouverte ce jour-là, puis
+  // la plus avancée (en ouvrir une vide n'efface pas celle qui est faite), puis la dernière touchée. La boîte : la dernière vue.
+  const avance = (carte) => carte.slice(8).filter(Boolean).length;
+  const ordreCartes = (x, y) => comparer(x.carte.slice(0, 2), y.carte.slice(0, 2)) || avance(x.carte) - avance(y.carte)
+    || comparer(x.carte, y.carte) || x.vus.length - y.vus.length || comparer(x.vus, y.vus);
 
-  // Une compétence revue sur deux appareils : ce qui lui est arrivé en dernier. Et si c'est un échec, « ratée encore »
-  // veut dire ratée deux jours différents, sans réussite entre les deux, quel que soit l'appareil.
-  function fusionnerBoites(x, y) {
-    const [avant, apres] = comparer(x.slice(1), y.slice(1)) <= 0 ? [x, y] : [y, x];
-    const reussite = Math.max(x[6], y[6]);
-    if (!apres[3]) return [...apres.slice(0, 6), reussite, 0];
-    const echecs = [avant[3] ? avant[1] : 0, avant[7], apres[7]].filter((j) => j > reussite && j < apres[1]);
-    return [...apres.slice(0, 3), echecs.length ? 2 : 1, ...apres.slice(4, 6), reussite, Math.max(0, ...echecs)];
-  }
-
-  // Deux appareils : la carte du jour le plus récent ; le même jour, celle qui suit l'autre, sinon la plus avancée (en
-  // ouvrir une vide n'efface pas celle qui est faite), puis la dernière touchée.
   function fusionnerJours(a, b) {
-    const avance = (r) => r.slice(7).filter(Boolean).length;
-    const ordre = (x, y) => x.carte[0] - y.carte[0] || suit(x, y) - suit(y, x) || avance(x.carte) - avance(y.carte) || comparer(x.carte, y.carte) || comparer(x.vus, y.vus) || x.vus.length - y.vus.length;
     return a.map((x, c) => {
       const y = b[c];
-      const [gagne, autre] = !x.carte ? [y, x] : !y.carte || ordre(x, y) >= 0 ? [x, y] : [y, x];
+      const { carte, vus } = !x.carte || (y.carte && ordreCartes(x, y) < 0) ? y : x;
       const boites = new Map();
-      for (const r of x.boites.concat(y.boites)) boites.set(r[0], boites.has(r[0]) ? fusionnerBoites(boites.get(r[0]), r) : r);
-      return { carte: gagne.carte && autre.carte && memeCarte(gagne.carte, autre.carte) ? reunir(gagne.carte, autre.carte) : gagne.carte, boites: [...boites.values()], vus: autre.vus.filter((n) => !gagne.vus.includes(n)).concat(gagne.vus) };
+      for (const r of x.boites.concat(y.boites)) if (!boites.has(r[0]) || comparer(boites.get(r[0]), r) < 0) boites.set(r[0], r);
+      return { carte, vus, boites: [...boites.values()] };
     });
   }
 
@@ -314,33 +301,31 @@
     return parcours;
   }
 
-  // La carte telle que jour.js la garde : { j, p, n, g, e, r, v }. null : aucune, ou une case que cette copie ne connaît pas.
+  // La carte telle que jour.js la garde : { j, o, p, n, g, e, r, v }. null : aucune, ou une case que cette copie ne connaît pas.
   function carteDuJour(parcours, classe) {
     const { carte, boites, vus } = lireJours(parcours && parcours.version === VERSION ? parcours : {})[classe] || {};
-    if (!carte || carte.slice(3, 7).some((g) => !CASES_DU_JOUR[g])) return null;
+    if (!carte || carte.slice(4, 8).some((g) => !CASES_DU_JOUR[g])) return null;
     return {
-      j: carte[0], p: PALIERS[Math.floor(carte[2] / 101)], n: carte[2] % 101, g: carte.slice(3, 7).map((g) => CASES_DU_JOUR[g]), e: carte.slice(7).map((e) => ETATS_DU_JOUR[e]),
-      r: Object.fromEntries(boites.filter((r) => CASES_DU_JOUR[Math.floor(r[0] / 8)]).map((r) => [cleBoite(r), [r[1], ...r.slice(3, 6)]])), v: vus,
+      j: carte[0], o: carte[1], p: PALIERS[Math.floor(carte[3] / 101)], n: carte[3] % 101, g: carte.slice(4, 8).map((g) => CASES_DU_JOUR[g]), e: carte.slice(8).map((e) => ETATS_DU_JOUR[e]),
+      r: Object.fromEntries(boites.filter((r) => CASES_DU_JOUR[Math.floor(r[0] / 8)]).map((r) => [cleBoite(r), [r[1], ...r.slice(3)]])), v: vus,
     };
   }
 
-  // Seules les boîtes qui ont changé prennent l'heure de maintenant (« cle » : une seule a pu bouger) ; celles que cette
-  // copie ne connaît pas restent.
+  // « cle » : la boîte que l'enfant vient de faire, elle prend l'heure de maintenant ; les autres restent comme la mémoire les a,
+  // même si l'écran est resté ouvert longtemps. Sans « cle », celles qui ont changé. Celles que cette copie ne connaît pas restent.
   function noterCarte(parcours, classe, garde, instant, cle = null) {
     const lu = lire(parcours);
     const avant = lu.jours[classe];
     const seconde = secondeDuJour(instant);
-    const carte = [garde.j, seconde, PALIERS.indexOf(garde.p) * 101 + garde.n, ...garde.g.map((g) => CASES_DU_JOUR.indexOf(g)), ...garde.e.map((e) => ETATS_DU_JOUR.indexOf(e))];
+    const carte = [garde.j, garde.o, seconde, PALIERS.indexOf(garde.p) * 101 + garde.n, ...garde.g.map((g) => CASES_DU_JOUR.indexOf(g)), ...garde.e.map((e) => ETATS_DU_JOUR.indexOf(e))];
     if (!avant || !dansBornes(carte, BORNES_CARTE)) return normaliser(parcours);
     const boites = new Map(avant.boites.map((r) => [r[0], r]));
     for (const [nom, [vu, ...suite]] of Object.entries(garde.r)) {
-      if (cle && nom !== cle) continue;
       const [genre, palier] = nom.split("|");
-      const rang = CASES_DU_JOUR.indexOf(genre) * 8 + PALIERS.indexOf(Number(palier));
-      const deja = boites.get(rang);
-      const echec = !suite[0] || !deja || !deja[3] ? (suite[0] === 2 ? vu - 1 : 0) : deja[1] < vu ? deja[1] : deja[7];
-      const neuve = [rang, vu, seconde, ...suite, suite[0] ? (deja ? deja[6] : 0) : vu, echec];
-      if (CASES_DU_JOUR.includes(genre) && dansBornes(neuve, BORNES_BOITE) && !(deja && deja[1] === vu && comparer(deja.slice(3, 6), suite) === 0)) boites.set(rang, neuve);
+      const neuve = [CASES_DU_JOUR.indexOf(genre) * 8 + PALIERS.indexOf(Number(palier)), vu, seconde, ...suite];
+      const deja = boites.get(neuve[0]);
+      const change = cle ? nom === cle : !deja || deja[1] !== vu || comparer(deja.slice(3), suite) !== 0;
+      if (change && CASES_DU_JOUR.includes(genre) && dansBornes(neuve, BORNES_BOITE)) boites.set(neuve[0], neuve);
     }
     lu.jours[classe] = { carte, boites: [...boites.values()], vus: garde.v };
     return ranger(lu.epoque, lu.reponses, lu.evaluations, lu.carnet, lu.jours);
@@ -348,8 +333,8 @@
 
   // Pour les séances de Ma classe : la dernière carte de chaque classe, dès qu'une case est faite.
   function cartesCommencees(parcours) {
-    return lire(parcours).jours.filter(({ carte }) => carte && carte.slice(7).some(Boolean)).map(({ carte }) => ({
-      jour: dateDuJour(carte[0]), t: instantDe(carte[0], carte[1]), faites: carte.slice(7).filter(Boolean).length, justes: carte.slice(7).filter((e) => e === 1).length,
+    return lire(parcours).jours.filter(({ carte }) => carte && avance(carte)).map(({ carte }) => ({
+      jour: dateDuJour(carte[0]), t: instantDe(carte[0], carte[2]), faites: avance(carte), justes: carte.slice(8).filter((e) => e === 1).length,
     }));
   }
 
@@ -404,8 +389,8 @@
     }
     // Une évaluation marque son jour ; ses questions ne sont pas de l'entraînement.
     for (const r of evaluations) if (!compte.has(r[0])) compte.set(r[0], [r[0], 0, 0]);
-    // Une case du nombre du jour aussi.
-    for (const { boites } of jours) for (const r of boites) if (!compte.has(r[1])) compte.set(r[1], [r[1], 0, 0]);
+    // Une case du nombre du jour aussi, même quand on n'a pas pu lire ce que l'enfant a écrit.
+    for (const { carte, boites } of jours) for (const jour of [...(carte && avance(carte) ? [carte[0]] : []), ...boites.map((r) => r[1])]) if (!compte.has(jour)) compte.set(jour, [jour, 0, 0]);
     for (const c of carnets) {
       const deja = compte.get(c[0]);
       if (!deja || comparer(deja, c) < 0) compte.set(c[0], c);

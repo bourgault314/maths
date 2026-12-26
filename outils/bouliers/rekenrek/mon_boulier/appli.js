@@ -608,6 +608,7 @@
     preparer();
     lireLaQuestion();
   }
+  const suivreCarte = () => J.actualiser(etat.jour, J.depuis(memoire.carteDuJour(etat.jour.classe), etat.jour.classe));
   // La réponse se pose sur la carte, puis la case d'après se propose.
   function suivreCase() {
     const c = etat.jour;
@@ -615,10 +616,14 @@
     if (enFacons()) faite.facon = etat.serie.trouvees.at(-1);
     if (seulement(MANUSCRIT) && reussi()) faite.encre = etat.encre;
     const cherchait = !J.connu(c);
-    // Ce qui est arrivé d'un autre appareil pendant la question compte aussi.
-    J.actualiser(c, J.depuis(memoire.carteDuJour(c.classe), c.classe));
-    if (J.avancer(c, etat.serie.etat === "refait" ? null : reussi())) { ouvrirCase(c.ici); return; }
-    memoire.noterCarteDuJour(c.classe, J.garder(c), `${faite.genre}|${c.palier}`);
+    // Pendant la question, un autre appareil a pu passer à une autre carte, ou le professeur tout remettre à zéro : celle-ci
+    // se ferme sans rien écrire. Et la case a pu être finie ailleurs : elle ne se compte pas deux fois.
+    if (!suivreCarte()) { aller("activites"); return; }
+    if (!faite.etat) {
+      const lisible = etat.serie.etat !== "refait";
+      if (J.avancer(c, lisible ? reussi() : null)) { ouvrirCase(c.ici); return; }
+      memoire.noterCarteDuJour(c.classe, J.garder(c), lisible || faite.rate ? `${faite.genre}|${c.palier}` : null);
+    }
     aller("jour");
     if (J.finie(c)) sonner();
     direSeul(...lectureJour(cherchait));
@@ -2075,10 +2080,14 @@
     const sortie = suivie && !memoire.suivie();
     suivie = memoire.suivie();
     if (quoi === "repere") placerRepere();
-    if (sortie) { Object.keys(cartes).forEach((c) => delete cartes[c]); etat.jour = null; aller("classe"); }
+    if (sortie) {
+      for (const sien of [cartes, enPause, dernieres]) Object.keys(sien).forEach((x) => delete sien[x]);
+      etat.jour = null;
+      aller("classe");
+    }
     if (quoi === "repere") return;
-    if (etat.ecran === "jour") { J.actualiser(etat.jour, J.depuis(memoire.carteDuJour(etat.jour.classe), etat.jour.classe)); dessiner(); }
-    // Des réponses arrivent d'un autre appareil : le bilan les montre ; un jeu en cours ne bouge pas.
-    else if (etat.ecran === "bilan" || etat.ecran === "detail") dessiner();
+    if (etat.ecran === "jour" && !suivreCarte()) aller("activites");
+    // Des réponses arrivent d'un autre appareil : le bilan, la carte et le menu les montrent ; un jeu en cours ne bouge pas.
+    else if (["jour", "activites", "groupe", "bilan", "detail"].includes(etat.ecran)) dessiner();
   });
 })();

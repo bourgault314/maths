@@ -309,7 +309,7 @@ test("des réponses venues du serveur pendant une question ne prennent pas son d
 });
 
 test("le nombre du jour d'une élève suivie va dans son parcours, jamais sur l'appareil ; sans code, l'inverse", () => {
-  const garde = { j: 20814, p: 10, n: 7, g: ["construire", "double", "completer", "voisins"], e: ["juste", "", "", ""], r: { "construire|10": [20814, 0, 1, 20817] }, v: [7] };
+  const garde = { j: 20814, o: 1, p: 10, n: 7, g: ["construire", "double", "completer", "voisins"], e: ["juste", "", "", ""], r: { "construire|10": [20814, 0, 1, 20817] }, v: [7] };
   const ouvrir = (actif) => {
     const appareil = stockage();
     const etat = { parcours: P.creer() };
@@ -396,29 +396,42 @@ test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se 
   assert.deepEqual(P.fusionner(un, soir), P.fusionner(soir, un));
   assert.equal(P.carteDuJour(P.fusionner(soir, un), 1).r[cle][1], 0);
 
-  // La même carte, une case chacun : les deux restent. « Une autre carte » passe devant celle qu'elle suit, même finie.
-  const [m1, m2] = [["juste", "juste", "", ""], ["juste", "", "montre", ""]].map((e, i) => P.noterCarte(P.creer(), 1, { ...garde, e }, midi + i));
-  assert.deepEqual(P.carteDuJour(P.fusionner(m1, m2), 1).e, ["juste", "juste", "montre", ""]);
-  assert.deepEqual(P.fusionner(m1, m2), P.fusionner(m2, m1));
-  const finie = P.noterCarte(P.creer(), 1, { ...garde, e: ["juste", "juste", "juste", "juste"] }, midi);
-  const autre = garde.n === 30 ? 31 : 30;
-  const apres = P.noterCarte(finie, 1, { ...garde, n: autre, e: ["", "", "", ""], v: [garde.n, autre] }, midi + 9000);
-  for (const x of [P.fusionner(finie, apres), P.fusionner(apres, finie)]) assert.equal(P.carteDuJour(x, 1).n, autre);
-
-  // Ce qu'une compétence devient quand deux appareils l'ont revue chacun de son côté.
+  // Une carte se garde entière : la plus avancée, puis la dernière touchée. « Une autre carte » passe devant celle d'avant, même finie.
   const boite = "double|10";
-  const jouee = (parcours, ...essais) => essais.reduce((p, [j, juste]) => {
+  const poser = (o, n, e, t, r = {}) => P.noterCarte(P.creer(), 1, { ...garde, o, n, e, r, v: [n] }, midi + t);
+  const [n1, n2, n3] = [20, 30, 40];
+  const [vide1, deux, manquee, finie] = [["", "", "", ""], ["juste", "juste", "", ""], ["juste", "montre", "", ""], ["juste", "juste", "juste", "juste"]];
+  const cartes = [poser(1, n1, deux, 0), poser(1, n1, manquee, 5000), poser(1, n1, finie, 0), poser(2, n2, vide1, 9000), poser(3, n3, vide1, 9500), poser(2, n1, deux, 100), P.creer(),
+    ...[[0, 0], [1, 60000], [2, 120000]].map(([etat, t]) => poser(1, n2, vide1, t, { [boite]: [jour, etat, 0, jour + 1] }))];
+  const carteDe = (...x) => P.carteDuJour(x.reduce(P.fusionner), 1);
+  assert.deepEqual(carteDe(cartes[0], cartes[1]).e, manquee, "autant de cases : la dernière touchée");
+  assert.deepEqual(carteDe(cartes[2], cartes[1]).e, finie);
+  assert.equal(carteDe(cartes[2], cartes[3]).n, n2);
+  // Quel que soit l'ordre des synchronisations, tous les appareils finissent d'accord ; et se relire ne change rien.
+  for (const x of cartes) {
+    assert.deepEqual(P.fusionner(x, x), P.normaliser(x));
+    for (const y of cartes) {
+      const xy = P.fusionner(x, y);
+      assert.deepEqual(xy, P.fusionner(y, x));
+      assert.deepEqual(P.fusionner(xy, x), xy);
+      for (const z of cartes) assert.deepEqual(P.fusionner(xy, z), P.fusionner(x, P.fusionner(y, z)));
+    }
+  }
+  // Ratée deux jours : l'alerte tient à la synchronisation, même après une réussite plus tôt dans la première journée.
+  const jouee = (parcours, ...essais) => essais.reduce((p, [j, juste, heure = 0]) => {
     const r = P.carteDuJour(p, 1)?.r || {};
-    return P.noterCarte(p, 1, { ...garde, j, r: { ...r, [boite]: J.noter(r[boite], j, juste) } }, midi + (j - jour) * 86400000, boite);
+    return P.noterCarte(p, 1, { ...garde, j, r: { ...r, [boite]: J.noter(r[boite], j, juste) } }, midi + (j - jour) * 86400000 + heure * 60000, boite);
   }, parcours);
-  const etatDe = (a, b) => { const x = P.fusionner(a, b); assert.deepEqual(x, P.fusionner(b, a)); assert.deepEqual(P.fusionner(x, a), x); return P.carteDuJour(x, 1).r[boite][1]; };
-  assert.equal(etatDe(jouee(P.creer(), [jour, false]), jouee(P.creer(), [jour + 1, false])), 2, "ratée deux jours, un par appareil");
-  const ratee = jouee(P.creer(), [jour, false]);
-  assert.equal(etatDe(jouee(ratee, [jour + 1, true]), jouee(ratee, [jour + 2, false])), 1, "réussie entre-temps sur l'autre appareil");
-  assert.equal(P.carteDuJour(jouee(P.creer(), [jour, false], [jour, false]), 1).r[boite][1], 1, "deux fois le même jour : une seule");
-  assert.equal(P.carteDuJour(jouee(P.creer(), [jour, false], [jour, false], [jour + 1, false]), 1).r[boite][1], 2);
-
-  assert.deepEqual(P.fusionner(alerteDe(2), alerteDe(2)), alerteDe(2));
+  const etatDe = (p) => P.carteDuJour(p, 1).r[boite][1];
+  const alertee = jouee(P.creer(), [jour, true], [jour, false, 60], [jour + 1, false]);
+  assert.equal(etatDe(alertee), 2);
+  assert.deepEqual(P.fusionner(alertee, alertee), alertee);
+  assert.equal(etatDe(jouee(P.creer(), [jour, false], [jour, false, 20])), 1, "deux fois le même jour : une seule");
+  // Le deuxième échec de la journée prend son heure : il passe après une réussite faite entre les deux sur l'autre appareil.
+  assert.equal(etatDe(P.fusionner(jouee(P.creer(), [jour, false], [jour, false, 20]), jouee(P.creer(), [jour, true, 10]))), 1);
+  // Une écriture illisible : la case est faite, le jour compte, la boîte n'a pas bougé.
+  const illisible = P.noterCarte(P.creer(), 1, { ...garde, e: ["montre", "", "", ""], r: {} }, midi);
+  assert.deepEqual([illisible.boites, Object.keys(illisible.carnet)], [undefined, [String(jour)]]);
 
   // Une seule boîte bouge : un écran resté ouvert ne ramène pas l'ancien état des autres.
   const perime = P.noterCarte(alerteDe(2), 1, { ...garde, r: { [boite]: [jour - 3, 0, 1, jour], "voisins|10": [jour, 0, 1, jour + 3] } }, midi + 5000, "voisins|10");
@@ -431,9 +444,9 @@ test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se 
 
   // Une case d'une appli plus récente se garde sans se montrer ; une rangée abîmée s'en va.
   const futur = JSON.parse(JSON.stringify(un));
-  futur.boites[2].push(8 * 90 + 1, jour, 0, 2, 0, jour, 0, 0);
-  futur.boites[2].push(-1, 0, 0, 0, 0, 0, 0, 0);
-  assert.equal(P.normaliser(futur).boites[2].length, un.boites[2].length + 8);
+  futur.boites[2].push(8 * 90 + 1, jour, 0, 2, 0, jour);
+  futur.boites[2].push(-1, 0, 0, 0, 0, 0);
+  assert.equal(P.normaliser(futur).boites[2].length, un.boites[2].length + 6);
   assert.deepEqual(P.carteDuJour(futur, 1), garde);
   assert.deepEqual(P.aRevoirDuJour(futur), []);
 });
@@ -482,4 +495,35 @@ test("pendant « C'est toujours toi ? », la réponse d'un envoi déjà parti ne
   assert.equal(c.repondreGarde(true, CODE), true);
   await attendre();
   assert.deepEqual(appels.slice(avant), ["identite"]);
+});
+
+test("un lien expiré ne montre rien de ce que l'appareil garde à un autre, et n'y touche pas", () => {
+  const appareil = stockage();
+  const client = { entreeRefusee: null };
+  let repere = null;
+  const fenetre = { MonBoulier: M, MonBoulierEvaluations: E, MonBoulierParcours: P, localStorage: appareil,
+    MonBoulierSuivi: { creer: (o) => { repere = o.surRepere; return { actif: () => false, attente: () => false, client }; } } };
+  new Function("window", lire("outils/bouliers/rekenrek/mon_boulier/memoire.js"))(fenetre);
+  const memoire = fenetre.MonBoulierMemoire;
+  const jouer = () => {
+    const serie = M.nouvelleSerie(10, hasard(3), { activite: M.LIRE, porte: "chiffres" });
+    M.repondre(serie, serie.attendu);
+    memoire.noterReponse(serie, { c: 0, a: M.LIRE, m: "chiffres" }, serie.attendu);
+    memoire.noterEvaluation({ t: Date.now(), c: 0, p: 10, e: "lis-chiffres", s: 8, q: E.tirer(E.pour(0, 10, M.LIRE)[0], [], hasard(2)).map((s) => E.ligne(s, null)) });
+  };
+  jouer();
+  const cles = ["mathsgo-mon-boulier-journal", "mathsgo-mon-boulier-evaluations", "mathsgo-mon-boulier-jour"];
+  const garde = () => cles.map((c) => appareil.getItem(c));
+  const avant = garde();
+  assert.ok(avant[0] && avant[1]);
+  client.entreeRefusee = "expire";
+  repere();
+  assert.deepEqual([memoire.reponses().length, memoire.evaluations().length], [0, 0]);
+  jouer();
+  assert.equal(memoire.reponses().length, 1, "elle joue, le temps de la visite");
+  memoire.toutEffacer();
+  assert.deepEqual(garde(), avant);
+  client.entreeRefusee = null;
+  repere();
+  assert.deepEqual([memoire.reponses().length, memoire.evaluations().length], [1, 1], "le visiteur retrouve les siennes");
 });
