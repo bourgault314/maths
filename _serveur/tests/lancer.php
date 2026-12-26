@@ -1198,6 +1198,14 @@ function semer_echecs_adresse(int $nombre): void
     semer_compteur('echec-ip:127.0.0.1', 300, $nombre);
 }
 
+// Les compteurs, sans le total des échecs du jour (audit du 26/12/2026) : une
+// ligne commune à tout le monde, qui ne porte ni adresse ni code. Sa fenêtre de
+// trois jours la reconnaît.
+function compteurs_hors_total(): array
+{
+    return array_values(array_filter(compteurs(), fn($l) => !str_ends_with($l['cle'], ':259200')));
+}
+
 // Durée d'un appel, en secondes.
 function chronometre(callable $appel, &$resultat): float
 {
@@ -1406,6 +1414,71 @@ verifier("six cents échecs : l'adresse est refusée (429) avec Retry-After, exp
     egal(429, lire($codesS1[0])['code'], 'parcours.php aussi');
     vider_compteurs();
     egal(200, identite($codesS1[0])['code'], 'contrôle : après remise à zéro, le bon code passe');
+});
+
+// Audit du 26/12/2026, point 3 : les essais de codes en masse. Deux choses à
+// tenir ensemble : ils se voient dès le lendemain, et une classe entre toujours.
+verifier("essais en masse — des milliers d'échecs venus de partout ne ferment ni ne ralentissent rien : trente élèves entrent, et le total du jour se lit", function () use (&$codesS1) {
+    vider_compteurs();
+    $jour = gmdate('Y-m-d', time() + 4 * 3600); // le jour de La Réunion
+    semer_compteur("echecs-du-jour:$jour", 259200, 500000);
+    $statuts = [];
+    for ($i = 0; $i < 30; $i++) $statuts[] = identite($codesS1[$i % 4])['code'];
+    egal(array_fill(0, 30, 200), $statuts, 'trente entrées depuis la même adresse');
+    $duree = plus_court_de_trois(fn() => null, fn() => identite($codesS1[0]), $rs);
+    vrai($duree < 1.0, sprintf('et sans attendre 1,5 s (%.2f s, le plus court de trois essais)', $duree));
+    egal(404, identite(code_inconnu(2))['code'], 'un code inconnu reste un 404');
+    $lignes = array_values(array_filter(compteurs(), fn($l) => $l['cle'] === cle_compteur_test("echecs-du-jour:$jour", 259200)));
+    egal(500001, (int)$lignes[0]['nombre'], 'et il est compté dans le total du jour');
+    $page = html_entity_decode(formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG'])['texte'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    vrai((bool)preg_match("/oui\">✓<\/span>\s*Essais refusés.*?aujourd'hui : 500001 — ATTENTION/su", $page), 'verifier.php le montre, avec l’alerte');
+    vider_compteurs();
+});
+
+verifier("essais en masse — le ménage de la nuit dit le nombre d'hier, et n'écrit « ATTENTION » qu'au-delà de 2 000", function () use (&$travail) {
+    $hier = gmdate('Y-m-d', time() + 4 * 3600 - 86400);
+    $menage = fn(): string => (string)shell_exec('php ' . escapeshellarg($travail . '/menage.php') . ' 2>&1');
+    vider_compteurs();
+    vrai(str_contains($menage(), 'essais refusés hier (codes élèves ou liens inconnus) : 0'), 'rien hier : zéro');
+    semer_compteur("echecs-du-jour:$hier", 259200, 2000);
+    $sortie = $menage();
+    vrai(str_contains($sortie, 'essais refusés hier (codes élèves ou liens inconnus) : 2000'), $sortie);
+    vrai(!str_contains($sortie, 'ATTENTION'), 'à 2 000 : pas encore d’alerte');
+    semer_compteur("echecs-du-jour:$hier", 259200, 2001);
+    vrai(str_contains($menage(), 'ATTENTION : beaucoup plus que des fautes de frappe'), 'au-delà : l’alerte');
+    vider_compteurs();
+});
+
+verifier("essais en masse — en IPv6, les blocs /64 d'un même réseau /48 partagent un plafond, et lui seul", function () use (&$travail) {
+    // Le serveur de test n'écoute qu'en IPv4 : les fonctions sont jouées
+    // directement, sur la base de test, avec les adresses qu'on leur donne.
+    // Un fichier, pas « php -r » : la ligne de commande de Windows coupe au
+    // premier retour à la ligne.
+    $programme = $travail . '/essai-reseau.php';
+    file_put_contents($programme, <<<'CODE'
+<?php
+require $argv[1] . '/lib/bd.php';
+require $argv[1] . '/lib/limite.php';
+require_once $argv[1] . '/lib/reponse.php';
+$bloc = function (string $ip): string { $_SERVER['REMOTE_ADDR'] = $ip; return adresse_limitee(); };
+$sortie = ['reseaux' => array_map(fn($ip) => reseau_limite($bloc($ip)),
+    ['2001:db8:7:1::5', '2001:db8:7:ffff::9', '2001:db8:8:1::5', '203.0.113.4', '::ffff:203.0.113.4', 'inconnue'])];
+for ($i = 0; $i < 1801; $i++) compter_echec_adresse($bloc(sprintf('2001:db8:7:%x::1', $i)));
+freiner_adresse($bloc('2001:db8:8:1::5'));
+freiner_adresse($bloc('203.0.113.4'));
+$sortie['voisins'] = 'passent';
+echo json_encode($sortie), "\n";
+freiner_adresse($bloc('2001:db8:7:abcd::1'));
+echo 'PASSE';
+CODE);
+    vider_compteurs();
+    $sortie = (string)shell_exec('php ' . escapeshellarg($programme) . ' ' . escapeshellarg($travail) . ' 2>&1');
+    unlink($programme);
+    $lignes = explode("\n", $sortie, 2);
+    egal(['reseaux' => ['2001:db8:7::/48', '2001:db8:7::/48', '2001:db8:8::/48', null, null, null], 'voisins' => 'passent'],
+        json_decode($lignes[0], true), $sortie);
+    vrai(str_contains($lignes[1] ?? '', 'Trop de demandes'), "un bloc neuf du même /48 est refusé — $sortie");
+    vider_compteurs();
 });
 
 verifier("connexion prof : treize réussites de suite passent toutes (seuls les échecs comptent)", function () {
@@ -6459,7 +6532,7 @@ verifier("direct — sans séance : l'élève l'apprend, en POST seulement, et u
     egal(400, direct_eleve('!!')['code'], 'code mal formé');
     vider_compteurs();
     egal(404, direct_eleve(code_inconnu(7))['code'], 'code inconnu');
-    egal(1, count(compteurs()), 'et l’échec est compté pour l’adresse');
+    egal(1, count(compteurs_hors_total()), 'et l’échec est compté pour l’adresse');
     vider_compteurs();
     $r = direct_prof('direct.etat', $direct);
     egal(200, $r['code']);
@@ -9647,7 +9720,7 @@ verifier("cours-ouvertures, correctif Codex 1 — une page mal formée n'écrit 
     // Un code inconnu avec une page bien formée : un échec pour l'adresse,
     // et aucun compteur à son nom.
     egal(404, ouvrir_fiche(code_inconnu(900), '/cours/4e/4e-TRI-01.html')['code']);
-    $lignes = compteurs();
+    $lignes = compteurs_hors_total();
     egal(1, count($lignes), 'une seule ligne : l’échec de l’adresse');
     egal(cle_compteur_test('echec-ip:127.0.0.1', 300), $lignes[0]['cle'], 'c’est bien l’échec de l’adresse');
     // Un vrai code : sa limite est comptée.
@@ -12407,7 +12480,7 @@ verifier("audit de décembre 16 — un code inconnu ne crée aucun compteur par 
     foreach ([['/api/eleve.php', ['code' => $inconnu]], ['/api/parcours.php', ['code' => $inconnu, 'lire' => true]], ['/api/records.php', ['code' => $inconnu, 'lire' => true]]] as [$chemin, $corps]) {
         vider_compteurs();
         egal(404, appel($chemin, $corps)['code'], "$chemin : code inconnu");
-        egal(1, count(compteurs()), "$chemin : un seul compteur, l'échec de l'adresse");
+        egal(1, count(compteurs_hors_total()), "$chemin : un seul compteur, l'échec de l'adresse");
     }
     // Un code connu, lui, a son compteur (et aucun échec).
     vider_compteurs();
