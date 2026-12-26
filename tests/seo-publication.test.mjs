@@ -106,7 +106,7 @@ test("l’annuaire range les bouliers en Numération et réserve Calcul mental a
 test("le hub Rekenrek suit exactement les ressources publiées de sa collection", () => {
   const resources = publishedCollectionResources(catalogue, "rekenrek");
   const sections = buildCollectionResourceSections(catalogue, "rekenrek");
-  assert.equal(resources.length, 30);
+  assert.equal(resources.length, 31);
   for (const resource of resources) {
     assert.ok(sections.includes(`href="${relativeHref("outils/bouliers/rekenrek/index.html", resource.path)}"`), resource.path);
   }
