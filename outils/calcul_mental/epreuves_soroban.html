@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Épreuves de soroban à imprimer, du 10e au 1er kyu | maths&amp;go</title>
+  <meta name="description" content="Feuilles d’examen de soroban à imprimer, en français : additions, multiplications, divisions et problèmes, avec le soroban ou de tête, avec le corrigé.">
+  <link rel="canonical" href="https://mathsgo.re/outils/calcul_mental/epreuves_soroban.html">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
+  <link rel="stylesheet" href="./epreuves_soroban.css?v=20261226-1">
+<script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
+</head>
+<body>
+  <main class="shell" id="ecran">
+    <section class="panel">
+      <header class="bandeau">
+        <div class="cadre-haut">
+          <a class="rond" href="../index.html?domain=nombres-calculs&amp;notion=calcul-mental" aria-label="Retour au calcul mental"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <div class="titre-bloc">
+            <p class="eyebrow">Soroban</p>
+            <h1>Épreuves à imprimer</h1>
+          </div>
+          <span class="rond fantome" aria-hidden="true"></span>
+        </div>
+        <div class="onglets" role="group" aria-label="Épreuve">
+          <button type="button" class="onglet" data-epreuve="soroban" aria-pressed="true">Au soroban<small>on déplace les billes</small></button>
+          <button type="button" class="onglet" data-epreuve="tete" aria-pressed="false">De tête<small>on les imagine</small></button>
+        </div>
+      </header>
+      <div class="corps">
+        <div class="choix">
+          <div class="bloc">
+            <span class="lab" id="lab-kyu">Le kyu</span>
+            <div class="kyus" id="kyus" role="group" aria-labelledby="lab-kyu"></div>
+          </div>
+          <div class="bloc">
+            <span class="lab" id="lab-feuille">La feuille</span>
+            <div class="feuilles" id="types" role="group" aria-labelledby="lab-feuille"></div>
+          </div>
+          <dl class="regles" id="regles"></dl>
+          <div class="ligne">
+            <div class="bloc">
+              <span class="lab" id="lab-nombre">Feuilles <small>toutes différentes</small></span>
+              <div class="pas">
+                <button type="button" id="moins" aria-label="Une feuille de moins">−</button>
+                <output id="nombre" aria-labelledby="lab-nombre">1</output>
+                <button type="button" id="plus" aria-label="Une feuille de plus">+</button>
+              </div>
+            </div>
+            <div class="bloc">
+              <span class="lab" id="lab-corrige">Corrigé</span>
+              <div class="options" role="group" aria-labelledby="lab-corrige">
+                <button type="button" class="option" data-corrige="1" aria-pressed="true">Avec</button>
+                <button type="button" class="option" data-corrige="0" aria-pressed="false">Sans</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="primary" id="imprimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span id="imprimer-texte">Imprimer</span></button>
+          <p class="note" id="pages"></p>
+        </div>
+        <div class="apercu">
+          <div class="apercu-haut">
+            <button type="button" class="rond" id="page-avant" aria-label="Page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <span id="page-nom" aria-live="polite"></span>
+            <button type="button" class="rond" id="page-apres" aria-label="Page suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+          <div class="vitre" id="vitre"></div>
+          <div class="apercu-bas">
+            <button type="button" class="secondary" id="autres">Autres calculs</button>
+            <label class="numero">n°&nbsp;<input id="numero" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Numéro de la feuille à refaire"></label>
+          </div>
+        </div>
+      </div>
+    </section>
+    <details class="savoir">
+      <summary>D’où viennent ces épreuves ?</summary>
+      <p>Le nombre de calculs, la taille des nombres, le temps et les points sont ceux de la fédération japonaise de soroban (日本珠算連盟), comme dans <a href="./flash_anzan.html">Anzan</a>. Les calculs sont tirés au hasard ici : ce ne sont pas des sujets officiels, et une feuille réussie ne donne pas de diplôme.</p>
+      <p>Les problèmes, à partir du pré-3e kyu, sont une feuille en plus : une autre fédération japonaise en donne à son examen. Leur temps et leurs points sont les nôtres.</p>
+      <p>Le numéro écrit sur chaque feuille permet de la refaire, ou d’imprimer son corrigé plus tard.</p>
+    </details>
+  </main>
+  <div id="papier" aria-hidden="true"></div>
+  <script src="./epreuves_soroban_core.js?v=20261226-1"></script>
+  <script src="./epreuves_soroban.js?v=20261226-1"></script>
+</body>
+</html>
