@@ -148,7 +148,7 @@ function laCarte(classe, repondre = null, eleves = []) {
      const SANS_VERIFICATION = "…"; function viderControle() {} function surErreur() {} function poserQuiVoit() {}
      async function relireBornee() { etat.relues += 1; if (!etat.relire) return false; classe = etat.relire(); return true; }
      ${["APPLIS = [", "SOLEY_TOUJOURS", "SOLEY_TRAVAUX = [", "travailSoley", "MINUTES_CALCUL", "minutesValable"].map(n => constanteDe(prof, n)).join("\n")}
-     ${["el", "nomDeLAppli", "poserEtatDeClasse", "ouvertureDeLaClasse", "avantDeLaClasse", "parLaClasse"].map(n => fonctionDe(prof, n)).join("\n")}
+     ${["el", "laClasse", "nomDeLAppli", "poserEtatDeClasse", "ouvertureDeLaClasse", "avantDeLaClasse", "parLaClasse"].map(n => fonctionDe(prof, n)).join("\n")}
      ${SECTION_CARTE}
      return {poserJourClasse, choisirAppliDuJour, enregistrerJour, viderCarteJour, brouillon: () => jourBrouillon, classe: () => classe, naviguer: () => { demandeAppli += 1; }};`)(
     documentFaux, $, (id, texte, type) => { messages[id] = [texte, type]; }, etat,

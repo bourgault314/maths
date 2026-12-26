@@ -325,6 +325,20 @@ async function professeur(nav, s, format, vp) {
   assert.match(await page.locator("#fe-contenu .mb-bas").innerText(), /Par exercice[\s\S]*Ses erreurs/);
   await tient("le détail");
 
+  // « Régler » : quel que soit le nombre d'élèves cochés, « Annuler » et « Enregistrer » restent côte à côte.
+  const reglage = await ctx.newPage();
+  await reglage.goto(`${ESPACE}prof/index.php`);
+  await reglage.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
+  await reglage.evaluate(() => document.getElementById("onglet-applis").click());
+  await reglage.locator("#liste-applis li", { hasText: "Coffres" }).locator("button.regler").click();
+  for (let i = 0; i < 3; i += 1) {
+    await reglage.locator("#regler .grille-cases input").nth(i).check();
+    const [a, e] = await reglage.evaluate(() => ["regler-annuler", "regler-enregistrer"].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { haut: Math.round(r.top), droite: Math.round(r.right), gauche: Math.round(r.left) }; }));
+    assert.ok(a.haut === e.haut && a.droite < e.gauche, `${format} : ${i + 1} élève(s), les boutons côte à côte`);
+    await photo(reglage, `${format}-10-regler-${i + 1}`);
+  }
+  await reglage.close();
+
   // « Faire ensemble ↗ » : Je construis à l'écoute, sur un des nombres ratés ; l'appareil et le serveur ne reçoivent rien.
   const avant = JSON.stringify(await s.lire(0));
   const [appli] = await Promise.all([ctx.waitForEvent("page"), page.locator(".mb-reprendre a").first().click()]);
