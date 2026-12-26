@@ -189,7 +189,7 @@
     "R3-1": {phrase: "Soustraire un nombre, c’est ajouter son opposé.", lignes: ["3 − (−4) = 3 + 4 = 7", "−2 − (+6) = −2 + (−6) = −8"]},
     "R2-2": {phrase: "Comme avec les entiers : je passe par 0.", lignes: ["−2,5 + 4 = 1,5", "−1,5 + (−2,3) = −3,8"]},
     "R4-1": {phrase: "Je range les positifs ensemble, les négatifs ensemble.", lignes: [petit("Avec des parenthèses, je les enlève d’abord."), "4 + (−6) − (−3) = 4 − 6 + 3 = 1"]},
-    "R4-2": {phrase: "J’ajoute □ : c’est le saut. J’enlève □ : c’est l’opposé du saut.", lignes: ["−3 + 8 = 5", petit("□ − 7 = −12 : je remonte de 7 depuis −12."), "−5 − 7 = −12"]},
+    "R4-2": {phrase: "Le nombre que j’ajoute, c’est le saut sur la droite.", lignes: ["−3 + 8 = 5", petit("□ − 7 = −12 : je remonte de 7 depuis −12."), "−5 − 7 = −12", petit("1 − □ = 6 : le saut est + 5, j’enlève son opposé."), "1 − (−5) = 6"]},
     "C2-1": {phrase: "Seulement + et −, ou seulement × et ÷ : de gauche à droite.", lignes: ["20 − 6 − 3 = 14 − 3 = 11"]},
     "C2-2": {phrase: "Le produit se calcule avant l’addition et la soustraction.", lignes: ["30 − 4 × 5 = 30 − 20 = 10"]},
     "C2-3": {phrase: "Le quotient se calcule avant l’addition et la soustraction.", lignes: ["18 − 12 ÷ 4 = 18 − 3 = 15"]},
