@@ -1,0 +1,206 @@
+/* Mon boulier en classe — les feuilles A4. Tout est en millimètres ou suit la taille des lettres : à l'écran, la même
+   page est seulement montrée plus petite. Douze millimètres de marge, pour l'imprimante et la plastification. */
+#papier { display: none; }
+.page { position: relative; flex: none; display: flex; flex-direction: column; width: 210mm; height: 297mm; padding: 12mm 12mm 13mm; overflow: hidden; background: #fff; color: var(--encre); font-size: 5mm; line-height: 1.2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page.couchee { width: 297mm; height: 210mm; padding: 0; }
+.page .logo { position: absolute; right: 12mm; top: 5mm; width: 34mm; height: auto; }
+.page .logo text { fill: #000; }
+.page .signature { position: absolute; left: 0; right: 0; bottom: 5.5mm; text-align: center; font: 6.5pt system-ui, sans-serif; color: #6b7280; }
+.page .boulier-papier { width: 100%; height: auto; }
+.page .boite { border: .07em solid var(--encre); color: inherit; }
+.page .trouve { color: var(--vert); }
+.page .a-ecrire { flex: 1; min-width: 0; min-height: 1.5em; border-bottom: .06em solid #8ba0b5; text-align: center; font-weight: 700; }
+
+/* La fiche du nombre du jour : une par feuille couchée, ou deux par feuille debout */
+.fiche { position: absolute; left: 12mm; top: 12mm; width: 54.6em; height: 37.2em; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: .8em; font-size: 5mm; }
+.fiche.deux-cases { grid-template-rows: 1fr; }
+.page .fiche .logo { right: 0; top: -1.5em; width: 7em; }
+.fiche .signature { bottom: -1.3em; }
+.moities > div { position: absolute; left: 0; width: 210mm; height: 148.5mm; }
+.moities > div + div { top: 148.5mm; border-top: .3mm dashed #8ba0b5; }
+.moities .fiche { font-size: 3.4mm; top: 11mm; }
+.moities > div:first-child { top: 0; }
+.fiche .case { padding: .7em .9em; border-width: .14em; border-radius: 1.3em; overflow: visible; }
+.fiche .nom { display: flex; align-items: center; gap: .3em; font-size: 1.25em; }
+.fiche .nom .boite { font-size: 1.6em; }
+.fiche .case .dedans, .fiche .case:nth-child(-n + 2) .dedans { gap: .4em; padding: 0; font-size: 2.1em; }
+.fiche:not(.deux-cases) .case:nth-child(n + 3) { flex-direction: column-reverse; }
+.fiche:not(.deux-cases) .case:nth-child(n + 3) .dedans { padding: 1em 0 0; }
+.fiche:not(.deux-cases) .case:nth-child(-n + 2) .dedans { padding-bottom: 1em; }
+.fiche .centre { width: 11.5em; height: 8.4em; border-width: .2em; border-radius: 1.4em; }
+.fiche .centre small { position: absolute; top: .4em; font-size: .9em; }
+.fiche .centre strong { font-size: 5em; padding-top: .16em; }
+.fiche .boite { min-width: 2em; height: 1.75em; }
+.fiche .boite.haute { width: 4em; height: 2.7em; font-size: 1em; }
+.fiche .boulier-papier { width: 92%; }
+.fiche .boulier-papier.cent { width: auto; height: auto; max-width: 76%; max-height: 5.7em; }
+.fiche.deux-cases .boulier-papier.cent { width: 92%; max-height: none; }
+.page .p-double .boulier-papier { width: 78%; }
+.page .p-double .boulier-papier + .calcul { font-size: .85em; }
+.page .p-lettres .a-ecrire { flex: none; width: 92%; font-size: 1.1em; }
+.fiche .lignes { display: grid; gap: .55em; width: 94%; font-size: .75em; }
+.fiche .lignes > span { display: flex; align-items: flex-end; gap: .35em; font-weight: 700; }
+.fiche .lignes .boite { height: 1.55em; }
+.page .p-decomposer .lignes { width: 82%; gap: .4em; }
+.page .p-decomposer .lignes .boite { height: 1.4em; }
+.page .p-probleme .lignes { width: 80%; gap: .35em; }
+.page .p-probleme .lignes .a-ecrire { min-height: 1.6em; }
+.page .p-savoir .lignes { width: 100%; font-size: .85em; gap: 1.1em; }
+.page .p-savoir .a-ecrire { min-height: 1.7em; text-align: left; }
+.fiche .cadres { flex-direction: column; gap: .3em; width: 74%; }
+.fiche .cadres svg { width: 100%; }
+.fiche .cadres svg:not(:only-child) { width: 66%; margin: 0 auto; }
+.page .cadres svg { background: #fff; }
+.fiche .famille { grid-template-columns: auto; gap: .28em; font-size: .72em; }
+.fiche .famille .boite { height: 1.5em; }
+.fiche .long { flex-wrap: nowrap; font-size: .78em; }
+.fiche .calcul:has(.colle) { flex-wrap: nowrap; font-size: .86em; }
+.page .p-famille { padding-right: .4em !important; }
+.fiche .barres { width: 88%; }
+.fiche .barres i { height: 1.9em; }
+.page em { color: var(--vert); }
+.fiche .barres > i { background: #fff; }
+.fiche .tout-parties { font-size: 1.12em; }
+.page .trois { display: grid; grid-template-columns: repeat(3, 2.3em); justify-items: center; gap: .1em .5em; font-weight: 700; }
+.page .trois small { font-size: .52em; white-space: nowrap; }
+.page .trois .boite { width: 100%; }
+.fiche .droite { width: 96%; }
+.page .droite text { fill: var(--encre); }
+.page .droite .trouve { fill: var(--vert); }
+.page .bande b { height: 2em; }
+.page .bande .ici { background: #d5dde5; }
+.page .pair { display: flex; gap: 1em; font-weight: 700; }
+.page .pair span { padding: .1em .5em; border: .08em solid transparent; border-radius: 1em; }
+.page .pair .entoure { border-color: var(--vert); color: var(--vert); }
+.fiche .image-jour svg { height: 3.5em; }
+.fiche .i-des svg { height: 2.7em; }
+.fiche .i-canards svg { height: 3.2em; }
+.page .modeles { display: grid; grid-template-columns: repeat(5, 1fr); width: 96%; border: solid var(--encre); border-width: .03em 0 0 .03em; }
+.page .modeles b { display: grid; place-items: center; height: 2.35em; border: solid var(--encre); border-width: 0 .03em .03em 0; }
+.page .modeles:has(b:nth-child(11)) { grid-template-columns: repeat(10, 1fr); }
+.page .modeles:has(b:nth-child(11)) b { height: 1.9em; }
+.page .modeles .tracer svg { height: 1.7em; }
+.page .modeles:has(b:nth-child(11)) .tracer svg { height: 1.05em; }
+.page .tracer { display: flex; gap: .05em; }
+.page .tracer svg { width: auto; }
+.page .tracer path { fill: none; stroke: var(--encre); stroke-width: 3.4; stroke-dasharray: 1 8; stroke-linecap: round; stroke-linejoin: round; }
+.page .tracer.modele path { stroke-width: 9; stroke-dasharray: none; }
+
+/* Exercices et évaluations */
+.page header { display: flex; align-items: center; gap: 5mm; padding-top: 3mm; }
+.page header > div { flex: 1; }
+.page h1 { font-size: 7mm; line-height: 1.15; text-wrap: balance; }
+.page header small { font-size: 4mm; }
+.page .version { display: grid; place-items: center; width: 11mm; height: 11mm; border: .6mm solid var(--encre); border-radius: 50%; font-size: 7mm; }
+.page .note { display: flex; align-items: center; gap: 1.5mm; font-size: 7mm; }
+.page .note i { width: 14mm; height: 11mm; border: .5mm solid var(--encre); border-radius: 2.5mm; }
+.page .qui { display: flex; align-items: flex-end; gap: 2mm; margin: 4mm 0 3mm; font-size: 4.6mm; }
+.page .qui i { flex: 1; border-bottom: .3mm solid #8ba0b5; margin-right: 4mm; }
+.page .qui .court { flex: none; width: 45mm; margin: 0; }
+.page h2 { margin-bottom: 2mm; font-size: 5.4mm; }
+.page .liste-questions { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--lignes), minmax(0, 1fr)); gap: 0 6mm; padding: 0; list-style: none; font-size: 7.5mm; }
+.page .liste-questions.une { grid-template-columns: 1fr; }
+.page .liste-questions li { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 1mm; min-width: 0; padding: 1mm 0 1mm 8mm; border-top: .25mm solid #b9c6d2; }
+.page .numero { position: absolute; left: 0; top: 1.5mm; font-size: 4.4mm; color: #56687a; }
+.page .liste-questions h3 { font-size: 4.3mm; font-weight: 400; }
+.page .liste-questions li > div { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 4mm; }
+.page .liste-questions .boite { flex: none; min-width: 13mm; height: 11mm; border-radius: 2.4mm; font-size: 7.5mm; border-width: .4mm; }
+.page .liste-questions .calcul { flex-wrap: nowrap; white-space: nowrap; }
+.page .liste-questions .mot { font-size: 6mm; text-align: center; }
+.page .q-2 li > div, .page .q-7 li > div { flex-direction: column; gap: 2mm; }
+.page .liste-questions .boulier-papier { width: 74mm; }
+.page .liste-questions .boulier-papier.cent { width: auto; height: auto; max-width: 56mm; max-height: 38mm; }
+.page .q-2.cent li > div, .page .q-7.cent li > div { flex-direction: row; gap: 5mm; }
+.page .q-2 .a-ecrire { flex: none; width: 74mm; min-height: 9mm; }
+.page .q-2.cent .a-ecrire { width: auto; flex: 1; align-self: flex-end; margin-bottom: 6mm; }
+.page .q-1 li > div, .page .q-8 li > div { flex-direction: column; gap: 2mm; }
+.page .q-1.cent li > div, .page .q-8.cent li > div { flex-direction: row; }
+.page .q-1.cent.m-lettres li > div { flex-direction: column; }
+.page .q-1.cent.m-lettres .boulier-papier.cent { max-height: 34mm; }
+.page .images { gap: 4mm; }
+.page .liste-questions .images svg { height: 27mm; }
+.page .liste-questions .images.de svg { height: 19mm; }
+.page .oral .boite { min-width: 34mm; height: 16mm; }
+.page .q-23 li > div, .page .q-3 li > div { flex-direction: column; gap: 2mm; }
+.page .q-23 .boite, .page .q-3 .boite, .page .q-14 .boite { min-width: 20mm; }
+.page .q-14.m-nombre li > div { flex-direction: column; gap: 2mm; }
+.page .liste-questions .file { flex: 1; gap: 1.2mm; align-items: center; }
+.page .liste-questions .file svg { width: auto; height: 12mm; }
+.page .liste-questions .file .mare { height: 13mm; }
+.page .file .entoure { border: .6mm solid var(--encre); border-radius: 3mm; }
+.page .q-10 .boulier-papier { width: 74mm; }
+.page .paires { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1.5mm 3mm; font-size: 6.5mm; font-weight: 700; }
+.page .paires .boulier-papier { width: 62mm; }
+.page .paires b { min-width: 9mm; }
+.page .troupe { flex: none; width: 30mm; }
+.page .troupe + .paires { gap: 1.5mm; }
+.page .troupe + .paires b { min-width: 6mm; }
+.page .troupe + .paires .boulier-papier { width: 34mm; }
+.page .liste-questions .table { width: auto; height: 27mm; }
+.page .cuilleres { width: 78mm; flex: none; }
+.page .p5 .cuilleres { width: 46mm; }
+.page .q-28 li > div { gap: 3mm; }
+.page .fleche { font-size: 6mm; }
+.page .q-16 .boite { min-width: 11.5mm; font-size: 6mm; height: 10mm; }
+.page .q-16 .calcul { gap: 0 1.6mm; font-size: 5.4mm; }
+.page .liste-questions .droite { width: 80mm; }
+.page .q-17.m-lire li > div, .page .q-17.m-placer li > div { flex-direction: column; gap: 1mm; }
+.page .q-17.c0 li > div { flex-direction: row; gap: 6mm; }
+.page .q-17 .bande { font-size: 11mm; }
+.page .liste-questions .tout-parties { font-size: 10.5mm; }
+.page .facons { display: grid; gap: 1.5mm; }
+.page .facons .boite { min-width: 11mm; height: 9.5mm; }
+.page .q-22 .nombre { min-width: 14mm; font-size: 7.5mm; text-align: right; }
+.page .q-22 .pair { gap: 1mm; font-size: 6mm; }
+.page .q-11 li { justify-content: flex-start; }
+.page .q-11 li > div { display: grid; grid-template-columns: 1fr 34mm; grid-template-rows: auto 1fr; gap: 1.5mm 4mm; align-items: stretch; justify-content: stretch; padding-bottom: 1mm; }
+.page .q-11 p { grid-column: 1 / -1; font-size: 5mm; line-height: 1.3; }
+.page .recherche, .page .reponse { position: relative; border: .25mm solid #b9c6d2; border-radius: 2mm; }
+.page .recherche small, .page .reponse small { position: absolute; left: 2mm; top: .8mm; font-size: 3.4mm; color: #56687a; }
+.page .reponse { display: grid; place-items: end center; border: 0; padding-bottom: 2mm; }
+.page .quadrillage { width: 36mm; }
+.page .quadrillage path { stroke: #8ba0b5; stroke-width: .35; }
+.page .quadrillage .trait { stroke: var(--encre); stroke-width: .9; }
+.page .quadrillage text { font-size: 8.5px; font-weight: 700; fill: var(--encre); }
+.page .q-25 li > div, .page .q-26 li > div { align-items: center; }
+.page .liste-questions .tracer svg { height: 15mm; }
+.page .q-12.p20 .tracer svg { height: 14mm; }
+.page .q-12 li > div { justify-content: space-between; gap: 3mm; }
+.page .a-refaire { width: 15mm; height: 17mm; border: .3mm solid #8ba0b5; border-radius: 2mm; }
+
+/* Les grandes sections écrivent gros */
+.page .c0:not(.q-28):not(.q-27) .boite { min-width: 17mm; height: 15mm; }
+.page .c0.q-27 .boite { min-width: 14mm; height: 12mm; }
+.page .c0.oral .boite { min-width: 34mm; height: 17mm; }
+
+/* Plusieurs activités sur la même feuille */
+.page .exercice { flex: none; }
+.page.melee .qui { min-height: 0; }
+.page.melee .qui:empty { margin: 0 0 3mm; }
+.page .exercice h2 { display: flex; align-items: center; gap: 2.5mm; height: 11mm; margin: 0; padding-top: 1mm; font-size: 5mm; }
+.page .exercice h2 span { flex: 1; }
+.page .rang { flex: none; display: grid; place-items: center; width: 7.5mm; height: 7.5mm; border-radius: 50%; border: .5mm solid var(--encre); font-size: 5mm; }
+.page .points-exercice { flex: none; font-style: normal; color: var(--encre); }
+.page .exercice .liste-questions { flex: none; margin-bottom: 2mm; }
+.page .corrige-mele { columns: 2; column-gap: 10mm; margin-top: 5mm; }
+.page .corrige-mele > div { break-inside: avoid; margin-bottom: 6mm; }
+.page .corrige-mele h3 { font-size: 5mm; }
+.page .corrige-mele p { font-size: 4mm; }
+.page .corrige-mele ol { padding-left: 8mm; font-size: 5mm; line-height: 1.6; }
+.page .corrige-mele b { color: var(--vert); }
+
+.page .colonnes-corrige { display: flex; gap: 8mm; margin-top: 5mm; }
+.page .colonnes-corrige > div { flex: 1; }
+.page .colonnes-corrige h3 { margin-bottom: 2mm; font-size: 6mm; }
+.page .colonnes-corrige ol { padding-left: 9mm; font-size: 5.6mm; line-height: 1.75; }
+.page .colonnes-corrige.partage ol { columns: 2; column-gap: 14mm; }
+.page .colonnes-corrige b { color: var(--vert); }
+.page .corrige > p { margin-top: 6mm; font-size: 4.6mm; }
+
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > :not(#papier) { display: none !important; }
+  #papier { display: block; }
+  .page { break-after: page; break-inside: avoid; }
+  .page:last-child { break-after: auto; }
+}

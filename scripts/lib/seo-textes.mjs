@@ -24,6 +24,10 @@ export const SEO_TEXTES = {
     title: "Mon boulier : rekenrek en ligne pour la GS, le CP et le CE1",
     description: "Rekenrek (boulier) en ligne pour les élèves de GS, CP et CE1 : compter, lire et écrire les nombres, calculer jusqu’à 100. L’appli lit les consignes à voix haute."
   },
+  "outils/bouliers/rekenrek/mon_boulier_classe.html": {
+    title: "Nombre du jour GS, CP, CE1 : à projeter et à imprimer",
+    description: "Avec le rekenrek, en GS, CP et CE1 : le nombre du jour et des questions à projeter pour toute la classe, des fiches à plastifier, des exercices et des évaluations à imprimer avec leur corrigé."
+  },
   "outils/bouliers/rekenrek/rekenrek.html": {
     title: "Rekenrek en ligne : boulier interactif à projeter",
     description: "Un rekenrek virtuel en français : manipuler librement les billes, en masquer une partie et annoter la situation projetée en classe."

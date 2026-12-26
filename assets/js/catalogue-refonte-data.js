@@ -1657,6 +1657,14 @@ window.MATHSGO_CATALOGUE = {
       "tags": ["rekenrek", "numeration", "entrainement"],
       "cardDescription": "S’entraîner seul à compter, lire, écrire les nombres et calculer jusqu’à 100, avec la voix qui lit les consignes."
     },
+    "outils/bouliers/rekenrek/mon_boulier_classe.html": {
+      "primaryNotion": "numeration",
+      "primaryGroup": "manipuler",
+      "thumbnail": "assets/img/thumbnails/bouliers/mon-boulier-classe.png?v=1",
+      "collections": ["rekenrek"],
+      "tags": ["rekenrek", "numeration", "imprimer"],
+      "cardDescription": "Avec toute la classe, de la GS au CE1 : projeter le nombre du jour ou des questions pour l’ardoise, imprimer des fiches à plastifier, des exercices et des évaluations."
+    },
     "outils/bouliers/rekenrek/pousser_des_nombres.html": {
       "primaryNotion": "numeration",
       "primaryGroup": "entrainer",
@@ -6539,6 +6547,41 @@ window.MATHSGO_CATALOGUE = {
         "compter",
         "GS",
         "CP"
+      ],
+      "kind": "tool",
+      "status": "published",
+      "featured": false,
+      "recent": false
+    },
+    {
+      "id": "outils-bouliers-rekenrek-mon-boulier-classe-html",
+      "title": "Mon boulier en classe",
+      "description": "Avec toute la classe, de la GS au CE1 : projeter le nombre du jour ou des questions pour l’ardoise, imprimer des fiches à plastifier, des exercices et des évaluations.",
+      "path": "outils/bouliers/rekenrek/mon_boulier_classe.html",
+      "domains": [
+        "nombres-calculs"
+      ],
+      "notions": [
+        "numeration"
+      ],
+      "uses": [
+        "projeter",
+        "imprimer"
+      ],
+      "types": [
+        "plateau",
+        "generateur"
+      ],
+      "filters": [],
+      "keywords": [
+        "boulier",
+        "rekenrek",
+        "nombre du jour",
+        "numération",
+        "évaluation",
+        "GS",
+        "CP",
+        "CE1"
       ],
       "kind": "tool",
       "status": "published",

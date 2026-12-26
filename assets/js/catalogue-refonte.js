@@ -1328,10 +1328,10 @@ ${beads(number)}
     // Un outil ajouté plus tard sans être cité ici s'affiche à la suite, dans sa section habituelle.
     rekenrek: {
       sections: [
-        // L'appli élève arrive par sa propre pull request ; tant qu'elle n'est pas au catalogue,
-        // cette section reste vide, donc invisible.
-        { id: "rekenrek-eleves", label: "Pour les élèves", paths: [
-          "outils/bouliers/rekenrek/mon_boulier.html"
+        // L'appli de l'élève et, à côté, la même pour toute la classe (place choisie par Gwenaël le 26/12/2026).
+        { id: "rekenrek-eleves", label: "Mon boulier : pour l’élève et pour la classe", paths: [
+          "outils/bouliers/rekenrek/mon_boulier.html",
+          "outils/bouliers/rekenrek/mon_boulier_classe.html"
         ] },
         { id: "rekenrek-montrer", label: "Montrer au tableau", paths: [
           "outils/bouliers/rekenrek/rekenrek.html"
