@@ -9,6 +9,7 @@
   const M = window.MonBoulier;
   const E = window.MonBoulierEvaluations;
   const J = window.MonBoulierJour;
+  const N = window.MonBoulierNiveaux;
   const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
     DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS, CADRE } = M;
   const { de: unDe, main: uneMain } = window.MonBoulierMains;
@@ -57,6 +58,7 @@
       verifier: "Vérifier", suivant: "Suivant",
       oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", malPosee: "Le résultat est bon, mais regarde comme on la pose.", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", changer: "Changer d’activité",
+      passer: "Passer à la suite", rester: "Rester ici", toutReussi: (n) => `Tu as réussi toutes les évaluations jusqu’à ${n}`, defiTables: "Défi tables",
       bilan: "Mon bilan", bilanVide: "Joue un peu, et reviens voir ici !", connus: "Je connais bien", revoirs: "À revoir", encours: "J’apprends",
       trouve: (n) => (n > 1 ? `Tu as trouvé ${n} nombres du premier coup !` : n === 1 ? "Tu as trouvé 1 nombre du premier coup !" : "Continue, tu vas y arriver !"),
       detail: "Détail pour l’adulte", periodes: ["Aujourd’hui", "7 jours", "Tout"], rien: "Aucune réponse sur cette période.",
@@ -110,6 +112,7 @@
       verifier: "Check", suivant: "Next",
       oui: "Yes!", encore: "Try again", montre: "Look: it is ", malPosee: "The answer is right, but look how to set it out.", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", changer: "Change activity",
+      passer: "Move on", rester: "Stay here", toutReussi: (n) => `You passed all the tests up to ${n}`, defiTables: "Défi tables",
       bilan: "My progress", bilanVide: "Play a little, then come back here!", connus: "I know these well", revoirs: "To practise", encours: "I’m learning",
       trouve: (n) => (n > 1 ? `You got ${n} numbers right first time!` : n === 1 ? "You got 1 number right first time!" : "Keep going, you’ll get there!"),
       detail: "Details for grown-ups", periodes: ["Today", "7 days", "All"], rien: "No answers in this period.",
@@ -480,7 +483,7 @@
 
   const cible = (faire, valeur) => `[data-faire="${faire}"]${valeur === undefined ? "" : `[data-valeur="${valeur}"]`}`;
   const lectureClasse = () => [T.classe, ...T.classesDites.map((nom, c) => [nom, cible("classe", c)])];
-  const lectureActivites = () => [T.quoi, ...(carteDuJour() ? [[T.jour.nom, cible("jour")]] : []), ...groupes().map((m) => [T.menus[m], cible("menu", m)])];
+  const lectureActivites = () => [T.quoi, ...(carteDuJour() ? [[T.jour.nom, cible("jour")]] : []), ...groupes().map((m) => [T.menus[m], cible("menu", m)]), ...(niveauFini() ? lectureSuite() : [])];
   const lectureGroupe = () => [T.menus[etat.menu], ...activites().map((a) => [T.activites[a], cible("activite", a)])];
   const activites = () => M.activites(etat.palier, etat.menu, etat.classe);
   const portes = () => M.portes(etat.classe, etat.activite, etat.palier);
@@ -718,6 +721,38 @@
     dessiner();
   }
 
+  // ---- Le niveau d'après ----
+
+  const niveauFini = () => N.fini(memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier);
+  // Au bout du CE1, l'élève suivi retrouve les applis choisies par son professeur ; les autres, Défi tables.
+  function boutonSuite(classe) {
+    const vers = N.suite(memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier);
+    const fleche = trait(FLECHE_SUITE, 36, 3.5);
+    if (vers) {
+      const ou = `${vers.classe === etat.classe ? "" : `${T.classes[vers.classe]}, `}${T.jusqua}${vers.palier}`;
+      return `<button class="${classe}" data-faire="passerSuite"><span>${T.passer}<small>${ou}</small></span>${fleche}</button>`;
+    }
+    const [adresse, nom] = memoire.deMonEspace() ? [memoire.adresseEspace(), T.espace] : ["/outils/calcul_mental/defi_tables.html", T.defiTables];
+    return `<a class="${classe}" href="${adresse}" data-faire="partirAilleurs"><span>${T.passer}<small>${nom}</small></span>${fleche}</a>`;
+  }
+  function lectureSuite() {
+    const vers = N.suite(memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier);
+    if (!vers) return [[`${T.passer} : ${memoire.deMonEspace() ? T.espace : T.defiTables}`, cible("partirAilleurs")]];
+    const classe = vers.classe === etat.classe ? "" : `${T.classesDites[vers.classe]}, `;
+    return [[`${T.passer} : ${classe}${T.jusqua}${mot(vers.palier)}`, cible("passerSuite")]];
+  }
+  const lectureNiveau = () => [T.bravo, T.toutReussi(mot(etat.palier)), ...lectureSuite()];
+  function ecranNiveau() {
+    const boules = Array.from({ length: 10 }, (_, i) => `<i class="${i < 5 ? "r" : ""}"></i>`).join("");
+    return `<main class="ecran resultat niveau"><div class="titre"><span class="grande-coche">${trait(COCHE, 62, 4.5)}</span><h1>${T.bravo}</h1>${boutonVoix("direNiveau")}</div>
+      <div class="boules">${boules}</div><p>${T.toutReussi(etat.palier)}</p>
+      <div class="choix">${boutonSuite("action suivant passer")}<button class="action clair" data-faire="maison">${T.rester}</button></div></main>`;
+  }
+  function montrerNiveau() {
+    aller("niveau");
+    direSeul(...lectureNiveau());
+  }
+
   // ---- L'évaluation ----
 
   const enPause = {}; // les évaluations arrivées à la pause, pour les reprendre où l'on en est tant que l'appli reste ouverte
@@ -774,7 +809,9 @@
     if (faites.length < questions.length) { poserQuestion(); return; }
     delete enPause[ouEnEst(e)];
     epreuve.bilan = { t: Date.now(), c: e.classe, p: e.palier, e: e.id, s: E.REGLE.valide, q: faites.map((f) => f.ligne) };
+    const dejaFini = niveauFini();
     memoire.noterEvaluation(epreuve.bilan);
+    epreuve.finitNiveau = !dejaFini && niveauFini();
     aller("resultat");
     if (E.reussie(epreuve.bilan)) sonner();
     direSeul(...lectureResultat());
@@ -1188,7 +1225,7 @@
     const retour = !accueil && !(etat.ecran === "bilan" && maison);
     // Avant le choix de la classe, il n'y a plus d'écran : la flèche rend l'élève suivi à Mon espace.
     const espace = accueil && memoire.deMonEspace() ? `<a class="rond" href="${memoire.adresseEspace()}" aria-label="${T.espace}">${trait(FLECHE_RETOUR)}</a>` : "";
-    const titre = accueil ? T.appli : etat.ecran === "activites" ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : etat.epreuve || etat.ecran === "evaluations" ? T.evaluation : etat.jour ? T.jour.nom : T.activites[etat.activite];
+    const titre = accueil ? T.appli : ["activites", "niveau"].includes(etat.ecran) ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : etat.epreuve || etat.ecran === "evaluations" ? T.evaluation : etat.jour ? T.jour.nom : T.activites[etat.activite];
     let milieu = "";
     if (etat.ecran === "jeu" && etat.epreuve) {
       const { faites, questions, vue } = etat.epreuve;
@@ -1234,7 +1271,8 @@
     const jour = carteDuJour();
     // Proposée en premier, jamais imposée ; une fois faite, elle reste là, avec sa coche.
     const bandeau = jour ? `<button class="bandeau-jour${J.finie(jour) ? " faite" : ""}" data-faire="jour"><strong>${J.connu(jour) ? jour.nombre : "?"}</strong><b>${T.jour.nom}</b>${J.finie(jour) ? `<i class="fait-jour">${trait(COCHE, 26, 4.5)}</i>` : trait(FLECHE_SUITE, 40, 3.5)}</button>` : "";
-    return `<main class="ecran menu">${bandeau}<div class="onglets">${boutonVoix("direActivites")}${onglets}</div><div class="cartes groupes">${cartes}</div></main>`;
+    const suite = niveauFini() ? boutonSuite("bandeau-jour bandeau-suite") : "";
+    return `<main class="ecran menu">${suite ? `<div class="bandeaux">${bandeau}${suite}</div>` : bandeau}<div class="onglets">${boutonVoix("direActivites")}${onglets}</div><div class="cartes groupes">${cartes}</div></main>`;
   }
 
   function ecranGroupe() {
@@ -1677,6 +1715,8 @@
   // Le gros bouton de la fin : huit bonnes sur les dix dernières mènent à l'évaluation, ou à la façon de jouer
   // qu'elle demande encore ; déjà réussie, à la suite. Sinon, on continue.
   function grosBouton() {
+    // Un niveau sans évaluation (jusqu'à 5) se finit ici, à l'entraînement.
+    if (evaluations().length === 0 && niveauFini()) return { nom: T.passer, faire: "passerSuite" };
     const suite = seulement(COMPTER) ? null : E.ensuite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m);
     if (suite?.evaluer) return { nom: T.evaluation, faire: "annoncer", valeur: suite.evaluer.id };
     if (suite?.porte) return { nom: seulement(FLASH) ? T.vitesses[portes().indexOf(suite.porte)] : suite.porte === `${etat.porte}-tete` ? T.tete : nomDit(suite.porte), faire: "versPorte", valeur: suite.porte };
@@ -1782,7 +1822,7 @@
       racine.querySelector(".haut").outerHTML = haut();
       racine.querySelector(".panneau").innerHTML = panneau();
     } else {
-      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, jour: ecranJour, portes: ecranPortes, evaluations: ecranPortes, annonce: ecranAnnonce, resultat: ecranResultat, bilan: ecranBilan, detail: ecranDetail }[etat.ecran];
+      const corps = { classe: ecranClasse, activites: ecranActivites, groupe: ecranGroupe, jour: ecranJour, portes: ecranPortes, evaluations: ecranPortes, annonce: ecranAnnonce, resultat: ecranResultat, bilan: ecranBilan, detail: ecranDetail, niveau: ecranNiveau }[etat.ecran];
       racine.innerHTML = haut() + (corps ? corps() : `<main class="jeu${grand() ? " grand" : ""}${enColonnes() ? " colonnes" : ""}">${avecBoulier() ? boulier() : ""}<div class="panneau">${panneau()}</div></main>`);
       racine.dataset.signature = signature;
       window.scrollTo(0, 0);
@@ -1807,7 +1847,7 @@
       else if (etat.ecran === "jeu" && etat.epreuve) aller(choix);
       else if (etat.ecran === "jeu" && etat.jour) aller("jour");
       else if (etat.ecran === "jeu") aller(choixAFaire() ? "portes" : "groupe");
-      else aller({ resultat: choix, annonce: choix, evaluations: "portes", portes: "groupe", groupe: "activites", jour: "activites", detail: "bilan" }[etat.ecran] || "classe");
+      else aller({ resultat: choix, annonce: choix, evaluations: "portes", portes: "groupe", groupe: "activites", jour: "activites", niveau: "activites", detail: "bilan" }[etat.ecran] || "classe");
     },
     langue: () => { taire(); etat.langue = etat.langue === "fr" ? "en" : "fr"; garder(); dessiner(); },
     billes: (v) => { etat.bleu = v === "bleu"; garder(); dessiner(); },
@@ -1824,7 +1864,10 @@
     activite: (v) => { etat.sansBoulier = false; ouvrir(Number(v)); },
     porte: (v) => commencer(v),
     evaluations: choisirEvaluation, annoncer, poserQuestion, revoirErreurs, erreurs: () => revoir(0),
-    apresEvaluation: () => suivreEvaluation(etat.epreuve.e),
+    apresEvaluation: () => { if (etat.epreuve.finitNiveau) montrerNiveau(); else suivreEvaluation(etat.epreuve.e); },
+    passerSuite: () => { Object.assign(etat, N.suite(memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier)); garder(); aller("activites"); },
+    partirAilleurs: () => taire(), // un lien : le navigateur fait le reste
+    direNiveau: () => dire(...lectureNiveau()),
     versSuite: () => suivreEvaluation(E.ensuite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m).apres),
     // « -tete » : pour les calculs, la même façon de jouer, boulier caché.
     versPorte: (v, dabord) => { etat.sansBoulier = seCache() && v.endsWith("-tete"); commencer(etat.sansBoulier ? v.replace("-tete", "") : v, dabord); },
