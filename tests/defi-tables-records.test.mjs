@@ -503,7 +503,7 @@ test("la page prof : le temps à côté de la couronne, la carte des records ave
   assert.match(pageProf, /<ol class="rec-liste" id="records-toujours"><\/ol>/);
   // Serveur pro, lot 5b : la case des records a quitté Réglages pour la fenêtre « Régler Défi tables »
   // (dessinerRegler), et elle ne part qu'à « Enregistrer » (changementsDeLaClasse).
-  assert.match(pageProf, /caseACocher\("🏆 Les records", b\.records, coche => \{ b\.records = coche; \},\s*`Le concours de temps des Légendes des tables\. Décoché : la \$\{classe\.libelle\} ne le voit pas et n’y apparaît pas\.`\)/);
+  assert.match(pageProf, /caseACocher\("🏆 Les records", b\.records, coche => \{ b\.records = coche; \},\s*`Le concours de temps des Légendes des tables\. Décoché : \$\{laClasse\(classe\.libelle\)\} ne le voit pas et n’y apparaît pas\.`\)/);
   assert.match(pageProf, /temps\.className = "rec-temps";\s*temps\.textContent = PARCOURS\.formatTemps\(eleve\.record\.meilleur\);/);
   assert.match(pageProf, /ligueRecords = await api\("records\.ligue"\);/);
   assert.match(pageProf, /if \(b\.cle === "defi-tables" && b\.records !== depart\.records\) pourLAppli\.records = b\.records;/);
