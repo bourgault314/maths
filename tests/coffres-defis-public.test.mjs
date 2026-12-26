@@ -169,7 +169,7 @@ test("le catalogue publie les cinq cartes dans les groupes validés", () => {
   }
 });
 
-test("Calcul mental expose exactement les huit ressources autonomes validées", () => {
+test("Calcul mental expose exactement les neuf ressources autonomes validées", () => {
   const design = catalogueUi.match(/"calcul-mental":\s*\{([\s\S]*?)\n\s*\},\n\s*proportionnalite:/)?.[1] || "";
   const notion = catalogue.notions.find(item => item.id === "calcul-mental");
   const bouliers = catalogue.collections.find(collection => collection.id === "bouliers");
@@ -182,6 +182,7 @@ test("Calcul mental expose exactement les huit ressources autonomes validées", 
     "outils/calcul_mental/defi_calcul_modules.html",
     "outils/calcul_mental/defi_tables.html",
     "outils/calcul_mental/flash_anzan.html",
+    "outils/calcul_mental/anzan_fois.html",
     "outils/calcul_mental/fiche_tables_multiplication.pdf",
     "outils/calcul_mental/fiche_parcours_tables.pdf",
     "outils/calcul_mental/cartes_tables.pdf"

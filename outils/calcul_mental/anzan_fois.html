@@ -3,17 +3,85 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Anzan × ÷ : multiplier et diviser de tête | maths&amp;go</title>
-  <meta name="description" content="Multiplications et divisions de tête, sans inscription : taille des nombres au choix, explication après chaque calcul, et des grades du 10e kyu au 10e dan.">
-  <meta name="robots" content="noindex">
+  <title>Multiplication et division de tête : anzan en ligne | maths&amp;go</title>
+  <meta name="description" content="Multiplications et divisions de tête, en français et sans inscription : taille des nombres au choix, explication après chaque erreur, et des grades du 10e kyu au 10e dan.">
+  <link rel="canonical" href="https://mathsgo.re/outils/calcul_mental/anzan_fois.html">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./anzan_fois.css?v=20261226-1">
+  <script>
+    // Suivi de classe (lot « Qui voit quoi », lot 4a, 23/10/2026), repris du
+    // <head> de Coffres magiques, en JavaScript ancien (pas de const, pas
+    // d'URLSearchParams) : quoi qu'il arrive au reste, le billet sort de la
+    // barre d'adresse avant tout. L'espace élève ouvre l'appli avec un BILLET
+    // (#b=…, usage unique, deux minutes), jamais le code ; la page l'échange
+    // ensuite contre le code (anzan_fois_parcours.js). Le code ne doit
+    // apparaître dans AUCUNE adresse : une adresse reste dans l'historique et
+    // s'affiche quand la page est projetée. Un #code= ou un #fiche= tapé à la
+    // main n'ouvre rien : il est seulement effacé.
+    (function (window) {
+      var entree = {billet: ""};
+      var reste = [];
+      var aEffacer = false;
+      try {
+        var brut = String(window.location.hash || "").replace(/^#/, "");
+        if (brut) {
+          var morceaux = brut.split("&");
+          for (var i = 0; i < morceaux.length; i++) {
+            var egal = morceaux[i].indexOf("=");
+            var cle = egal < 0 ? morceaux[i] : morceaux[i].slice(0, egal);
+            var valeur = egal < 0 ? "" : morceaux[i].slice(egal + 1);
+            try { cle = decodeURIComponent(cle); valeur = decodeURIComponent(valeur); } catch (e) {}
+            if (cle === "code" || cle === "fiche") aEffacer = true;
+            else if (cle === "b") entree.billet = valeur;
+            else if (morceaux[i]) reste.push(morceaux[i]);
+          }
+        }
+      } catch (e) {}
+      window.MATHSGO_ENTREE = entree;
+      // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
+      // écran n'a pas de barres, la feuille blanche va d'un bord à l'autre.
+      try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
+      // L'élève qui arrive de son espace (un billet, ou son code déjà dans
+      // l'onglet) a l'en-tête du modèle commun dès le premier affichage (le
+      // bloc de suivi au-dessus du cadre) : posé ici, pour que rien ne
+      // clignote. La page le confirme ensuite (majSuivi).
+      try {
+        var codeOnglet = "";
+        try { codeOnglet = window.sessionStorage.getItem("mathsgo-suivi-code") || ""; } catch (e) {}
+        // La visite du professeur (?visite=1, 27/11/2026) n'est jamais une
+        // séance d'élève : ni en-tête de suivi, ni billet échangé.
+        var visite = /[?&]visite=1(&|$)/.test(String(window.location.search || ""));
+        if (!visite && (entree.billet || codeOnglet)) {
+          window.document.documentElement.className += " suivi-eleve";
+          // Tant qu'on ne sait pas qui entre ni quels sont ses réglages, les
+          // réglages restent cachés (quelques dixièmes de seconde).
+          window.document.documentElement.className += " suivi-attente";
+        }
+      } catch (e) {}
+      if (aEffacer || entree.billet) {
+        try {
+          window.history.replaceState(null, "", window.location.pathname
+            + window.location.search + (reste.length ? "#" + reste.join("&") : ""));
+        } catch (e) {}
+      }
+      // Un lien #b= posé sur une page DÉJÀ ouverte n'est pas un nouveau
+      // document : ce script ne rejouerait pas. On recharge.
+      try {
+        window.addEventListener("hashchange", function () {
+          var hash = String(window.location.hash || "");
+          if (/(^#|&)(code|fiche|b)=/.test(hash)) window.location.reload();
+        });
+      } catch (e) {}
+    })(window);
+  </script>
+  <link rel="stylesheet" href="./anzan_fois.css?v=20261226-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
 <body>
   <main class="shell">
@@ -29,6 +97,8 @@
             </div>
             <button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button>
           </div>
+          <!-- L'élève à code : la ligne de suivi, sous le titre de l'écran affiché. -->
+          <p id="suivi-repere" class="suivi-repere" hidden></p>
           <div class="modes onglets" role="group" aria-label="Opération">
             <button type="button" class="onglet" data-operation="fois" aria-pressed="true"><span><b class="sig" aria-hidden="true">×</b> Multiplications</span><small>de tête, sans poser</small></button>
             <button type="button" class="onglet" data-operation="divise" aria-pressed="false"><span><b class="sig" aria-hidden="true">÷</b> Divisions</span><small>elles tombent juste</small></button>
@@ -136,7 +206,7 @@
           <div class="jeu-haut">
             <button type="button" class="rond" id="retour" aria-label="Arrêter la séance"><svg viewBox="0 0 24 24" fill="none" stroke="#143451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
             <span class="compte" id="compte" aria-live="polite"></span>
-            <span class="haut-droite"><span class="chrono-pastille" id="chrono-global" role="timer" aria-label="Temps qui reste" hidden><span aria-hidden="true">⏱</span><span id="chrono-global-s"></span></span><span class="chrono" id="chrono" hidden><span id="chrono-s"></span></span><button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button></span>
+            <span class="haut-droite"><span class="chrono-pastille" id="chrono-global" role="timer" aria-label="Temps qui reste" hidden><span aria-hidden="true">⏱</span><span id="chrono-global-s"></span></span><span class="chrono" id="chrono" hidden><span id="chrono-s"></span></span><span id="suivi-pastille-slot"></span><button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button></span>
           </div>
         </div>
         <div class="seance-corps">
@@ -154,7 +224,6 @@
                 <button type="button" data-key="clear">Effacer</button><button type="button" data-key="0">0</button><button type="button" data-key="backspace" aria-label="Effacer le dernier chiffre"><svg viewBox="0 0 26 20" fill="none" stroke="#2c4a63" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h15v16H8L2 10z"/><path d="M12 7l6 6M18 7l-6 6" stroke-linecap="round"/></svg></button>
               </div>
               <div class="valider rangee" id="rangee-valider"><button type="button" class="secondary revoir" id="passer" hidden>Passer →</button><button type="button" class="primary" id="valider" disabled>Valider</button></div>
-              <p class="astuce astuce-clavier">Au clavier&nbsp;: les chiffres, <kbd>⌫</kbd> et <kbd>Entrée</kbd></p>
             </div>
           </div>
 
@@ -168,7 +237,7 @@
             </div>
             <div class="bas">
               <button type="button" class="primary" id="suivant">Calcul suivant →</button>
-              <p class="astuce astuce-clavier"><kbd>Entrée</kbd> pour continuer</p>
+              <p class="astuce" id="encore"></p>
             </div>
           </div>
 
@@ -198,6 +267,7 @@
               <div class="score" id="score"></div>
               <span class="tag" id="tag-fin"></span>
               <p class="fin-temps" id="fin-temps" hidden></p>
+              <p class="envoi" id="envoi-fin" hidden></p>
             </div>
             <ol class="liste" id="liste"></ol>
             <div class="actions" id="fin-actions">
@@ -210,8 +280,10 @@
     </section>
   </main>
 
-  <script src="./anzan_fois_core.js?v=20261226-1"></script>
-  <script src="./anzan_fois_parcours.js?v=20261226-1"></script>
-  <script src="./anzan_fois.js?v=20261226-1"></script>
+  <script src="./anzan_fois_core.js?v=20261226-2"></script>
+  <script src="./anzan_fois_parcours.js?v=20261226-2"></script>
+  <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
+  <script src="./flash_anzan_suivi.js?v=20261226-2"></script>
+  <script src="./anzan_fois.js?v=20261226-2"></script>
 </body>
 </html>

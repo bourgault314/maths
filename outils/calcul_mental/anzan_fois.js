@@ -18,18 +18,31 @@
 
   // La visite du professeur (?visite=1) : tout est ouvert, rien n'est gardé.
   const VISITE = /[?&]visite=1(&|$)/.test(String(window.location.search || ""));
+  // Le suivi de classe (26/12/2026) : l'habillage d'Anzan, avec le moteur
+  // d'ici. Sans code dans l'onglet, rien ne part et rien ne se voit.
+  const SUIVI = !VISITE && window.MathsGoFlashAnzanSuivi
+    ? window.MathsGoFlashAnzanSuivi.creer({moteur: PARCOURS, surRepere: () => majSuivi(), surParcours: () => surParcoursChange(), enJeu: () => corps.classList.contains("en-seance")})
+    : null;
+  const suiviActif = () => Boolean(SUIVI && SUIVI.actif());
+  // L'élève venu de son espace : sous un code, pendant l'échange de son billet,
+  // ou quand ce billet a été refusé. Rien de lui ne touche la case du visiteur.
+  const modeEleve = () => Boolean(SUIVI && (SUIVI.actif() || SUIVI.attente() || SUIVI.client.entreeRefusee));
+  const appareil = () => { try { return window.localStorage; } catch (_) { return null; } };
+
+  // Trois endroits : le compte de l'élève ; la case de l'appareil (le visiteur) ;
+  // la mémoire de la page (la visite, un billet en route ou refusé). On relit
+  // toujours avant d'écrire : un autre onglet a pu avancer.
   let parcours = PARCOURS.creer();
-  if (!VISITE) { try { parcours = PARCOURS.lire(window.localStorage); } catch (_) { /* navigation privée */ } }
-  // Deux onglets ouverts : on relit la case avant d'écrire, et on fusionne.
+  function relire() {
+    if (suiviActif()) parcours = SUIVI.lire() || parcours;
+    else if (!VISITE && !modeEleve()) parcours = PARCOURS.fusionner(parcours, PARCOURS.charger(appareil(), ""));
+  }
   function garder(suivant) {
     parcours = suivant;
-    if (VISITE) return;
-    try { PARCOURS.ecrire(window.localStorage, parcours); } catch (_) { /* tant pis */ }
+    if (suiviActif()) { SUIVI.client.sauverParcours(suivant); parcours = SUIVI.client.parcours; }
+    else if (!VISITE && !modeEleve()) PARCOURS.sauver(appareil(), parcours, "");
   }
-  function relire() {
-    if (VISITE) return;
-    try { parcours = PARCOURS.fusionner(parcours, PARCOURS.lire(window.localStorage)); } catch (_) { /* tant pis */ }
-  }
+  relire();
 
   // ------------------------------------------------------------ les réglages
   let operation = parcours.reglages.operation || "fois";
@@ -58,7 +71,7 @@
     $("resume-reglages").replaceChildren(nouveau("span", "", "Par exemple "), nouveau("strong", "", ex));
     const tete = nouveau("span", "bg-tete", texteAToi());
     $("bg-det").replaceChildren(tete);
-    $("vers-historique").hidden = PARCOURS.bilan(parcours).seances === 0;
+    $("vers-historique").hidden = PARCOURS.resume(parcours).seances === 0;
     ajusterEchelle();
   }
   function voisin(r, cle, sens) {
@@ -81,6 +94,7 @@
   function montrerEcran(nom) {
     ["reglages", "historique", "grades", "seance"].forEach(e => { $(`ecran-${e}`).hidden = e !== nom; });
     corps.classList.toggle("en-seance", nom === "seance");
+    placerRepere();
     ajusterEchelle();
     window.scrollTo(0, 0);
   }
@@ -131,14 +145,64 @@
     seance.duree = 0;
     seance.acquisAvant = PARCOURS.acquis(parcours, seance.operation);
     seance.id = PARCOURS.idLibre(parcours);
+    seance.place = null;
+    $("envoi-fin").hidden = true;
     $("passer").hidden = !(mode === "grade" && e.feuille);
     $("rangee-valider").classList.toggle("avec-revoir", !$("passer").hidden);
     montrerEcran("seance");
     montrerVue("jeu");
     garderEcranAllume();
+    preparerSon();
     decompter(3);
   }
   function texteCompte() { $("compte").textContent = `Calcul ${seance.index + 1} / ${seance.calculs.length}`; }
+  // Le chiffre du décompte au centre EXACT de son rond (26/12/2026) : chaque
+  // police pose ses chiffres un peu plus haut ou plus à gauche dans leur case
+  // (Nunito, celle des ordinateurs sans Inter, de 2 px). On mesure l'encre du
+  // chiffre dans la police affichée, et on décale d'autant.
+  function centrerChiffre(rond, texte) {
+    const chiffre = document.createElement("span");
+    chiffre.className = "chiffre";
+    chiffre.textContent = texte;
+    rond.replaceChildren(chiffre);
+    try {
+      const style = window.getComputedStyle(rond);
+      const taille = parseFloat(style.fontSize);
+      const pinceau = document.createElement("canvas").getContext("2d");
+      pinceau.font = `${style.fontWeight} ${taille}px ${style.fontFamily}`;
+      const m = pinceau.measureText(texte);
+      const ligne = (taille - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
+      const dx = m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+      const dy = taille / 2 - (ligne - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      if (Number.isFinite(dx) && Number.isFinite(dy)) chiffre.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+    } catch (e) { /* pas de mesure : le chiffre reste comme avant */ }
+  }
+  // Le décompte bipe, comme dans Anzan : trois notes graves, puis une aiguë au
+  // premier calcul. Silence complet : le volume de l'appareil.
+  let audio = null;
+  function preparerSon() {
+    try {
+      const Contexte = window.AudioContext || window.webkitAudioContext;
+      if (!audio && Contexte) audio = new Contexte();
+      if (audio && audio.state === "suspended") audio.resume().catch(() => {});
+    } catch (_) { audio = null; }
+  }
+  function bip(frequence) {
+    if (!audio || audio.state !== "running") return;
+    try {
+      const t = audio.currentTime + 0.01;
+      const note = audio.createOscillator();
+      const volume = audio.createGain();
+      note.frequency.value = frequence;
+      volume.gain.setValueAtTime(0, t);
+      volume.gain.linearRampToValueAtTime(0.22, t + 0.008);
+      volume.gain.setValueAtTime(0.22, t + 0.07);
+      volume.gain.linearRampToValueAtTime(0, t + 0.11);
+      note.connect(volume).connect(audio.destination);
+      note.start(t);
+      note.stop(t + 0.12);
+    } catch (_) { /* pas de son : tant pis */ }
+  }
   function decompter(n) {
     seance.phase = "decompte";
     texteCompte();
@@ -146,11 +210,12 @@
     $("zone-rep").hidden = true;
     $("vue-jeu").classList.remove("avec-reponse");
     $("decompte").hidden = false;
-    $("decompte").textContent = n;
+    centrerChiffre($("decompte"), String(n));
+    bip(440);
     const jeton = seance.jeton;
     seance.attente = window.setTimeout(() => {
       if (jeton !== seance.jeton) return;
-      if (n > 1) decompter(n - 1); else { $("decompte").hidden = true; if (seance.mode === "grade") lancerChronoTotal(); poserCalcul(); }
+      if (n > 1) decompter(n - 1); else { $("decompte").hidden = true; if (seance.mode === "grade") lancerChronoTotal(); bip(880); poserCalcul(); }
     }, 800);
   }
   // Un seul chrono pour toute l'étape, jugé à l'heure : un onglet mis de côté
@@ -258,8 +323,9 @@
   }
   function noter() {
     relire();
-    garder(PARCOURS.noterSeance(parcours, {id: seance.id, mode: seance.mode, operation: seance.operation, reglages: seance.reglages, etape: seance.etape,
+    garder(PARCOURS.noterSeance(parcours, {...seance.place, id: seance.id, mode: seance.mode, operation: seance.operation, reglages: seance.reglages, etape: seance.etape,
       faits: seance.resultats.length, score: seance.resultats.filter(r => r.juste).length}));
+    seance.place = PARCOURS.placeDeId(parcours, seance.id) || seance.place;
   }
   function suivant() {
     seance.index += 1;
@@ -297,7 +363,9 @@
     dessinerExplication($("suite"), r.calcul);
     $("bloc-calcul").hidden = !$("suite").childNodes.length;
     replier(r.juste); // une erreur montre tout de suite comment faire
-    $("suivant").textContent = seance.index + 1 >= seance.calculs.length ? "Voir le bilan →" : "Calcul suivant →";
+    $("suivant").textContent = seance.index + 1 >= seance.calculs.length ? "Fin de la séance →" : "Calcul suivant →";
+    const reste = seance.calculs.length - seance.index - 1;
+    $("encore").textContent = reste ? `Encore ${reste}\u00a0calcul${reste > 1 ? "s" : ""}` : "";
   }
   function replier(oui) {
     $("suite").hidden = oui;
@@ -315,7 +383,7 @@
     const justes = seance.resultats.filter(r => r.juste).length;
     const faits = seance.resultats.length;
     const prevus = seance.calculs.length;
-    $("compte").textContent = "Bilan";
+    $("compte").textContent = faits < prevus && !seance.tempsFini ? "Séance arrêtée" : "Séance terminée";
     const passage = seance.mode === "grade";
     $("fin-grade").hidden = !passage;
     $("vue-fin").classList.toggle("passage", passage);
@@ -331,6 +399,7 @@
     $("liste").hidden = passage;
     $("vers-reglages").textContent = seance.mode === "libre" ? "Réglages" : "Le grade";
     if (passage) dessinerFinGrade(justes, faits, e);
+    majEnvoi();
   }
   function dessinerListe(liste) {
     liste.replaceChildren(...seance.resultats.map((r, i) => {
@@ -339,7 +408,7 @@
       const texte = nouveau("span", "r");
       if (r.ecrit && !r.juste) texte.append(nouveau("s", "", CORE.parPaquets(r.ecrit)));
       texte.append(`${CORE.texteCalcul(r.calcul)} = ${CORE.parPaquets(r.calcul.resultat)}`);
-      const voir = nouveau("button", "voir", "Comment");
+      const voir = nouveau("button", "voir", "Voir");
       voir.type = "button";
       voir.setAttribute("aria-expanded", "false");
       const suite = nouveau("div", "suite etapes-calcul");
@@ -348,12 +417,13 @@
         if (!suite.childNodes.length) dessinerExplication(suite, r.calcul);
         suite.hidden = !suite.hidden;
         voir.setAttribute("aria-expanded", String(!suite.hidden));
+        voir.textContent = suite.hidden ? "Voir" : "Cacher";
       });
       const m = nouveau("span", `m ${r.juste ? "v" : "x"}`, r.juste ? "✓" : (r.passe ? "–" : "✗"));
       m.setAttribute("aria-label", r.juste ? "juste" : (r.passe ? "passé" : "faux"));
       m.setAttribute("role", "img");
       ligne.append(nouveau("span", "n", String(i + 1)), m, texte);
-      if (CORE.expliquer(r.calcul).length) ligne.append(voir);
+      if (!r.juste && CORE.expliquer(r.calcul).length) ligne.append(voir);
       li.append(ligne, suite);
       return li;
     }));
@@ -583,11 +653,10 @@
   const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   function dessinerHistorique() {
     const h = PARCOURS.historique(parcours);
-    const b = PARCOURS.bilan(parcours);
-    const s = n => (n > 1 ? "s" : "");
-    $("historique-compte").textContent = h.length ? `${b.calculs}\u00a0calcul${s(b.calculs)} · ${b.jours}\u00a0jour${s(b.jours)} d’entraînement` : "Aucune séance pour l’instant.";
+    $("historique-compte").textContent = PARCOURS.texteResume(PARCOURS.resume(parcours)) || "Aucune séance pour l’instant.";
     $("historique-liste").hidden = !h.length;
-    $("historique-effacer").hidden = !h.length;
+    // L'élève à code ne peut rien effacer (comme dans Anzan).
+    $("historique-effacer").hidden = !h.length || modeEleve();
     $("historique-confirm").hidden = true;
     $("historique-liste").replaceChildren(...h.slice(0, montrees).map(x => {
       const li = nouveau("li", "hist-item");
@@ -610,7 +679,7 @@
   $("historique-plus").addEventListener("click", () => { montrees += PAR_PAGE; dessinerHistorique(); });
   $("historique-effacer").addEventListener("click", () => { $("historique-effacer").hidden = true; $("historique-confirm").hidden = false; $("historique-confirm-non").focus(); });
   $("historique-confirm-non").addEventListener("click", dessinerHistorique);
-  $("historique-confirm-oui").addEventListener("click", () => { garder(PARCOURS.effacer(parcours)); versReglages(); });
+  $("historique-confirm-oui").addEventListener("click", () => { if (modeEleve()) return; relire(); garder(PARCOURS.effacer(parcours)); versReglages(); });
 
   // ------------------------------------------------- plein écran et tailles
   (function pleinEcran() {
@@ -664,5 +733,64 @@
   window.addEventListener("resize", redimensionner);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(redimensionner);
 
+  // ----------------------------------------------- ce que voit l'élève à code
+  // La ligne « ● Suivi · prénom · classe » vit sous le titre de l'écran affiché.
+  function placerRepere() {
+    const ecran = ["historique", "grades"].map(e => $(`ecran-${e}`)).find(e => !e.hidden) || $("ecran-reglages");
+    const haut = ecran.querySelector(".cadre-haut");
+    if (haut.nextElementSibling !== $("suivi-repere")) haut.after($("suivi-repere"));
+  }
+  function majSuivi() {
+    if (!SUIVI) return;
+    const eleve = modeEleve();
+    racine.classList.toggle("suivi-eleve", eleve);
+    if (eleve) {
+      $("lien-retour").href = SUIVI.adresseEspace();
+      $("lien-retour").setAttribute("aria-label", "Retour à mon espace");
+      $("lien-retour").title = "Mon espace";
+    }
+    SUIVI.dessinerBloc($("suivi-repere"));
+    placerRepere();
+    // pastilleHtml échappe elle-même le prénom (flash_anzan_suivi.js).
+    const pastille = eleve ? SUIVI.pastilleHtml() : "";
+    if ($("suivi-pastille-slot").dataset.html !== pastille) {
+      $("suivi-pastille-slot").dataset.html = pastille;
+      $("suivi-pastille-slot").innerHTML = pastille;
+    }
+    majEnvoi();
+  }
+  // « Envoyé à ton professeur », seulement quand c'est vrai.
+  function majEnvoi() {
+    const envoi = $("envoi-fin");
+    envoi.hidden = true;
+    if (!suiviActif() || seance.phase !== "fin" || !seance.resultats.length || !PARCOURS.placeDeId(SUIVI.client.parcours, seance.id)) return;
+    const e = SUIVI.client.etatRepere();
+    if (e.etat === "ok" && SUIVI.client.sync.dirty) return; // en route
+    envoi.className = `envoi${e.etat === "detache" ? " detache" : e.etat === "ok" ? "" : " hors-ligne"}`;
+    envoi.textContent = e.etat === "ok" ? "Envoyé à ton professeur" : e.texte;
+    envoi.hidden = false;
+  }
+  // Le compte a changé sans geste d'ici (autre appareil, billet échangé) :
+  // jamais en pleine séance, le client attend.
+  function surParcoursChange() {
+    if (!SUIVI || corps.classList.contains("en-seance")) return;
+    // Un autre élève, ou le visiteur : on repart de SA case, sans rien mêler.
+    parcours = PARCOURS.creer();
+    relire();
+    if (!$("ecran-reglages").hidden) { operation = parcours.reglages.operation || operation; dessinerReglages(); }
+    else if (!$("ecran-grades").hidden) { if (ficheGrade) dessinerFiche(); else dessinerGrades(); ajusterEchelle(); }
+    else if (!$("ecran-historique").hidden) dessinerHistorique();
+  }
+
   dessinerReglages();
+  if (SUIVI && (SUIVI.attente() || SUIVI.actif())) {
+    majSuivi();
+    SUIVI.lancer();
+    // On montre les réglages quand on sait qui entre — six secondes au plus.
+    Promise.race([SUIVI.client.pret(), new Promise(suite => window.setTimeout(suite, 6000))]).then(() => {
+      racine.classList.remove("suivi-attente");
+      surParcoursChange();
+      majSuivi();
+    });
+  }
 })();

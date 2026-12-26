@@ -345,7 +345,7 @@ test("la case de l'appareil : c'est la CLÉ qui dit la version — la nouvelle c
   // La clé de la version 2 n'est pas une « mémoire » pour l'ancien flash_anzan_suivi.js (son motif, gardé tel quel) :
   // une page d'avant restée en cache ne peut pas la prendre pour une mémoire orpheline et l'effacer.
   const suivi = readFileSync(new URL("../outils/calcul_mental/flash_anzan_suivi.js", import.meta.url), "utf8");
-  assert.ok(suivi.includes('new RegExp("^mathsgo-anzan-[a-z0-9-]+:([0-9a-f]{" + P.LONGUEUR_EMPREINTE + "})$")'),
+  assert.ok(suivi.includes('new RegExp("^" + (P.PREFIXE_MEMOIRE || "mathsgo-anzan-") + "[a-z0-9-]+:([0-9a-f]{" + P.LONGUEUR_EMPREINTE + "})$")') && PARCOURS.PREFIXE_MEMOIRE === undefined,
     "le motif des mémoires est resté celui de l'ancien moteur");
   const motif = new RegExp("^mathsgo-anzan-[a-z0-9-]+:([0-9a-f]{" + PARCOURS.LONGUEUR_EMPREINTE + "})$");
   const empreinte = "0".repeat(PARCOURS.LONGUEUR_EMPREINTE);

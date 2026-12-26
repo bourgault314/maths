@@ -296,7 +296,8 @@
       border-radius: 18px; background: #f5f9fc; overflow: hidden; }
     .scene.defile { overflow-y: auto; align-items: flex-start; padding: 12px 0; }
     .decompte { width: 150px; height: 150px; border-radius: 50%; border: 6px solid #cfe0ec; display: flex; align-items: center; justify-content: center;
-      font-size: 5rem; font-weight: 950; color: var(--blue); font-variant-numeric: tabular-nums; }
+      font-size: 5rem; font-weight: 950; line-height: 1; color: var(--blue); }
+    .decompte .chiffre { display: block; line-height: 1; }
     .indic { position: absolute; bottom: 14px; left: 8px; right: 8px; text-align: center; color: #5f7787; font-weight: 800; font-size: .8rem; text-wrap: balance; }
     /* Le nombre du Flash : une boîte de taille fixe pour tout le calcul
        (le plus long nombre possible, signe compris), au centre du cadre,
@@ -342,10 +343,6 @@
     .rangee.avec-revoir { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
     .rangee .secondary { min-height: 52px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
     .astuce { margin: 10px 0 0; color: var(--muted); font-weight: 700; font-size: .82rem; text-align: center; }
-    .astuce-clavier { display: none; }
-    @media (hover: hover) and (pointer: fine) { .astuce-clavier { display: block; } }
-    kbd { display: inline-block; padding: 1px 7px; border: 1px solid #c5d9e6; border-bottom-width: 3px; border-radius: 6px; background: #fff;
-      font: inherit; font-weight: 900; font-size: .8em; color: var(--ink); }
 
     /* ---- La correction ---- */
     .correction { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 10px; }
@@ -403,6 +400,7 @@
     .item .voir { margin-left: auto; min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: var(--blue);
       font-weight: 850; font-size: .8rem; text-decoration: underline; cursor: pointer; }
     .item .suite { font-size: 1rem; padding: 0 12px 10px 44px; }
+    .fin-temps { margin: 8px 0 0; color: var(--muted); font-weight: 800; font-size: .92rem; }
     .fin .actions { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; padding-bottom: 5px; }
 
     /* ---- L'élève à code (lot « Qui voit quoi », lot 4a, 23/10/2026) ----
@@ -962,7 +960,6 @@
       .vue-jeu.avec-reponse .keypad { margin-top: 6px; }
       .valider { margin-top: 6px; }
       .rangee .primary, .rangee .secondary { min-height: 44px; }
-      .vue-jeu.avec-reponse .astuce-clavier { display: none; }
       .verdict { padding: 8px; }
       .verdict .val { font-size: 2.4rem; }
       .verdict .juste .val { font-size: 3rem; }
@@ -1213,8 +1210,7 @@
               <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
               <button type="button" data-key="clear">Effacer</button><button type="button" data-key="0">0</button><button type="button" data-key="backspace" aria-label="Effacer le dernier chiffre"><svg viewBox="0 0 26 20" fill="none" stroke="#2c4a63" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h15v16H8L2 10z"/><path d="M12 7l6 6M18 7l-6 6" stroke-linecap="round"/></svg></button>
             </div>
-            <div class="valider rangee" id="rangee-valider"><button type="button" class="secondary revoir" id="revoir" hidden>↻ Revoir</button><button type="button" class="primary" id="valider" disabled>Valider</button></div>
-            <p class="astuce astuce-clavier">Au clavier&nbsp;: les chiffres, <kbd>⌫</kbd> et <kbd>Entrée</kbd></p>
+            <div class="valider rangee" id="rangee-valider"><button type="button" class="secondary revoir" id="revoir" hidden>↻ Revoir</button><button type="button" class="secondary revoir" id="passer" hidden>Passer →</button><button type="button" class="primary" id="valider" disabled>Valider</button></div>
           </div>
         </div>
 
@@ -1229,7 +1225,6 @@
           <div class="bas">
             <button type="button" class="primary" id="suivant">Calcul suivant →</button>
             <p class="astuce" id="encore"></p>
-            <p class="astuce astuce-clavier"><kbd>Entrée</kbd> pour continuer</p>
           </div>
         </div>
 
@@ -1270,6 +1265,7 @@
             <div class="score" id="score"></div>
             <span class="tag" id="tag-fin"></span>
             <!-- l'élève à code : « Envoyé à ton professeur » (planche 3 du 22/10/2026) -->
+            <p class="fin-temps" id="fin-temps" hidden></p>
             <p class="envoi" id="envoi-fin" hidden></p>
           </div>
           <ol class="liste" id="liste"></ol>
@@ -1318,7 +1314,7 @@
        classe (bloc, pastille, garde) : lot « Qui voit quoi », lot 4a, 23/10/2026 -->
   <script src="./flash_anzan_parcours.js?v=20261226-1"></script>
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./flash_anzan_suivi.js?v=20261226-1"></script>
+  <script src="./flash_anzan_suivi.js?v=20261226-2"></script>
   <script>
     (function () {
       "use strict";
@@ -1748,6 +1744,8 @@
         seance.calculs = CORE.tirerSeance(seance.reglages, rng);
         seance.resultats = [];
         seance.index = 0;
+        seance.duree = 0;
+        seance.debutCalcul = 0;
         // L'identifiant de la séance : tiré maintenant, libre dans la case ;
         // c'est lui qui la retrouve d'un calcul au suivant, et sur un autre
         // appareil. Si le billet n'est pas encore échangé, il sera tiré à la
@@ -1786,6 +1784,7 @@
         $("nombre").textContent = "";
         $("zone-rep").hidden = true;
         $("revoir").hidden = true;
+        $("passer").hidden = true;
         $("rangee-valider").classList.remove("avec-revoir");
         seance.revus = 0;
         seance.enRevoir = false;
@@ -1809,6 +1808,27 @@
       // d'avance, jamais trois minuteries enchaînées qui dérivent. Si le son
       // doit jouer et que la carte son ne tourne pas encore, le « 3 » attend
       // qu'elle tourne (une demi-seconde au plus) : le rythme reste régulier.
+      // Le chiffre du décompte au centre EXACT de son rond (26/12/2026) : chaque
+      // police pose ses chiffres un peu plus haut ou plus à gauche dans leur case
+      // (Nunito, celle des ordinateurs sans Inter, de 2 px). On mesure l'encre du
+      // chiffre dans la police affichée, et on décale d'autant.
+      function centrerChiffre(rond, texte) {
+        const chiffre = document.createElement("span");
+        chiffre.className = "chiffre";
+        chiffre.textContent = texte;
+        rond.replaceChildren(chiffre);
+        try {
+          const style = window.getComputedStyle(rond);
+          const taille = parseFloat(style.fontSize);
+          const pinceau = document.createElement("canvas").getContext("2d");
+          pinceau.font = `${style.fontWeight} ${taille}px ${style.fontFamily}`;
+          const m = pinceau.measureText(texte);
+          const ligne = (taille - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
+          const dx = m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+          const dy = taille / 2 - (ligne - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+          if (Number.isFinite(dx) && Number.isFinite(dy)) chiffre.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+        } catch (e) { /* pas de mesure : le chiffre reste comme avant */ }
+      }
       function decompter() {
         seance.phase = "decompte";
         const jeton = seance.jeton;
@@ -1835,7 +1855,7 @@
           const etape = k => {
             seance.attente = window.setTimeout(() => {
               if (jeton !== seance.jeton) return;
-              if (k < 3) { $("decompte").textContent = 3 - k; etape(k + 1); }
+              if (k < 3) { centrerChiffre($("decompte"), String(3 - k)); etape(k + 1); }
               else lancerFlash(t0);
             }, Math.max(0, origine + k * DECOMPTE_MS - performance.now()));
           };
@@ -1950,6 +1970,13 @@
         // Le passage d'une étape chronométrée : un seul chrono pour les dix
         // calculs, lancé au premier (un entraînement n'en a pas).
         if (seance.mode === "grade" && seance.reglages.chrono) lancerChronoPassage();
+        // La feuille des dan : sur le papier, on saute une colonne trop longue
+        // (repris d'Anzan × ÷, 26/12/2026).
+        const etapeEnCours = seance.mode === "grade" ? CORE.etape(seance.reglages.etape) : null;
+        const avecPasser = Boolean(etapeEnCours && etapeEnCours.feuille);
+        $("passer").hidden = !avecPasser;
+        $("rangee-valider").classList.toggle("avec-revoir", avecPasser);
+        seance.debutCalcul = performance.now();
       }
       // Toute la colonne à l'écran si possible ; en dessous de 20 px, elle
       // garde 20 px et défile dans son cadre.
@@ -2098,19 +2125,25 @@
       }
       $("revoir").addEventListener("click", revoir);
 
-      function valider(tempsEcoule) {
+      brancherAuToucher($("passer"), () => { if (!$("passer").hidden) valider(false, true); });
+
+      function valider(tempsEcoule, passe) {
         if (seance.phase !== "reponse") return;
+        if (passe) seance.reponse = "";
         // Le chrono des dix calculs : à zéro, cette réponse arrive trop tard —
         // jugé à l'heure de la validation, comme l'échéance d'un calcul.
         if (chronoPassage.fin && performance.now() >= chronoPassage.fin) { tempsDuPassageFini(); return; }
         // Relecture Codex (A3) : l'échéance se juge à l'heure de la validation,
         // pas à l'ordre dans lequel le clic et l'image du chrono arrivent.
         if (seance.echeance && performance.now() >= seance.echeance) tempsEcoule = true;
-        if (!tempsEcoule && seance.reponse === "") return;
+        if (!tempsEcoule && !passe && seance.reponse === "") return;
         const calcul = seance.calculs[seance.index];
         const ecrit = seance.reponse;
-        const juste = !tempsEcoule && Number(ecrit) === calcul.total;
-        seance.resultats.push({calcul, ecrit, juste, tempsEcoule: Boolean(tempsEcoule), revus: seance.revus});
+        const juste = !tempsEcoule && !passe && Number(ecrit) === calcul.total;
+        // Le temps mis en Colonne, corrections non comprises (dit au bilan).
+        if (seance.debutCalcul) seance.duree += performance.now() - seance.debutCalcul;
+        seance.debutCalcul = 0;
+        seance.resultats.push({calcul, ecrit, juste, tempsEcoule: Boolean(tempsEcoule), passe: Boolean(passe), revus: seance.revus});
         noterSeanceSuivi();
         if (seance.chrono) { window.cancelAnimationFrame(seance.chrono); seance.chrono = null; }
         if (tempsEcoule) {
@@ -2153,7 +2186,8 @@
             + `<div class="bonne">La bonne réponse&nbsp;:</div><div class="val">${res.calcul.total}</div>`;
         }
         $("suite").innerHTML = suiteHtml(res.calcul);
-        replierCalcul(true);
+        // Une erreur montre tout de suite le calcul (repris d'Anzan × ÷, 26/12/2026).
+        replierCalcul(res.juste);
         const reste = seance.reglages.calculs - seance.index - 1;
         $("suivant").textContent = reste > 0 ? "Calcul suivant →" : "Fin de la séance →";
         $("encore").textContent = reste > 1 ? `Encore ${reste} calculs` : reste === 1 ? "Encore 1 calcul" : "";
@@ -2188,6 +2222,15 @@
         const justes = seance.resultats.filter(r => r.juste).length;
         $("score").innerHTML = `${justes}<small>&nbsp;/ ${seance.resultats.length}</small>`;
         $("tag-fin").textContent = CORE.resume(seance.mode, seance.reglages);
+        // En Colonne, le temps mis — et, à une étape, celui de l'examen.
+        const colonneFinie = seance.mode === "colonne" || (seance.mode === "entrainement" && seance.reglages.colonne);
+        const faits = seance.resultats.length;
+        $("fin-temps").hidden = !(colonneFinie && faits && seance.duree);
+        if (!$("fin-temps").hidden) {
+          const e = seance.mode === "entrainement" ? CORE.etape(seance.reglages.etape) : null;
+          const examen = e && e.chrono && !e.feuille ? `. À l’examen\u00a0: ${CORE.texteChrono(Math.round(e.chrono * faits / e.calculs))}.` : "";
+          $("fin-temps").textContent = `⏱ ${CORE.texteChrono(Math.max(1, Math.round(seance.duree / 1000)))} pour ${faits}\u00a0calcul${faits > 1 ? "s" : ""}${examen}`;
+        }
         noterSeanceSuivi();
         majEnvoi();
         const passage = seance.mode === "grade";
@@ -2200,7 +2243,7 @@
         $("liste").innerHTML = seance.resultats.map((r, i) => {
           const marque = r.juste
             ? '<span class="m v" aria-label="juste">✓</span>'
-            : '<span class="m x" aria-label="faux">✗</span>';
+            : r.passe ? '<span class="m x" aria-label="passé">–</span>' : '<span class="m x" aria-label="faux">✗</span>';
           // Lot 1c (relecture Codex de B2) : une bonne réponse tapée mais pas
           // validée à temps n'est pas barrée dans le bilan non plus.
           const barre = r.ecrit && Number(r.ecrit) !== r.calcul.total;
@@ -3148,7 +3191,7 @@
         const feuille = Boolean(etape && etape.feuille);
         $("fiche-conseil").hidden = !feuille;
         $("fiche-conseil").textContent = !feuille ? "" : etape.seuil < 29
-          ? `C’est normal de ne pas finir\u00a0: ${etape.seuil}\u00a0colonnes justes suffisent, même si le temps s’arrête avant la fin.`
+          ? `C’est normal de ne pas finir\u00a0: ${etape.seuil}\u00a0colonnes justes suffisent, même si le temps s’arrête avant la fin. Tu peux passer une colonne trop longue.`
           : "Ici, il faut presque toute la feuille\u00a0: une seule erreur permise.";
         const regles = $("fiche-regles");
         regles.replaceChildren();
@@ -3333,7 +3376,7 @@
         points.classList.toggle("trente", e.feuille);
         for (let i = 0; i < e.calculs; i += 1) {
           const p = document.createElement("i");
-          if (i >= faits) p.className = "rien";
+          if (i >= faits || seance.resultats[i].passe) p.className = "rien";
           else if (!seance.resultats[i].juste) p.className = "x";
           points.append(p);
         }

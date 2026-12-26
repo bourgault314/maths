@@ -411,7 +411,7 @@ test("séance Flash : décompte, nombres, réponse juste puis fausse, Entrée pa
   const attendus = calculsAttendus("flash", FLASH);
   assert.equal(p.$("decompte").hidden, false);
   p.avancer(AVANT_LE_3);
-  assert.equal(p.$("decompte").textContent, "3");
+  assert.equal(p.$("decompte").texteLu, "3");
   p.avancer(DUREE_FLASH);
   assert.equal(p.$("zone-rep").hidden, false, "la réponse est demandée après le dernier nombre");
   p.taper(attendus[0].total);
@@ -475,7 +475,7 @@ test("« ↻ Revoir » (Flash) rejoue les mêmes nombres après un décompte, ga
   assert.equal(p.$("zone-rep").hidden, true);
   assert.equal(p.$("decompte").hidden, false);
   p.avancer(AVANT_LE_3);
-  assert.equal(p.$("decompte").textContent, "3");
+  assert.equal(p.$("decompte").texteLu, "3");
   const vus = [];
   let dernier = "";
   for (let t = 0; t < DUREE_FLASH; t += 5) {
@@ -519,7 +519,7 @@ test("un onglet caché pendant « ↻ Revoir » (décompte ou nombres) garde le 
     p.avancer(4000);
     p.cacherOnglet(false);
     p.avancer(AVANT_LE_3);
-    assert.equal(p.$("decompte").textContent, "3", "le Revoir recommence par son décompte");
+    assert.equal(p.$("decompte").texteLu, "3", "le Revoir recommence par son décompte");
     assert.equal(p.$("nombre").hidden, true, "aucun nombre resté à l'écran pendant le décompte");
     const vus = relever(p, DUREE_FLASH).map(v => v.texte);
     assert.deepEqual(vus, calcul.termes.map(x => (x.signe < 0 ? "−" : "") + x.valeur), "le même calcul");
@@ -625,6 +625,10 @@ test("Codex A2 : Entrée sur un bouton atteint avec Tab fait l'action du bouton 
   assert.equal(surPave.defaultPrevented, true);
   assert.equal(p.vue(), "vue-correction");
   assert.match(p.$("verdict").textContent, /125/);
+  // Après une erreur, le calcul est déjà ouvert (26/12/2026).
+  assert.equal(p.$("suite").hidden, false);
+  p.$("voir-calcul").click();
+  assert.equal(p.$("suite").hidden, true);
   // « Voir le calcul » atteint avec Tab : Entrée le déplie, on reste sur la correction.
   p.tabulerVers(p.$("voir-calcul"));
   const surVoir = p.touche("Enter");
@@ -714,7 +718,7 @@ test("onglet caché pendant le Flash : le calcul est retiré, rien n'est compté
   p.cacherOnglet(false);
   assert.equal(p.$("decompte").hidden, false);
   p.avancer(AVANT_LE_3);
-  assert.equal(p.$("decompte").textContent, "3");
+  assert.equal(p.$("decompte").texteLu, "3");
   assert.equal(p.$("nombre").textContent, "");
   assert.equal(p.$("compte").textContent, "Calcul 1\u00a0/ 5");
 });
@@ -1092,10 +1096,10 @@ test("son : l'image suit la même origine que les bips (« 2 » et « 1 » tombe
   p.avancer(AVANT_LE_3);
   const decompte = bipsDe(p, 440).map(o => o.debut * 1000);
   const vus = [];
-  let dernier = p.$("decompte").textContent;
+  let dernier = p.$("decompte").texteLu;
   for (let t = 0; t < 3 * 800; t += 1) {
     p.avancer(1, {images: false});
-    const texte = p.$("decompte").hidden ? "" : p.$("decompte").textContent;
+    const texte = p.$("decompte").hidden ? "" : p.$("decompte").texteLu;
     if (texte && texte !== dernier) vus.push({texte, t: p.horloge.t});
     dernier = texte;
   }
@@ -1146,10 +1150,10 @@ test("son : une carte son lente à démarrer retient le « 3 » (le cercle reste
   p.$("partir").click();
   p.avancer(250);
   assert.equal(p.$("decompte").hidden, false, "le cercle est là");
-  assert.equal(p.$("decompte").textContent, "", "pas de « 3 » tant que la carte son ne tourne pas");
+  assert.equal(p.$("decompte").texteLu, "", "pas de « 3 » tant que la carte son ne tourne pas");
   assert.equal(bipsDe(p, 440).length, 0);
   p.avancer(200);
-  assert.equal(p.$("decompte").textContent, "3");
+  assert.equal(p.$("decompte").texteLu, "3");
   const d = bipsDe(p, 440);
   assert.ok(presque(d[1].debut - d[0].debut, 0.8) && presque(d[2].debut - d[1].debut, 0.8), "puis le rythme régulier");
   assert.ok(d[0].debut > 0, "le « 3 » sonne à l'heure");
@@ -1157,7 +1161,7 @@ test("son : une carte son lente à démarrer retient le « 3 » (le cercle reste
   const q = ouvrir(memoireFlash, {froid: 60000});
   q.$("partir").click();
   q.avancer(600);
-  assert.equal(q.$("decompte").textContent, "3", "le décompte part quand même");
+  assert.equal(q.$("decompte").texteLu, "3", "le décompte part quand même");
 });
 
 test("son (choix du 30/10) : l'interrupteur « 🔔 Un bip à chaque nombre » ne règle que les nombres ; le 3, 2, 1 bipe toujours, et un top au premier nombre", () => {
@@ -2021,7 +2025,7 @@ test("la fiche de la feuille des dan dit qu'on n'a pas à la finir (au 10e dan :
   assert.deepEqual(ouvrir(51, 231), [true, ""]);
   p.$("fiche-etapes").querySelector('[data-etape="234"]').click();
   assert.equal(p.$("fiche-conseil").hidden, false);
-  assert.equal(p.$("fiche-conseil").textContent.replace(/\u00a0/g, " "), "C’est normal de ne pas finir : 10 colonnes justes suffisent, même si le temps s’arrête avant la fin.");
+  assert.equal(p.$("fiche-conseil").textContent.replace(/\u00a0/g, " "), "C’est normal de ne pas finir : 10 colonnes justes suffisent, même si le temps s’arrête avant la fin. Tu peux passer une colonne trop longue.");
   p.$("fiche-etapes").querySelector('[data-etape="233"]').click();
   assert.equal(p.$("fiche-conseil").hidden, true);
   const q = ouvrirGradesColonne(caseEtapes(0, 65));
@@ -2153,4 +2157,26 @@ test("marches : le visiteur sans code — sa case de la version 1 se lit convert
   const range = JSON.parse(p.stockage.get(CLE_CASE));
   assert.deepEqual([range.version, range.etapeFlash], [3, 22], "un passage manqué ne donne rien, la conversion ne prend rien");
   assert.equal(Object.keys(range.seances).length, Object.keys(JSON.parse(RANIA_V1).seances).length + 1);
+});
+
+test("« Passer → » (26/12/2026) : seulement sur la feuille des dan ; une colonne passée n'est ni juste ni bloquante, le grade se gagne quand même", () => {
+  const t = tirages();
+  const p = ouvrirGradesColonne(caseEtapes(0, 33));
+  p.$("grades-liste").querySelector('[data-grade="51"]').click();
+  p.$("fiche-passer").click();
+  const calculs = t.suivants(234);
+  assert.equal(p.$("passer").hidden, false);
+  p.taper("12");
+  p.$("passer").click();
+  assert.equal(p.$("compte").textContent, "Calcul 2\u00a0/ 30");
+  assert.equal(p.$("case").textContent, "", "ce qui était tapé part avec la colonne");
+  for (let i = 1; i <= 10; i += 1) { p.taper(calculs[i].total); p.touche("Enter", p.$("valider")); }
+  p.avancer(241000);
+  assert.equal(p.$("fin-grade-titre").textContent, "Grade réussi !");
+  assert.match(p.$("fin-grade-score").textContent, /^10\/30$/);
+  assert.equal(caseDe(p).etapeColonne, 34);
+  // Ailleurs, pas de bouton.
+  const q = ouvrir(memoireColonne);
+  q.$("partir").click();
+  assert.equal(q.$("passer").hidden, true);
 });
