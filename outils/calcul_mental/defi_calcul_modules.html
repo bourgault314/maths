@@ -8981,26 +8981,46 @@
         : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛])?\s*[=≈]\s*□$/u, ""));
       const phraseFinie = t => (/[.!?…]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
       const reponseDans = (dit, ligne) => [...ligne.querySelectorAll(".expected-answer")].some(r => r.textContent.trim() && (` ${dit} `.match(/[\d,\u202f]+/g) || []).includes(r.textContent.trim()));
-      // Pendant les calculs d'un type : l'exemple du début, puis retour au
-      // même calcul. (Le même calcul que l'exemple : il compte comme aidé.)
+      // Pendant les calculs d'un type, « On fait ensemble » anime LE CALCUL EN
+      // COURS, une correction animée ; au retour, un autre calcul du même
+      // type. Le calcul montré ne compte ni juste, ni faux. (Gwenaël,
+      // 25/12/2026 : « ça aurait été bien que ça soit adapté à l'exemple qui
+      // est en cours ».) Pour revenir à l'exemple du début, puis au même
+      // calcul : `false`.
+      const MONTRER_LE_CALCUL_EN_COURS = true;
       function revoirEnsemble() {
         const serie = state.serie;
         if (!state.running || !serie || !serie.points || state.waitingForContinue) return;
         const q = serie.questions[serie.index], exemple = calculDExemple(cleDe(serie.module, serie.niveau), serie.type);
         if (exemple && exemple.texte === q.calcul.texte) q.aideVue = true;
+        const enCours = MONTRER_LE_CALCUL_EN_COURS ? q.calcul : null;
         const lecture = {eleve: changementsDEleve, epoque: epoqueDuParcours()};
         const retour = () => {
           if (changementsDEleve !== lecture.eleve || epoqueDuParcours() !== lecture.epoque) { versAccueil(); return; }
-          japEcran = null; state.serie = serie; state.running = true; show("play"); reposerQuestion(serie);
+          japEcran = null; state.serie = serie; state.running = true; show("play");
+          if (enCours) poserUnAutre(serie, q); else reposerQuestion(serie);
         };
         retourDeLExemple = retour;
-        montrerExemple(serie.module, serie.niveau, serie.type, "Revenir au calcul", retour);
+        montrerExemple(serie.module, serie.niveau, serie.type, enCours ? "Un autre calcul" : "Revenir au calcul", retour, "On te montre", enCours);
         retourDeLExemple = null;
       }
+      // Un autre calcul à la place de celui qu'on vient de lui montrer, dans le
+      // même onglet. (S'il n'y en a pas d'autre, un fait par cœur seul dans son
+      // cas : le même revient, et compte comme aidé.)
+      function poserUnAutre(serie, q) {
+        const suivant = nouveauCalcul(serie, q.casCle);
+        serie.questions[serie.index] = Object.assign(suivant, {reprise: q.reprise}, suivant.calcul.texte === q.calcul.texte ? {aideVue: true} : {});
+        renderQuestion();
+        ajusterEchelle();
+      }
       let retourDeLExemple = null;
-      function montrerExemple(id, n, type, bouton, action, titre = "On te montre") {
+      // (`enCours` : le calcul que l'élève a sous les yeux, au lieu de l'exemple.)
+      function montrerExemple(id, n, type, bouton, action, titre = "On te montre", enCours = null) {
         const cle = cleDe(id, n);
-        const calcul = calculDExemple(cle, type);
+        const exemple = calculDExemple(cle, type);
+        const calcul = enCours || exemple;
+        // (La phrase écrite pour l'exemple, avec ses nombres, ne va qu'à lui.)
+        const phraseDuType = type.phrase && !(enCours && /\d/.test(type.phrase) && enCours.texte !== (exemple || {}).texte) ? type.phrase.split("𝑥").join((enCours && enCours.lettre) || "𝑥") : "";
         if (!calcul) { action(); return; }
         const zone = document.createElement("div");
         zone.className = "jap-exemple";
@@ -9036,7 +9056,7 @@
         // (Un schéma qui s'explique lui-même — des étapes écrites — n'a pas
         // besoin de la phrase de la leçon en plus.)
         const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution && lecon.represente.texte === calcul.texte ? lecon.represente.solution.phrase || "" : "";
-        const dit = type.phrase || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
+        const dit = phraseDuType || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
         if (etapes) {
           // (Une étape sans phrase : la phrase de la méthode, si elle ne donne
           // pas la réponse ; sinon elle attend la fin.)
@@ -9066,7 +9086,7 @@
         const mots = t => (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []);
         const ecrits = new Set(mots([...zone.querySelectorAll("svg text")].map(x => x.textContent).join(" ")));
         const siens = mots(dit);
-        const dejaDit = !type.phrase && siens.length > 3 && siens.filter(m => ecrits.has(m)).length >= siens.length * .75;
+        const dejaDit = !phraseDuType && siens.length > 3 && siens.filter(m => ecrits.has(m)).length >= siens.length * .75;
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
