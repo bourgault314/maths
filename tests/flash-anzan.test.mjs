@@ -30,6 +30,13 @@ test("les réglages par défaut sont ceux des maquettes ; le temps limite est «
     {operations: "plusmoins", chiffresMin: 3, chiffresMax: 3, nombres: 8, calculs: 10, limite: 0});
 });
 
+test("le Flash proposé à qui n'a rien réglé est facile ; des réglages gardés ne bougent pas", () => {
+  assert.deepEqual(CORE.normaliser("flash", CORE.DEPART_FLASH), {...CORE.DEPART_FLASH});
+  assert.equal(CORE.resume("flash", CORE.normaliser("flash", CORE.DEPART_FLASH)).replace(/\u00a0/g, " "), "⚡ Flash · 1 chiffre · 5 nombres · 1,5 s par nombre · 7,5 s en tout");
+  assert.ok(PAGE.includes('CORE.normaliser("flash", b.flash || CORE.DEPART_FLASH)'));
+  assert.ok(PAGE.includes("if (!fiche) montrerLaLigne(quittee);"), "la liste s'ouvre sur le grade à passer");
+});
+
 test("des réglages abîmés redeviennent valides (localStorage, plus tard le compte de l'élève)", () => {
   const r = CORE.normaliser("flash", {operations: "fois", chiffresMin: 9, chiffresMax: 0, nombres: 99, temps: 7.5, calculs: 7, son: "trompette", limite: 20});
   assert.deepEqual(r, {operations: "plus", chiffresMin: 5, chiffresMax: 5, nombres: 30, calculs: 10, temps: 8, son: "bip"});
