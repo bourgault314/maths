@@ -73,6 +73,9 @@ async function demarrer() {
       [5, 1, 20, M.CONSTRUIRE, "construis-chiffres", []], [4, 1, 20, M.LIRE, "lis-chiffres", [[14, 4]]], [1, 1, 20, M.CONSTRUIRE, "construis-oreille", [[13, 16], [16, 13], [15, 14]]]]),
     "Noé": parcours(generer, [[2, 1, M.LIRE, 20, "chiffres", 30, [13, 16]]]),
   };
+  // Le nombre du jour : « Les doubles », réussis en évaluation, ratés deux fois de suite hier.
+  const hier = Math.floor(Date.now() / 86400000) - 1;
+  etats["Léa"] = P.noterCarte(etats["Léa"], 1, { j: hier, o: 1, p: 10, n: 4, g: ["construire", "double", "completer", "voisins"], e: ["juste", "montre", "juste", "juste"], r: { "double|10": [hier, 2, 0, hier + 1] }, v: [4] }, Date.now() - 86400000);
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-test-mon-boulier-"));
   fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, { recursive: true });
   fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${path.join(dossier, "test.sqlite")}'], 'origines' => ['https://mathsgo.re', 'https://suivi.mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST-ASSEZ-LONG', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
@@ -193,6 +196,40 @@ async function eleve(nav, s, format, vp) {
   await page.waitForTimeout(2000);
   assert.equal(P.evaluations(await s.lire(0)).at(-1).e, "construis-chiffres", `${format} : l'évaluation est au serveur`);
   assert.equal(P.lignes(await s.lire(0)).at(-1).h, 1, `${format} : l'aide est au serveur`);
+
+  // Le nombre du jour : trois évaluations réussies, la carte apparaît, et elle est gardée au serveur.
+  const passees = P.evaluations(await s.lire(0)).length;
+  await page.evaluate(() => {
+    const M = MonBoulier, E = MonBoulierEvaluations;
+    [[M.CONSTRUIRE, "construis-chiffres"], [M.ECRIRE, "trouve-oreille"], [M.CACHEES, "cachees"]].forEach(([a, id], i) => {
+      const e = E.pour(0, 10, a).find((x) => x.id === id);
+      MonBoulierMemoire.noterEvaluation({ t: Date.now() + 1000 * i, c: 0, p: 10, e: id, s: 8, q: E.tirer(e).map((x) => E.ligne(x, null)) });
+    });
+  });
+  await page.reload();
+  await page.locator('main [data-faire="menu"], main [data-faire="classe"]').first().waitFor();
+  if (await page.locator('main [data-faire="classe"]').count()) await page.locator('main [data-faire="classe"]').first().click();
+  await page.locator(".bandeau-jour").waitFor();
+  assert.ok(await deborde(page) <= 0, `${format} : le menu avec la carte ne déborde pas`);
+  await photo(page, `${format}-3b-menu-nombre-du-jour`);
+  await page.locator(".bandeau-jour").click();
+  await page.locator(".carte-jour").waitFor();
+  await photo(page, `${format}-3c-nombre-du-jour`);
+  await page.waitForTimeout(1500);
+  assert.equal(P.evaluations(await s.lire(0)).length, passees + 3);
+  const carte = P.carteDuJour(await s.lire(0), 0);
+  assert.ok(carte, `${format} : la carte est au serveur`);
+  assert.deepEqual(await page.evaluate(() => MonBoulierMemoire.carteDuJour(0)), carte, `${format} : la même des deux côtés`);
+  await page.evaluate(() => {
+    const c = MonBoulierJour.depuis(MonBoulierMemoire.carteDuJour(0), 0);
+    if (MonBoulierJour.finie(c)) return;
+    c.ici = MonBoulierJour.prochaine(c);
+    while (MonBoulierJour.avancer(c, false)) { /* la deuxième question de la case */ }
+    MonBoulierMemoire.noterCarteDuJour(0, MonBoulierJour.garder(c));
+  });
+  await page.waitForTimeout(1500);
+  assert.ok(P.carteDuJour(await s.lire(0), 0).e.includes("montre"), `${format} : la case ratée est au serveur`);
+  await page.locator('.haut [data-faire="maison"], .haut [data-faire="retour"]').first().click();
   await page.locator(".apres[data-faire=bilan]").click();
   await page.waitForTimeout(500);
   await photo(page, `${format}-4-bilan`);
@@ -235,6 +272,20 @@ async function eleve(nav, s, format, vp) {
   await page.locator(".haut a.rond").click();
   await page.waitForURL(`${ESPACE}**`);
   await page.locator("#applis li", { hasText: "Mon boulier" }).waitFor();
+
+  // « Non, ce n'est pas moi » avec sa carte ouverte : l'écran qu'un retour en arrière rouvrirait n'a plus rien d'elle.
+  await page.locator("#applis li", { hasText: "Mon boulier" }).locator("a, button").first().click();
+  await page.locator('main [data-faire="menu"], main [data-faire="classe"]').first().waitFor();
+  if (await page.locator('main [data-faire="classe"]').count()) await page.locator('main [data-faire="classe"]').first().click();
+  await page.locator(".bandeau-jour").click();
+  await page.locator(".carte-jour").waitFor();
+  await ctx.route(`${ESPACE}?*`, (route) => route.fulfill({ status: 204 })); // la page reste, comme au retour en arrière
+  await page.evaluate(() => { const vrai = Date.now; Date.now = () => vrai() + 11 * 60000; document.dispatchEvent(new Event("visibilitychange")); });
+  await page.locator("#suivi-garde-non").click();
+  await page.waitForFunction(() => !document.querySelector(".carte-jour") && document.querySelector('main [data-faire="classe"]'));
+  await page.locator('main [data-faire="classe"]').first().click();
+  assert.equal(await page.locator(".bandeau-jour").count(), 0, `${format} : le visiteur n'a pas la carte de l'élève`);
+  assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-mon-boulier-jour")), null, `${format} : ni sur l'appareil`);
   assert.deepEqual(ctx.erreurs, [], `${format} : aucune erreur de page`);
   await ctx.close();
   return { format, defile };
@@ -260,7 +311,7 @@ async function professeur(nav, s, format, vp) {
   await page.evaluate(() => [...document.querySelectorAll("#corps tr")].find((tr) => /Léa/.test(tr.textContent)).querySelector("button.lien-eleve").click());
   await page.waitForTimeout(900);
   const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
-  assert.match(fiche, /Dernière séance (?:hier|aujourd’hui)[\s\S]*À reprendre avec Léa[\s\S]*Évaluation à refaire, 7 sur 10\. Confond 13 et 16\.[\s\S]*treize, dix et trois[\s\S]*Prêt à évaluer[\s\S]*En progrès[\s\S]*Où en est Léa[\s\S]*Les nombres[\s\S]*Ses dernières séances[\s\S]*Toutes ses réponses[\s\S]*Comment c’est jugé/);
+  assert.match(fiche, /Dernière séance (?:hier|aujourd’hui)[\s\S]*À reprendre avec Léa[\s\S]*Évaluation à refaire, 7 sur 10\. Confond 13 et 16\.[\s\S]*treize, dix et trois[\s\S]*Les doubles[\s\S]*Raté deux fois de suite dans « Le nombre du jour », la dernière fois hier\. L’évaluation reste réussie\.[\s\S]*Prêt à évaluer[\s\S]*En progrès[\s\S]*Où en est Léa[\s\S]*Les nombres[\s\S]*Ses dernières séances[\s\S]*Toutes ses réponses[\s\S]*Comment c’est jugé/);
   const tient = async (quoi) => assert.equal(await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; }), 0, `${format} : ${quoi} ne déborde pas`);
   await tient("la fiche");
   await photo(page, `${format}-7-fiche`);
@@ -273,6 +324,20 @@ async function professeur(nav, s, format, vp) {
   await page.locator("#fe-contenu .mb-bas summary", { hasText: "Comment" }).click();
   assert.match(await page.locator("#fe-contenu .mb-bas").innerText(), /Par exercice[\s\S]*Ses erreurs/);
   await tient("le détail");
+
+  // « Régler » : quel que soit le nombre d'élèves cochés, « Annuler » et « Enregistrer » restent côte à côte.
+  const reglage = await ctx.newPage();
+  await reglage.goto(`${ESPACE}prof/index.php`);
+  await reglage.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
+  await reglage.evaluate(() => document.getElementById("onglet-applis").click());
+  await reglage.locator("#liste-applis li", { hasText: "Coffres" }).locator("button.regler").click();
+  for (let i = 0; i < 3; i += 1) {
+    await reglage.locator("#regler .grille-cases input").nth(i).check();
+    const [a, e] = await reglage.evaluate(() => ["regler-annuler", "regler-enregistrer"].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { haut: Math.round(r.top), droite: Math.round(r.right), gauche: Math.round(r.left) }; }));
+    assert.ok(a.haut === e.haut && a.droite < e.gauche, `${format} : ${i + 1} élève(s), les boutons côte à côte`);
+    await photo(reglage, `${format}-10-regler-${i + 1}`);
+  }
+  await reglage.close();
 
   // « Faire ensemble ↗ » : Je construis à l'écoute, sur un des nombres ratés ; l'appareil et le serveur ne reçoivent rien.
   const avant = JSON.stringify(await s.lire(0));

@@ -10,7 +10,7 @@
 
   const M = typeof module === "object" && module.exports ? require("./core.js") : global.MonBoulier;
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER, COLONNES, RETRAIT } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS } = M;
   const REGLE = M.REGLES.evaluation;
 
   const u = (n) => n % 10;
@@ -122,6 +122,13 @@
   ajouter("pose-moins", RETRAIT, [100], ["aposer"], () => [F(["aposer"], 4, (s) => M.casse(s.termes) && deChiffres(s), PIEGE),
     F(["aposer"], 3, (s) => M.casse(s.termes) && !deChiffres(s), PIEGE), F(["aposer"], 3, (s) => !M.casse(s.termes) && deChiffres(s), PIEGE)], { ...CE, pause: 5 });
 
+  // Je décompose : le rond partagé, sans boulier. 6, 7, 8 et 9 d'abord ; 5 et 10 sont aussi dans « Billes cachées ».
+  const dontLeTout = (...n) => (k) => n.includes(Math.floor(k / 1000));
+  ajouter("decompose", DECOMPOSER, [10], ["rond"], () => [N(4, dontLeTout(6, 7), PIEGE), N(4, dontLeTout(8, 9), PIEGE), N(2, dontLeTout(5, 10))]);
+  // La table : garder le nombre en tête jusqu'au tiroir, et ne chercher que ce qui manque.
+  ajouter("couverts", COUVERTS, [10], ["assiettes", "chiffres", "manque"], () => [F(["assiettes"], 4, (s) => s.nombre >= 5, PIEGE), F(["chiffres"], 2),
+    F(["manque"], 4, (s) => s.attendu > 1, PIEGE)], { pause: 5 });
+
   // Toutes les façons de jouer que le journal et les évaluations peuvent noter (« m »). Le suivi n'enregistre que
   // leur numéro dans cette liste, et celui de l'évaluation dans EVALUATIONS : ajouter à la fin, ne rien déplacer.
   const FACONS = [
@@ -138,6 +145,7 @@
     "de", "doigts",
     "posee", "posee-tete", "aposer", "aposer-tete", "trois", "trois-tete",
     "claps", "autant", "autant-tete", "etapes",
+    "facons", "rond", "assiettes", "manque",
   ];
 
   // Les évaluations d'une activité, pour une classe et un palier. De tête quand la classe le propose, boulier caché

@@ -19,7 +19,7 @@
   "use strict";
 
   const { CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, COMPTER, DOUBLES,
-    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT } = M;
+    DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MANUSCRIT, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS } = M;
 
   const REGLES = Object.freeze({
     regardees: 10, minimum: 5, // les 10 dernières réponses d'une façon de jouer ; aucune affirmation avant 5
@@ -46,6 +46,8 @@
     [RANGER]: { croissant: "du plus petit au plus grand", decroissant: "du plus grand au plus petit" },
     [MONTRER]: { de: "les dés", doigts: "les doigts" },
     [COLONNES]: { posee: "déjà posée", aposer: "à poser", trois: "trois nombres" },
+    [DECOMPOSER]: { facons: "toutes les façons", rond: "le rond partagé", trois: "sur trois rangées" },
+    [COUVERTS]: { assiettes: "une cuillère par assiette", chiffres: "le nombre écrit", manque: "ce qui manque" },
     [RETRAIT]: { posee: "déjà posée", aposer: "à poser" },
     [DROITE]: { lire: "lire", placer: "placer", entre: "entre deux dizaines" },
   };
@@ -104,6 +106,9 @@
     if (a === DIZAINES && b === "dedans") return !k ? "" : Math.floor(k / 10) === k % 10 ? `combien dans ${k}` : `les ${n === Math.floor(k / 10) ? "dizaines" : "unités"} de ${k}`;
     if (a === DROITE && b === "entre") return k ? `la dizaine avant ${k}` : "";
     if (a === MOITIES) return o ? `la moitié de ${parseInt(o, 10)}` : `la moitié de ${2 * n}`;
+    if (a === DECOMPOSER && b !== "rond") return `faire ${n} sur ${b === "trois" ? "trois" : "deux"} rangées`;
+    if (a === COUVERTS && b === "assiettes") return `${n} assiette${n > 1 ? "s" : ""}`;
+    if (a === COUVERTS && b === "chiffres") return `${n} cuillère${n > 1 ? "s" : ""} à rapporter`;
     if (a === PROBLEMES) return b === "etapes" && x ? espacer(enDeux(x, n)) : "";
     return o ? espacer(o) : String(n);
   }
@@ -119,6 +124,8 @@
   const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1);
   const ecrireErreur = (e) => {
     if (e.a === PROBLEMES && !question(e)) return `${nomDeFacon(e.a, e.m)} : ${reponse(e, true)}`;
+    if (e.a === DECOMPOSER && e.m !== "rond") return `${question(e)}, a mis ${e.r} bille${e.r > 1 ? "s" : ""}`;
+    if (e.a === COUVERTS) return `${question(e)}, a pris ${e.r} cuillère${e.r > 1 ? "s" : ""}`;
     if (e.a === COMPARER && e.m === "autant") return `${question(e)}, a choisi ${e.r}`;
     if (e.a === COMPARER && !e.x) return `${question(e)} : ${reponse(e, true)}`; // l'entraînement ne garde pas les deux nombres
     const quoi = e.a === RANG ? "" : question(e);
@@ -199,9 +206,65 @@
         if (casser && dite.r === dite.n + 10) return "Montrer que la dizaine cassée n’est plus là : il en reste une de moins.";
         return casser ? "Casser une dizaine en 10 unités sur le boulier, puis enlever les unités." : "Enlever les unités d’abord, puis les dizaines, sans rien casser.";
       }
+      case DECOMPOSER: return b === "rond" ? "Pousser toutes les billes, en cacher une partie, et chercher combien il en reste." : "Partir d’une façon trouvée, puis passer une seule bille d’une rangée à l’autre.";
+      case COUVERTS: return b === "manque" ? "Compter à partir des cuillères déjà posées, jusqu’au nombre d’assiettes." : b === "chiffres" ? "Lire le nombre, le redire, puis compter les cuillères une par une." : "Compter les assiettes, redire le nombre à voix haute, puis aller chercher les cuillères.";
       case MANUSCRIT: return "Refaire le geste dans « Je trace », puis écrire le nombre avec les billes.";
       default: return "";
     }
+  }
+
+  // ---- « Le nombre du jour » : ce qui était acquis et ne l'est plus tout à fait ----
+
+  // L'activité et la façon de jouer de chaque case (jour.js). Sans façon : la case en mélange deux.
+  function jeuDuJour(genre, c, p) {
+    const calcul = p === 10 ? "petits" : "passage";
+    switch (genre) {
+      case "construire": case "cadre": return [CONSTRUIRE, "chiffres"];
+      case "lire": return [LIRE, "chiffres"];
+      case "lettres": return [LIRE, "lettres"];
+      case "flash": return [FLASH, M.portes(c, FLASH, p)[1]];
+      case "claps": return [ECRIRE, "claps"];
+      case "doigts": return [MONTRER, "doigts"];
+      case "des": return [MONTRER, "de"];
+      case "etapes": return [PROBLEMES, "etapes"];
+      case "posee": return [COLONNES, "aposer"];
+      case "retrait": return [RETRAIT, "aposer"];
+      case "table": return [TABLES, "toutes"];
+      case "autrement": return [DECOMPOSER, "facons"];
+      case "partage": return [DECOMPOSER, "rond"];
+      case "ecrire": return [MANUSCRIT, "oreille"];
+      case "completer": return p === 59 ? [AJOUTER, "suivante"] : [CACHEES, "billes"];
+      case "voisins": return [VOISIN, "apres"];
+      case "double": return [DOUBLES, "billes"];
+      case "moitie": return [MOITIES, M.portes(c, MOITIES, p)[0]];
+      case "dizaines": return [DIZAINES, "dedans"];
+      case "ligne": return [DROITE, "placer"];
+      case "comparer": return c ? [SIGNES, "seul"] : [COMPARER, "plus"];
+      case "suite": return [SUITE, "suite"];
+      case "parite": return [PARITE, "seul"];
+      case "probleme": return [PROBLEMES, "enleve"];
+      case "plus": return [AJOUTER, calcul];
+      case "moins": return [ENLEVER, calcul];
+      case "dixautour": return [AJOUTER, "dizaines"];
+      default: return null;
+    }
+  }
+  // Les cases qui ne sont pas tout à fait une façon de jouer : leur nom, et le geste à refaire.
+  const CASES_A_PART = {
+    cadre: { nom: "Le cadre à dix cases", conseil: "Remplir les cases dans l’ordre, sans en sauter : une rangée pleine, c’est 5. Le même travail se fait avec les billes." },
+    voisins: { nom: "Le voisin, juste avant et juste après", conseil: "Ajouter une seule bille pour le nombre d’après, en enlever une seule pour le nombre d’avant." },
+    dixautour: { nom: "Dix de plus, dix de moins", conseil: "Ajouter une rangée entière, puis en enlever une : les unités ne changent pas." },
+    ecrire: { conseil: "Refaire le geste dans « Je trace », puis écrire le nombre dicté." },
+  };
+  function revoirDuJour(brut) {
+    return P.aRevoirDuJour(brut).map(({ c, p: niveau, genre, jour }) => {
+      const p = ["autrement", "partage"].includes(genre) ? 10 : niveau; // « Je décompose » s'arrête à 10
+      const jeu = M.CLASSES[c]?.paliers.includes(p) && jeuDuJour(genre, c, p);
+      if (!jeu) return null;
+      const [a, m] = jeu;
+      const { nom = nomDuJeu(a, m), conseil = conseiller(a, m, p, null) } = CASES_A_PART[genre] || {};
+      return { nom: joindre(nom, jusqua(p)), jour, conseil, lien: P.lienDe({ c, p, a, m }) };
+    }).filter(Boolean);
   }
 
   // ---- La page ----
@@ -213,6 +276,10 @@
   // Le nombre tiré, quand la ligne le garde : pour ouvrir l'exercice sur ce qui a été raté.
   function tireDe(l) {
     if ([CONSTRUIRE, LIRE, ECRIRE, FLASH, CONTINUER, MANUSCRIT].includes(l.a) || (l.a === COMPARER && l.m === "autant")) return l.n;
+    if ([DECOMPOSER, COUVERTS].includes(l.a)) {
+      const partie = /^(\d+)\+\?=(\d+)$/.exec(l.o || ""); // 5+?=8 : le tout, puis la partie déjà là
+      return partie ? 1000 * Number(partie[2]) + Number(partie[1]) : l.n;
+    }
     if ([DOUBLES, MOITIES].includes(l.a)) return parseInt(l.o, 10) || null; // 6+6, 12÷2 : le nombre tiré ouvre le calcul
     const calcul = /^(\d+)([+−×])(\d+)$/.exec(l.o || "");
     const trois = /^(\d+)\+(\d)\+(\d+)$/.exec(l.o || "");
@@ -331,7 +398,7 @@
   }
 
   // Un jour et une façon de jouer : une séance. Une évaluation : une séance à elle seule. La plus récente d'abord.
-  function lesSeances(journal, evaluations) {
+  function lesSeances(journal, evaluations, cartes) {
     const seances = new Map();
     journal.forEach((l) => {
       const jour = P.jourDe(l.t);
@@ -342,7 +409,8 @@
       s.t = l.t;
       seances.set(cle, s);
     });
-    return [...seances.values()].concat(evaluations.map((x) => {
+    const duJour = cartes.map((x) => ({ jour: x.jour, nom: "Le nombre du jour", cases: true, questions: x.faites, reussies: x.justes, t: x.t }));
+    return [...seances.values(), ...duJour].concat(evaluations.map((x) => {
       const e = evaluationsDe(x.c, x.p, E.activiteDe(x)).find((y) => y.id === x.e);
       return { jour: P.jourDe(x.t), nom: e ? nomDeLEvaluation(e) : P.ACTIVITES[E.activiteDe(x)], evaluation: true, justes: E.note(x), sur: x.q.length, reussie: E.reussie(x), t: x.t };
     })).sort((x, y) => y.t - x.t);
@@ -364,10 +432,12 @@
 
     const rangees = niveaux.flatMap((n) => n.groupes.flatMap((g) => g.rangees)).sort((x, y) => y.dernier - x.dernier);
     const bloquees = rangees.filter((r) => r.bloque);
-    const seances = lesSeances(journal, evaluations);
+    const seances = lesSeances(journal, evaluations, P.cartesCommencees(brut));
+    const duJour = P.resumeProf(brut).dernier || "";
     return {
-      derniere: seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
-      reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length,
+      // La carte d'aujourd'hui remplace celle d'hier : le jour travaillé reste, dans le carnet.
+      derniere: duJour > seances[0].jour ? { jour: duJour, nom: "Le nombre du jour" } : seances[0], classe: recent ? recent.c : 0, palier: recent ? recent.p : 10,
+      reprendre: bloquees.slice(0, REGLES.reprendre).map((r) => ({ ...r.bloque, lien: r.lien })), aReprendre: bloquees.length, revoir: revoirDuJour(brut),
       juge: rangees.some((r) => r.jugee),
       prets: rangees.filter((r) => r.etat === "prete").map((r) => ({ nom: r.nom, p: r.p })),
       progres: rangees.filter((r) => r.progres && !r.bloque).slice(0, REGLES.prets).map((r) => ({ nom: r.nom, ...r.progres })),
@@ -377,5 +447,5 @@
     };
   }
 
-  return Object.freeze({ REGLES, page, nomDeFacon, nomDuJeu, nomDeLEvaluation, ecrireErreur, conseiller });
+  return Object.freeze({ REGLES, page, nomDeFacon, nomDuJeu, nomDeLEvaluation, ecrireErreur, conseiller, jeuDuJour });
 });
