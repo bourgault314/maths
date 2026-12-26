@@ -9791,7 +9791,7 @@ verifier("ma-liste-B2 — jour_recu refuse chaque mauvaise forme (400, message c
         [['a' => 'defi-conversions'], "Liste du jour illisible.", 'un objet'],
         [[1], "Liste du jour illisible.", 'un nombre'],
         [[['defi-conversions']], "Liste du jour illisible.", 'une liste dans la liste'],
-        [['defi-tables', 'defi-conversions', 'defi-calcul', 'splat', 'soley', 'flash-anzan', 'cours'], "Trop d’applis dans la liste du jour.", 'sept applis'],
+        [['defi-tables', 'defi-conversions', 'defi-calcul', 'splat', 'soley', 'flash-anzan', 'mon-boulier', 'cours'], "Trop d’applis dans la liste du jour.", 'huit applis'],
         [['inconnue'], "Activité pas ouverte à la classe.", 'une clé inconnue'],
         [['soley'], "Activité pas ouverte à la classe.", 'une appli que la classe n’a pas (Solèy)'],
         [['automatismes'], "Activité pas ouverte à la classe.", 'une appli pas encore ouverte'],
@@ -9855,7 +9855,7 @@ verifier("ma-liste-B2 — régler une appli GARDE la liste (le piège de reglage
     // L'ordre compte : ce n'est pas la même liste.
     egal(409, modifier_classe($id, ['jour' => ['defi-calcul']], $jetonS1, ['jour' => ['defi-conversions', 'defi-tables']])['code'], 'dans l’autre ordre : ce n’est pas la même liste');
     // Un « avant » de liste illisible : 400.
-    foreach ([['jour' => 'defi-conversions'], ['jour' => [1]], ['jour' => ['a' => 'b']], ['jour' => ['a', 'b', 'c', 'd', 'e', 'f', 'g']]] as $avant) {
+    foreach ([['jour' => 'defi-conversions'], ['jour' => [1]], ['jour' => ['a' => 'b']], ['jour' => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']]] as $avant) {
         egal(400, modifier_classe($id, ['jour' => []], $jetonS1, $avant)['code'], '« avant » illisible : ' . json_encode($avant));
     }
     egal(200, modifier_classe($id, ['jour' => ['defi-conversions', 'defi-calcul']], $jetonS1, ['jour' => ['defi-tables', 'defi-conversions']])['code'], 'avec le bon « avant » : écrit');
@@ -11579,7 +11579,7 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 120 000
     foreach (['defi-tables', 'coffres', 'flash-anzan', 'splat', 'automatismes', 'inconnue'] as $appli) {
         egal(['cles' => 2000, 'octets' => 40000], limites_progression($appli), $appli);
     }
-    egal(140000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue : Mon boulier, avec « Le nombre du jour » (26/12/2026)');
+    egal(170000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue : Mon boulier, avec « Le nombre du jour » (26/12/2026)');
     // Les deux côtés de chaque limite, sur ce que le serveur garde.
     foreach ([[3999, null], [4000, null], [4001, 'cles']] as [$cles, $attendu]) {
         $p = calcul_a_cles($cles);
@@ -14113,12 +14113,26 @@ function seance_calcul_par_l_api(string $code, array $deuxJours): array
 
 verifier("travail-du-jour — SPLAT! et Solèy se cochent aussi ; Solèy ne s'attend jamais lui-même, et fermé à la main il n'est pas à faire", function () use (&$jetonS1) {
     vider_compteurs();
-    foreach (['defi-tables' => true, 'defi-calcul' => true, 'defi-conversions' => true, 'splat' => true, 'soley' => true, 'flash-anzan' => true, 'coffres' => false, 'cours' => false, 'automatismes' => false] as $cle => $attendu) {
+    foreach (['defi-tables' => true, 'defi-calcul' => true, 'defi-conversions' => true, 'splat' => true, 'soley' => true, 'flash-anzan' => true, 'mon-boulier' => true, 'coffres' => false, 'cours' => false, 'automatismes' => false] as $cle => $attendu) {
         egal($attendu, appli_du_jour($cle), $cle);
     }
     $j = '2026-12-24';
     $lire = fn(array $p) => json_decode(json_encode($p), false);
     $journal = fn(string $colonne, array $nombres, array $jours) => $lire(['jours' => $jours, 'journal' => [$colonne => $nombres]]);
+    // Mon boulier : la carte du jour finie, ou dix bonnes réponses ; le jour 20811 est le 24/12/2026.
+    $carte = fn(int $jour, int $rang, array $cases) => $lire(['cartes' => ['2' => [$jour, $rang, 36000, 210, 1, 2, 3, 4, ...$cases]]]);
+    $carnet = fn(int $jour, int $justes) => $lire(['carnet' => [(string)$jour => [30, $justes]]]);
+    foreach ([
+        [true, $carte(20811, 1, [1, 2, 1, 1]), 'la carte finie, même avec une réponse montrée'],
+        [false, $carte(20811, 1, [1, 1, 1, 0]), 'il manque une case'],
+        [true, $carte(20811, 2, [0, 0, 0, 0]), '« Une autre carte » : la première était finie'],
+        [false, $carte(20810, 1, [1, 1, 1, 1]), 'celle d’hier'],
+        [true, $carnet(20811, 10), 'dix bonnes réponses'],
+        [false, $carnet(20811, 9), 'neuf'],
+        [false, $carnet(20810, 40), 'celles d’hier'],
+        [false, $lire(['cartes' => ['2' => [20811, 1]], 'carnet' => ['20811' => 12]]), 'abîmé'],
+        [false, $lire([]), 'rien'],
+    ] as [$attendu, $parcours, $quoi]) egal($attendu, seance_finie('mon-boulier', $parcours, $j), "Mon boulier : $quoi");
     foreach (['splat' => 'reussies', 'soley' => 'victoires'] as $cle => $colonne) {
         egal(true, seance_finie($cle, $journal($colonne, [0, 1], ['2026-12-23', $j]), $j), "$cle : une fois aujourd’hui suffit");
         egal(false, seance_finie($cle, $journal($colonne, [3, 0], ['2026-12-23', $j]), $j), "$cle : celle d’hier ne compte pas");

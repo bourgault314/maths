@@ -4776,8 +4776,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // --------------------------------- « Aujourd'hui, dans Mon espace » (lot B2, 21/11/2026)
   //
   // « Le travail du jour » (24/12/2026, choix de Gwenaël ; à la place de la
-  // liste ordonnée du lot B2) : il coche, parmi six applis
-  // (Anzan, SPLAT! et Solèy : au choix), celles que ses élèves doivent finir chaque
+  // liste ordonnée du lot B2) : il coche, parmi sept applis
+  // (Anzan, SPLAT!, Solèy et Mon boulier : au choix), celles que ses élèves doivent finir chaque
   // jour, et dit quand Solèy s'ouvre. La fin d'une séance, sa coche et l'ouverture : une
   // seule règle, au serveur (lib/applis.php, seance_finie). Rien n'est envoyé
   // avant « Enregistrer » : la carte travaille sur un brouillon. À
@@ -4859,10 +4859,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   // Les applis qui se cochent (« seance_du_jour » au catalogue du serveur), et ce
   // qu'il faut finir dans la journée (la règle : lib/applis.php, seance_finie).
-  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "splat", "soley"];
+  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "splat", "soley", "mon-boulier"];
   function texteSeance(cle) {
     if (cle === "splat" || cle === "flash-anzan") return "Une série finie";
     if (cle === "soley") return "Un niveau gagné";
+    if (cle === "mon-boulier") return "Le nombre du jour, ou 10\u00a0bonnes réponses";
     if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
     const minutes = minutesValable(((classe.reglages || {})[cle] || {}).minutes);
     return `Sa séance : ${minutes}\u00a0minutes`;
@@ -5063,7 +5064,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         if (!encoreLa() || !memeClasse()) return;
         reglageEnCours = false;
         poserJourClasse(true);
-        messager("message-jour", `La ${libelle} a été changée ailleurs : la carte montre l’état actuel, refais ton choix.`, "erreur");
+        messager("message-jour", `${laClasse(libelle, true)} a été changée ailleurs : la carte montre l’état actuel, refais ton choix.`, "erreur");
         return;
       }
       // Correctif (Codex, point 8) : une réponse reçue mais illisible (un 200
@@ -6006,8 +6007,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // « la 405 », « la 6e A », « la CM1 » ; tout autre nom (« Cours particuliers ») n'est pas
   // forcément féminin : « la classe ». Son nom est déjà affiché en haut du menu.
-  function laClasse(libelle) {
-    return /^(?:\d|CP\b|CE ?[12]\b|CM ?[12]\b|[PMG]S\b)/i.test(String(libelle)) ? `la ${libelle}` : "la classe";
+  function laClasse(libelle, debut = false) {
+    const nom = /^(?:\d|CP\b|CE ?[12]\b|CM ?[12]\b|[PMG]S\b)/i.test(String(libelle)) ? `la ${libelle}` : "la classe";
+    return debut ? `L${nom.slice(1)}` : nom;
   }
 
   // Le dessin de la fenêtre, d'après le brouillon (redessinée à chaque case
@@ -7029,8 +7031,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           // ni pour elle ni pour les élèves ; la fenêtre, relue, le dit.
           finDite = relu;
           manques.push(relu
-            ? `La ${libelle} a été changée ailleurs : la fenêtre montre l’état actuel, refais ton réglage.`
-            : `La ${libelle} a été changée ailleurs : rien n’est enregistré.`);
+            ? `${laClasse(libelle, true)} a été changée ailleurs : la fenêtre montre l’état actuel, refais ton réglage.`
+            : `${laClasse(libelle, true)} a été changée ailleurs : rien n’est enregistré.`);
         }
         else if (!sansReponse) manques.push(phrase(`Rien d’enregistré pour ${laClasse(libelle)} : ${raisonDe(erreurClasse)}`));
         else if (neuf) manques.push(phrase(`Pas enregistré pour ${laClasse(libelle)} : ${raisonDe(erreurClasse)}`));
@@ -7137,8 +7139,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           : `${nom} ouvert à toute ${laClasse(classe.libelle)} : la tuile apparaît dans l’espace des élèves.`, "ok");
       } else if (erreur && erreur.statut === 409) {
         messager(zoneAppli(), relu
-          ? `La ${classe.libelle} a été changée ailleurs : la page montre l’état actuel, réessaie.`
-          : `La ${classe.libelle} a été changée ailleurs : rien n’est enregistré. ${SANS_VERIFICATION}`, "erreur");
+          ? `${laClasse(classe.libelle, true)} a été changée ailleurs : la page montre l’état actuel, réessaie.`
+          : `${laClasse(classe.libelle, true)} a été changée ailleurs : rien n’est enregistré. ${SANS_VERIFICATION}`, "erreur");
       } else if (erreur && erreur.statut) {
         messager(zoneAppli(), erreur.message, "erreur");
       } else if (erreur) {
@@ -7208,8 +7210,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         messager(zoneAppli(), `${nom} retiré de ${laClasse(classe.libelle)}.${qui}`, "ok");
       } else if (erreur && erreur.statut === 409) {
         messager(zoneAppli(), relu
-          ? `La ${classe.libelle} a été changée ailleurs : la page montre l’état actuel, réessaie.`
-          : `La ${classe.libelle} a été changée ailleurs : rien n’est enregistré. ${SANS_VERIFICATION}`, "erreur");
+          ? `${laClasse(classe.libelle, true)} a été changée ailleurs : la page montre l’état actuel, réessaie.`
+          : `${laClasse(classe.libelle, true)} a été changée ailleurs : rien n’est enregistré. ${SANS_VERIFICATION}`, "erreur");
       } else if (erreur && erreur.statut) {
         messager(zoneAppli(), erreur.message, "erreur");
       } else if (relu) {

@@ -166,6 +166,19 @@ test("le nombre du jour : chaque case a son activité, son conseil et son exerci
   assert.match(b.revoir[0].lien, /#voir=1&c=1&p=20&a=13&m=billes$/);
 });
 
+test("la dernière séance : le nombre du jour fini, puis « Une autre carte » pas commencée, reste la dernière", () => {
+  const cases = ["construire", "double", "plus", "moins"];
+  const carte = (o, e, r) => ({ j: 20814, o, p: 20, n: 13, g: cases, e, r, v: [13] });
+  const matin = P.noter(P.creer(), l(M.LIRE, "chiffres", 13, jour(27)));
+  const plusTard = jour(27) + 300000;
+  const finie = P.noterCarte(matin, 1, carte(1, [1, 1, 1, 1], { "double|20": [20814, 1, 0, 20817] }), plusTard);
+  const suivante = P.noterCarte(finie, 1, carte(2, ["", "", "", ""], { "double|20": [20814, 1, 0, 20817] }), plusTard + 60000);
+  assert.equal(P.cartesCommencees(suivante).length, 0);
+  assert.deepEqual([B.page(suivante).derniere.nom, B.page(suivante).derniere.jour], ["Le nombre du jour", "2026-12-27"]);
+  const apres = P.noter(suivante, l(M.LIRE, "chiffres", 14, plusTard + 120000));
+  assert.equal(B.page(apres).derniere.nom, "Je lis, en chiffres");
+});
+
 test("je décompose et la table : l'erreur, le conseil et l'exercice disent la même question", () => {
   const cinq = (a, m, n, r, o) => page([1, 2, 3, 4, 5].map((i) => ({ t: jour(26, i), c: 0, a, p: 10, m, n, e: [r], ...(o ? { o } : {}) }))).reprendre[0];
   const vus = [

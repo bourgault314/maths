@@ -1114,17 +1114,17 @@ const CATALOGUE_APPLIS = [
     ],
     // Mon boulier (25/12/2026) : le rekenrek de la grande section au CE1. Une
     // ligne par élève, version 1 (outils/bouliers/rekenrek/mon_boulier/parcours.js) :
-    //   { version, epoque, reponses: { "1": [entiers] … "5" }, evaluations: { "1" … "3" }, carnet: { "20813": [questions, justes] },
+    //   { version, epoque, reponses: { "1": [entiers] … "5" }, evaluations: { "1" … "5" }, carnet: { "20813": [questions, justes] },
     //     cartes, boites, vus: { "1": [entiers] … "3" } }
     // `reponses` : les 2 000 dernières questions, six entiers chacune (le jour,
     // la seconde du jour, l'activité et sa classe, le nombre attendu, deux
-    // réponses fausses au plus) ; `evaluations` : 138 au plus, 54 entiers chacune
+    // réponses fausses au plus) ; `evaluations` : 230 au plus, 54 entiers chacune
     // (le jour, la seconde, laquelle, le seuil, puis cinq entiers par question) ;
     // `carnet` : le compte de chaque jour, 300 jours.
     // `cartes`, `boites`, `vus` : « Le nombre du jour », une liste par classe : la
     // carte (douze entiers), chaque compétence revue (six), les nombres déjà donnés.
     // Que des entiers : ni texte, ni voix, ni tracé du doigt. Une rangée abîmée
-    // devient des zéros, que le moteur écarte. Le pire cas : 133 619 octets
+    // devient des zéros, que le moteur écarte. Le pire cas : 156 091 octets
     // (_serveur/tests/parcours-pire-mon-boulier.json).
     'mon-boulier' => [
         'nom' => 'Mon boulier',
@@ -1133,12 +1133,13 @@ const CATALOGUE_APPLIS = [
         'ancre' => null,
         'disponible' => true,
         'cles' => ['version', 'epoque', 'reponses', 'evaluations', 'carnet', 'cartes', 'boites', 'vus'],
-        'octets_max' => 140000,
+        'seance_du_jour' => true,
+        'octets_max' => 170000,
         'mots' => [],
         'motifs' => ['/^[1-9]\d{0,4}\z/'],
         'listes' => ['1' => ['entier', -1, 999999], '2' => ['entier', -1, 999999], '3' => ['entier', -1, 999999],
             '4' => ['entier', -1, 999999], '5' => ['entier', -1, 999999]],
-        'longueurs' => ['1' => 2484, '2' => 2484, '3' => 2484, '4' => 2400, '5' => 2400],
+        'longueurs' => ['1' => 2484, '2' => 2484, '3' => 2484, '4' => 2484, '5' => 2484],
         'emplacements' => [
             '' => ['objet'],
             'version' => ['entier', 1, 1],
@@ -1242,7 +1243,10 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //  - SPLAT! : une série finie avec son étoile dans la journée, même sur une
 //    étape déjà réussie (`journal.reussies`) ;
 //  - Solèy : un niveau gagné dans la journée, même déjà réussi
-//    (`journal.victoires`).
+//    (`journal.victoires`) ;
+//  - Mon boulier : « Le nombre du jour » terminé, ou dix bonnes réponses
+//    d'entraînement dans la journée (26/12/2026) ; tous les enfants n'ont pas
+//    encore la carte.
 // Seules ces applis se cochent (« seance_du_jour » au catalogue).
 function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes = 10): bool
 {
@@ -1266,12 +1270,29 @@ function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes
     }
     if ($appli === 'splat') return compte_du_jour($parcours, 'reussies', $jour) >= 1;
     if ($appli === 'soley') return compte_du_jour($parcours, 'victoires', $jour) >= 1;
+    if ($appli === 'mon-boulier') return boulier_fini($parcours, $jour);
     if (is_array($seances) && in_array($jour, $seances, true)) return true;
     $ouverte = $parcours->seance ?? null;
     if ($appli !== 'defi-calcul' || !is_object($ouverte) || ($ouverte->jour ?? null) !== $jour) return false;
     [$plan, $fait] = [$ouverte->p ?? null, $ouverte->j ?? null];
     return is_array($plan) && is_array($fait) && ($plan[0] ?? null) === 1
         && is_int($fait[4] ?? null) && $fait[4] >= (($plan[1] ?? null) === 15 ? 15 : 10) * 60;
+}
+
+// Mon boulier compte ses jours depuis le 1er janvier 1970. Une carte : [0] son
+// jour, [1] son rang ce jour-là (la deuxième ne s'ouvre qu'une fois la première
+// finie), [8] à [11] ses quatre cases (0 : à faire). `carnet` : [questions, justes].
+function boulier_fini(object $parcours, string $jour): bool
+{
+    $numero = intdiv((int)strtotime($jour . ' 00:00:00 UTC'), 86400);
+    $carnet = $parcours->carnet ?? null;
+    $compte = is_object($carnet) ? ($carnet->{(string)$numero} ?? null) : null;
+    if (is_array($compte) && is_int($compte[1] ?? null) && $compte[1] >= 10) return true;
+    foreach (is_object($parcours->cartes ?? null) ? $parcours->cartes : [] as $carte) {
+        if (!is_array($carte) || count($carte) !== 12 || $carte[0] !== $numero) continue;
+        if ($carte[1] > 1 || !in_array(0, array_slice($carte, 8), true)) return true;
+    }
+    return false;
 }
 
 // Le nombre qu'une colonne du journal donne à ce jour (0 : rien, ou abîmé). Une
@@ -1939,7 +1960,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 //     classes.modifier range la liste telle qu'elle se voit à ce moment-là
 //     (correctif B2, point 2).
 
-const JOUR_MAX = 6;
+const JOUR_MAX = 7;
 const JOUR_AUCUN = '@aucun';
 
 function jour_sans_bloc(array $jour): bool
@@ -2331,7 +2352,7 @@ function appli_ouverte(string $cle): bool
 
 // Une appli ouverte qui peut être cochée dans « Le travail du jour » : celles
 // dont on sait dire « fini pour aujourd'hui » (« seance_du_jour » au catalogue,
-// 24/12/2026, choix de Gwenaël ; la fin : seance_finie). Coffres, Anzan et Mes
+// 24/12/2026, choix de Gwenaël ; la fin : seance_finie). Coffres et Mes
 // cours n'en sont pas : une liste déjà rangée qui les nomme les saute à la
 // lecture.
 function appli_du_jour(string $cle): bool
