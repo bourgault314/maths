@@ -272,7 +272,8 @@ test("« la 405 », « la CM1 », mais « la classe » pour un nom qui n'est pas
   const page = readFileSync(new URL("../_serveur/public/prof/index.php", import.meta.url), "utf8");
   const debut = page.indexOf("  function laClasse(");
   const laClasse = new Function(`${page.slice(debut, page.indexOf("\n  }", debut) + 4)}\nreturn laClasse;`)();
-  assert.deepEqual(["405", "6e A", "CM1", "CP bleu", "cours particuliers", "Boulier", "CPE", ""].map(laClasse),
+  assert.deepEqual(["405", "6e A", "CM1", "CP bleu", "cours particuliers", "Boulier", "CPE", ""].map((x) => laClasse(x)),
     ["la 405", "la 6e A", "la CM1", "la CP bleu", "la classe", "la classe", "la classe", "la classe"]);
-  assert.equal(page.match(/\bla \$\{(?:classe\.)?libelle\}/g).length, 1, "ailleurs, passer par laClasse()");
+  assert.deepEqual([laClasse("405", true), laClasse("cours particuliers", true)], ["La 405", "La classe"]);
+  assert.equal(page.match(/\bla \$\{(?:classe\.)?libelle\}/gi).length, 1, "ailleurs, passer par laClasse()");
 });
