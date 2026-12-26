@@ -247,6 +247,31 @@ const CATALOGUE_APPLIS = [
         'version_sans_declaration' => 1,
         'version_max' => 3,
     ],
+    // Anzan × ÷ (26/12/2026) : multiplications et divisions de tête, la petite
+    // sœur d'Anzan, donnée à part. Une ligne par élève, écrite par
+    // outils/calcul_mental/anzan_fois_parcours.js (copie dans prof/), version 1 :
+    //   { version, epoque, fois, divise (la plus haute étape réussie de chaque
+    //     opération : son numéro, grade × 100 + 10, 20, 30…),
+    //     reglages: { operation, fois: {a, b, calculs, limite}, divise: {…}, rang },
+    //     seances: { "1": [jour, mode, opération, a, b, étape ou limite, calculs
+    //                prévus, faits, justes, identifiant, ordre], … } — 500 au plus }
+    // Ni heure, ni calculs, ni réponses. tests/anzan-fois-suivi.test.mjs compare
+    // ces listes à celles du moteur.
+    'anzan-fois' => [
+        'nom' => 'Anzan × ÷',
+        'description' => 'Multiplier et diviser de tête, grade par grade.',
+        'url' => 'https://mathsgo.re/outils/calcul_mental/anzan_fois.html',
+        'ancre' => null,
+        'disponible' => true,
+        'seance_du_jour' => true,
+        'cles' => ['version', 'epoque', 'reglages', 'rang', 'operation', 'fois', 'divise', 'a', 'b', 'calculs', 'limite', 'seances'],
+        'mots' => ['fois', 'divise', 'libre', 'grade', 'entrainement'],
+        'motifs' => ['/^[1-9]\d{0,3}$/'],
+        'compteur' => 'seances',
+        'version_min' => 1,
+        'version_sans_declaration' => 1,
+        'version_max' => 1,
+    ],
     // Les entrées qui suivent, SPLAT! excepté, ne sont PAS ouvertes : l'appli
     // ne sait pas encore parler au serveur (« disponible » à false, « url » à
     // null). Depuis le lot « retours de classe » (06/10/2026), elles ne
@@ -1216,9 +1241,9 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
     if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
     if ($restent === []) return null;
     if ($ouverture === SOLEY_APRES_UNE) return count($restent) < count($attendues) ? null : SOLEY_PHRASE_UNE;
-    $noms = array_map(fn($cle) => ($cle === 'flash-anzan' ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
+    $noms = array_map(fn($cle) => (in_array($cle, ['flash-anzan', 'anzan-fois'], true) ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
     $dernier = array_pop($noms);
-    $seances = $noms === [] ? (in_array($dernier, ['de SPLAT!', 'd’Anzan'], true) ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
+    $seances = $noms === [] ? (in_array($dernier, ['de SPLAT!', 'd’Anzan', 'd’Anzan × ÷'], true) ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
     return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
 }
 
@@ -1239,7 +1264,8 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //    jour, [8] ses secondes).
 //  - Anzan : une série de la journée menée au bout, quel que soit son score
 //    (chaque séance est une liste : [0] son jour, [7] les calculs prévus, [8]
-//    les calculs faits — SEANCE_CHAMPS du moteur) ;
+//    les calculs faits — SEANCE_CHAMPS du moteur) ; Anzan × ÷ : la même règle
+//    (ses séances ont les calculs prévus en [6], les faits en [7]) ;
 //  - SPLAT! : une série finie avec son étoile dans la journée, même sur une
 //    étape déjà réussie (`journal.reussies`) ;
 //  - Solèy : un niveau gagné dans la journée, même déjà réussi
@@ -1259,12 +1285,13 @@ function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes
         }
         return $secondes >= $minutes * 60;
     }
-    if ($appli === 'flash-anzan') {
+    if ($appli === 'flash-anzan' || $appli === 'anzan-fois') {
+        [$prevus, $faits] = $appli === 'anzan-fois' ? [6, 7] : [7, 8];
         foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
-            if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[7] ?? null) && is_int($seance[8] ?? null)
+            if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[$prevus] ?? null) && is_int($seance[$faits] ?? null)
                 // La feuille des dan (30 colonnes en 4 min, 26/12/2026) ne se finit presque jamais : dix colonnes faites comptent,
                 // comme un passage ordinaire.
-                && $seance[7] > 0 && $seance[8] >= min($seance[7], 10)) return true;
+                && $seance[$prevus] > 0 && $seance[$faits] >= min($seance[$prevus], 10)) return true;
         }
         return false;
     }
@@ -1965,7 +1992,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 //     classes.modifier range la liste telle qu'elle se voit à ce moment-là
 //     (correctif B2, point 2).
 
-const JOUR_MAX = 7;
+const JOUR_MAX = 8;
 const JOUR_AUCUN = '@aucun';
 
 function jour_sans_bloc(array $jour): bool

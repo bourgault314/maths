@@ -700,8 +700,8 @@ verifier("le manifeste connaît la page Infos", function () {
     // 171 depuis oublier.php (25/12/2026) : l'appli fait oublier l'élève à Mon espace.
     // 174 depuis Mon boulier (25/12/2026) : ses quatre fichiers prof/mon_boulier_*.js
     // et son image ; 176 avec les évaluations ; 179 avec les trois images de l'effet de SPLAT! (26/12/2026).
-    vrai((bool)preg_match('/^fichiers 179$/m', $manifeste),
-        "le serveur compte 179 fichiers avec l'effet des portes (trois images de SPLAT!) ; 176 depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
+    vrai((bool)preg_match('/^fichiers 182$/m', $manifeste),
+        "le serveur compte 182 fichiers avec Anzan × ÷ (sa copie du parcours et les deux bouliers marqués, 26/12/2026) ; 179 avec l'effet des portes (trois images de SPLAT!) ; 176 depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
     foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'lib/lancement.php', 'images/lancement/1206x2622.png', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
@@ -5291,7 +5291,7 @@ verifier("coffres-suivi — le catalogue déclare exactement ce que le moteur ex
     vrai((bool)preg_match('#const NOMBRE_NIVEAUX = (\d);#', $moteur, $mn) && (int)$mn[1] === CATALOGUE_APPLIS['coffres']['reglages']['niveaux'], 'autant de niveaux que le moteur');
     vrai((bool)preg_match('#const NOMBRE_OPERATIONS = (\d);#', $moteur, $mo) && (int)$mo[1] === CATALOGUE_APPLIS['coffres']['reglages']['operations'], 'autant d’opérations que le moteur');
     egal([], CATALOGUE_APPLIS['coffres']['mots'], 'aucun mot : le parcours n’a que des nombres, des booléens et des dates');
-    egal(['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours', 'soley', 'mon-boulier'], array_keys(CATALOGUE_APPLIS), 'Coffres juste après Défi tables, puis Anzan (lot 4a, 23/10/2026), puis Cours (lot « cours-appli », 08/11/2026), Défi conversions après Défi calcul (lot 5 de Défi conversions, 06/12/2026) : l’ordre des tuiles');
+    egal(['defi-tables', 'coffres', 'flash-anzan', 'anzan-fois', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours', 'soley', 'mon-boulier'], array_keys(CATALOGUE_APPLIS), 'Coffres juste après Défi tables, puis Anzan (lot 4a, 23/10/2026), puis Cours (lot « cours-appli », 08/11/2026), Défi conversions après Défi calcul (lot 5 de Défi conversions, 06/12/2026) : l’ordre des tuiles');
 });
 
 // ------------------------------------------------ lot « Qui voit quoi » (22/10/2026)
@@ -7591,6 +7591,49 @@ verifier("évaluations — Ma classe porte la carte, ses deux boîtes, et charge
     vrai(!str_contains(substr($r['texte'], $debut, $fin - $debut), 'innerHTML'), 'rien n’est écrit par innerHTML dans la carte');
 });
 
+// -------------------------------- Anzan × ÷ (26/12/2026)
+verifier("anzan-fois-suivi — le parcours de référence ressort identique du filtre, et une saleté est retirée", function () {
+    $texte = (string)file_get_contents(__DIR__ . '/parcours-reference-anzan-fois.json');
+    $attendu = json_encode(json_decode($texte, false), JSON_UNESCAPED_UNICODE);
+    egal($attendu, json_encode(filtrer_progression('anzan-fois', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le serveur jette un champ que le moteur produit');
+    egal(10, compter_elements_declares('anzan-fois', $attendu), '« Revenir à… » compte les séances');
+    $sale = json_decode($texte, false);
+    $sale->prenom = 'Léa';
+    $sale->reglages->note = '<b>x</b>';
+    $sale->seances->{'0'} = ['2026-12-26', 'libre'];
+    $sale->seances->{'1'}[1] = 'un texte libre';
+    $propre = json_encode(filtrer_progression('anzan-fois', $sale), JSON_UNESCAPED_UNICODE);
+    foreach (['Léa', '<b>', 'texte libre'] as $mot) vrai(!str_contains($propre, $mot), "« $mot » est retiré");
+});
+verifier("anzan-fois-suivi — s'enregistre, se relit, et se donne à part d'Anzan", function () use (&$jetonS1) {
+    $r = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-anzan-fois', 'applis' => ['anzan-fois', 'defi-tables']], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'classe créée');
+    $classe = (int)$r['json']['id'];
+    $code = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0]['code'];
+    $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-anzan-fois.json'), true);
+    egal(200, ecrire($code, $reference, 0, 'anzan-fois')['code'], 'écrit');
+    $lu = lire($code, 'anzan-fois');
+    egal(1, $lu['json']['version_min'], 'le client sait que le serveur le connaît');
+    egal(json_encode($reference), json_encode($lu['json']['parcours']), 'relu tel quel');
+    egal(400, ecrire($code, array_merge($reference, ['version' => 2]), 1, 'anzan-fois')['code'], 'une version inconnue est refusée');
+    egal(['defi-tables', 'anzan-fois'], array_column(appel('/api/eleve.php', ['code' => $code])['json']['applis'], 'cle'), 'sa tuile, sans celle d’Anzan');
+});
+verifier("anzan-fois-suivi — « Le travail du jour » accepte les huit applis cochées ensemble", function () use (&$jetonS1) {
+    $huit = array_keys(array_filter(CATALOGUE_APPLIS, fn($a) => ($a['seance_du_jour'] ?? false) && ($a['disponible'] ?? false)));
+    egal(8, count($huit), 'huit applis se cochent');
+    egal(JOUR_MAX, count($huit), 'et la limite est à huit');
+    $id = (int)appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-huit', 'applis' => $huit], ['jeton' => $jetonS1])['json']['id'];
+    egal(200, ecrire_jour($id, ['jour' => $huit], $jetonS1)['code'], 'les huit');
+});
+verifier("anzan-fois-suivi — « Le travail du jour » : une série finie, ou dix calculs de la feuille des dan", function () {
+    $avec = fn(array $s) => (object)['seances' => (object)['1' => $s]];
+    $jour = '2026-12-26';
+    vrai(seance_finie('anzan-fois', $avec([$jour, 'libre', 'fois', 2, 1, 0, 5, 5, 0, 1, 1]), $jour), 'finie, même tout faux');
+    vrai(!seance_finie('anzan-fois', $avec([$jour, 'libre', 'fois', 2, 1, 0, 10, 9, 9, 1, 1]), $jour), 'pas finie');
+    vrai(seance_finie('anzan-fois', $avec([$jour, 'grade', 'fois', 0, 0, 1420, 60, 10, 4, 1, 1]), $jour), 'dix de la feuille');
+    vrai(!seance_finie('anzan-fois', $avec(['2026-12-25', 'libre', 'fois', 2, 1, 0, 5, 5, 5, 1, 1]), $jour), 'hier');
+});
+
 // -------------------------------- lot « Qui voit quoi », lot 4a : Anzan (23/10/2026)
 //
 // Le serveur apprend Anzan : la clé « flash-anzan », juste après Coffres au
@@ -8931,7 +8974,7 @@ verifier("defi-calcul F1 et G1 — une page d'avant G1 (version 4, 3…) ne ré�
     // voir le test du lot S1 plus bas).
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
         // (Solèy a la sienne depuis son étape 3, 18/12/2026 : la version 1.)
-        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres', 'flash-anzan', 'defi-conversions', 'soley', 'mon-boulier'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
+        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres', 'flash-anzan', 'defi-conversions', 'soley', 'mon-boulier', 'anzan-fois'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
     }
     // Anzan a la sienne : la version 3 depuis les dan de la Colonne (26/12/2026).
     $w = ecrire($code, ['version' => 1, 'seances' => new stdClass()], 0, 'flash-anzan');
@@ -9036,7 +9079,7 @@ verifier("defi-calcul lot K1 — une page qui ne saurait pas lire la progression
     egal(36, $w['json']['parcours']['version'] ?? null);
     // Les autres applis ne déclarent rien : leur lecture ne change pas.
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if (!in_array($cle, ['defi-calcul', 'flash-anzan', 'defi-conversions', 'mon-boulier'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : la lecture n’est pas touchée");
+        if (!in_array($cle, ['defi-calcul', 'flash-anzan', 'defi-conversions', 'mon-boulier', 'anzan-fois'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : la lecture n’est pas touchée");
     }
     egal(200, lire($code, 'defi-tables')['code'], 'Défi tables se lit comme avant, sans dire de version');
     // G5 : des listes abîmées, écrites puis relues.
@@ -9791,7 +9834,7 @@ verifier("ma-liste-B2 — jour_recu refuse chaque mauvaise forme (400, message c
         [['a' => 'defi-conversions'], "Liste du jour illisible.", 'un objet'],
         [[1], "Liste du jour illisible.", 'un nombre'],
         [[['defi-conversions']], "Liste du jour illisible.", 'une liste dans la liste'],
-        [['defi-tables', 'defi-conversions', 'defi-calcul', 'splat', 'soley', 'flash-anzan', 'mon-boulier', 'cours'], "Trop d’applis dans la liste du jour.", 'huit applis'],
+        [['defi-tables', 'defi-conversions', 'defi-calcul', 'splat', 'soley', 'flash-anzan', 'mon-boulier', 'anzan-fois', 'cours'], "Trop d’applis dans la liste du jour.", 'neuf applis'],
         [['inconnue'], "Activité pas ouverte à la classe.", 'une clé inconnue'],
         [['soley'], "Activité pas ouverte à la classe.", 'une appli que la classe n’a pas (Solèy)'],
         [['automatismes'], "Activité pas ouverte à la classe.", 'une appli pas encore ouverte'],
@@ -9855,7 +9898,7 @@ verifier("ma-liste-B2 — régler une appli GARDE la liste (le piège de reglage
     // L'ordre compte : ce n'est pas la même liste.
     egal(409, modifier_classe($id, ['jour' => ['defi-calcul']], $jetonS1, ['jour' => ['defi-conversions', 'defi-tables']])['code'], 'dans l’autre ordre : ce n’est pas la même liste');
     // Un « avant » de liste illisible : 400.
-    foreach ([['jour' => 'defi-conversions'], ['jour' => [1]], ['jour' => ['a' => 'b']], ['jour' => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']]] as $avant) {
+    foreach ([['jour' => 'defi-conversions'], ['jour' => [1]], ['jour' => ['a' => 'b']], ['jour' => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']]] as $avant) {
         egal(400, modifier_classe($id, ['jour' => []], $jetonS1, $avant)['code'], '« avant » illisible : ' . json_encode($avant));
     }
     egal(200, modifier_classe($id, ['jour' => ['defi-conversions', 'defi-calcul']], $jetonS1, ['jour' => ['defi-tables', 'defi-conversions']])['code'], 'avec le bon « avant » : écrit');
@@ -10635,7 +10678,7 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
     vrai(str_contains($accueil['texte'], "      version: Number(\"3\") || null,\n"), 'la page porte le format d’Anzan (3)');
     // Défi conversions (lot 5, 06/12/2026) : lui aussi, avec le format de SON moteur (3).
     vrai(str_contains($accueil['texte'], "      version: Number(\"5\") || null,\n"), 'la page porte le format de Défi conversions (5)');
-    egal(4, substr_count($accueil['texte'], '      version: '), 'Défi calcul, Anzan, Défi conversions et Mon boulier seulement : les autres activités ne disent rien, comme avant');
+    egal(5, substr_count($accueil['texte'], '      version: '), 'Défi calcul, Anzan, Anzan × ÷, Défi conversions et Mon boulier seulement : les autres activités ne disent rien, comme avant');
     vrai(str_contains($accueil['texte'], 'JSON.stringify(Object.assign({code, appli: cle, lire: true}, format))'), 'la lecture du parcours l’envoie');
     // Le trajet du serveur : avec ce que la page envoie, la progression de version 16 est servie ; sans, refusée.
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'K1c16', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
@@ -10882,7 +10925,7 @@ verifier("defi-calcul lot K1b, correctif — une page de version 12 n'est plus s
         egal([200, true, false], [$r['code'], $r['json']['ok'], $r['json']['existe']], 'Défi tables, ' . json_encode($enPlus) . ' : lu');
     }
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if (!in_array($cle, ['defi-calcul', 'flash-anzan', 'defi-conversions', 'mon-boulier'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : lecture pas protégée, rien ne change");
+        if (!in_array($cle, ['defi-calcul', 'flash-anzan', 'defi-conversions', 'mon-boulier', 'anzan-fois'], true)) vrai(!array_key_exists('version_sans_declaration', $fiche), "$cle : lecture pas protégée, rien ne change");
     }
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();

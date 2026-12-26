@@ -45,6 +45,9 @@ $versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/.
 // seulement quand on ouvre l'onglet Anzan d'une classe.
 $moteurAnzan = __DIR__ . '/flash_anzan_parcours.js';
 $versionAnzan = is_file($moteurAnzan) ? substr(md5_file($moteurAnzan), 0, 10) : '0';
+// Anzan × ÷ (26/12/2026) : son moteur, chargé de la même façon.
+$moteurAnzanFois = __DIR__ . '/anzan_fois_parcours.js';
+$versionAnzanFois = is_file($moteurAnzanFois) ? substr(md5_file($moteurAnzanFois), 0, 10) : '0';
 // Défi calcul (lot 2b, 31/10/2026) : ses DEUX moteurs, copies de
 // outils/calcul_mental/defi_calcul_core.js (la carte, les noms, les erreurs
 // connues et leurs exemples) et defi_calcul_mon_parcours.js (les boîtes,
@@ -1502,7 +1505,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      classe, Élèves, Réglages et Vue d'ensemble : le bleu du site. */
   [data-appli="defi-tables"], [data-onglet="defi-tables"] { --appli: #1f5fc6; --dessin: url("../images/menu/defi-tables.webp?v=<?= $versionImages ?>"); }
   [data-appli="coffres"], [data-onglet="coffres"] { --appli: #6a3bc4; --dessin: url("../images/menu/coffres.webp?v=<?= $versionImages ?>"); }
-  [data-appli="flash-anzan"], [data-onglet="flash-anzan"] { --appli: #c5303a; --dessin: url("../images/menu/boulier.webp?v=<?= $versionImages ?>"); }
+  [data-appli="flash-anzan"], [data-onglet="flash-anzan"] { --appli: #c5303a; --dessin: url("../images/menu/boulier-plus.webp?v=<?= $versionImages ?>"); }
+  [data-appli="anzan-fois"], [data-onglet="anzan-fois"] { --appli: #a3243f; --dessin: url("../images/menu/boulier-fois.webp?v=<?= $versionImages ?>"); }
   [data-appli="defi-calcul"], [data-onglet="defi-calcul"] { --appli: #b9530a; --dessin: url("../images/menu/defi-calcul.webp?v=<?= $versionImages ?>"); }
   [data-appli="defi-conversions"], [data-onglet="defi-conversions"] { --appli: #0a7a6a; --dessin: url("../images/menu/defi-conversions.webp?v=<?= $versionImages ?>"); }
   [data-appli="splat"], [data-onglet="splat"] { --appli: #ffd23f; --sur-appli: #3a2a00; --dessin: url("../images/menu/splat.webp?v=<?= $versionImages ?>"); }
@@ -2387,6 +2391,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <button type="button" data-appli="defi-tables" aria-pressed="true">Défi tables</button>
           <button type="button" data-appli="coffres" aria-pressed="false">Coffres magiques</button>
           <button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan</button>
+          <button type="button" data-appli="anzan-fois" aria-pressed="false">Anzan × ÷</button>
           <button type="button" data-appli="defi-calcul" aria-pressed="false">Défi calcul</button>
           <button type="button" data-appli="defi-conversions" aria-pressed="false">Défi conversions</button>
           <button type="button" data-appli="splat" aria-pressed="false">SPLAT!</button>
@@ -2784,6 +2789,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th></th>
             <th class="fin"></th>
           </tr>
+          <!-- Anzan × ÷ (26/12/2026) : le même tableau, par opération. -->
+          <tr id="entete-anzan-fois" hidden>
+            <th><button type="button" data-tri="prenom">Élève</button></th>
+            <th><button type="button" data-tri="fois">Multiplications</button></th>
+            <th><button type="button" data-tri="divise">Divisions</button></th>
+            <th class="large"><button type="button" data-tri="jours">Jours</button></th>
+            <th class="large"><button type="button" data-tri="date">Dernière fois</button></th>
+            <th></th>
+            <th class="fin"></th>
+          </tr>
           <!-- L'onglet Défi calcul (lot 2b, 31/10/2026 ; lot K2, 28/11/2026) :
                la ceinture, les étoiles gagnées (et par classe dessous),
                combien sont à surveiller, les séances des 4 dernières
@@ -3056,7 +3071,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <h2>Que veux-tu imprimer ?</h2>
       <p>Reviens à la page et choisis un bouton. Onglet Élèves : <strong>« Imprimer les bandelettes »</strong>
       (une par élève, à découper et à distribuer) ou <strong>« Imprimer la feuille prénom ↔ code »</strong>
-      (celle que tu gardes). Onglet Anzan ou Défi calcul : touche la ligne d’un élève, puis
+      (celle que tu gardes). Onglet Anzan, Anzan × ÷ ou Défi calcul : touche la ligne d’un élève, puis
       <strong>« Imprimer »</strong> dans sa fenêtre ; Défi calcul a aussi <strong>« Imprimer la grille »</strong>
       au-dessus du tableau. Chaque bouton n’imprime que sa feuille.</p>
       <div class="pied-impression">
@@ -3376,6 +3391,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Anzan (lot « Qui voit quoi », lot 4b, 24/10/2026) : après Coffres,
     // comme au catalogue. Le serveur compte les séances (son compteur).
     {cle: "flash-anzan", nom: "Anzan", unite: ["séance", "séances"]},
+    {cle: "anzan-fois", nom: "Anzan × ÷", unite: ["séance", "séances"]},
     // Défi calcul (lot 2b, 31/10/2026) : après Anzan, comme au catalogue. Le
     // serveur compte les séances finies (son compteur).
     {cle: "defi-calcul", nom: "Défi calcul", unite: ["séance", "séances"]},
@@ -3420,6 +3436,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Le moteur d'Anzan, de même (lot 4b) : chargé à la première ouverture de
   // son onglet.
   const MOTEUR_ANZAN = "flash_anzan_parcours.js?v=<?= htmlspecialchars($versionAnzan, ENT_QUOTES) ?>";
+  const MOTEUR_ANZAN_FOIS = "anzan_fois_parcours.js?v=<?= htmlspecialchars($versionAnzanFois, ENT_QUOTES) ?>";
   // Les deux moteurs de Défi calcul (lot 2b) : le noyau d'abord (la carte,
   // les noms, les erreurs connues), puis la progression ; chargés à la
   // première ouverture de l'onglet Défi calcul.
@@ -3442,6 +3459,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Lot S4c : « Cette semaine ».
       "s-tresors", "s-parfaits", "s-aides", "s-solutions", "s-jours"],
     "flash-anzan": ["prenom", "flash", "colonne", "jours", "date"],
+    "anzan-fois": ["prenom", "fois", "divise", "jours", "date"],
     // Défi calcul (lot 2b) : les compétences sues, ce qui est à revoir, les
     // séances des 4 dernières semaines, le dernier jour.
     // Lot 4 : la ceinture (la ceinture portée, puis ses barrettes).
@@ -3470,6 +3488,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let chargementMonBoulier = null;
   let ANZAN = window.MathsGoFlashAnzanParcours || null;
   let chargementAnzan = null;
+  // Anzan × ÷ (26/12/2026) : les mêmes écrans que l'onglet Anzan, avec son
+  // moteur et ses deux colonnes. `estAnzan` : l'une ou l'autre.
+  let ANZAN_FOIS = window.MathsGoAnzanFoisParcours || null;
+  let chargementAnzanFois = null;
+  const estAnzan = cle => cle === "flash-anzan" || cle === "anzan-fois";
+  const moteurAnzan = cle => (cle === "anzan-fois" ? ANZAN_FOIS : ANZAN);
   // Défi calcul (lot 2b) : le noyau et le moteur de progression, et la carte
   // que rend le noyau (les modules, leurs paliers, l'ordre du parcours).
   let CALCUL_CORE = window.MATHSGO_DEFI_CALCUL_CORE || null;
@@ -3485,6 +3509,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // de séances on y montre (10, puis 10 de plus à chaque « Voir les séances
   // précédentes », comme l'écran « Mon historique » de l'élève).
   let parcoursAnzanEleve = null;
+  let parcoursAnzanAppli = "flash-anzan";
   let parcoursAnzanAffiches = 10;
   // Lot S4c : le mode montré dans la fiche Anzan (null : toutes).
   let parcoursAnzanFiltre = null;
@@ -4109,14 +4134,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // calculs faits, les jours d'entraînement), le jour de la dernière séance et
   // les dix dernières séances ; il relit et borne tout (une séance trafiquée
   // ne se lit pas). Un élève sans parcours : rien de commencé.
-  function lireAnzan(brut) {
+  function lireAnzan(brut, eleve, appli = "flash-anzan") {
+    const moteur = moteurAnzan(appli);
     const vide = {calculs: 0, justes: 0, jours: 0, seances: 0, premier: null, dernier: null, texte: "", dernieres: [],
       historique: [], commence: false, lisible: false};
-    if (!ANZAN) return vide;
+    if (!moteur) return vide;
     try {
       // « historique » : toutes les séances gardées (500 au plus), la plus
       // récente en haut — pour « Voir les séances précédentes » du Parcours.
-      return Object.assign({}, ANZAN.resumeProf(brut || null), {historique: ANZAN.historique(brut || null), lisible: true});
+      return Object.assign({}, moteur.resumeProf(brut || null), {historique: moteur.historique(brut || null), lisible: true});
     } catch (_) { return vide; }
   }
 
@@ -4345,7 +4371,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // L'élève est passé aussi : SPLAT! compte sur SES mondes (lot « Qui voit
   // quoi » : classe + ajouts, eleve.acces), les autres lecteurs l'ignorent.
   function elevesLus(cle, liste) {
-    const lire = cle === "splat" ? lireSplat : cle === "coffres" ? lireCoffres : cle === "flash-anzan" ? lireAnzan
+    const lire = cle === "splat" ? lireSplat : cle === "coffres" ? lireCoffres : estAnzan(cle) ? (brut, eleve) => lireAnzan(brut, eleve, cle)
       : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : cle === "soley" ? lireSoley : cle === "mon-boulier" ? lireMonBoulier : lireProgression;
     return (liste || []).map(eleve => Object.assign({}, eleve, {lu: lire(eleve.parcours, eleve)}));
   }
@@ -4433,7 +4459,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const grade = tri.colonne === "flash" ? eleve.lu.grade : eleve.lu.gradeColonne;
         return (grade || 0) * 1e7 + calculsParModeAnzan(eleve.lu || {})[tri.colonne];
       }
-      if (tri.colonne === "date" && appliAffichee === "flash-anzan") return eleve.lu.dernier || "";
+      // Anzan × ÷ : le plus haut grade de l'opération, puis ses calculs.
+      if (tri.colonne === "fois" || tri.colonne === "divise") {
+        return ((((eleve.lu || {}).parMode || {})[tri.colonne] || {}).grade || 0) * 1e7 + calculsParModeAnzanFois(eleve.lu || {})[tri.colonne];
+      }
+      if (tri.colonne === "date" && estAnzan(appliAffichee)) return eleve.lu.dernier || "";
       // Défi calcul (lot 2b) : les compétences sues, puis les entrées ; « À
       // revoir » : à voir en classe d'abord, puis les rouges ; les séances
       // des 4 dernières semaines ; « Dernière fois » : le dernier jour
@@ -4777,7 +4807,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   //
   // « Le travail du jour » (24/12/2026, choix de Gwenaël ; à la place de la
   // liste ordonnée du lot B2) : il coche, parmi sept applis
-  // (Anzan, SPLAT!, Solèy et Mon boulier : au choix), celles que ses élèves doivent finir chaque
+  // (les deux Anzan, SPLAT!, Solèy et Mon boulier : au choix), celles que ses élèves doivent finir chaque
   // jour, et dit quand Solèy s'ouvre. La fin d'une séance, sa coche et l'ouverture : une
   // seule règle, au serveur (lib/applis.php, seance_finie). Rien n'est envoyé
   // avant « Enregistrer » : la carte travaille sur un brouillon. À
@@ -4859,9 +4889,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   // Les applis qui se cochent (« seance_du_jour » au catalogue du serveur), et ce
   // qu'il faut finir dans la journée (la règle : lib/applis.php, seance_finie).
-  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "splat", "soley", "mon-boulier"];
+  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "anzan-fois", "splat", "soley", "mon-boulier"];
   function texteSeance(cle) {
-    if (cle === "splat" || cle === "flash-anzan") return "Une série finie";
+    if (cle === "splat" || estAnzan(cle)) return "Une série finie";
     if (cle === "soley") return "Un niveau gagné";
     if (cle === "mon-boulier") return "Le nombre du jour, ou 10\u00a0réussites du premier coup";
     if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
@@ -4934,7 +4964,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       coche.disabled = reglageEnCours || !ouverte;
       coche.addEventListener("change", () => choisirAppliDuJour(cle, coche.checked));
       const image = el("img");
-      image.src = `../images/menu/${cle === "flash-anzan" ? "boulier" : cle}.webp`;
+      image.src = `../images/menu/${imageDeLAppli(cle)}.webp`;
       image.alt = "";
       const textes = el("span");
       textes.append(el("b", "", nomPourLEleve(cle)),
@@ -7345,6 +7375,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (appliAffichee === "coffres") { dessinerTableauCoffres(corps, ecriture, lignes); fin(); return; }
     // Lot 4b : l'onglet Anzan et son compte.
     if (appliAffichee === "flash-anzan") { dessinerTableauAnzan(corps, ecriture, lignes); fin(); return; }
+    if (appliAffichee === "anzan-fois") { dessinerTableauAnzanFois(corps, ecriture, lignes); fin(); return; }
     // Lot 2b de Défi calcul : son onglet, ses cartes.
     if (appliAffichee === "defi-calcul") { dessinerTableauCalcul(corps, ecriture, lignes); fin(); return; }
     // Défi conversions (lot 5) : son onglet simple.
@@ -7738,7 +7769,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       return;
     }
     const eleve = appli ? (eleveDe(appli, base.id) || base) : base;
-    const anzan = appli === "flash-anzan" && Boolean(ANZAN);
+    const anzan = estAnzan(appli) && Boolean(moteurAnzan(appli));
     // Lot 5f : Défi tables, la grande fenêtre et son parcours — même sans
     // rien reçu (correctif des lots 5, point 8 : Mon parcours s'ouvre alors
     // vierge, avec son prénom et sa classe, et sa fiche s'imprime).
@@ -7758,7 +7789,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     delete zone.dataset.eleve;
     if (anzan) {
       // Un autre élève : sa liste repart à 10 séances.
-      if (!parcoursAnzanEleve || parcoursAnzanEleve.id !== eleve.id) ouvrirParcoursAnzan(eleve);
+      if (!parcoursAnzanEleve || parcoursAnzanEleve.id !== eleve.id || parcoursAnzanAppli !== appli) ouvrirParcoursAnzan(eleve, appli);
       else { parcoursAnzanEleve = eleve; dessinerParcoursAnzan(); }
     } else {
       fermerParcoursAnzan();
@@ -7769,7 +7800,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else if (appli === "defi-conversions") zone.append(contenuConversions(eleve));
       else if (appli === "soley") zone.append(contenuSoley(eleve));
       else if (appli === "mon-boulier") zone.append(contenuMonBoulier(eleve));
-      else if (appli === "flash-anzan") zone.append(paragrapheVide("Le moteur d’Anzan n’a pas pu être chargé."));
+      else if (estAnzan(appli)) zone.append(paragrapheVide("Le moteur d’Anzan n’a pas pu être chargé."));
       else montrerParcours(eleve, zone);
     }
     poserPiedFiche();
@@ -9355,6 +9386,54 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     dessinerPapier();
   }
 
+  // Anzan × ÷ (26/12/2026) : le même tableau, une colonne par opération — les
+  // calculs faits, le plus haut grade réussi, l'étape en cours.
+  function calculsParModeAnzanFois(lu) {
+    const compte = {fois: 0, divise: 0};
+    (lu.historique || []).forEach(s => { if (s.operation in compte) compte[s.operation] += s.faits > 0 ? s.faits : 0; });
+    return compte;
+  }
+  function dessinerTableauAnzanFois(corps, ecriture, lignes = eleves) {
+    $("fragiles").hidden = true;
+    $("objectif").hidden = true;
+    lignes.forEach(eleve => {
+      const ligne = document.createElement("tr");
+      const cNom = celluleNomTexte(eleve);
+      const lu = eleve.lu || {};
+      const calculs = calculsParModeAnzanFois(lu);
+      const cellule = operation => {
+        const td = document.createElement("td");
+        const m = (lu.parMode || {})[operation] || {};
+        const n = calculs[operation];
+        if (!lu.commence || (!n && !m.etape)) { td.textContent = "—"; td.className = "sans"; return td; }
+        if (n) td.append(el("b", "", `${n} calcul${n > 1 ? "s" : ""}`));
+        if (m.grade) td.append(el("small", "anzan-grade", `🥋 ${ANZAN_FOIS.nomGrade(m.grade)}`));
+        if (m.enCours) td.append(el("small", "anzan-grade en-cours", `En\u00a0cours\u00a0: ${m.enCours.split(" · ").map(mot => mot.replace(/ /g, "\u00a0")).join(" · ")}`));
+        return td;
+      };
+      const cJours = document.createElement("td");
+      if (lu.commence) cJours.textContent = `${lu.jours} jour${lu.jours > 1 ? "s" : ""}`;
+      else { cJours.textContent = "—"; cJours.className = "sans"; }
+      const cDate = document.createElement("td");
+      const quand = jourCourt(lu.dernier);
+      cDate.textContent = quand || "—";
+      if (!quand) cDate.className = "sans";
+      large(cJours);
+      large(cDate);
+      ligne.append(cNom, cellule("fois"), cellule("divise"), cJours, cDate);
+      finirLigne(ligne, eleve, cNom);
+      if (lu.commence && lu.dernier) indiceTelephone(cNom, jourCourt(lu.dernier), "");
+      corps.appendChild(ligne);
+    });
+    $("resume-classe").textContent = resumeDeLaClasse(eleves, aDuTravail, "aucun calcul reçu");
+    if (!ANZAN_FOIS) {
+      messager("message-appli",
+        "La progression Anzan × ÷ ne peut pas être détaillée : le moteur (prof/anzan_fois_parcours.js) n’a pas pu être chargé — vérifie qu’il est bien déposé sur le serveur.",
+        "erreur");
+    }
+    dessinerPapier();
+  }
+
   // Défi conversions (lot 5, 06/12/2026) : une ligne par élève — sa
   // ceinture en cours et ses étoiles tenues dans cette ceinture, toutes ses
   // étoiles tenues, combien reviennent aujourd'hui, son dernier jour. Les
@@ -10390,8 +10469,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // « colonne », ou « grade » (un passage de grade ou un entraînement au
   // grade, Flash ou Colonne).
   const FILTRES_ANZAN = [["flash", "⚡ Flash"], ["colonne", "📝 Colonne"], ["grade", "🥋 Grades"]];
+  const FILTRES_ANZAN_FOIS = [["fois", "× Multiplications"], ["divise", "÷ Divisions"], ["grade", "🥋 Grades"]];
+  const filtresAnzan = appli => (appli === "anzan-fois" ? FILTRES_ANZAN_FOIS : FILTRES_ANZAN);
   function modeAnzan(s) {
     if (s.mode === "grade" || s.mode === "entrainement") return "grade";
+    if (s.mode === "libre") return s.operation;
     return s.mode === "colonne" ? "colonne" : "flash";
   }
 
@@ -10407,7 +10489,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return compte;
   }
 
-  function parcoursAnzanDe(eleve, aujourdhui, combien = 10, filtre = null) {
+  function parcoursAnzanDe(eleve, aujourdhui, combien = 10, filtre = null, appli = "flash-anzan") {
+    const moteur = moteurAnzan(appli);
+    const filtres = filtresAnzan(appli);
+    const libre = s => (appli === "anzan-fois"
+      ? {mode: filtres.find(([cle]) => cle === s.operation)[1], reglages: moteur.texteReglages(s)}
+      : {mode: s.mode === "flash" ? "⚡ Flash" : "📝 Colonne", reglages: reglagesAnzan(s.mode, s.reglages || {})});
     const lu = (eleve && eleve.lu) || {};
     const prenom = prenomCourt(eleve);
     const gardees = lu.historique || lu.dernieres || [];
@@ -10415,11 +10502,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const seances = toutes.slice(0, combien).map(s => {
       // Un grade (lot « grades », 07/11/2026) : les mots du moteur,
       // « 🥋 12e kyu · Étape 2 sur 3 · réussie » ou « 🎯 12e kyu · Entraînement · étape 2 sur 3 ».
-      const grade = ANZAN && ANZAN.libelleGrade ? ANZAN.libelleGrade(s) : null;
+      const grade = moteur && moteur.libelleGrade ? moteur.libelleGrade(s) : null;
       return {
         jour: jourAnzan(s.jour, aujourdhui),
-        mode: grade ? grade.mode : (s.mode === "flash" ? "⚡ Flash" : "📝 Colonne"),
-        reglages: grade ? grade.details : reglagesAnzan(s.mode, s.reglages || {}),
+        mode: grade ? grade.mode : libre(s).mode,
+        reglages: grade ? grade.details : libre(s).reglages,
         score: `${s.score}/${s.faits}`,
         arretee: Boolean(s.arretee)
       };
@@ -10435,15 +10522,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       reste: Math.max(0, toutes.length - seances.length),
       // Combien de séances gardées dans chaque mode (le filtre ne montre que
       // les modes où il y en a).
-      parMode: FILTRES_ANZAN.map(([cle]) => [cle, gardees.filter(s => modeAnzan(s) === cle).length])
+      parMode: filtres.map(([cle]) => [cle, gardees.filter(s => modeAnzan(s) === cle).length])
     };
   }
 
   // Serveur pro, lot 5c : les séances vivent dans la fenêtre de l'élève (le
   // bloc « fe-anzan ») ; ouvrir le parcours d'un élève, c'est repartir à ses
   // dix dernières séances. La fenêtre elle-même s'ouvre par sa ligne.
-  function ouvrirParcoursAnzan(eleve) {
-    if (!classe || !eleve || !ANZAN) return;
+  function ouvrirParcoursAnzan(eleve, appli = "flash-anzan") {
+    if (!classe || !eleve || !moteurAnzan(appli)) return;
+    parcoursAnzanAppli = appli;
     parcoursAnzanEleve = eleve;
     parcoursAnzanAffiches = 10;
     parcoursAnzanFiltre = null;
@@ -10460,7 +10548,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function dessinerParcoursAnzan() {
     const eleve = parcoursAnzanEleve;
     if (!eleve) return;
-    const vu = parcoursAnzanDe(eleve, undefined, parcoursAnzanAffiches, parcoursAnzanFiltre);
+    const vu = parcoursAnzanDe(eleve, undefined, parcoursAnzanAffiches, parcoursAnzanFiltre, parcoursAnzanAppli);
     $("pa-compte").textContent = vu.compte;
     // Lot S4c : Toutes · ⚡ Flash · 📝 Colonne · 🥋 Grades — seulement quand
     // il y a au moins deux modes ; le choix garde la place (rien ne bouge
@@ -10470,7 +10558,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const modes = vu.parMode.filter(([, n]) => n > 0);
     filtres.hidden = modes.length < 2;
     if (modes.length >= 2) {
-      [[null, "Toutes"], ...FILTRES_ANZAN.filter(([cle]) => modes.some(([m]) => m === cle))].forEach(([cle, mot]) => {
+      [[null, "Toutes"], ...filtresAnzan(parcoursAnzanAppli).filter(([cle]) => modes.some(([m]) => m === cle))].forEach(([cle, mot]) => {
         const n = cle ? modes.find(([m]) => m === cle)[1] : null;
         const bouton = el("button", "", n === null ? mot : `${mot} (${n})`);
         bouton.type = "button";
@@ -10541,7 +10629,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const numero = ++numeroImpression;
     // Les séances que montre la fenêtre (10, ou plus après « Voir les séances
     // précédentes » ; lot S4c : du mode choisi).
-    const vu = parcoursAnzanDe(eleve, undefined, parcoursAnzanAffiches, parcoursAnzanFiltre);
+    const vu = parcoursAnzanDe(eleve, undefined, parcoursAnzanAffiches, parcoursAnzanFiltre, parcoursAnzanAppli);
     $("fa-titre").textContent = vu.titre;
     $("fa-compte").textContent = vu.compte;
     $("fa-grade").textContent = vu.grade;
@@ -13124,6 +13212,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
     return chargementAnzan;
   }
+  function chargerMoteurAnzanFois() {
+    if (!ANZAN_FOIS && window.MathsGoAnzanFoisParcours) ANZAN_FOIS = window.MathsGoAnzanFoisParcours;
+    if (ANZAN_FOIS) return Promise.resolve(ANZAN_FOIS);
+    if (!chargementAnzanFois) {
+      chargementAnzanFois = new Promise(resolve => {
+        const script = document.createElement("script");
+        script.src = MOTEUR_ANZAN_FOIS;
+        script.addEventListener("load", () => { ANZAN_FOIS = window.MathsGoAnzanFoisParcours || null; resolve(ANZAN_FOIS); });
+        script.addEventListener("error", () => { chargementAnzanFois = null; resolve(null); });
+        document.head.appendChild(script);
+      });
+    }
+    return chargementAnzanFois;
+  }
 
   // Défi calcul (lot 2b) : ses deux moteurs, le noyau puis la progression,
   // à la première ouverture de l'onglet. Rend le moteur de progression, ou
@@ -13207,6 +13309,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "splat") return chargerMoteurSplat();
     if (cle === "coffres") return chargerMoteurCoffres();
     if (cle === "flash-anzan") return chargerMoteurAnzan();
+    if (cle === "anzan-fois") return chargerMoteurAnzanFois();
     if (cle === "defi-calcul") return chargerMoteurCalcul();
     if (cle === "defi-conversions") return chargerMoteurConversions();
     if (cle === "soley") return chargerMoteurSoley();
@@ -13224,7 +13327,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     poserOnglets();
     const splat = appliAffichee === "splat";
     const coffres = appliAffichee === "coffres";
-    const anzan = appliAffichee === "flash-anzan";
+    const anzan = estAnzan(appliAffichee);
     const calcul = appliAffichee === "defi-calcul";
     const conv = appliAffichee === "defi-conversions";
     const soley = appliAffichee === "soley";
@@ -13236,7 +13339,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("entete-coffres").hidden = !coffres || periodeCoffres === "semaine";
     $("entete-coffres-semaine").hidden = !coffres || periodeCoffres !== "semaine";
     $("periode-coffres").hidden = !coffres;
-    $("entete-anzan").hidden = !anzan;
+    $("entete-anzan").hidden = appliAffichee !== "flash-anzan";
+    $("entete-anzan-fois").hidden = appliAffichee !== "anzan-fois";
     $("entete-defi-calcul").hidden = !calcul;
     $("entete-defi-conversions").hidden = !conv;
     $("note-coffres").hidden = !coffres;
@@ -13522,7 +13626,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // « Où il en est ») : celles de l'univers maths&go — le filet teal, le bleu,
   // l'orange et le jaune du dégradé de la marque, et le violet des mondes
   // SPLAT! (déjà dans cette page) pour Anzan.
-  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#0a7a6a",
+  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "anzan-fois": "#c5303a", "defi-conversions": "#0a7a6a",
     // (Solèy, étape 3 : le violet de son ciel.)
     "soley": "#241b4d", "mon-boulier": "#58a01c"};
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
@@ -13629,7 +13733,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // (Défi conversions, lot 5 : son moteur, s'il est déjà chargé.)
     const conv = typeof CONV === "undefined" ? null : CONV;
     const soley = typeof SOLEY === "undefined" ? null : SOLEY;
-    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv, "soley": soley, "mon-boulier": typeof BOULIER === "undefined" ? null : BOULIER}[cle];
+    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "anzan-fois": typeof ANZAN_FOIS === "undefined" ? null : ANZAN_FOIS, "defi-conversions": conv, "soley": soley, "mon-boulier": typeof BOULIER === "undefined" ? null : BOULIER}[cle];
     return moteur && typeof moteur.resumeSuivi === "function" ? moteur : null;
   }
 
@@ -14042,6 +14146,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         f.filter(x => x.type === "monde").forEach(x => liste.push({appli: cle, texte: `monde ${x.monde} fini`, rang: 1}));
       } else if (cle === "flash-anzan") {
         f.filter(x => x.type === "grade").forEach(x => liste.push({appli: cle, texte: `${ANZAN && ANZAN.nomGrade ? ANZAN.nomGrade(x.grade) : `grade ${x.grade}`}${ANZAN && ANZAN.estGradeColonne && ANZAN.estGradeColonne(x.grade) ? " en Colonne" : ""} réussi`, rang: 2}));
+      } else if (cle === "anzan-fois") {
+        f.filter(x => x.type === "grade").forEach(x => liste.push({appli: cle, texte: `${ANZAN_FOIS ? `${ANZAN_FOIS.nomGrade(x.grade)} en ${ANZAN_FOIS.operationDuGrade(x.grade) === "divise" ? "divisions" : "multiplications"}` : `grade ${x.grade}`} réussi`, rang: 2}));
       } else if (cle === "defi-calcul") {
         // Lot 6-0 (livré avec le lot F4) : la ceinture gagnée cette semaine.
         // (Lot K1b : six ceintures à gagner, dans l'ordre du noyau.)
@@ -14568,7 +14674,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "defi-calcul") { if (!lu.commence) return null; const c = compteEtoiles(lu); return {fait: c.gagnees, total: c.total, unite: "étoiles"}; }
     if (cle === "splat") return eleve.maj_le ? {fait: lu.faits, total: lu.total, unite: "étapes"} : null;
     if (cle === "coffres") return lu.commence ? {fait: lu.tresors, total: null, unite: lu.tresors > 1 ? "trésors" : "trésor"} : null;
-    if (cle === "flash-anzan") return lu.commence ? {fait: lu.calculs, total: null, unite: lu.calculs > 1 ? "calculs" : "calcul"} : null;
+    if (estAnzan(cle)) return lu.commence ? {fait: lu.calculs, total: null, unite: lu.calculs > 1 ? "calculs" : "calcul"} : null;
     // Défi conversions (lot 5) : les étoiles tenues, comme son onglet.
     if (cle === "defi-conversions") return lu.commence ? {fait: lu.tenues, total: lu.total, unite: "étoiles"} : null;
     // Solèy : les niveaux réussis, comme son onglet (23/12/2026 : il manquait
@@ -14602,7 +14708,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // classes ; une appli que la classe n'a pas laisse sa place à la suivante.
   const CLE_COLONNES = "mathsgo-suivi-prof-colonnes";
   const COLONNES_MAX = 4;
-  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "defi-conversions", "coffres", "soley", "splat", "flash-anzan", "mon-boulier"];
+  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "defi-conversions", "coffres", "soley", "splat", "flash-anzan", "anzan-fois", "mon-boulier"];
   let colonnesRetenues = null;
   function lireColonnes() {
     if (colonnesRetenues) return colonnesRetenues;
@@ -14636,7 +14742,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (taille) { img.width = taille; img.height = taille; img.className = "lc-image"; }
     return img;
   }
-  const imageAppli = (cle, taille) => imageMenu(cle === "flash-anzan" ? "boulier" : cle, taille);
+  function imageDeLAppli(cle) { return cle === "flash-anzan" ? "boulier-plus" : cle === "anzan-fois" ? "boulier-fois" : cle; }
+  const imageAppli = (cle, taille) => imageMenu(imageDeLAppli(cle), taille);
   const CEINTURES_IMAGES = ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire"];
 
   function titreColonne(cle, rang, applis) {
@@ -15206,6 +15313,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (connu(l.perdues) && l.perdues > 0) morceaux.push(pluriel(l.perdues, "étoile à regagner", "étoiles à regagner"));
       if (!morceaux.length) morceaux.push(connu(l.retours) && l.retours > 0 ? "conversions du jour seulement" : "une séance");
       score(l.justes, l.retours, "conversions du jour ");
+    } else if (cle === "anzan-fois") {
+      const op = l.grade && ANZAN_FOIS ? ANZAN_FOIS.operationDuGrade(l.grade) : l.mode;
+      const nom = op === "divise" ? "divisions" : "multiplications";
+      const etape = l.grade && ANZAN_FOIS ? ` : ${ANZAN_FOIS.nomGrade(l.grade)}, étape ${l.etape} sur ${l.sur}` : "";
+      morceaux.push(l.mode === "entrainement" ? `${nom}, entraînement${etape}` : `${nom}${etape}`);
+      if (l.mode === "grade") morceaux.push(l.reussi === 1 ? "réussie ✓" : "pas encore");
+      score(l.justes, l.calculs, "");
+      if (chiffres) chiffres += l.justes > 1 ? " justes" : " juste";
     } else if (cle === "flash-anzan") {
       const grade = l.grade && ANZAN && ANZAN.nomGrade ? ANZAN.nomGrade(l.grade) : "";
       // Barème révisé (22/11/2026) : un passage se fait étape par étape.

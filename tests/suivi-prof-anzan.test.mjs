@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.estAnzan = cle => cle === "flash-anzan" || cle === "anzan-fois";
+globalThis.parcoursAnzanAppli = "flash-anzan";
+
 // Lot « Qui voit quoi », lot 4b (24/10/2026) — Anzan dans « Ma classe ».
 //
 // Décisions de Gwenaël (22 et 23/10) : Anzan se donne à Rania seule depuis
@@ -52,7 +56,9 @@ function fonction(nom, source = script) {
   const motif = new RegExp(`(?:async )?function ${nom}\\(`);
   const m = motif.exec(source);
   assert.ok(m, `la page doit définir ${nom}()`);
-  return blocDepuis(source, m.index);
+  const lu = blocDepuis(source, m.index);
+  // (26/12/2026) Deux Anzan : le moteur se choisit par appli ; ici, celui d'Anzan.
+  return lu.includes("moteurAnzan(") ? `var moteurAnzan = () => ANZAN;\n${lu}` : lu;
 }
 
 function constante(nom, source = script) {
@@ -254,7 +260,7 @@ test("c'est le moteur qui lit le parcours : la page ne touche jamais aux séance
     script.indexOf("// ---------------------------------------------------------------- feuille imprimée"));
   assert.ok(section.length > 3000, "la section du lot");
   assert.doesNotMatch(section, /\.parcours\b|\.seances\[|innerHTML|insertAdjacentHTML|\.code\b/, "ni parcours lu à la main, ni HTML, ni code");
-  assert.match(fonction("lireAnzan"), /ANZAN\.resumeProf\(brut \|\| null\)/);
+  assert.match(fonction("lireAnzan"), /moteur\.resumeProf\(brut \|\| null\)/);
   const pirate = parcoursDe([
     S(1, "2026-10-22", "flash", "plus", 2, 3, 10, 8, 10, 10, 10),
     ["2026-10-23", "flash", "plus", 2, 3, 10, 8, 10, 1e9, 1e9, 7, 2],          // plus de faits que prévus
@@ -284,7 +290,8 @@ function fenetre(eleve, options = {}) {
   };
   const doc = Object.assign({}, document, {body: {classList: {add: c => classes.add(c), remove: c => classes.delete(c)}}});
   const f = new Function("document", "$", "ANZAN", "classe", "window", "setTimeout", "maintenant",
-    `let parcoursAnzanEleve = null;\nlet parcoursAnzanAffiches = 10;\nlet parcoursAnzanFiltre = null;\nlet numeroImpression = 0;\n${constante("MODES_IMPRESSION")}\n${constante("FILTRES_ANZAN")}\n${SOURCES_FENETRE.replace(/aujourdhui = new Date\(\)/, "aujourdhui = maintenant")}\n`
+    `let parcoursAnzanEleve = null;\nlet parcoursAnzanAffiches = 10;\nlet parcoursAnzanFiltre = null;\nlet numeroImpression = 0;\n${constante("MODES_IMPRESSION")}\n${constante("FILTRES_ANZAN")}
+const filtresAnzan = () => FILTRES_ANZAN;\n${SOURCES_FENETRE.replace(/aujourdhui = new Date\(\)/, "aujourdhui = maintenant")}\n`
     + "return {ouvrirParcoursAnzan, plusDeSeancesAnzan, fermerParcoursAnzan, imprimerParcoursAnzan, parcoursAnzanDe, reglagesAnzan, jourAnzan, eleve: () => parcoursAnzanEleve};")(
     doc, $, options.sansMoteur ? null : ANZAN, {id: 7}, fenetreNav, () => 0, options.aujourdhui || AUJOURDHUI);
   // Le lecteur de la page (lireAnzan), le vrai : resumeProf + historique.
@@ -352,7 +359,7 @@ test("« Voir les séances précédentes » : 10 de plus à chaque clic, jusqu'�
   assert.equal(lucas.$("pa-plus").hidden, true);
   assert.match(page, /<button type="button" class="secondaire pa-plus" id="pa-plus" hidden>Voir les séances précédentes<\/button>/);
   assert.match(script, /\$\("pa-plus"\)\.addEventListener\("click", plusDeSeancesAnzan\);/);
-  assert.match(fonction("lireAnzan"), /historique: ANZAN\.historique\(brut \|\| null\)/, "toutes les séances, lues par le moteur");
+  assert.match(fonction("lireAnzan"), /historique: moteur\.historique\(brut \|\| null\)/, "toutes les séances, lues par le moteur");
 });
 
 test("la fenêtre d'un élève sans séance, ou sans prénom : la phrase le dit, pas de liste, pas d'« Imprimer » ; « d’Alice » s'élide", () => {
@@ -455,7 +462,7 @@ test("APPLIS, l'onglet, l'en-tête, le moteur chargé d'ICI à la première ouve
   assert.doesNotMatch(page, /<script[^>]+flash_anzan_parcours/, "pas chargé d'office : seulement à l'ouverture de l'onglet");
   assert.match(fonction("chargerMoteurDe"), /if \(cle === "flash-anzan"\) return chargerMoteurAnzan\(\);/);
   assert.match(fonction("chargerMoteurAnzan"), /script\.src = MOTEUR_ANZAN;/);
-  assert.match(fonction("elevesLus"), /cle === "flash-anzan" \? lireAnzan/);
+  assert.match(fonction("elevesLus"), /estAnzan\(cle\) \? \(brut, eleve\) => lireAnzan\(brut, eleve, cle\)/);
   assert.match(fonction("dessinerTableau"), /if \(appliAffichee === "flash-anzan"\) \{ dessinerTableauAnzan\(corps, ecriture, lignes\); fin\(\); return; \}/);
   assert.match(fonction("evalVisible"), /&& \(\(classe\.applis \|\| \[\]\)\.includes\("defi-tables"\)\)/,
     "un onglet Défi tables ouvert pour un élève en plus n'ouvre pas les évaluations de la classe");
@@ -634,6 +641,7 @@ test("lot 4b-bis — une impression à la fois : la feuille des codes, sans « a
      const redessin = {combien: () => 0};
      ${constante("MODES_IMPRESSION")}
      ${constante("FILTRES_ANZAN")}
+const filtresAnzan = () => FILTRES_ANZAN;
      function dessinerBandelettes() {} function dessinerPapier() {}
      ${["prenomCourt", "seElide", "deNom", "jourAnzan", "reglagesAnzan", "modeAnzan", "parcoursAnzanDe", "quitterImpressions", "imprimer", "imprimerParcoursAnzan"].map(n => fonction(n)).join("\n")}
      return {imprimer, imprimerParcoursAnzan, poserEleve: e => { parcoursAnzanEleve = e; }};`)(

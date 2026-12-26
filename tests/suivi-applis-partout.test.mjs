@@ -30,8 +30,8 @@ function fonction(source, nom) {
   return source.slice(debut, source.indexOf("\n  }\n", debut));
 }
 
-test("le catalogue est lu : les neuf applis ouvertes", () => {
-  assert.deepEqual(ouvertes.map(e => e.cle).sort(), ["cours", "coffres", "defi-calcul", "defi-conversions", "defi-tables", "flash-anzan", "mon-boulier", "soley", "splat"].sort());
+test("le catalogue est lu : les dix applis ouvertes", () => {
+  assert.deepEqual(ouvertes.map(e => e.cle).sort(), ["cours", "coffres", "defi-calcul", "defi-conversions", "defi-tables", "flash-anzan", "anzan-fois", "mon-boulier", "soley", "splat"].sort());
 });
 
 test("page du professeur : onglet, liste, dessin, couleur, « Progression », « À féliciter » et « Activité » pour chaque appli", () => {
@@ -39,18 +39,18 @@ test("page du professeur : onglet, liste, dessin, couleur, « Progression », «
   for (const {cle} of ouvertes) {
     assert.ok(applis.includes(`{cle: "${cle}"`), `${cle} : APPLIS`);
     assert.ok(prof.includes(`<button type="button" data-appli="${cle}"`), `${cle} : son onglet`);
-    assert.ok(existsSync(join(racine, `_serveur/public/images/menu/${cle === "flash-anzan" ? "boulier" : cle}.webp`)), `${cle} : son image`);
+    assert.ok(existsSync(join(racine, `_serveur/public/images/menu/${{"flash-anzan": "boulier-plus", "anzan-fois": "boulier-fois"}[cle] || cle}.webp`)), `${cle} : son image`);
   }
   const couleurs = prof.slice(prof.indexOf("const COULEURS_APPLIS = {"), prof.indexOf("};", prof.indexOf("const COULEURS_APPLIS = {")));
   for (const {cle} of suivies) {
     assert.ok(couleurs.includes(`"${cle}":`), `${cle} : COULEURS_APPLIS`);
-    for (const nom of ["ouEnEst", "feliciterDe", "texteLigne"]) assert.ok(fonction(prof, nom).includes(`cle === "${cle}"`), `${cle} : ${nom}`);
+    for (const nom of ["ouEnEst", "feliciterDe", "texteLigne"]) assert.ok(fonction(prof, nom).replace("estAnzan(cle)", 'cle === "flash-anzan" cle === "anzan-fois"').includes(`cle === "${cle}"`), `${cle} : ${nom}`);
   }
 });
 
 test("Mon espace : la ligne de la tuile et le détail d'un jour pour chaque appli", () => {
   for (const {cle} of suivies) {
-    for (const nom of ["ligneDe", "detailDuJour"]) assert.ok(fonction(eleve, nom).includes(`cle === "${cle}"`), `${cle} : ${nom}`);
+    for (const nom of ["ligneDe", "detailDuJour"]) assert.ok(fonction(eleve, nom).replace("ANZANS.includes(cle)", 'cle === "flash-anzan" cle === "anzan-fois"').includes(`cle === "${cle}"`), `${cle} : ${nom}`);
   }
 });
 

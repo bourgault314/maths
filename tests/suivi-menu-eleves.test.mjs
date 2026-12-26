@@ -5,6 +5,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync, readdirSync, statSync} from "node:fs";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.ANZANS = ["flash-anzan", "anzan-fois"];
+
 const lire = chemin => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
 const page = lire("_serveur/public/index.php");
 const morceau = (de, a) => page.slice(page.indexOf(de), page.indexOf(a, page.indexOf(de)));
@@ -16,19 +19,21 @@ const existe = nom => existsSync(new URL(`${DOSSIER}${nom}.webp`, import.meta.ur
 const TEINTES = JSON.parse(/const TEINTES = (\[[^\]]*\]);/.exec(page)[1]);
 
 // Le nombre affiché : l'image de base est à zéro, une bande par chiffre non nul.
-function lu(html) {
+function lu(html, attendue = "boulier-plus") {
   const [base, ...bandes] = noms(html);
-  assert.equal(base, "boulier");
+  assert.equal(base, attendue);
   const tiges = bandes.map(b => /^boulier-([cdu])([1-9])$/.exec(b));
   assert.equal(new Set(tiges.map(m => m[1])).size, tiges.length, "une bande par tige au plus");
   return tiges.reduce((n, m) => n + {c: 100, d: 10, u: 1}[m[1]] * Number(m[2]), 0);
 }
 
 test("le boulier affiche les jours d'entraînement, de 0 à 999", () => {
-  for (let n = 0; n <= 999; n += 1) assert.equal(lu(boulier(n)), n);
-  assert.equal(lu(boulier(1000)), 999, "au-delà, il reste plein");
-  for (const abime of [undefined, null, -3, "<img>", NaN, {}]) assert.equal(lu(boulier(abime)), 0, String(abime));
+  for (let n = 0; n <= 999; n += 1) assert.equal(lu(boulier(n, "flash-anzan")), n);
+  assert.equal(lu(boulier(1000, "flash-anzan")), 999, "au-delà, il reste plein");
+  for (const abime of [undefined, null, -3, "<img>", NaN, {}]) assert.equal(lu(boulier(abime, "flash-anzan")), 0, String(abime));
   assert.equal(lu(icone("flash-anzan")), 0);
+  assert.equal(lu(icone("anzan-fois"), "boulier-fois"), 0, "Anzan × ÷ : le même boulier, marqué × ÷");
+  assert.equal(lu(boulier(47, "anzan-fois"), "boulier-fois"), 47);
   for (const tige of "cdu") for (let c = 1; c <= 9; c += 1) assert.ok(existe(`boulier-${tige}${c}`), `boulier-${tige}${c}`);
 });
 
@@ -37,7 +42,7 @@ test("chaque image du menu existe, et le dossier n'a rien de trop", () => {
   const attendues = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley", "mon-boulier"].map(cle => {
     assert.deepEqual(noms(icone(cle)), [cle]);
     return cle;
-  }).concat("boulier", "calendrier-rouge", "direct", "jour-fait", "jour-vide", "splat-fond", "splat-ombre", "splat-tache", ceintures.map(c => `ceinture-${c}`),
+  }).concat("boulier", "boulier-plus", "boulier-fois", "calendrier-rouge", "direct", "jour-fait", "jour-vide", "splat-fond", "splat-ombre", "splat-tache", ceintures.map(c => `ceinture-${c}`),
     [..."cdu"].flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `boulier-${t}${n}`)));
   assert.deepEqual(readdirSync(new URL(DOSSIER, import.meta.url)).sort(), attendues.map(n => `${n}.webp`).sort());
   const taille = n => statSync(new URL(`${DOSSIER}${n}.webp`, import.meta.url)).size;

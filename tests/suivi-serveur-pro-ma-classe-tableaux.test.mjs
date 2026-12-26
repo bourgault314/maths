@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.parcoursAnzanAppli = "flash-anzan";
+globalThis.estAnzan = cle => cle === "flash-anzan" || cle === "anzan-fois";
+
 // Serveur pro, lot 5c « Ma classe : les tableaux et la fenêtre de l'élève »
 // (25/10/2026). Choix de Gwenaël (étape 4, maquettes 8, 9 et 10) : UNE
 // fenêtre pour voir un élève, la même dans les quatre applis, ‹ › pour le
@@ -264,7 +268,7 @@ function fenetre({eleves, ids, appli = "defi-tables", droit = "proprietaire", an
   // Le serveur de poche : chaque billet attend qu'on le libère (dans l'ordre voulu).
   const apiPoche = api || ((action, corps) => new Promise((ok, non) => demandes.push({action, corps, ok, non})));
   const f = new Function("document", "$", "classe", "droitClasse", "appliAffichee", "APPLIS", "ANZAN", "journal", "listes", "api",
-    `let eleves = listes.eleves, idsAffiches = listes.ids, fenetreEleveId = null, parcoursAnzanEleve = null, demandeParcours = 0;
+    `const moteurAnzan = () => ANZAN; let eleves = listes.eleves, idsAffiches = listes.ids, fenetreEleveId = null, parcoursAnzanEleve = null, demandeParcours = 0;
      let vue = "appli", tableaux = {[appliAffichee]: listes.eleves}, ongletFiche = "ensemble", joursFiche = 6, seancesFiche = 6, generation = 0, jeton = "j";
      function ongletsDeLaFiche() { return ["ensemble", appliAffichee]; }
      function dessinerOngletsFiche() {}

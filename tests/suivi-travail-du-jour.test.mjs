@@ -16,6 +16,10 @@ import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname, join} from "node:path";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.estAnzan = cle => cle === "flash-anzan" || cle === "anzan-fois";
+globalThis.imageDeLAppli = cle => ({"flash-anzan": "boulier-plus", "anzan-fois": "boulier-fois"}[cle] || cle);
+
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = chemin => readFileSync(join(racine, chemin), "utf8");
 const page = lire("_serveur/public/index.php");
@@ -134,7 +138,7 @@ const debutCarte = prof.indexOf("  // --------------------------------- « Aujou
 const finCarte = prof.indexOf("  // ------------------------------------------- « Régler … » (serveur pro, lot 5b)");
 assert.ok(debutCarte > 0 && finCarte > debutCarte, "la section de la carte");
 const SECTION_CARTE = prof.slice(debutCarte, finCarte);
-const TOUTES = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "splat", "soley", "mon-boulier"];
+const TOUTES = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "anzan-fois", "splat", "soley", "mon-boulier"];
 const classeDe = (extra = {}) => ({id: 9, libelle: "405", applis: TOUTES.concat("coffres"), portes: TOUTES.concat("coffres"), portes_classe: TOUTES.concat("coffres"),
   reglages: {}, jour: [], ...extra});
 
@@ -162,11 +166,11 @@ function laCarte(classe, repondre = null, eleves = []) {
     choisirRond: valeur => ronds().find(r => r.value === String(valeur)).ecouteurs.change()};
 }
 
-test("la carte : sept cases décochées, ce qu'il faut finir pour chacune ; une appli fermée à la classe est grisée", () => {
+test("la carte : huit cases décochées, ce qu'il faut finir pour chacune ; une appli fermée à la classe est grisée", () => {
   const c = laCarte(classeDe({reglages: {"defi-calcul": {minutes: 15}}}));
   assert.deepEqual(c.cases().map(x => [x.value, x.checked, x.disabled]), TOUTES.map(cle => [cle, false, false]));
   assert.deepEqual(c.$("jour-choix").tous().filter(n => n.nom === "small").map(n => n.textContent),
-    ["Sa séance : environ 5\u00a0minutes", "Sa séance : 15\u00a0minutes", "Sa séance : 10\u00a0minutes", "Une série finie", "Une série finie", "Un niveau gagné", "Le nombre du jour, ou 10\u00a0réussites du premier coup"]);
+    ["Sa séance : environ 5\u00a0minutes", "Sa séance : 15\u00a0minutes", "Sa séance : 10\u00a0minutes", "Une série finie", "Une série finie", "Une série finie", "Un niveau gagné", "Le nombre du jour, ou 10\u00a0réussites du premier coup"]);
   assert.equal(c.$("jour-apercu").textContent, "Rien de coché : tes élèves ne voient rien de plus.");
   const sans = laCarte(classeDe({applis: ["defi-tables"], portes: ["defi-tables"], portes_classe: ["defi-tables"]}));
   assert.deepEqual(sans.cases().filter(x => !x.disabled).map(x => x.value), ["defi-tables"]);
@@ -266,12 +270,12 @@ test("quitter la classe ou se déconnecter range la carte ; un second clic sur R
   assert.doesNotMatch(SECTION_CARTE, /innerHTML/);
 });
 
-test("les cases de la page sont celles que le serveur accepte (seance_du_jour, sept au plus)", () => {
+test("les cases de la page sont celles que le serveur accepte (seance_du_jour, huit au plus)", () => {
   const catalogue = applisPhp.slice(applisPhp.indexOf("const CATALOGUE_APPLIS = ["), applisPhp.indexOf("\n];", applisPhp.indexOf("const CATALOGUE_APPLIS = [")));
   const cles = catalogue.split(/\n {4}(?=')/).slice(1).filter(bloc => /'seance_du_jour' => true/.test(bloc)).map(bloc => /^'([^']+)'/.exec(bloc)[1]);
   assert.deepEqual(cles.sort(), TOUTES.slice().sort());
   assert.match(prof, new RegExp(`const SEANCES_DU_JOUR = ${JSON.stringify(TOUTES).replace(/[[\]]/g, "\\$&").replace(/,/g, ", ")};`));
-  assert.match(applisPhp, /\nconst JOUR_MAX = 7;/);
+  assert.match(applisPhp, /\nconst JOUR_MAX = 8;/);
 });
 
 test("correctif Codex 4 et 6 — la page ne refait pas la règle des portes ; les réponses de l'écriture et d'un tableau frais sont appliquées à la classe concernée", () => {

@@ -67,10 +67,10 @@
   // l'iPhone écrit alors l'heure en blanc (vu sur un simulateur d'iOS 26.5, à
   // confirmer sur le sien). Retour en arrière : mettre "var(--haut)" ici et
   // vider SOMBRES.
-  const TEINTES = {soley: "#241b4d", cours: "#fff", "defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec", "mon-boulier": "#eef4fb"};
+  const TEINTES = {soley: "#241b4d", cours: "#fff", "defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "anzan-fois": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec", "mon-boulier": "#eef4fb"};
   // (Au téléphone, ces cinq-là sont blanches jusqu'en haut : voir
   // « dans-mon-espace » dans leur style.)
-  const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan", "coffres", "defi-conversions"];
+  const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan", "anzan-fois", "coffres", "defi-conversions"];
   const teinteDe = cle => (BLANCHES.includes(cle) && window.matchMedia("(max-width: 700px)").matches ? "#fff" : TEINTES[cle]);
   // Leur écran d'accueil a la couleur de son icône : l'appli la donne elle-même
   // (mon-espace-fenetre.js), et dit quand elle passe à un écran blanc.

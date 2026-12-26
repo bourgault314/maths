@@ -46,7 +46,7 @@ function refuser_trop_gros(): never
 // (outils/conversions/defi_conversions_parcours.js). Solèy (étape 3,
 // 18/12/2026) sous « soley » (outils/club_maths/soley/js/parcours.js). Mon
 // boulier (25/12/2026) sous « mon-boulier » (outils/bouliers/rekenrek/mon_boulier/parcours.js).
-const APPLIS_CONNUES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'soley', 'mon-boulier'];
+const APPLIS_CONNUES = ['defi-tables', 'coffres', 'flash-anzan', 'anzan-fois', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'soley', 'mon-boulier'];
 
 // Solèy (étape 3, 18/12/2026) : l'écriture n'est permise que si Solèy est
 // OUVERT à cet élève maintenant (lib/applis.php, soley_fermeture_de_l_eleve : le
