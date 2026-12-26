@@ -4,6 +4,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.ANZANS = ["flash-anzan", "anzan-fois"];
+globalThis.imagePrete = () => Promise.resolve();
+
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PAGE = join(racine, "_serveur/public/index.php");
 const CATALOGUE = join(racine, "_serveur/public/lib/applis.php");
@@ -59,7 +63,7 @@ test("chaque appli du catalogue a son propre dessin", () => {
   for (const cle of images) assert.ok(existsSync(new URL(`../_serveur/public/images/menu/${cle}.webp`, import.meta.url)), `l'image de « ${cle} »`);
   assert.doesNotMatch(icones, /"splat-equations":/, "l'ancienne clé est renommée « splat » (07/10/2026)");
   // (Anzan : son boulier est dessiné par boulier(), qui affiche les jours.)
-  for (const cle of cles.filter(c => c !== "flash-anzan")) {
+  for (const cle of cles.filter(c => c !== "flash-anzan" && c !== "anzan-fois")) {
     assert.ok(icones.includes(`"${cle}":`) || images.includes(cle),
       `l'appli « ${cle} » n'a ni image (IMAGES) ni dessin dans ICONES : une activité au dessin générique a l'air inachevée. `
       + `Ajoute-le dans _serveur/public/index.php.`);
@@ -77,7 +81,7 @@ test("l'ordre d'affichage du catalogue est celui décidé le 07/09/2026", () => 
   // « splat-equations » est devenu « splat » le 07/10/2026 (lot splat-suivi-3), à la même place ;
   // Coffres magiques juste après Défi tables (lot « Coffres magiques sur le suivi », 21/10/2026),
   // puis Anzan (lot « Qui voit quoi », lot 4a, 23/10/2026 : les applis de calcul mental ensemble).
-  assert.deepEqual(cles, ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "automatismes", "defi-conversions", "splat", "cours", "soley", "mon-boulier"],
+  assert.deepEqual(cles, ["defi-tables", "coffres", "flash-anzan", "anzan-fois", "defi-calcul", "automatismes", "defi-conversions", "splat", "cours", "soley", "mon-boulier"],
     "l'ordre du tableau CATALOGUE_APPLIS est l'ordre des tuiles chez l'élève");
 });
 

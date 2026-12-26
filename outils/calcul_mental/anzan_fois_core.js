@@ -189,9 +189,10 @@
     [22, SEPT, 80, [2346, 528], ...T7], [22, "feuille"], [23, SIX, 40, [528, 346], ...T6], [23, "feuille"]
   ];
 
-  // Le NUMÉRO d'une étape ne change jamais : grade × 100 + 10, 20, 30… Une
-  // étape ajoutée plus tard entre deux autres prendra un numéro entre les deux
-  // (515), et l'élève qui avait déjà réussi la suivante ne perd rien : la plus
+  // Le NUMÉRO d'une étape ne change jamais : grade × 100 + 10, 20, 30… Il est
+  // calculé d'après la place dans LIGNES : on n'ajoute une étape qu'À LA FIN d'un
+  // grade. Pour en glisser une entre deux autres, il faudrait d'abord écrire les
+  // numéros dans LIGNES et accepter 515 dans le parcours (etape) ; l'élève qui avait déjà réussi la suivante ne perd rien : la plus
   // haute étape réussie est gardée par son numéro, pas par son rang (Anzan a
   // dû convertir ses parcours deux fois pour ça).
   function construire(operation) {
@@ -281,7 +282,7 @@
     plan.forEach(([profil, combien]) => {
       for (let i = 0; i < combien; i += 1) {
         for (let essai = 0; ; essai += 1) {
-          if (essai > 3 * ESSAIS) throw new Error("Anzan × ÷ : un profil trop étroit");
+          if (essai > 8 * ESSAIS) throw new Error("Anzan × ÷ : un profil trop étroit");
           const a = hasard(rng, bas(profil.na), haut(profil.na));
           const b = hasard(rng, bas(profil.nb), haut(profil.nb));
           if (profil.ok && !profil.ok(a, b)) continue;
@@ -292,6 +293,10 @@
             if (profil.nb === 1 && (garde.b.get(b) || 0) >= 2 * paquets) continue;
             if ((garde.a.get(a) || 0) >= (profil.na === 1 ? 2 * paquets : 1)) continue;
             if (profil.zeros !== LIBRE && finitParZero(a, b) && garde.zeros >= paquets) continue;
+          } else if (essai < 5 * ESSAIS && profil.nb === 1) {
+            // Un profil étroit (sans retenue) : la règle s'assouplit d'un cran avant de céder.
+            const paquets = Math.ceil(total / 10);
+            if ((garde.b.get(b) || 0) >= 3 * paquets || (garde.a.get(a) || 0) >= 2 * paquets) continue;
           }
           garde.vus.add(cle);
           garde.b.set(b, (garde.b.get(b) || 0) + 1);
@@ -318,6 +323,9 @@
       return [...blocs[0].slice(0, 2), ...blocs[1].slice(0, 2), blocs[2][0]];
     }
     const serie = tirerPlan(e.operation, e.plan, rng);
+    // « 2 chiffres par 2, puis 5 chiffres en tout » : les deux moitiés restent,
+    // mais dans la seconde, 3 × 2 et 2 × 3 se mêlent.
+    if (e.plan.length === 3 && e.plan[0][0] === Q.c22) serie.splice(5, 5, ...melanger(serie.slice(5), rng));
     // Seuls les 5 chiffres (3 × 2 et 2 × 3), 6 et 7 chiffres se mêlent ; « 2
     // puis 3 chiffres » garde ses deux moitiés.
     const melee = [CINQ, SIX, SEPT].includes(e.plan) || e.plan.some(([p]) => p === Q.passage) ? melanger(serie, rng) : serie;

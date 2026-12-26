@@ -79,7 +79,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./anzan_fois.css?v=20261226-2">
+  <link rel="stylesheet" href="./anzan_fois.css?v=20261226-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -99,6 +99,7 @@
           </div>
           <!-- L'élève à code : la ligne de suivi, sous le titre de l'écran affiché. -->
           <p id="suivi-repere" class="suivi-repere" hidden></p>
+          <p id="avis-parcours" class="envoi hors-ligne" role="status" hidden></p>
           <div class="modes onglets" role="group" aria-label="Opération">
             <button type="button" class="onglet" data-operation="fois" aria-pressed="true"><span><b class="sig" aria-hidden="true">×</b> Multiplications</span><small>de tête, sans poser</small></button>
             <button type="button" class="onglet" data-operation="divise" aria-pressed="false"><span><b class="sig" aria-hidden="true">÷</b> Divisions</span><small>elles tombent juste</small></button>
@@ -174,7 +175,10 @@
           </div>
         </div>
         <div class="historique-corps" id="grades-liste-vue">
-          <p class="hist-compte" id="grades-compte"></p>
+          <div class="gr-tete">
+            <p class="hist-compte" id="grades-compte"></p>
+            <a class="gr-epreuves" href="./epreuves_soroban.html?epreuve=tete&amp;depuis=anzan-fois"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/></svg>Épreuves à imprimer</a>
+          </div>
           <div class="options gr-groupes trois-groupes" id="grades-groupes" role="group" aria-label="Les niveaux"></div>
           <ol class="gr-liste" id="grades-liste" aria-label="Les grades"></ol>
         </div>
@@ -280,10 +284,10 @@
     </section>
   </main>
 
-  <script src="./anzan_fois_core.js?v=20261226-2"></script>
-  <script src="./anzan_fois_parcours.js?v=20261226-2"></script>
+  <script src="./anzan_fois_core.js?v=20261226-3"></script>
+  <script src="./anzan_fois_parcours.js?v=20261226-3"></script>
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./flash_anzan_suivi.js?v=20261226-2"></script>
-  <script src="./anzan_fois.js?v=20261226-2"></script>
+  <script src="./flash_anzan_suivi.js?v=20261226-3"></script>
+  <script src="./anzan_fois.js?v=20261226-3"></script>
 </body>
 </html>

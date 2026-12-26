@@ -24,6 +24,7 @@ $versionMoteur = version_moteur('defi_tables_mon_parcours.js');
 $versionSplat = version_moteur('splat-parcours.js');
 $versionCoffres = version_moteur('coffres-parcours.js');
 $versionAnzan = version_moteur('flash_anzan_parcours.js');
+$versionAnzanFois = version_moteur('anzan_fois_parcours.js');
 $versionCalculCore = version_moteur('defi_calcul_core.js');
 $versionCalcul = version_moteur('defi_calcul_mon_parcours.js');
 // Lot « les petits problèmes » (23/12/2026) : leurs énoncés et leur tirage,
@@ -58,6 +59,7 @@ $formatCalcul = format_moteur('defi_calcul_mon_parcours.js');
 // sa lecture par version depuis sa version 2 ; sans ce format annoncé, la
 // tuile d'Anzan recevait un refus et restait vide dès le FTP.
 $formatAnzan = format_moteur('flash_anzan_parcours.js');
+$formatAnzanFois = format_moteur('anzan_fois_parcours.js');
 // Défi conversions (lot 5) : sa lecture est protégée de la même façon (version 3).
 $formatConversions = format_moteur('defi_conversions_parcours.js');
 $formatMonBoulier = format_moteur('mon_boulier_parcours.js');
@@ -369,7 +371,7 @@ try {
   .fenetre-appli.prete iframe { opacity: 1; pointer-events: auto; }
   /* L'attente : le fond de l'appli ouverte, et l'image de sa porte. */
   .fenetre-attente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100%; }
-  .fenetre-appli:is([data-cle^="defi-"], [data-cle="flash-anzan"], [data-cle="coffres"]) .fenetre-attente { background-image: radial-gradient(circle at 8% 5%, rgba(8, 168, 159, .14), transparent 26rem), radial-gradient(circle at 92% 7%, rgba(250, 204, 21, .18), transparent 24rem), linear-gradient(#fbfdff, #edf5fb); }
+  .fenetre-appli:is([data-cle^="defi-"], [data-cle="flash-anzan"], [data-cle="anzan-fois"], [data-cle="coffres"]) .fenetre-attente { background-image: radial-gradient(circle at 8% 5%, rgba(8, 168, 159, .14), transparent 26rem), radial-gradient(circle at 92% 7%, rgba(250, 204, 21, .18), transparent 24rem), linear-gradient(#fbfdff, #edf5fb); }
   @media (max-width: 700px) { .fenetre-appli:not([data-cle="soley"]) .fenetre-attente { background-image: none; } }
   .fenetre-appli[data-cle="soley"]:not(.panne) .fenetre-attente { background-image: linear-gradient(180deg, #241b4d 0%, #4a2560 40%, #a34a66 74%, #e0785a 100%); }
   .fenetre-attente img { width: 132px; height: 132px; opacity: 0; animation: attente-parait .25s ease-out .3s forwards; }
@@ -596,6 +598,7 @@ try {
   .porte svg.icone { padding: 22px; box-sizing: border-box; border-radius: 50%; background: #fff; }
   .boulier { position: relative; }
   .boulier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .boulier img + img { transform: translateX(-9.583%) scale(.88); }
   .porte-textes { display: block; max-width: 100%; margin-top: 8px; text-align: center; }
   .porte-nom { display: block; font-size: clamp(16px, 4.87vw, 19px); line-height: 1.2; font-weight: 800; letter-spacing: -.012em; color: var(--encre); }
   .porte-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; min-height: 25px;
@@ -1302,6 +1305,8 @@ try {
   // son objet dans un rond de couleur, modelé en 3D et rendu une fois pour
   // toutes (images/menu, 480 px, sources dans le dossier de travail). Une
   // appli sans image garde un petit dessin.
+  // (Les deux Anzan n'y sont pas : leur porte est un boulier, voir boulier().)
+  const ANZANS = ["flash-anzan", "anzan-fois"];
   const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley", "mon-boulier"];
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
   const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="sync">`;
@@ -1338,7 +1343,7 @@ try {
   }
   function preparerEspace() {
     if (imagesPretes.length) return;
-    const noms = [...IMAGES, "boulier", "jour-fait", "jour-vide", ...CEINTURES_3D.map(nom => `ceinture-${nom}`)];
+    const noms = [...IMAGES, "boulier-plus", "boulier-fois", "jour-fait", "jour-vide", ...CEINTURES_3D.map(nom => `ceinture-${nom}`)];
     Promise.all(noms.map(imagePrete)).then(() => {
       Object.values(JAUGES).flatMap(jauge => [jauge.avant, jauge]).filter(Boolean).forEach(({url, global}) => {
         if (window[global]) return;
@@ -1402,7 +1407,7 @@ try {
     + '<circle cx="17" cy="29" r="4"/><circle cx="29" cy="29" r="4"/></g></svg>';
 
   function icone(cle) {
-    if (cle === "flash-anzan") return boulier(0);
+    if (ANZANS.includes(cle)) return boulier(0, cle);
     if (IMAGES.includes(cle)) return image(cle, "icone");
     return Object.prototype.hasOwnProperty.call(ICONES, cle) ? ICONES[cle] : ICONE_DEFAUT;
   }
@@ -1412,11 +1417,14 @@ try {
   // 23/12/2026). L'image « boulier » montre zéro ; par-dessus, une bande par
   // tige (c, d, u) pose ses billes pour les chiffres de 1 à 9. Une seule
   // bille est rouge : la première des unités, le repère de la colonne.
-  function boulier(jours) {
+  // Les deux Anzan (26/12/2026) ont le même boulier, avec + − ou × ÷ à côté : il
+  // y est un peu plus petit et décalé, et les bandes suivent (.boulier img + img ;
+  // les dessins : _sources/anzan-icones/composer.py).
+  function boulier(jours, cle) {
     const n = Math.max(0, Math.min(999, Math.floor(Number(jours)) || 0));
     const bandes = [["c", Math.floor(n / 100)], ["d", Math.floor(n / 10) % 10], ["u", n % 10]]
       .filter(([, chiffre]) => chiffre > 0).map(([tige, chiffre]) => image(`boulier-${tige}${chiffre}`)).join("");
-    return `<span class="icone boulier">${image("boulier")}${bandes}</span>`;
+    return `<span class="icone boulier">${image(cle === "anzan-fois" ? "boulier-fois" : "boulier-plus")}${bandes}</span>`;
   }
 
   // La teinte légère du haut de la page change chaque lundi (idée de Gwenaël,
@@ -1799,6 +1807,19 @@ try {
           grade: nom(prof.grade), colonne: nom(prof.gradeColonne),
           // (23/12/2026 : le boulier de la porte affiche ce nombre.)
           jours: Number.isInteger(prof.jours) ? prof.jours : 0};
+      }
+    },
+    // Anzan × ÷ (26/12/2026) : la même porte ; le grade dit son opération.
+    "anzan-fois": {
+      url: "prof/anzan_fois_parcours.js?v=<?= htmlspecialchars($versionAnzanFois, ENT_QUOTES) ?>",
+      global: "MathsGoAnzanFoisParcours",
+      version: Number("<?= $formatAnzanFois === null ? '' : (int)$formatAnzanFois ?>") || null,
+      lecteur: (P, brut) => {
+        const resume = P.resumeTuile(brut);
+        if (resume.vide) return null;
+        const prof = P.resumeProf(brut);
+        const nom = operation => (prof.parMode[operation].grade ? `${P.signe(operation)} ${P.nomGrade(prof.parMode[operation].grade)}` : "");
+        return {lignes: [{texte: resume.texte, bonus: ""}], texte: resume.texte, grade: nom("fois"), colonne: nom("divise"), jours: prof.jours};
       }
     },
     // Défi calcul (lot 2b, 31/10/2026, planche validée par Gwenaël) : une
@@ -2212,13 +2233,13 @@ try {
       if (!fait.length) fait.push("Des conversions");
       const n = somme("gagnees");
       if (n) gagne.push(pluriel(n, "étoile gagnée", "étoiles gagnées"));
-    } else if (cle === "flash-anzan") {
+    } else if (ANZANS.includes(cle)) {
       const score = scoreDuJour(lignes, "justes", "calculs", "calcul");
       fait.push(score || "Des calculs");
       // Le dernier passage réussi du jour : un grade, ou l'une de ses étapes.
       const passages = lignes.filter(l => l.mode === "grade" && l.reussi === 1 && nombreSur(l.grade));
       const l = passages[passages.length - 1];
-      const nom = l && typeof P.nomGrade === "function" ? P.nomGrade(l.grade) : "";
+      const nom = l && typeof P.nomGrade === "function" ? `${cle === "anzan-fois" ? `${P.signe(P.operationDuGrade(l.grade))} ` : ""}${P.nomGrade(l.grade)}` : "";
       if (nom) gagne.push(nombreSur(l.sur) > 1 && nombreSur(l.etape) < l.sur ? `${nom} : étape ${l.etape} réussie` : `${nom} réussi`);
     } else if (cle === "splat") {
       const series = somme("series");
@@ -2342,7 +2363,8 @@ try {
     espace.jours.sort();
     jauges[CLE_ESPACE] = espace;
     // Les chiffres du boulier de CET élève, prêts avant le dessin.
-    if (jauges["flash-anzan"]) await Promise.all((boulier(jauges["flash-anzan"].jours).match(/boulier-[cdu][1-9]/g) || []).map(imagePrete));
+    await Promise.all(ANZANS.filter(cle => jauges[cle])
+      .flatMap(cle => boulier(jauges[cle].jours, cle).match(/boulier-[cdu][1-9]/g) || []).map(imagePrete));
     return jauges;
   }
 
@@ -2404,7 +2426,7 @@ try {
 
   // Le dessin d'une porte pour CET élève : son boulier compte ses jours.
   function dessinDePorte(cle, jauge) {
-    return cle === "flash-anzan" ? boulier(jauge && jauge.jours) : icone(cle);
+    return ANZANS.includes(cle) ? boulier(jauge && jauge.jours, cle) : icone(cle);
   }
 
   // La ligne sous le nom : UNE information, avec sa petite image. Rien pour
@@ -2443,8 +2465,10 @@ try {
       const niveau = Math.max(...[jauge.niveauGagne, jauge.niveau].map(n => (Number.isInteger(n) ? n : 0)));
       return niveau > 0 ? ecrire(`Niveau ${niveau}`) : ligne;
     }
-    if (cle === "flash-anzan") {
+    if (ANZANS.includes(cle)) {
       const jours = Number.isInteger(jauge.jours) && jauge.jours > 0 ? `${jauge.jours} jour${jauge.jours > 1 ? "s" : ""}` : "";
+      // × ÷ : les deux grades, s'il y en a deux (le boulier dit déjà les jours).
+      if (cle === "anzan-fois" && texteCourt(jauge.grade) && texteCourt(jauge.colonne)) return ecrire(`${texteCourt(jauge.grade)} · ${texteCourt(jauge.colonne)}`);
       const grade = texteCourt(jauge.grade) || texteCourt(jauge.colonne);
       return ecrire([grade, jours].filter(Boolean).join(" · "), "", jours ? " d’entraînement" : "");
     }

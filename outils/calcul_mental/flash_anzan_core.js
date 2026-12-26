@@ -1120,7 +1120,14 @@
 
   function tirerSeance(reglages, rng) {
     if (reglages && etape(reglages.etape)) return tirerEtape(reglages.etape, rng, reglages.calculs);
-    return Array.from({length: reglages.calculs}, () => tirerCalcul(reglages, rng));
+    // Pas deux fois le même calcul, tant que le réglage en a assez d'autres.
+    const vus = new Set();
+    return Array.from({length: reglages.calculs}, () => {
+      let calcul = tirerCalcul(reglages, rng);
+      for (let essai = 0; essai < REDITES_MAX && vus.has(cleDuCalcul(calcul)); essai += 1) calcul = tirerCalcul(reglages, rng);
+      vus.add(cleDuCalcul(calcul));
+      return calcul;
+    });
   }
 
   // Un Flash interrompu (onglet caché) reprend avec un AUTRE calcul : l'élève

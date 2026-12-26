@@ -188,7 +188,7 @@ test("une case abîmée ou trafiquée ne casse rien et ne donne rien", () => {
 test("la page : ses scripts, chaque élément cherché existe, aucun texte ne passe par innerHTML", () => {
   const page = lire("anzan_fois.html");
   const js = lire("anzan_fois.js");
-  for (const f of ["anzan_fois_core.js", "anzan_fois_parcours.js", "anzan_fois.js", "anzan_fois.css"]) assert.match(page, new RegExp(`\\./${f.replace(".", "\\.")}\\?v=20261226-2`));
+  for (const f of ["anzan_fois_core.js", "anzan_fois_parcours.js", "anzan_fois.js", "anzan_fois.css"]) assert.match(page, new RegExp(`\\./${f.replace(".", "\\.")}\\?v=20261226-3`));
   for (const [, id] of js.matchAll(/\$\("([\w-]+)"\)/g)) assert.ok(page.includes(`id="${id}"`), id);
   const ids = [...page.matchAll(/ id="([\w-]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length, "pas d'identifiant en double");

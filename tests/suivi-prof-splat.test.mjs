@@ -6,6 +6,9 @@ import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 import { reglerRejoue, Noeud as NoeudBanc, caseDe, cocher, caseNumero, lignesPlus, titres, laisser } from "./suivi-regler-banc.mjs";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.estAnzan = cle => cle === "flash-anzan" || cle === "anzan-fois";
+
 // Lot « splat-suivi-4 » (08/10/2026) — SPLAT! dans « Ma classe ».
 //
 // La page prof montre une activité à la fois : un choix « Défi tables |
@@ -374,7 +377,7 @@ test("APPLIS : ce que la page sait montrer est disponible au catalogue, proposé
   // Défi calcul (lot 2b, 31/10/2026) après Anzan, comme au catalogue.
   // L'appli Cours (lot « cours-appli », 08/11/2026) après SPLAT!, comme au catalogue.
   // Solèy (étape 3, 18/12/2026) en dernier, comme au catalogue.
-  assert.deepEqual(APPLIS.map(a => a.cle), ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "defi-conversions", "splat", "cours", "soley", "mon-boulier"]);
+  assert.deepEqual(APPLIS.map(a => a.cle), ["defi-tables", "coffres", "flash-anzan", "anzan-fois", "defi-calcul", "defi-conversions", "splat", "cours", "soley", "mon-boulier"]);
   APPLIS.forEach(appli => {
     const entree = catalogue.slice(catalogue.indexOf(`'${appli.cle}' => [`));
     const bloc = entree.slice(0, entree.indexOf("\n    ],"));

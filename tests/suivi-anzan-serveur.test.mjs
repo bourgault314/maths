@@ -12,19 +12,19 @@ const catalogue = lire("_serveur/public/lib/applis.php");
 const espace = lire("_serveur/public/index.php");
 
 test("l'API élève accepte « flash-anzan », et le professeur peut le proposer à une classe ou le donner à un élève", () => {
-  assert.match(lire("_serveur/public/api/parcours.php"), /const APPLIS_CONNUES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'soley', 'mon-boulier'\];/,
+  assert.match(lire("_serveur/public/api/parcours.php"), /const APPLIS_CONNUES = \['defi-tables', 'coffres', 'flash-anzan', 'anzan-fois', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'soley', 'mon-boulier'\];/,
     "sans « flash-anzan » ici, le premier envoi de l'appli répondrait « 400 Application inconnue »");
-  assert.match(lire("_serveur/public/api/prof.php"), /const APPLIS_PROPOSABLES = \['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours', 'soley', 'mon-boulier'\];/,
+  assert.match(lire("_serveur/public/api/prof.php"), /const APPLIS_PROPOSABLES = \['defi-tables', 'coffres', 'flash-anzan', 'anzan-fois', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours', 'soley', 'mon-boulier'\];/,
     "« Ce que voit Rania » et « Activités de la classe » passent par cette liste");
   const cles = [...catalogue.matchAll(/^\s{4}'([a-z0-9-]+)' => \[$/gm)].map(m => m[1]);
-  assert.deepEqual(cles, ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "automatismes", "defi-conversions", "splat", "cours", "soley", "mon-boulier"],
+  assert.deepEqual(cles, ["defi-tables", "coffres", "flash-anzan", "anzan-fois", "defi-calcul", "automatismes", "defi-conversions", "splat", "cours", "soley", "mon-boulier"],
     "Anzan juste après Coffres : les applis de calcul mental ensemble, dans l'ordre du catalogue du site");
 });
 
 test("la tuile de Mon espace : le soroban comme dessin, et une ligne « N calculs · M jours d'entraînement » lue par le moteur", () => {
   // (23/12/2026 : le boulier est vivant, il affiche les jours d'entraînement ;
   // ses billes sont jouées dans suivi-menu-eleves.test.mjs.)
-  assert.match(espace, /if \(cle === "flash-anzan"\) return boulier\(0\);/, "Anzan a son dessin (sinon : les quatre points par défaut)");
+  assert.match(espace, /if \(ANZANS\.includes\(cle\)\) return boulier\(0, cle\);/, "Anzan a son dessin (sinon : les quatre points par défaut)");
   const jauges = espace.slice(espace.indexOf("  const JAUGES = {"), espace.indexOf("  const moteursEnCours = {};"));
   assert.match(jauges, /"flash-anzan": \{\s*url: "prof\/flash_anzan_parcours\.js\?v=<\?= htmlspecialchars\(\$versionAnzan, ENT_QUOTES\) \?>",\s*global: "MathsGoFlashAnzanParcours",/);
   assert.match(jauges, /const resume = P\.resumeTuile\(brut\);\s*if \(resume\.vide\) return null;/,

@@ -422,6 +422,9 @@
     /* « ● Envoyé à ton professeur » sous le résumé de la séance (planche 3
        du 22/10/2026) ; orange quand rien n'est encore parti. */
     .envoi { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--teal); font-weight: 850; font-size: .82rem; }
+    .envoi[hidden] { display: none; }
+    #avis-parcours { display: flex; justify-content: center; margin: 2px 0 8px; text-align: center; }
+    #avis-parcours[hidden] { display: none; }
     .envoi::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #08aaa5; flex: 0 0 auto; }
     .envoi.hors-ligne { color: #8a4c0a; }
     .envoi.hors-ligne::before { background: #d9822b; }
@@ -445,6 +448,16 @@
     /* « Effacer mon historique » (06/11/2026) : le visiteur SANS code
        seulement, discret sous la liste ; la question se pose à sa place
        (« Effacer » en rouge, « Garder » à côté), comme dans Défi tables. */
+    /* Le lien vers les épreuves : sous la liste au téléphone ; à côté du texte sur grand écran, où la liste remplit la hauteur. */
+    #grades-liste-vue:not([hidden]) { display: flex; flex-direction: column; }
+    .gr-tete { display: contents; }
+    .gr-epreuves { order: 9; display: flex; align-items: center; justify-content: center; gap: 7px; width: fit-content; min-height: 44px; margin: 6px auto -8px; padding: 0 12px; color: var(--blue); font-weight: 850; font-size: .92rem; text-decoration: none; }
+    .gr-epreuves:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .gr-epreuves svg { width: 19px; height: 19px; }
+    @media (min-width: 1024px) {
+      .gr-tete { display: flex; align-items: center; justify-content: center; gap: 6px; }
+      .gr-epreuves { min-height: 0; margin: 2px 0 0; }
+    }
     .lien-effacer { display: block; margin: 18px auto 0; padding: 10px 12px; min-height: 44px; border: 0; background: none;
                     color: var(--muted); font: inherit; font-weight: 800; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .hist-confirm { margin: 16px auto 0; width: 100%; max-width: 420px; padding: 14px; border: 2px solid #cfe2ed; border-radius: 16px; background: #f8fcff; text-align: center; }
@@ -672,7 +685,7 @@
     .colonne .mil, .suite .mil { margin-left: .22em; }
     #grades-groupes[hidden] + .gr-liste { margin-top: 12px; }
     /* 13 lignes au lieu de 10 : sur un ordinateur à écran court, la page ne
-       se réduit pas sous × 0,75 ; des lignes un peu moins hautes font tenir
+       se réduit pas sous × 0,72 ; des lignes un peu moins hautes font tenir
        le cadre entier (1280 × 720, 1536 × 730). */
     @media (min-width: 1024px) and (max-height: 820px) {
       #grades-groupes[hidden] + .gr-liste .gr-ligne { min-height: 56px; }
@@ -934,7 +947,7 @@
     }
     /* Ordinateur à écran court (portable 1366 × 768, 1024 × 600) : le cadre
        se resserre pour tenir sans réduire les boutons sous 44 px. La
-       réduction (× 0,75 au plus) ne reste qu'en dernier recours. */
+       réduction (× 0,72 au plus) ne reste qu'en dernier recours. */
     @media (min-width: 1024px) and (max-height: 820px) {
       .shell { padding: 10px 0; }
       .panel { --bandeau-haut: 12px; --rangee-h: 50px; }
@@ -1021,6 +1034,7 @@
                tous les autres. Elle suit l'écran affiché (réglages ou
                historique) : placerRepere(). -->
           <p id="suivi-repere" class="suivi-repere" hidden></p>
+          <p id="avis-parcours" class="envoi hors-ligne" role="status" hidden></p>
           <div class="modes onglets" role="group" aria-label="Mode">
             <button type="button" class="onglet" data-mode="flash" aria-pressed="true">⚡ Flash<small>un nombre à la fois</small></button>
             <button type="button" class="onglet" data-mode="colonne" aria-pressed="false">📝 Colonne<small>tous les nombres écrits</small></button>
@@ -1149,7 +1163,10 @@
           </div>
         </div>
         <div class="historique-corps" id="grades-liste-vue">
-          <p class="hist-compte" id="grades-compte">10 calculs en Flash · réussi à 7 sur 10</p>
+          <div class="gr-tete">
+            <p class="hist-compte" id="grades-compte">10 calculs en Flash · réussi à 7 sur 10</p>
+            <a class="gr-epreuves" href="./epreuves_soroban.html?epreuve=tete&amp;depuis=anzan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/></svg>Épreuves à imprimer</a>
+          </div>
           <!-- Lot « grades-estampe » : dès la première carte gagnée, dire qu'elle se touche. -->
           <p class="gr-indice" id="grades-indice" hidden>Touche une carte pour la revoir en grand</p>
           <div class="options gr-groupes" id="grades-groupes" role="group" aria-label="Les niveaux"></div>
@@ -1309,12 +1326,12 @@
     </div>
   </div>
 
-  <script src="./flash_anzan_core.js?v=20261226-3"></script>
+  <script src="./flash_anzan_core.js?v=20261226-4"></script>
   <!-- Le parcours de l'élève (moteur partagé avec le serveur de suivi) et l'habillage du suivi de
        classe (bloc, pastille, garde) : lot « Qui voit quoi », lot 4a, 23/10/2026 -->
-  <script src="./flash_anzan_parcours.js?v=20261226-1"></script>
+  <script src="./flash_anzan_parcours.js?v=20261226-2"></script>
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./flash_anzan_suivi.js?v=20261226-2"></script>
+  <script src="./flash_anzan_suivi.js?v=20261226-3"></script>
   <script>
     (function () {
       "use strict";
@@ -1753,6 +1770,8 @@
         seance.idSuivi = suiviActif() ? PARCOURS.idLibre(SUIVI.lire(), 0) : 0;
         seance.ordreSuivi = 0; // donnés à la première note, gardés ensuite (voir noterSeanceSuivi)
         seance.jourSuivi = "";
+        if (SUIVI) SUIVI.parcoursChange(seance, true);
+        $("avis-parcours").hidden = true;
         $("ecran-reglages").hidden = true;
         $("ecran-historique").hidden = true;
         $("ecran-grades").hidden = true;
@@ -1966,6 +1985,7 @@
         $("zone-rep").hidden = false;
         $("vue-jeu").classList.add("avec-reponse");
         tailleColonne();
+        $("scene").scrollTop = 0; // la colonne d'avant avait pu défiler
         if (seance.reglages.limite) lancerChrono(seance.reglages.limite);
         // Le passage d'une étape chronométrée : un seul chrono pour les dix
         // calculs, lancé au premier (un entraînement n'en a pas).
@@ -2144,7 +2164,7 @@
         if (seance.debutCalcul) seance.duree += performance.now() - seance.debutCalcul;
         seance.debutCalcul = 0;
         seance.resultats.push({calcul, ecrit, juste, tempsEcoule: Boolean(tempsEcoule), passe: Boolean(passe), revus: seance.revus});
-        noterSeanceSuivi();
+        if (!noterSeanceSuivi()) return;
         if (seance.chrono) { window.cancelAnimationFrame(seance.chrono); seance.chrono = null; }
         if (tempsEcoule) {
           $("chrono").style.setProperty("--reste", "0");
@@ -2231,7 +2251,7 @@
           const examen = e && e.chrono && !e.feuille ? `. À l’examen\u00a0: ${CORE.texteChrono(Math.round(e.chrono * faits / e.calculs))}.` : "";
           $("fin-temps").textContent = `⏱ ${CORE.texteChrono(Math.max(1, Math.round(seance.duree / 1000)))} pour ${faits}\u00a0calcul${faits > 1 ? "s" : ""}${examen}`;
         }
-        noterSeanceSuivi();
+        if (!noterSeanceSuivi()) return;
         majEnvoi();
         const passage = seance.mode === "grade";
         $("vue-fin").classList.toggle("passage", passage);
@@ -2375,8 +2395,17 @@
       // la séance du visiteur est notée de la même façon dans la case « sans
       // code » de l'appareil (voir caseVisiteur) — jamais envoyée.
       function noterSeanceSuivi() {
-        if (!suiviActif()) { noterSeanceVisiteur(); return; }
-        if (!seance.resultats.length) return;
+        if (!suiviActif()) { noterSeanceVisiteur(); return true; }
+        if (!seance.resultats.length) return true;
+        // Le professeur a changé le parcours pendant la séance : elle s'arrête là.
+        SUIVI.lire();
+        if (SUIVI.parcoursChange(seance)) {
+          versReglages();
+          $("avis-parcours").textContent = SUIVI.AVIS_CHANGE;
+          $("avis-parcours").hidden = false;
+          ajusterEchelle();
+          return false;
+        }
         if (!seance.idSuivi) seance.idSuivi = PARCOURS.idLibre(SUIVI.lire(), 0);
         const justes = seance.resultats.filter(r => r.juste).length;
         SUIVI.client.noterUneSeance({
@@ -2391,8 +2420,10 @@
         // L'ordre que la séance a reçu : redonné à chaque note, pour qu'elle le
         // garde même si une fusion l'a fait sortir du parcours entre-temps.
         garderOrdre(SUIVI.client.parcours);
+        return true;
       }
       function garderOrdre(parcours) {
+        if (seance.ordreSuivi) return;
         const ordre = PARCOURS.ordreDeId(parcours, seance.idSuivi);
         if (ordre) {
           seance.ordreSuivi = ordre;
@@ -2557,7 +2588,7 @@
           milieu.append(mode, details);
           const score = document.createElement("span");
           score.className = "hist-score";
-          score.textContent = `${s.score}/${s.faits}`;
+          score.textContent = `${s.score}/${s.feuille ? s.calculs : s.faits}`;
           if (s.arretee) {
             const arretee = document.createElement("small");
             arretee.textContent = "arrêtée";
@@ -3533,7 +3564,7 @@
 
       // -----------------------------------------------------------------
       // Sur ordinateur, l'écran des réglages tient entier dans la fenêtre :
-      // réduit jusqu'à × 0,75 s'il le faut, jamais agrandi (comme Défi
+      // réduit jusqu'à × 0,72 s'il le faut, jamais agrandi (comme Défi
       // tables). En séance, le cadre prend la hauteur de l'écran : ×1.
       // -----------------------------------------------------------------
       // -----------------------------------------------------------------
@@ -3577,7 +3608,7 @@
         };
         let z = 1;
         if (!tient(1)) {
-          let bas = 0.75, haut = 1;
+          let bas = 0.72, haut = 1;
           if (!tient(bas)) z = bas;
           else {
             while (haut - bas > 0.005) {
@@ -3594,7 +3625,7 @@
       // la taille du Flash est refaite au calcul suivant, jamais pendant
       // qu'un nombre s'affiche ; la colonne est recalculée tout de suite.
       function surRedimension() {
-        if (seance.phase === "reponse" && seance.mode === "colonne") tailleColonne();
+        if (seance.phase === "reponse" && !$("colonne").hidden) tailleColonne();
       }
       window.addEventListener("resize", () => { ajusterEchelle(); surRedimension(); });
       // Les polices arrivent après le premier dessin : on remesure.

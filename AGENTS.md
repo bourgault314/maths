@@ -463,6 +463,14 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
   avancée (le plus de travail fait, puis le meilleur score, puis le plus petit
   ordre, puis un choix fixe sur le texte : le même dans les deux sens). Jamais « une copie entière
   remplace l'autre ».
+- Relecture GPT du 26/12/2026 (Anzan et Anzan × ÷ seulement, pour l'instant) :
+  au moment d'écrire la case, on la RELIT et on la fusionne (`sauverCase` : un
+  autre onglet a pu avancer) ; une mémoire pleine ne vide jamais un parcours
+  connu (`caseRefusee`) ; deux séances différentes au même identifiant restent
+  deux (`uneParSeance`) ; une séance récente par son ordre OU par son jour reste
+  sous la borne (`lesPlusRecentes` : le seul endroit où le jour compte) ; une
+  séance commencée avant une restauration du professeur s'arrête
+  (`parcoursChange`) ; du travail jamais envoyé attend un an, pas 90 jours.
 - La **borne** (les N derniers gardés) se prend APRÈS le tri dans l'ordre du
   temps ; un ordre arrivé à la borne des entiers fait d'abord resserrer les
   ordres 1, 2, 3… (sinon tout ce qui suit est jeté à l'entrée).
@@ -584,7 +592,7 @@ fusion, pas encore branché au serveur de suivi), la page `anzan_fois.js` et
 `anzan_fois.css`. Le barème et ses sources : `_sources/anzan-fois-bareme/PRECISIONS.md`.
 
 - Le numéro d'une étape (grade × 100 + 10, 20, 30…) ne change jamais ; une étape
-  ajoutée prend un numéro libre entre deux autres.
+  ne s'ajoute qu'à la fin d'un grade.
 - `?visite=1` ouvre tout et n'enregistre rien.
 - **Le suivi** (`anzan-fois` au catalogue du serveur) : `_serveur/public/prof/anzan_fois_parcours.js` est la
   copie octet pour octet de `anzan_fois_parcours.js`. L'habillage (la ligne « ● Suivi », la pastille, la garde) est
@@ -600,6 +608,8 @@ fusion, pas encore branché au serveur de suivi), la page `anzan_fois.js` et
 corrigé. Moteur `epreuves_soroban_core.js`, page `epreuves_soroban.js`, sources
 `_sources/epreuves-soroban/PRECISIONS.md`. Un numéro de feuille donne toujours la même feuille : ne pas toucher au
 tirage sans le vouloir. Rien n'est enregistré. On écrit « soroban », pas « boulier ».
+On y vient aussi par un lien de l'écran « Les grades » des deux Anzan (`?depuis=anzan` ou `anzan-fois`) : la flèche
+ramène alors à l'appli, jamais au site. Pas d'icône à part dans Mon espace (Gwenaël : « trois, c'est trop »).
 
 ## Titres pour Google (depuis le 25/12/2026)
 

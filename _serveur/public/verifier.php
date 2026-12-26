@@ -593,6 +593,17 @@ if ($autorise) {
         }
         return "en place (" . implode(', ', $morceaux) . ")";
     });
+    // Anzan × ÷ (26/12/2026) : son moteur et ses deux dessins de porte.
+    verif($lignes, "Anzan × ÷ servi localement", function () {
+        $chemin = __DIR__ . '/prof/anzan_fois_parcours.js';
+        if (!is_file($chemin) || !str_contains((string)file_get_contents($chemin), 'MathsGoAnzanFoisParcours')) {
+            throw new RuntimeException("prof/anzan_fois_parcours.js absent ou d'une autre appli : à déposer (copie de outils/calcul_mental/anzan_fois_parcours.js du dépôt).");
+        }
+        foreach (['boulier-plus.webp', 'boulier-fois.webp'] as $image) {
+            if (!is_file(__DIR__ . '/images/menu/' . $image)) throw new RuntimeException("images/menu/$image absent : à déposer.");
+        }
+        return "en place (empreinte " . substr(md5_file($chemin), 0, 10) . ")";
+    });
     // Lot 7 (03/09/2026) : le logo et les icônes sont servis d'ici, la
     // politique de contenu n'accepte plus d'image d'un autre domaine. S'ils
     // manquent, les deux pages s'affichent sans logo et sans favicon.

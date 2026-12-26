@@ -20,6 +20,9 @@ import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname, join} from "node:path";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.ANZANS = ["flash-anzan", "anzan-fois"];
+
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = chemin => readFileSync(join(racine, chemin), "utf8");
 const page = lire("_serveur/public/index.php");
@@ -129,7 +132,7 @@ function laPorte(cle, jauge, window = {}) {
 }
 
 test("une porte jamais ouverte : son dessin et son nom, rien dessous (sauf Solèy, un jeu, qui dit ce qu'on y fait)", () => {
-  for (const cle of ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "splat"]) {
+  for (const cle of ["defi-tables", "coffres", "flash-anzan", "anzan-fois", "defi-calcul", "splat"]) {
     const {dit, porte} = laPorte(cle, null);
     assert.equal(dit, "", `${cle} : choix de Gwenaël du 21/11, rien sous le nom`);
     assert.equal(porte.dataset.cle, cle);

@@ -79,8 +79,8 @@ du Flash sont donc décalés d'un rang, à partir de là, par rapport au barème
   (10 à 4 chiffres, 10 à 6, 10 à 8). Le barème révisé demandait 24 sur 30 à
   partir d'un format qui changeait ; on a gardé la vraie feuille et ses scores
   (10, 12, 14, 16, 18, 20, 22, 24, 26, 29 justes). La feuille et ses 4 minutes
-  ont été lues sur shuzan.jp ; la table des scores par dan vient de Kani Math,
-  qui cite la fédération : nous ne l'avons pas retrouvée sur le site japonais.
+  ont été lues sur shuzan.jp, la table des scores par dan aussi :
+  https://www.shuzan.jp/kentei/dani/ (retrouvée par la relecture du 26/12/2026).
   Avant la feuille, des étapes de 10 calculs montent en largeur puis en
   vitesse, jamais plus vite (à 8 % près) que ce que demande la feuille du même
   dan. Dans chaque dizaine : 6 additions, 4 calculs avec 4 nombres enlevés.

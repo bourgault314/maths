@@ -234,7 +234,7 @@ test("ancien moteur, une vieille copie qui revient après 15 jours : rien ne se 
 });
 
 test("ancien moteur, la borne : une version 1 de 500 séances où les passages sont sortis garde son rang converti ; ses passages convertis comptent AVANT la borne", () => {
-  const plein = v1({etapeFlash: 25, seances: {"1": seanceV1("grade", 126, 10, 9, 1, 1)}});
+  const plein = v1({etapeFlash: 25, seances: {"1": seanceV1("grade", 126, 10, 9, 1, 1, "2026-11-19")}});
   for (let i = 2; i <= 502; i += 1) plein.seances[String(i)] = ["2026-11-20", "flash", "plus", 2, 3, 10, 8, 10, 1, 1, 10 + i, i];
   const p = PARCOURS.normaliser(plein);
   assert.equal(Object.keys(p.seances).length, PARCOURS.SEANCES_MAX);

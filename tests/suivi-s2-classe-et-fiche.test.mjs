@@ -24,6 +24,9 @@ import {fileURLToPath} from "node:url";
 import {dirname, join} from "node:path";
 import {createRequire} from "node:module";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.estAnzan = cle => cle === "flash-anzan" || cle === "anzan-fois";
+
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = chemin => readFileSync(join(racine, chemin), "utf8");
 const page = lire("_serveur/public/prof/index.php");

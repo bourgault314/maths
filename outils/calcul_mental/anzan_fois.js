@@ -146,6 +146,8 @@
     seance.acquisAvant = PARCOURS.acquis(parcours, seance.operation);
     seance.id = PARCOURS.idLibre(parcours);
     seance.place = null;
+    if (SUIVI) SUIVI.parcoursChange(seance, true);
+    $("avis-parcours").hidden = true;
     $("envoi-fin").hidden = true;
     $("passer").hidden = !(mode === "grade" && e.feuille);
     $("rangee-valider").classList.toggle("avec-revoir", !$("passer").hidden);
@@ -316,16 +318,24 @@
     seance.duree += performance.now() - seance.debut;
     seance.limite = 0;
     seance.resultats.push({calcul: seance.calculs[seance.index], ...resultat});
-    noter();
+    if (!noter()) return;
     if (seance.mode === "grade") { suivant(); return; }
     seance.phase = "correction";
     montrerCorrection(seance.resultats[seance.resultats.length - 1]);
   }
+  // Faux si la séance s'arrête là : le professeur a changé le parcours.
   function noter() {
     relire();
+    if (SUIVI && SUIVI.parcoursChange(seance)) {
+      versReglages();
+      $("avis-parcours").textContent = SUIVI.AVIS_CHANGE;
+      $("avis-parcours").hidden = false;
+      return false;
+    }
     garder(PARCOURS.noterSeance(parcours, {...seance.place, id: seance.id, mode: seance.mode, operation: seance.operation, reglages: seance.reglages, etape: seance.etape,
       faits: seance.resultats.length, score: seance.resultats.filter(r => r.juste).length}));
-    seance.place = PARCOURS.placeDeId(parcours, seance.id) || seance.place;
+    seance.place = seance.place || PARCOURS.placeDeId(parcours, seance.id);
+    return true;
   }
   function suivant() {
     seance.index += 1;

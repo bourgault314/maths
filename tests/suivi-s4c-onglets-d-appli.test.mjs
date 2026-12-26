@@ -25,6 +25,10 @@ import {fileURLToPath} from "node:url";
 import {dirname, join} from "node:path";
 import {createRequire} from "node:module";
 
+// Anzan × ÷ (26/12/2026) : ce que les morceaux de page joués ici lisent hors d'eux.
+globalThis.estAnzan = cle => cle === "flash-anzan" || cle === "anzan-fois";
+globalThis.parcoursAnzanAppli = "flash-anzan";
+
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const exiger = createRequire(import.meta.url);
 const page = readFileSync(join(racine, "_serveur/public/prof/index.php"), "utf8");
@@ -47,7 +51,9 @@ function blocDepuis(source, position) {
 function fonction(nom, source = script) {
   const m = new RegExp(`(?:async )?function ${nom}\\(`).exec(source);
   assert.ok(m, `la source doit définir ${nom}()`);
-  return blocDepuis(source, m.index);
+  const lu = blocDepuis(source, m.index);
+  // (26/12/2026) Deux Anzan : le moteur se choisit par appli ; ici, celui d'Anzan.
+  return lu.includes("moteurAnzan(") ? `var moteurAnzan = () => ANZAN;\n${lu}` : lu;
 }
 function constante(nom, source = script) {
   const debut = source.indexOf(`const ${nom} = `);
@@ -362,6 +368,7 @@ test("3 — Anzan, la fiche : Toutes · Flash · Colonne · Grades (les modes pr
   const f = new Function("document", "$", "ANZAN", "classe", `
     let parcoursAnzanEleve = null, parcoursAnzanAffiches = 10, parcoursAnzanFiltre = null;
     ${constante("FILTRES_ANZAN")}
+const filtresAnzan = () => FILTRES_ANZAN;
     ${["el", "prenomCourt", "seElide", "deNom", "jourAnzan", "reglagesAnzan", "modeAnzan", "parcoursAnzanDe", "ouvrirParcoursAnzan",
       "plusDeSeancesAnzan", "dessinerParcoursAnzan", "fermerParcoursAnzan"].map(n => fonction(n)).join("\n")}
     function quitterImpressions() {}
@@ -385,7 +392,7 @@ test("3 — Anzan, la fiche : Toutes · Flash · Colonne · Grades (les modes pr
   const vu = f.parcoursAnzanDe(eleve, new Date("2026-11-08T08:00:00Z"), 3, "flash");
   assert.equal(vu.note, "Les 3 dernières, sur 7.");
   assert.equal(vu.reste, 4);
-  assert.match(fonction("imprimerParcoursAnzan"), /parcoursAnzanDe\(eleve, undefined, parcoursAnzanAffiches, parcoursAnzanFiltre\)/, "on imprime ce que montre la fiche");
+  assert.match(fonction("imprimerParcoursAnzan"), /parcoursAnzanDe\(eleve, undefined, parcoursAnzanAffiches, parcoursAnzanFiltre, parcoursAnzanAppli\)/, "on imprime ce que montre la fiche");
   // L'élève suivant (‹ ›) : ses séances repartent à Toutes ; fermée puis rouverte aussi.
   f.ouvrirParcoursAnzan(Object.assign({}, eleve, {id: 5, prenom: "Lina"}));
   assert.equal(f.filtre(), null, "un autre élève : Toutes");

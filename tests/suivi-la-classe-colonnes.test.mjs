@@ -20,7 +20,7 @@ function colonnes(memoire = {}) {
     ${["lireColonnes", "colonnesDeLaVue", "choisirColonne"].map(fonction).join("")}
     return {colonnesDeLaVue, choisirColonne};`)(localStorage, () => {}, {demander() {}});
 }
-const TOUT = ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "defi-conversions", "splat", "soley"];
+const TOUT = ["defi-tables", "coffres", "flash-anzan", "anzan-fois", "defi-calcul", "defi-conversions", "splat", "soley"];
 
 test("au départ : Défi tables, Défi calcul, Défi conversions, Coffres (24/12/2026) ; une classe qui en a moins montre ce qu'elle a", () => {
   assert.deepEqual(colonnes().colonnesDeLaVue(TOUT), ["defi-tables", "defi-calcul", "defi-conversions", "coffres"]);
