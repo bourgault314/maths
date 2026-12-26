@@ -429,6 +429,9 @@ test("le nombre du jour : sa carte et ses boîtes se rangent, se relisent et se 
   assert.equal(etatDe(jouee(P.creer(), [jour, false], [jour, false, 20])), 1, "deux fois le même jour : une seule");
   // Le deuxième échec de la journée prend son heure : il passe après une réussite faite entre les deux sur l'autre appareil.
   assert.equal(etatDe(P.fusionner(jouee(P.creer(), [jour, false], [jour, false, 20]), jouee(P.creer(), [jour, true, 10]))), 1);
+  // Ratée avant minuit, réussie juste après sur la même carte : c'est la réussite qui reste.
+  const nuit = jouee(P.creer(), [jour, false, 11 * 60 + 59]);
+  assert.equal(etatDe(P.fusionner(nuit, P.noterCarte(nuit, 1, { ...garde, r: { [boite]: [jour, 0, 0, jour + 1] } }, midi + 12 * 3600000 + 20000, boite))), 0);
   // Une écriture illisible : la case est faite, le jour compte, la boîte n'a pas bougé.
   const illisible = P.noterCarte(P.creer(), 1, { ...garde, e: ["montre", "", "", ""], r: {} }, midi);
   assert.deepEqual([illisible.boites, Object.keys(illisible.carnet)], [undefined, [String(jour)]]);
@@ -512,7 +515,7 @@ test("un lien expiré ne montre rien de ce que l'appareil garde à un autre, et 
     memoire.noterEvaluation({ t: Date.now(), c: 0, p: 10, e: "lis-chiffres", s: 8, q: E.tirer(E.pour(0, 10, M.LIRE)[0], [], hasard(2)).map((s) => E.ligne(s, null)) });
   };
   jouer();
-  const cles = ["mathsgo-mon-boulier-journal", "mathsgo-mon-boulier-evaluations", "mathsgo-mon-boulier-jour"];
+  const cles = ["mathsgo-mon-boulier-journal", "mathsgo-mon-boulier-evaluations", "mathsgo-mon-boulier-jour", "mathsgo-mon-boulier"];
   const garde = () => cles.map((c) => appareil.getItem(c));
   const avant = garde();
   assert.ok(avant[0] && avant[1]);
@@ -522,8 +525,15 @@ test("un lien expiré ne montre rien de ce que l'appareil garde à un autre, et 
   jouer();
   assert.equal(memoire.reponses().length, 1, "elle joue, le temps de la visite");
   memoire.toutEffacer();
+  memoire.garderReglages({ classe: 2 });
   assert.deepEqual(garde(), avant);
   client.entreeRefusee = null;
   repere();
   assert.deepEqual([memoire.reponses().length, memoire.evaluations().length], [1, 1], "le visiteur retrouve les siennes");
+  // Sa première erreur ne ramène pas la dernière réponse de l'élève.
+  const serie = M.nouvelleSerie(10, hasard(4), { activite: M.LIRE, porte: "chiffres" });
+  const faux = (serie.attendu + 1) % 11;
+  M.repondre(serie, faux);
+  memoire.noterReponse(serie, { c: 1, a: M.LIRE, m: "chiffres" }, faux);
+  assert.equal(memoire.reponses().length, 2);
 });
