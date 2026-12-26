@@ -287,6 +287,25 @@ test("les copies locales des bibliothèques ont l'empreinte attendue", () => {
   }
 });
 
+// PDF.js 3.4.120 fabrique du code à partir des polices du PDF ouvert : un PDF piégé
+// pouvait faire exécuter le sien par la page (CVE-2024-4367, avis GHSA-wgrm-67xf-hhpq).
+// « isEvalSupported: false » coupe ce chemin ; toute ouverture de PDF doit le porter.
+test("chaque page qui ouvre un PDF interdit à PDF.js de fabriquer du code", () => {
+  let ouvertures = 0;
+  for (const chemin of pagesDuSite) {
+    const page = readFileSync(chemin, "utf8");
+    for (const [, reglages] of page.matchAll(/\bgetDocument\(([^;]*?)\)\.promise/g)) {
+      ouvertures += 1;
+      assert.match(reglages, /\bisEvalSupported:\s*false\b/,
+        `${relative(racine, chemin)} ouvre un PDF sans « isEvalSupported: false »`);
+    }
+    const appels = (page.match(/\bgetDocument\(/g) ?? []).length;
+    const lus = (page.match(/\bgetDocument\(([^;]*?)\)\.promise/g) ?? []).length;
+    assert.equal(appels, lus, `${relative(racine, chemin)} ouvre un PDF d'une façon que ce test ne sait pas lire`);
+  }
+  assert.equal(ouvertures, 2, "deux outils ouvrent un PDF : bandes magnétiques et gabarits d'angles");
+});
+
 // ---------------------------------------------------------------------------
 // 3b. LES POLICES DU SITE (lot 10b) : Fredoka, Nunito, Caveat et Montserrat étaient
 //     demandées à fonts.googleapis.com par 36 pages. Elles vivent maintenant dans

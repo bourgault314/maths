@@ -111,6 +111,37 @@ test("« Je tente » : huit problèmes, sept justes, tous les types, huit histoi
   });
 });
 
+// (Relecture de Codex, 26/12/2026 : deux cartes d'un même type jouées à
+// l'envers en sautaient une ; dès la deuxième tentative, une histoire
+// revenait. Et au bout du compteur, les mêmes huit problèmes sans fin.)
+test("d'une tentative à l'autre : aucune histoire ne revient avant que toutes celles de son type soient passées", () => {
+  PB.cles.forEach(cle => [1, 77, 4123456789].forEach(eleve => {
+    const compteurs = PB.typesDe(cle).map(() => 0), joues = PB.typesDe(cle).map(() => []);
+    CORE.poserPaquets(() => ({compteurs, eleve}));
+    try {
+      for (let graine = 1; graine <= 12; graine += 1) CORE.genererTentative(cle, {graine: graine * 97 + eleve % 1000}).forEach(c => {
+        joues[CORE.problemeLu(c.texte).type].push(CORE.problemeLu(c.texte).n);
+        const {type, compteur} = CORE.problemesAvance(c.texte);
+        compteurs[type] = Math.max(compteurs[type], compteur);
+      });
+    } finally { CORE.poserPaquets(null); }
+    joues.forEach((n, type) => {
+      const k = PB.combien(cle, type);
+      for (let i = 0; i + k <= n.length; i += k) assert.equal(new Set(n.slice(i, i + k)).size, k, `${cle}, type ${type}, élève ${eleve}`);
+    });
+  }));
+});
+
+test("au bout du compteur, les problèmes changent encore d'une tentative à l'autre", () => {
+  PB.cles.forEach(cle => {
+    CORE.poserPaquets(() => ({compteurs: PB.typesDe(cle).map(() => PB.COMPTEUR_MAX), eleve: 77}));
+    try {
+      const vus = new Set(Array.from({length: 6}, (_, i) => CORE.genererTentative(cle, {graine: i + 1}).map(c => CORE.problemeLu(c.texte).n)).flat());
+      assert.ok(vus.size > 16, `${cle} : ${vus.size} histoires en six tentatives`);
+    } finally { CORE.poserPaquets(null); }
+  });
+});
+
 test("version 35 → 36 : le parcours d'un élève est relu sans rien perdre", () => {
   // Une progression écrite par le moteur de la version 35 (la référence du lot
   // « mots et opérations », tous les modules, toutes les listes).

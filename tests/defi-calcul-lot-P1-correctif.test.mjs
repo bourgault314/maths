@@ -181,5 +181,5 @@ test("la page : premierLe transmis avec le 2e calcul ; la leçon ouverte notée 
   assert.ok(gardes.includes("if (!lu || lu.code !== codeSuivi || !s.i || lu.jour !== s.jour || lu.i !== s.i) return {justes: 0, total: 0};"), "seulement la même séance du moteur, le même code");
   assert.ok(corps("garderRetrouves").includes("stockageSession().setItem(CLE_RETROUVES"));
   assert.ok(corps("nouvelleSeance").includes("retrouves: retrouvesGardes()"));
-  assert.ok(/r\.total \+= 1;\s*if \(!m\.rate\) r\.justes \+= 1;\s*garderRetrouves\(r\);/.test(noter));
+  assert.ok(/compter\(etoiles\[cle\], 1\);\s*garderRetrouves\(r\);/.test(noter));
 });

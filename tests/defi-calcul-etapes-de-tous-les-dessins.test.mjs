@@ -224,3 +224,25 @@ test("les étapes ajoutées le 26/12 : ce qu'on cherche ne se dit qu'à la fin",
   assert.equal(entier, "La barre entière, c’est 100 % : × 1.");
   assert.match(hausse, /^De 100 % à 1\d\d % : une hausse de \d+ %\.$/);
 });
+
+// (Relecture de Codex, 26/12/2026 : ce que les dernières phrases doivent dire,
+// avec les nombres du calcul.)
+test("la dernière phrase dit le nombre cherché, sans phrase fausse avant", () => {
+  const dites = (cle, garder) => TOUS.filter(t => t.cle === cle && garder.test(t.calcul.texte)).map(t => ({calcul: t.calcul, tout: t.etapes.map(e => e.phrase).join(" ").replace(/[\u00a0\u202f]/g, " ")}));
+  const chaque = (cle, garder, juger) => {
+    const liste = dites(cle, garder);
+    assert.ok(liste.length > 0, cle);
+    liste.forEach(({calcul, tout}) => juger(calcul, tout, `${cle} ${calcul.texte} : ${tout}`));
+  };
+  chaque("E1-3", /^(\d*). \+ .* \+ /u, (c, tout, nom) => {
+    const [, a, x, p, b, q] = /^(\d+)(\D+?) \+ (\d+) = (\d*)\D+? \+ (\d+)/u.exec(c.texte) || [];
+    if (!a) return;
+    assert.ok(tout.includes(`Il reste ${a - (b || 1) > 1 ? a - (b || 1) : ""}${x} + ${p} = ${q}.`), nom);
+  });
+  chaque("M10-2", /^\d+ × \d+ = □$/, (c, tout, nom) => { const m = /(\d[\d ]*), c’est ([\d ]+(?: × [\d ]+)+)\./.exec(tout); assert.equal(m[2].split(" × ").reduce((n, x) => n * nombre(x), 1), nombre(m[1]), nom); });
+  chaque("F13-1", /^l’inverse de/, (c, tout, nom) => assert.ok(tout.includes(`l’inverse de ${/de ([\d,/]+)/.exec(c.texte)[1]}, c’est `), nom));
+  chaque("M3-3", /□ =/, (c, tout, nom) => assert.ok(tout.endsWith(`donc ${c.texte.replace("□", c.reponse).replace(/[\u00a0\u202f]/g, " ")}.`), nom));
+  chaque("D10-2", /1\/□$/, (c, tout, nom) => assert.match(tout.replace(/(?<=\d) (?=\d{3})/g, ""), new RegExp(`le nombre cherché est ${c.reponse}\\.$`), nom));
+  chaque("F5-2", /^\d+\/\d+ = □ \+/, (c, tout, nom) => assert.match(tout, new RegExp(`, c’est ${c.attendus ? c.attendus[0] : c.reponse[0]}\\. `), nom));
+  chaque("F15-1", /\(/, (c, tout, nom) => { if (/D’abord/.test(tout)) assert.match(tout, /D’abord (l’addition|la soustraction) entre parenthèses/, nom); });
+});
