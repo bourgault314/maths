@@ -93,7 +93,8 @@ test("l’annuaire range les bouliers en Numération et réserve Calcul mental a
     "outils/calcul_mental/fiche_tables_multiplication.pdf",
     "outils/calcul_mental/fiche_parcours_tables.pdf",
     "outils/calcul_mental/cartes_tables.pdf",
-    "outils/calcul_mental/anzan_fois.html"
+    "outils/calcul_mental/anzan_fois.html",
+    "outils/calcul_mental/epreuves_soroban.html"
   ];
 
   assert.equal((calculMental.match(/<li>/g) || []).length, expected.length);

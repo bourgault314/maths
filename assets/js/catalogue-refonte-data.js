@@ -740,6 +740,14 @@ window.MATHSGO_CATALOGUE = {
       "thumbnail": "assets/img/thumbnails/calcul-mental/anzan-fois.svg?v=1",
       "cardDescription": "Multiplier et diviser de tête, des tables aux grands nombres, avec des grades à passer."
     },
+    "outils/calcul_mental/epreuves_soroban.html": {
+      "primaryNotion": "calcul-mental",
+      "primaryGroup": "imprimer",
+      "collections": ["soroban"],
+      "tags": ["calcul-mental", "soroban", "anzan", "additions", "multiplications", "divisions", "imprimer"],
+      "thumbnail": "assets/img/thumbnails/calcul-mental/epreuves-soroban.svg?v=1",
+      "cardDescription": "Des épreuves de soroban prêtes à imprimer, du 10e au 1er kyu, avec le corrigé."
+    },
     "outils/automatismes/CM_Livret_A5.html": {
       "primaryNotion": "calcul-mental",
       "primaryGroup": "generer",
@@ -7817,6 +7825,38 @@ window.MATHSGO_CATALOGUE = {
         "anzan",
         "multiplications et divisions",
         "tables de multiplication"
+      ],
+      "kind": "tool",
+      "status": "published",
+      "featured": false,
+      "recent": true
+    },
+    {
+      "id": "outils-calcul-mental-epreuves-soroban-html",
+      "title": "Épreuves de soroban à imprimer",
+      "description": "Des feuilles pour passer un kyu ou s’entraîner, avec le soroban ou de tête : additions, multiplications, divisions et problèmes, avec le corrigé.",
+      "path": "outils/calcul_mental/epreuves_soroban.html",
+      "domains": [
+        "nombres-calculs"
+      ],
+      "notions": [
+        "calcul-mental"
+      ],
+      "uses": [
+        "generer",
+        "imprimer"
+      ],
+      "types": [
+        "generateur"
+      ],
+      "filters": [],
+      "keywords": [
+        "soroban",
+        "épreuve de kyu",
+        "examen de soroban",
+        "feuille d’exercices",
+        "anzan",
+        "examen de kyu"
       ],
       "kind": "tool",
       "status": "published",

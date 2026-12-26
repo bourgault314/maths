@@ -594,6 +594,13 @@ fusion, pas encore branché au serveur de suivi), la page `anzan_fois.js` et
 - « Passer → » : seulement sur la feuille des dan, dans les deux applis. Le chiffre du décompte est centré d'après son
   encre (`centrerChiffre`), quelle que soit la police.
 
+## Épreuves de soroban à imprimer (26/12/2026)
+
+`outils/calcul_mental/epreuves_soroban.html` : les feuilles des kyu officiels, au soroban ou de tête, et leur
+corrigé. Moteur `epreuves_soroban_core.js`, page `epreuves_soroban.js`, sources
+`_sources/epreuves-soroban/PRECISIONS.md`. Un numéro de feuille donne toujours la même feuille : ne pas toucher au
+tirage sans le vouloir. Rien n'est enregistré. On écrit « soroban », pas « boulier ».
+
 ## Titres pour Google (depuis le 25/12/2026)
 
 - Toute nouvelle appli publiée reçoit dès sa création un titre et, si besoin,
