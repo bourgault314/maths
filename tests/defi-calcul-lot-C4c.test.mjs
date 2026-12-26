@@ -297,5 +297,5 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(html, /defi_calcul_core\.js\?v=20261225-6/);
   assert.match(html, /defi_calcul_aides\.js\?v=20261225-6/);
-  assert.match(await lire("../_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot mon-boulier-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
+  assert.match(await lire("../_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot anzan-[a-z0-9-]+$|^lot mon-boulier-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-C4c$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });

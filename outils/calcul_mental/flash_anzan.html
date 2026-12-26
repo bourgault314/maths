@@ -318,7 +318,7 @@
 
     .zone-rep { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; padding-top: 10px;
       --touche-h: clamp(44px, 6.6dvh, 56px); --touche-ecart: 3px; }
-    .case { width: min(100%, 210px); height: 62px; padding: 0 14px; border: 2px solid #7aa1bf; border-radius: 14px; background: #fff;
+    .case { width: min(100%, 250px); height: 62px; padding: 0 14px; border: 2px solid #7aa1bf; border-radius: 14px; background: #fff;
       display: flex; align-items: center; justify-content: center; font-size: 2.1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
     .case.vide::after { content: ""; width: 2px; height: 34px; background: var(--blue); display: block; animation: clignote 1.1s steps(1) infinite; }
     @keyframes clignote { 50% { opacity: 0; } }
@@ -538,6 +538,8 @@
     .fiche-etapes.serre { gap: 6px; }
     .fiche-etapes .option { height: auto; min-height: 52px; flex-direction: column; gap: 1px; font-family: var(--serif); font-weight: 700; font-size: .98rem; padding: 6px 4px; }
     .fiche-etapes.serre .option { font-size: .88rem; }
+    /* Six étapes (3e kyu de Colonne) : deux rangées de trois au téléphone. */
+    @media (max-width: 620px) { .fiche-etapes.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .fiche-etapes .option small { font-family: var(--sans); font-weight: 800; font-size: .72rem; color: var(--muted); }
     .fiche-etapes .option.reussie small { color: var(--green); }
     .fiche-etapes .option:disabled { color: #8aa0ad; background: #fbfcfd; cursor: default; }
@@ -650,7 +652,24 @@
     .es.partielle .es-jp { color: var(--encre, #a3b1ba); }
     .gr-carte.es { background: #fdfbf6; }
     .gr-carte.es .es-jp { translate: 0 -4px; }
-    /* En Colonne, pas de groupes : la liste garde sa distance au compte. */
+    /* En Colonne, deux groupes (26/12/2026) : les kyu, les dan. */
+    .gr-groupes.deux { grid-template-columns: repeat(2, 1fr); }
+    /* L'estampe d'un dan : bordée d'or, comme les cartes dan du Flash. */
+    .es.dan { border-color: #c9a227; box-shadow: inset 0 0 0 1.5px #fdfbf6, inset 0 0 0 2.5px #c9a227, 0 1px 4px rgba(20, 52, 81, .2); }
+    .es.dan.grisee { border-color: #ddd0a0; box-shadow: none; }
+    .es.grande.dan { border-color: #b58d1c; box-shadow: inset 0 0 0 7px #fdfbf6, inset 0 0 0 9.5px #c9a227, 0 8px 22px rgba(20, 52, 81, .18); }
+    /* « Nombres très rapides » (26/12/2026) : par-dessus l'écran, comme la
+       carte en grand — rien ne bouge dessous. */
+    .avertir { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(20, 52, 81, .55); overflow-y: auto; }
+    .avertir-boite { width: min(100%, 500px); margin: auto; padding: 24px 22px 22px; border-radius: 20px; background: #fff; color: var(--ink); text-align: center; box-shadow: 0 18px 50px rgba(20, 52, 81, .35); }
+    .avertir-boite h2 { margin: 6px 0 12px; font-size: 1.5rem; font-weight: 950; line-height: 1.15; }
+    .avertir-boite p { margin: 0 0 12px; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
+    .avertir-signe { font-size: 2.6rem; line-height: 1; }
+    .avertir-boutons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 10px; margin-top: 18px; }
+    .avertir-boutons button { min-height: 52px; }
+    @media (max-width: 420px) { .avertir-boutons { grid-template-columns: 1fr; } .avertir-boutons .primary { order: -1; } }
+    /* En Colonne, les nombres longs des dan se lisent par paquets de trois. */
+    .colonne .mil, .suite .mil { margin-left: .22em; }
     #grades-groupes[hidden] + .gr-liste { margin-top: 12px; }
     /* 13 lignes au lieu de 10 : sur un ordinateur à écran court, la page ne
        se réduit pas sous × 0,75 ; des lignes un peu moins hautes font tenir
@@ -696,6 +715,13 @@
     .et-pips b { flex: 0 1 18px; height: 2px; background: #c9d6de; }
     .et-pips b.faite { background: var(--green); }
     .fin-carte-legende { width: var(--carte-l, 220px); margin: 8px auto 0; color: var(--muted); font-weight: 800; font-size: .85rem; text-align: center; text-wrap: balance; }
+    /* La feuille des dan : 30 points, dix par ligne. */
+    .points.trente { display: grid !important; grid-template-columns: repeat(10, 13px); justify-content: center; gap: 6px !important; }
+    .points.trente i { width: 13px !important; height: 13px !important; }
+    @media (max-width: 899px) {
+      .fin-grade.avec-carte .points.trente { grid-template-columns: repeat(10, 8px); gap: 4px !important; }
+      .fin-grade.avec-carte .points.trente i { width: 8px !important; height: 8px !important; border-width: 1.5px; }
+    }
     .points { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
     .points i { width: 18px; height: 18px; border-radius: 50%; background: var(--green); }
     .points i.x { background: #fff; border: 2px solid var(--red); }
@@ -1163,7 +1189,7 @@
           <div class="jeu-haut">
             <button type="button" class="rond" id="retour" aria-label="Arrêter la séance"><svg viewBox="0 0 24 24" fill="none" stroke="#143451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
             <span class="compte" id="compte" aria-live="polite"></span>
-            <span class="haut-droite"><span class="chrono-pastille" id="chrono-global" role="timer" aria-label="Temps qui reste pour les dix calculs" hidden><span aria-hidden="true">⏱</span><span id="chrono-global-s"></span></span><span class="chrono" id="chrono" hidden><span id="chrono-s"></span></span><span id="suivi-pastille-slot"></span><button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button></span>
+            <span class="haut-droite"><span class="chrono-pastille" id="chrono-global" role="timer" aria-label="Temps qui reste" hidden><span aria-hidden="true">⏱</span><span id="chrono-global-s"></span></span><span class="chrono" id="chrono" hidden><span id="chrono-s"></span></span><span id="suivi-pastille-slot"></span><button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button></span>
           </div>
         </div>
 
@@ -1267,12 +1293,29 @@
     </div>
   </div>
 
-  <script src="./flash_anzan_core.js?v=20261129-1"></script>
+  <!-- « Nombres très rapides » (26/12/2026) : avant un Flash à plus de trois
+       nombres par seconde. Une fois par visite de la page, rien n'est gardé. -->
+  <div class="avertir" id="avertir" role="alertdialog" aria-modal="true" aria-labelledby="avertir-titre" aria-describedby="avertir-texte" hidden>
+    <div class="avertir-boite">
+      <div class="avertir-signe" aria-hidden="true">⚠️</div>
+      <h2 id="avertir-titre">Nombres très rapides</h2>
+      <div id="avertir-texte">
+        <p>À cette vitesse, l’écran clignote plus de trois fois par seconde. Chez certaines personnes, cela peut déclencher une crise d’épilepsie.</p>
+        <p>Si tu es dans ce cas, ou si les lumières qui clignotent te gênent, ne continue pas. Arrête-toi dès que tu te sens mal.</p>
+      </div>
+      <div class="avertir-boutons">
+        <button type="button" class="secondary" id="avertir-non">Retour</button>
+        <button type="button" class="primary" id="avertir-oui">J’ai compris, je continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./flash_anzan_core.js?v=20261226-1"></script>
   <!-- Le parcours de l'élève (moteur partagé avec le serveur de suivi) et l'habillage du suivi de
        classe (bloc, pastille, garde) : lot « Qui voit quoi », lot 4a, 23/10/2026 -->
-  <script src="./flash_anzan_parcours.js?v=20261129-1"></script>
+  <script src="./flash_anzan_parcours.js?v=20261226-1"></script>
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./flash_anzan_suivi.js?v=20261129-1"></script>
+  <script src="./flash_anzan_suivi.js?v=20261226-1"></script>
   <script>
     (function () {
       "use strict";
@@ -1652,12 +1695,44 @@
       // Les réglages sont ceux de l'étape ; le bip à chaque nombre suit
       // l'interrupteur du Flash.
       function demarrerEtape(numero, mode) {
-        const r = CORE.reglagesEtape(numero, memoire.flash.son, mode === "grade" ? CORE.GRADE_CALCULS : CORE.ENTRAINEMENT_CALCULS[0]);
+        const r = CORE.reglagesEtape(numero, memoire.flash.son, mode === "grade" ? 0 : CORE.ENTRAINEMENT_CALCULS[0]);
         if (!r) return;
         if (!etatDeLEtape(numero).ouverte) return; // un cadenas ne s'ouvre pas d'ici
         commencer(mode === "grade" ? "grade" : "entrainement", r);
       }
+      // Plus de trois nombres par seconde (26/12/2026) : on prévient AVANT de
+      // commencer. « J'ai compris » vaut pour la visite de la page (rien n'est
+      // gardé : une tablette passe d'un élève à l'autre) ; « Retour » laisse
+      // l'écran comme il était.
+      let rapideCompris = false;
+      let apresAvertir = null;
+      let retourAvertir = null;
+      function prevenir(suite) {
+        apresAvertir = suite;
+        retourAvertir = document.activeElement;
+        $("avertir").hidden = false;
+        $("avertir-non").focus({preventScroll: true});
+      }
+      function fermerAvertir(continuer) {
+        if ($("avertir").hidden) return;
+        $("avertir").hidden = true;
+        const suite = apresAvertir;
+        apresAvertir = null;
+        if (continuer) { rapideCompris = true; if (suite) suite(); }
+        else if (retourAvertir && retourAvertir.focus) retourAvertir.focus({preventScroll: true});
+      }
+      $("avertir-oui").addEventListener("click", () => fermerAvertir(true));
+      $("avertir-non").addEventListener("click", () => fermerAvertir(false));
+      // Au clavier : Échap = « Retour » ; Tab reste entre les deux boutons ;
+      // rien n'atteint l'écran de dessous.
+      document.addEventListener("keydown", e => {
+        if ($("avertir").hidden) return;
+        e.stopImmediatePropagation();
+        if (e.key === "Escape") { e.preventDefault(); fermerAvertir(false); }
+        else if (e.key === "Tab") { e.preventDefault(); $(document.activeElement === $("avertir-non") ? "avertir-oui" : "avertir-non").focus(); }
+      }, true);
       function commencer(mode, r) {
+        if (!rapideCompris && CORE.tropRapide(r)) { prevenir(() => commencer(mode, r)); return; }
         preparerSon();
         seance.mode = mode;
         seance.reglages = r;
@@ -1850,12 +1925,20 @@
       }
 
       // ---- La colonne ----
+      // Dès 5 chiffres, un petit blanc entre les paquets de trois (12 345 678).
+      // Un blanc dessiné, pas un caractère : le nombre se copie tel quel.
+      function parPaquets(valeur) {
+        const texte = String(valeur);
+        if (texte.length < 5) return texte;
+        const debut = texte.length % 3 || 3;
+        return texte.slice(0, debut) + (texte.slice(debut).match(/\d{3}/g) || []).map(p => `<span class="mil">${p}</span>`).join("");
+      }
       function montrerColonne() {
         seance.phase = "reponse";
         const calcul = seance.calculs[seance.index];
         const colonne = $("colonne");
         colonne.innerHTML = calcul.termes.map(t =>
-          `<span class="nb">${t.signe < 0 ? '<span class="moins">−</span>' : ""}${t.valeur}</span>`).join("") + '<i class="trait"></i>';
+          `<span class="nb">${t.signe < 0 ? '<span class="moins">−</span>' : ""}${parPaquets(t.valeur)}</span>`).join("") + '<i class="trait"></i>';
         colonne.hidden = false;
         $("zone-rep").hidden = false;
         $("vue-jeu").classList.add("avec-reponse");
@@ -1874,11 +1957,19 @@
         scene.classList.remove("defile");
         const lignes = r.nombres + 0.5;
         const parHauteur = (scene.clientHeight - 24) / (lignes * 1.08);
-        const parLargeur = (scene.clientWidth * 0.8) / ((r.chiffresMax + 1) * 0.66);
+        // La feuille des dan va de 4 à 8 chiffres : la taille suit la colonne
+        // affichée (les blancs des milliers comptent pour un tiers de chiffre).
+        const calcul = seance.calculs[seance.index];
+        const chiffres = r.feuille && calcul ? Math.max(...calcul.termes.map(t => String(t.valeur).length)) : r.chiffresMax;
+        const blancs = chiffres >= 5 ? Math.floor((chiffres - 1) / 3) * 0.34 : 0;
+        const parLargeur = (scene.clientWidth * (chiffres > 5 ? 0.9 : 0.8)) / ((chiffres + 1 + blancs) * 0.66);
         const maxi = window.innerWidth >= 900 ? 64 : 44;
         const taille = Math.floor(Math.min(parHauteur, parLargeur, maxi));
-        colonne.style.fontSize = `${Math.max(20, taille)}px`;
-        if (taille < 20 || scene.scrollHeight > scene.clientHeight + 1) scene.classList.add("defile");
+        // Une étape a dix nombres au plus : un peu plus petits sur un petit
+        // téléphone, plutôt que de faire défiler contre le chrono.
+        const mini = r.colonne ? 17 : 20;
+        colonne.style.fontSize = `${Math.max(mini, taille)}px`;
+        if (taille < mini || scene.scrollHeight > scene.clientHeight + 1) scene.classList.add("defile");
       }
 
       function lancerChrono(secondes) {
@@ -1946,7 +2037,7 @@
       function touche(cle) {
         if (seance.phase !== "reponse") return;
         if (/^\d$/.test(cle)) {
-          if (seance.reponse.length >= 8) return;
+          if (seance.reponse.length >= (seance.reglages.chiffresMax > 5 ? 10 : 8)) return; // les dan : jusqu'à 9 chiffres
           seance.reponse = seance.reponse === "0" ? cle : seance.reponse + cle;
         } else if (cle === "backspace") {
           seance.reponse = seance.reponse.slice(0, -1);
@@ -2036,8 +2127,8 @@
       // ---- La correction ----
       function suiteHtml(calcul) {
         return calcul.termes.map((t, i) =>
-          (i === 0 ? "" : `<span class="op">${t.signe < 0 ? "−" : "+"}</span>`) + `<span>${t.valeur}</span>`).join("")
-          + `<span class="op">=</span><span class="tot">${calcul.total}</span>`;
+          (i === 0 ? "" : `<span class="op">${t.signe < 0 ? "−" : "+"}</span>`) + `<span>${parPaquets(t.valeur)}</span>`).join("")
+          + `<span class="op">=</span><span class="tot">${parPaquets(calcul.total)}</span>`;
       }
       function montrerCorrection(res) {
         seance.phase = "correction";
@@ -2558,7 +2649,7 @@
       function construireEstampe(n, etat, classe, el = document.createElement("span"), part = 0) {
         const jp = CORE.nomJaponais(n);
         const partielle = etat === "grisee" && part > 0;
-        el.className = `${classe} es${jp.length > 2 ? " long" : ""}${etat === "grisee" ? " grisee" : ""}${partielle ? " partielle" : ""}`;
+        el.className = `${classe} es${CORE.estDanColonne(n) ? " dan" : ""}${jp.length > 2 ? " long" : ""}${etat === "grisee" ? " grisee" : ""}${partielle ? " partielle" : ""}`;
         if (partielle) {
           // Du gris (#a3b1ba) à l'encre (#143451), à la mesure des étapes réussies.
           const melange = (gris, encre) => Math.round(gris + (encre - gris) * Math.min(1, part));
@@ -2585,7 +2676,7 @@
       }
       function groupeDuGrade(n) {
         let k = 0;
-        CORE.GROUPES_GRADES.forEach((g, i) => { if (n >= g.debut) k = i; });
+        (CORE.estGradeColonne(n) ? CORE.GROUPES_COLONNE : CORE.GROUPES_GRADES).forEach((g, i) => { if (n >= g.debut) k = i; });
         return k;
       }
       function dessinerGrades() {
@@ -2595,23 +2686,31 @@
         const etat = gradesDeLEleve();
         const actuel = etat.find(g => g.actuel);
         const k = groupeAffiche >= 0 ? groupeAffiche : groupeDuGrade(actuel ? actuel.numero : CORE.NB_GRADES);
+        dessinerGroupes(CORE.GROUPES_GRADES, CORE.NB_GRADES, k);
+        const liste = $("grades-liste");
+        liste.replaceChildren();
+        $("grades-indice").hidden = !etat.some(g => g.reussi);
+        dessinerLignesFlash(etat, liste, k);
+      }
+      // Les boutons des groupes : quatre au Flash, deux en Colonne.
+      function dessinerGroupes(liste, dernierGrade, k) {
         const groupes = $("grades-groupes");
         groupes.replaceChildren();
-        CORE.GROUPES_GRADES.forEach((g, i) => {
+        groupes.classList.toggle("deux", liste.length === 2);
+        liste.forEach((g, i) => {
           const b = document.createElement("button");
           b.type = "button";
           b.className = "option";
           b.setAttribute("data-groupe", String(i));
           b.setAttribute("aria-pressed", String(i === k));
-          const fin = CORE.GROUPES_GRADES[i + 1] ? CORE.GROUPES_GRADES[i + 1].debut - 1 : CORE.NB_GRADES;
+          const fin = liste[i + 1] ? liste[i + 1].debut - 1 : dernierGrade;
           const petit = document.createElement("small");
           petit.textContent = `${CORE.nomGrade(g.debut)} → ${CORE.nomGrade(fin)}`;
           b.append(document.createTextNode(g.nom), petit);
           groupes.append(b);
         });
-        const liste = $("grades-liste");
-        liste.replaceChildren();
-        $("grades-indice").hidden = !etat.some(g => g.reussi);
+      }
+      function dessinerLignesFlash(etat, liste, k) {
         const debut = CORE.GROUPES_GRADES[k].debut;
         const fin = CORE.GROUPES_GRADES[k + 1] ? CORE.GROUPES_GRADES[k + 1].debut - 1 : CORE.NB_GRADES;
         etat.slice(debut - 1, fin).forEach(g => {
@@ -2666,7 +2765,7 @@
           const droite = document.createElement("span");
           droite.className = "gr-droite";
           if (g.reussi) {
-            droite.textContent = g.meilleur !== null ? `${g.meilleur}/10` : "✓";
+            droite.textContent = g.meilleur !== null ? `${g.meilleur}/${CORE.etape(g.etapes[g.etapes.length - 1].numero).calculs}` : "✓";
             const petit = document.createElement("small");
             petit.textContent = "réussi";
             droite.append(petit);
@@ -2697,17 +2796,22 @@
         });
       }
 
-      // Les grades en Colonne : une seule liste (pas de groupes), une
+      // Les grades en Colonne : deux groupes (les kyu, les dan), une
       // estampe sur chaque ligne à la place de la carte ; la ligne ouvre la
       // fiche du grade, comme au Flash.
       function dessinerGradesColonne() {
         const etat = gradesDeLEleve(true);
-        $("grades-groupes").hidden = true;
+        const actuel = etat.find(g => g.actuel);
+        const k = groupeAffiche >= 0 ? Math.min(groupeAffiche, CORE.GROUPES_COLONNE.length - 1) : groupeDuGrade(actuel ? actuel.numero : CORE.DERNIER_GRADE);
+        $("grades-groupes").hidden = false;
+        dessinerGroupes(CORE.GROUPES_COLONNE, CORE.DERNIER_GRADE, k);
+        const debut = CORE.GROUPES_COLONNE[k].debut;
+        const fin = CORE.GROUPES_COLONNE[k + 1] ? CORE.GROUPES_COLONNE[k + 1].debut - 1 : CORE.DERNIER_GRADE;
         $("grades-indice").hidden = true;
-        $("grades-compte").textContent = `${VISITE ? TEXTE_VISITE : ""}Colonne · ${CORE.GRADE_CALCULS} calculs par étape · réussie à ${CORE.SEUIL_COLONNE} sur ${CORE.GRADE_CALCULS}`;
+        $("grades-compte").textContent = `${VISITE ? TEXTE_VISITE : ""}Colonne · ${CORE.GRADE_CALCULS} calculs par étape · réussie à ${CORE.SEUIL_COLONNE} sur ${CORE.GRADE_CALCULS}${k === 1 ? ", puis la feuille japonaise" : ""}`;
         const liste = $("grades-liste");
         liste.replaceChildren();
-        etat.forEach(g => {
+        etat.filter(g => g.numero >= debut && g.numero <= fin).forEach(g => {
           const item = document.createElement("li");
           const statut = g.reussi ? "reussi" : (g.actuel ? "actuel" : (g.ouvert ? "ouvert" : "ferme"));
           item.className = `gr-item ${statut}`;
@@ -2734,7 +2838,7 @@
           const droite = document.createElement("span");
           droite.className = "gr-droite";
           if (g.reussi) {
-            droite.textContent = g.meilleur !== null ? `${g.meilleur}/10` : "✓";
+            droite.textContent = g.meilleur !== null ? `${g.meilleur}/${CORE.etape(g.etapes[g.etapes.length - 1].numero).calculs}` : "✓";
             const petit = document.createElement("small");
             petit.textContent = "réussi";
             droite.append(petit);
@@ -3019,6 +3123,7 @@
         onglets.hidden = g.etapes.length < 2;
         onglets.style.setProperty("--etapes", String(Math.max(1, g.etapes.length)));
         onglets.classList.toggle("serre", g.etapes.length > 3);
+        onglets.classList.toggle("six", g.etapes.length > 5);
         g.etapes.forEach(e => {
           const b = document.createElement("button");
           b.type = "button";
@@ -3093,7 +3198,7 @@
         $("grades-retour").setAttribute("aria-label", fiche ? "Retour aux grades" : "Retour aux réglages");
         $("grades-retour").title = fiche ? "Les grades" : "Réglages";
         if (fiche) {
-          if (!gradesColonne) groupeAffiche = groupeDuGrade(fiche); // au retour, la liste montre son groupe
+          groupeAffiche = groupeDuGrade(fiche); // au retour, la liste montre son groupe
           dessinerFiche(fiche);
         } else {
           dessinerGrades();
@@ -3160,7 +3265,8 @@
         const n = e.grade;
         const faits = seance.resultats.length;
         const colonne = e.colonne;
-        const verdict = tempsFini ? "temps" : (arretee ? "arrete" : CORE.verdictGrade(faits, justes, n));
+        // La feuille des dan : le score suffit, même au bout du temps ou arrêtée.
+        const verdict = e.feuille && justes >= e.seuil ? "reussi" : tempsFini ? "temps" : (arretee ? "arrete" : CORE.verdictGrade(faits, justes, n, e.numero));
         const reussi = verdict === "reussi";
         const gagne = reussi && e.rang === e.sur; // la dernière étape : le grade, sa carte
         const nouvelle = CORE.rangEtape(e.numero) > etapeAvant; // ce passage ouvre la suite
@@ -3197,10 +3303,11 @@
           });
         }
         $("fin-grade-titre").textContent = textes[1];
-        $("fin-grade-score").innerHTML = `${Number(justes)}<small>/${CORE.GRADE_CALCULS}</small>`;
+        $("fin-grade-score").innerHTML = `${Number(justes)}<small>/${e.calculs}</small>`;
         const points = $("fin-grade-points");
         points.replaceChildren();
-        for (let i = 0; i < CORE.GRADE_CALCULS; i += 1) {
+        points.classList.toggle("trente", e.feuille);
+        for (let i = 0; i < e.calculs; i += 1) {
           const p = document.createElement("i");
           if (i >= faits) p.className = "rien";
           else if (!seance.resultats[i].juste) p.className = "x";
@@ -3224,16 +3331,16 @@
           ouvert.textContent = `🔓 L’étape\u00a0${e.rang + 1} est ouverte`;
           ouvert.hidden = false;
         } else if (verdict === "presque") {
-          sous.textContent = `Il en fallait ${CORE.seuilGrade(n)}. Tu peux retenter tout de suite.`;
+          sous.textContent = `Il en fallait ${e.seuil}. Tu peux retenter tout de suite.`;
           sous.hidden = false;
         } else if (verdict === "pasencore") {
           sous.textContent = e.sur > 1 ? "Entraîne-toi à cette étape, puis reviens." : "Entraîne-toi à ce grade, puis reviens.";
           sous.hidden = false;
         } else if (verdict === "arrete") {
-          sous.textContent = `${mot} se passe en ${CORE.GRADE_CALCULS} calculs d’affilée.`;
+          sous.textContent = e.feuille ? `Il faut ${e.seuil}\u00a0colonnes justes en ${CORE.texteChrono(e.chrono)}.` : `${mot} se passe en ${CORE.GRADE_CALCULS} calculs d’affilée.`;
           sous.hidden = false;
         } else if (verdict === "temps") {
-          sous.textContent = `${faits} calcul${faits > 1 ? "s" : ""} sur ${CORE.GRADE_CALCULS} en ${CORE.texteChrono(e.chrono)}. Tu peux retenter tout de suite.`;
+          sous.textContent = e.feuille ? `${justes}\u00a0juste${justes > 1 ? "s" : ""} en ${CORE.texteChrono(e.chrono)}, il en faut ${e.seuil}. Tu peux retenter tout de suite.` : `${faits} calcul${faits > 1 ? "s" : ""} sur ${CORE.GRADE_CALCULS} en ${CORE.texteChrono(e.chrono)}. Tu peux retenter tout de suite.`;
           sous.hidden = false;
         }
         const a = $("fin-grade-a");
