@@ -547,7 +547,8 @@
       s.append(forme);
       return s;
     }
-    // L'étoile qui a tenu : le panneau dit combien de temps, d'après sa boîte.
+    // L'étoile qui a tenu : retrouvée une semaine après ou plus
+    // (à partir de la boîte 5), le panneau dit « Ton étoile tient ! ».
     // La case, elle, est la même pour toute étoile gagnée (27/12/2026, comme
     // Défi calcul, à la place des étapes du 24/12, où une étoile tout juste
     // gagnée, dans une case blanche, passait pour non gagnée). Par cœur : la boîte atteinte par les trois
@@ -559,7 +560,7 @@
       const boites = P.faitsDeLEtoile(etat.parcours, code).map(f => f.boite).sort((a, b) => b - a);
       return boites.length ? boites[Math.ceil(boites.length * .75) - 1] : e[P.E.boite];
     }
-    const DUREE_TENUE = {5: "une semaine", 6: "deux semaines", 7: "un mois"};
+    const BOITE_QUI_TIENT = 5;
     // L'étoile gagnée dans sa petite case (le panneau, Mes boîtes).
     function etoileEnCase(taille, classe = "") {
       const c = el("span", `ce-casier ${classe}`.trim());
@@ -667,12 +668,9 @@
             b.dataset.code = x.code;
             b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : ${partie ? "partie, à regagner" : MOTS_ETAT[x.etat]}`));
             b.appendChild(dessinEtoile(partie ? "perdue" : x.etat));
-            const tenue = x.etat === "gagnee" ? boiteTenue(x.code) : 0;
-            const tenu = DUREE_TENUE[tenue] ? `, retrouvée ${DUREE_TENUE[tenue]} après` : "";
-            if (tenu) b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : gagnée${tenu}`));
             if (reviennent.has(x.code)) {
               b.classList.add("revient");
-              b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : gagnée${tenu}, elle revient aujourd'hui`));
+              b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : gagnée, elle revient aujourd'hui`));
               b.appendChild(marqueRevient());
             }
             b.addEventListener("click", () => ouvrirPanneau(x.code));
@@ -945,7 +943,6 @@
       fermer.setAttribute("aria-label", "Fermer");
       fermer.addEventListener("click", fermerPanneau);
       const h = el("h2");
-      const tenue = x.etat === "gagnee" ? boiteTenue(code) : 0;
       h.append(x.etat === "gagnee" ? etoileEnCase(30, "grand") : dessinEtoile(x.perdue && x.etat === "aGagner" ? "perdue" : x.etat, 36), el("span", "", e.nom));
       boite.append(fermer, h);
       if (e.exemple) boite.appendChild(el("div", "ce-exemple", e.exemple));
@@ -966,9 +963,9 @@
         boite.appendChild(el("p", "ce-phrase", T(`D'abord : « ${nomEtoile(avant.code)} ».`)));
         boite.appendChild(choix(["Voir cette étoile", "", () => ouvrirPanneau(avant.code)]));
       } else if (x.etat === "gagnee") {
-        if (DUREE_TENUE[tenue]) {
+        if (boiteTenue(code) >= BOITE_QUI_TIENT) {
           const p = el("p", "ce-phrase tenu");
-          p.append(el("b", "", T("Elle a tenu :")), document.createTextNode(T(` tu l'as retrouvée ${DUREE_TENUE[tenue]} après.`)));
+          p.append(el("b", "", `Ton étoile tient${NB}!`));
           boite.appendChild(p);
         }
         boite.appendChild(el("p", "ce-phrase", T(`Étoile gagnée. Elle revient ${dansCombien(x.echeance)} dans tes conversions du jour.`)));

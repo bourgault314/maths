@@ -11,7 +11,8 @@ test("toute étoile gagnée a la même case jaune, celle de Défi calcul", () =>
   assert.match(css, /\.ce-case\.gagnee, \.ce-casier \{ background: #ffdf85; border-color: #b87f00; \}/);
   assert.match(css, /\.ce-case\.partie \{ border-color: #b97f00; border-style: dashed; background: #fffdf5; \}/);
   assert.doesNotMatch(css, /\.ce-cas(e|ier)\.(semaine|mois)/);
-  assert.doesNotMatch(html, /niveauDeBoite/);
+  assert.doesNotMatch(html, /niveauDeBoite|DUREE_TENUE|Elle a tenu/);
+  assert.match(html, /boiteTenue\(code\) >= BOITE_QUI_TIENT/);
 });
 
 test("« J'arrête » dans les trois séries : Je tente, Je m'entraîne, les conversions du jour", () => {
