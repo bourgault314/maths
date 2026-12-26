@@ -691,6 +691,7 @@ a.rond { color: inherit; text-decoration: none; }
 
 /* Le niveau fini : passer à la suite */
 .niveau p { margin: 0; font-size: 3.6rem; text-align: center; }
+.niveau .choix { align-items: center; }
 .passer { height: auto; min-height: 9.6rem; padding: 1rem 3.8rem; text-decoration: none; }
 .passer small, .bandeau-suite small { display: block; font-size: 2.3rem; font-weight: 400; }
 .bandeaux { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 1.6rem 2.4rem; }
