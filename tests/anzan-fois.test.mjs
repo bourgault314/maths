@@ -177,9 +177,9 @@ test("une case abîmée ou trafiquée ne casse rien et ne donne rien", () => {
   for (const brut of [null, 3, "x", [], {seances: []}, {seances: {a: 1}}, {fois: 2410, divise: 110, epoque: -1}, {fois: 115},
     {seances: {1: ["0000-01-01", "grade", "fois", 0, 0, 110, 10, 10, 10, 1, 1], 2: ["2026-02-30", "grade", "fois", 0, 0, 110, 10, 10, 10, 1, 1],
       3: ["2026-12-26", "grade", "divise", 0, 0, 110, 10, 10, 10, 1, 1], 4: ["2026-12-26", "grade", "fois", 0, 0, 110, 10, 11, 10, 1, 1], 5: ["2026-12-26", "grade", "fois", 0, 0, 110, 10, 5, 6, 1, 1]}}]) {
-    assert.deepEqual(P.normaliser(brut), P.creer());
+    assert.deepEqual(P.normaliser(brut), P.creer(), JSON.stringify(brut));
   }
-  assert.deepEqual(P.lire({getItem: () => "{pas du json"}), P.creer());
+  assert.deepEqual(P.charger({getItem: () => "{pas du json"}, ""), P.creer());
   const p = P.effacer(noter(P.sauverReglages(P.creer(), {operation: "divise", fois: {a: 3}}), {id: 1}));
   assert.deepEqual([P.historique(p).length, P.acquis(p, "fois"), p.reglages.operation], [0, 0, "divise"]);
 });
@@ -188,10 +188,12 @@ test("une case abîmée ou trafiquée ne casse rien et ne donne rien", () => {
 test("la page : ses scripts, chaque élément cherché existe, aucun texte ne passe par innerHTML", () => {
   const page = lire("anzan_fois.html");
   const js = lire("anzan_fois.js");
-  for (const f of ["anzan_fois_core.js", "anzan_fois_parcours.js", "anzan_fois.js", "anzan_fois.css"]) assert.match(page, new RegExp(`\\./${f.replace(".", "\\.")}\\?v=20261226-1`));
+  for (const f of ["anzan_fois_core.js", "anzan_fois_parcours.js", "anzan_fois.js", "anzan_fois.css"]) assert.match(page, new RegExp(`\\./${f.replace(".", "\\.")}\\?v=20261226-2`));
   for (const [, id] of js.matchAll(/\$\("([\w-]+)"\)/g)) assert.ok(page.includes(`id="${id}"`), id);
   const ids = [...page.matchAll(/ id="([\w-]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length, "pas d'identifiant en double");
-  assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(js));
-  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(js), "rien ne part de l'appareil");
+  // Une seule exception : la pastille du suivi, déjà échappée par flash_anzan_suivi.js.
+  assert.deepEqual(js.match(/innerHTML[^;]*/g), ["innerHTML = pastille"]);
+  assert.ok(!/insertAdjacentHTML|document\.write/.test(js));
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(js), "la page n'appelle personne : seul le client du parcours parle au serveur, et sous un code");
 });

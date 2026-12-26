@@ -33,9 +33,9 @@ Object.assign(context, {
 });
 vm.runInContext(`${design[0]}\n${functions.join("\n")}`, context);
 
-test("Numération inclut les 46 ressources des bouliers, sans ajouter leur dossier", () => {
-  assert.equal(context.collectionResourceCount("bouliers"), 46); // + Mon boulier en classe (26/12/2026), + Mon boulier (25/12/2026), + Flash Anzan, rangé aussi dans Soroban (22/10/2026)
-  assert.equal(context.notionResourceCount("numeration", "nombres-calculs"), 50);
+test("Numération inclut les 47 ressources des bouliers, sans ajouter leur dossier", () => {
+  assert.equal(context.collectionResourceCount("bouliers"), 47); // + Anzan × ÷ (26/12/2026), + Mon boulier en classe (26/12/2026), + Mon boulier (25/12/2026), + Flash Anzan, rangé aussi dans Soroban (22/10/2026)
+  assert.equal(context.notionResourceCount("numeration", "nombres-calculs"), 51);
 });
 
 test("les opérations et les variantes ne sont plus comptées comme de simples cartes", () => {
@@ -49,14 +49,14 @@ test("les opérations et les variantes ne sont plus comptées comme de simples c
 test("le boulier commun à Rekenrek et Montessori ne gonfle pas le total du parent", () => {
   assert.equal(context.collectionResourceCount("rekenrek"), 31);
   assert.equal(context.collectionResourceCount("montessori"), 4);
-  assert.equal(context.collectionResourceCount("soroban"), 3);
+  assert.equal(context.collectionResourceCount("soroban"), 4);
   assert.equal(context.collectionResourceCount("gerbert"), 9);
-  assert.equal(context.collectionResourceCount("bouliers"), 46); // 47 liens, 46 destinations.
+  assert.equal(context.collectionResourceCount("bouliers"), 47); // 48 liens, 47 destinations.
 });
 
 test("chaque domaine annonce seulement ses ressources atteignables", () => {
   const expected = {
-    "nombres-calculs": 100, // + Mon boulier en classe (26/12/2026), + Mon boulier (25/12/2026), + le gabarit « Un nombre, trois écritures » (01/12/2026), + son outil en ligne (03/12/2026)
+    "nombres-calculs": 101, // + Anzan × ÷ (26/12/2026), + Mon boulier en classe (26/12/2026), + Mon boulier (25/12/2026), + le gabarit « Un nombre, trois écritures » (01/12/2026), + son outil en ligne (03/12/2026)
     "proportionnalite-mesures": 23, // + Trois pyramides, un cube (23/12/2026), + Défi conversions (07/12/2026), + Le volume du pavé droit et du cube (26/11/2026), + le gabarit « Un nombre, trois écritures » dans Pourcentages (01/12/2026), + son outil en ligne (03/12/2026)
     algebre: 28, // − les livrets bleu/jaune et Mathigon (06/11/2026) ; + « Comment on joue ? » de la page Splat : le film, la vidéo, le diaporama (11/10/2026), puis le diaporama en ligne
     geometrie: 23, // + Trois pyramides, un cube (23/12/2026), + Le volume du pavé droit et du cube, aussi dans Espace, solides et patrons (26/11/2026)
@@ -68,8 +68,8 @@ test("chaque domaine annonce seulement ses ressources atteignables", () => {
   for (const [domain, count] of Object.entries(expected)) {
     assert.equal(context.domainResourceCount(domain), count, domain);
   }
-  assert.equal(context.notionResourceCount("calcul-mental", "nombres-calculs"), 8);
-  assert.equal(context.resourceCount(published), 188, "Automatismes reste compté une fois dans le total du catalogue.");
+  assert.equal(context.notionResourceCount("calcul-mental", "nombres-calculs"), 9);
+  assert.equal(context.resourceCount(published), 189, "Automatismes reste compté une fois dans le total du catalogue.");
 });
 
 test("Triangles compte ses descendants et les rubriques vides restent à zéro", () => {

@@ -732,6 +732,14 @@ window.MATHSGO_CATALOGUE = {
       "thumbnail": "assets/img/thumbnails/calcul-mental/flash-anzan.svg?v=2",
       "cardDescription": "Additionner de tête une suite de nombres, affichés un par un (Flash) ou écrits en colonne."
     },
+    "outils/calcul_mental/anzan_fois.html": {
+      "primaryNotion": "calcul-mental",
+      "primaryGroup": "entrainer",
+      "collections": ["soroban"],
+      "tags": ["calcul-mental", "soroban", "anzan", "multiplications", "divisions", "entrainement"],
+      "thumbnail": "assets/img/thumbnails/calcul-mental/anzan-fois.svg?v=1",
+      "cardDescription": "Multiplier et diviser de tête, des tables aux grands nombres, avec des grades à passer."
+    },
     "outils/automatismes/CM_Livret_A5.html": {
       "primaryNotion": "calcul-mental",
       "primaryGroup": "generer",
@@ -7777,6 +7785,38 @@ window.MATHSGO_CATALOGUE = {
         "anzan",
         "additions et soustractions",
         "calcul en colonne"
+      ],
+      "kind": "tool",
+      "status": "published",
+      "featured": false,
+      "recent": true
+    },
+    {
+      "id": "outils-calcul-mental-anzan-fois-html",
+      "title": "Anzan × ÷",
+      "description": "Des multiplications et des divisions à faire de tête, des tables aux grands nombres : l’entraînement au calcul mental du soroban.",
+      "path": "outils/calcul_mental/anzan_fois.html",
+      "domains": [
+        "nombres-calculs"
+      ],
+      "notions": [
+        "calcul-mental"
+      ],
+      "uses": [
+        "entrainer",
+        "projeter"
+      ],
+      "types": [
+        "exerciseur"
+      ],
+      "filters": [],
+      "keywords": [
+        "multiplication mentale",
+        "division mentale",
+        "soroban",
+        "anzan",
+        "multiplications et divisions",
+        "tables de multiplication"
       ],
       "kind": "tool",
       "status": "published",

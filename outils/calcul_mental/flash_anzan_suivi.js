@@ -303,7 +303,9 @@
       let gardee = "";
       const code = P.normaliserCode(client.codeSuivi || "");
       try { if (P.codeValide(code)) gardee = P.empreinteCode(code, P.selAppareil(st)); } catch (_) { gardee = ""; }
-      const motif = new RegExp("^mathsgo-anzan-[a-z0-9-]+:([0-9a-f]{" + P.LONGUEUR_EMPREINTE + "})$");
+      // Anzan × ÷ (26/12/2026) emploie ce même habillage avec son moteur : chacune
+      // ne range que ses mémoires.
+      const motif = new RegExp("^" + (P.PREFIXE_MEMOIRE || "mathsgo-anzan-") + "[a-z0-9-]+:([0-9a-f]{" + P.LONGUEUR_EMPREINTE + "})$");
       const cles = [];
       try { for (let i = 0; i < st.length; i += 1) cles.push(st.key(i)); } catch (_) { return 0; }
       let retirees = 0;

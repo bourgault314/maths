@@ -586,7 +586,13 @@ fusion, pas encore branché au serveur de suivi), la page `anzan_fois.js` et
 - Le numéro d'une étape (grade × 100 + 10, 20, 30…) ne change jamais ; une étape
   ajoutée prend un numéro libre entre deux autres.
 - `?visite=1` ouvre tout et n'enregistre rien.
-- La page est `noindex` et hors du catalogue tant que Gwenaël ne l'a pas essayée.
+- **Le suivi** (`anzan-fois` au catalogue du serveur) : `_serveur/public/prof/anzan_fois_parcours.js` est la
+  copie octet pour octet de `anzan_fois_parcours.js`. L'habillage (la ligne « ● Suivi », la pastille, la garde) est
+  celui d'Anzan, `flash_anzan_suivi.js`, avec `PREFIXE_MEMOIRE` pour que chaque appli ne range que ses mémoires.
+- Les deux Anzan se ressemblent exprès : un changement d'écran ou de geste dans l'une se reporte dans l'autre. Leurs
+  icônes (`boulier-plus.webp`, `boulier-fois.webp`) se refont avec `_sources/anzan-icones/composer.py`.
+- « Passer → » : seulement sur la feuille des dan, dans les deux applis. Le chiffre du décompte est centré d'après son
+  encre (`centrerChiffre`), quelle que soit la police.
 
 ## Titres pour Google (depuis le 25/12/2026)
 
