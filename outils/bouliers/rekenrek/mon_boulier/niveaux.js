@@ -8,6 +8,7 @@
 
   const M = typeof module === "object" && module.exports ? require("./core.js") : global.MonBoulier;
   const E = typeof module === "object" && module.exports ? require("./evaluations.js") : global.MonBoulierEvaluations;
+  const C = typeof module === "object" && module.exports ? require("./chemin.js") : global.MonBoulierChemin;
 
   const activites = (classe, palier) => M.groupes(palier, classe).flatMap((menu) => M.activites(palier, menu, classe));
 
@@ -15,7 +16,7 @@
   function fini(evaluations, journal, classe, palier) {
     const liste = activites(classe, palier);
     const aPasser = liste.flatMap((a) => E.pour(classe, palier, a));
-    return aPasser.length > 0 ? aPasser.every((e) => E.valide(evaluations, e)) : liste.every((a) => E.faite(evaluations, journal, classe, palier, a));
+    return aPasser.length > 0 ? aPasser.every((e) => E.valide(evaluations, e)) : liste.every((a) => C.finie(journal, evaluations, classe, palier, a));
   }
 
   // Le premier niveau d'après qui n'est pas fini : plus loin dans la classe, puis la classe suivante. Sinon null : c'est le bout.
