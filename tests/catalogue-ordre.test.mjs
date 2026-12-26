@@ -286,7 +286,8 @@ test("hors de sa page (recherche), Rekenrek garde l’ordre général", () => {
   assert.deepEqual(cardsFor("rekenrek", "manipuler"), [
     "Rekenrek interactif",
     "Du Rekenrek au boulier Montessori",
-    "Rekenrek — fractions et centièmes"
+    "Rekenrek — fractions et centièmes",
+    "Mon boulier en classe"
   ], "Le Rekenrek interactif ouvre la section, la transition Montessori suit, puis viennent les fractions et centièmes.");
 
   assert.deepEqual(cardsFor("rekenrek", "entrainer"), [
@@ -313,7 +314,7 @@ test("la page Rekenrek est rangée par thème, sans perdre ni répéter un outil
   const { groupsForCollection, collectionLayouts } = loadSplatLayout();
   const sections = Array.from(collectionLayouts.rekenrek.sections);
   assert.deepEqual(sections.map((section) => section.label), [
-    "Pour les élèves",
+    "Mon boulier : pour l’élève et pour la classe",
     "Montrer au tableau",
     "Construire et lire un nombre",
     "Compléter à 10, 20 ou 100",

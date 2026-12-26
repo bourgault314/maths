@@ -21,11 +21,12 @@
   const etat = {
     ecran: "accueil", classe: 1, palier: 20, bleu: false,
     fiche: 0, voulues: [], nombre: 14, cases: [], ici: null, choix: null,
-    id: "ajouter", facon: "tout", combien: 5, fin: false,
+    id: "ajouter", facon: "tout", combien: 5, fin: false, tout: false, // « tout » : des questions de toutes les activités
     questions: [], q: 0, phase: "poser", // « poser », puis « corriger » quand tout se corrige à la fin
     crayon: false,
     // Imprimer : la fiche du jour, des exercices ou une évaluation. Le tirage reste le même tant qu'on n'en demande pas un autre.
     genre: "jour", fichesVoulues: "une", numero: "vide", parPage: 1, evaluation: null, deuxVersions: true, corrige: true, tirage: null, liste: false,
+    melange: false, exercices: [],
   };
   try {
     const garde = JSON.parse(localStorage.getItem(CLE));
@@ -206,7 +207,7 @@
     etat.facon = C.faconDepart(lesFacons());
   }
   function lancer() {
-    etat.questions = C.tirer(etat).map((s) => ({ s, vu: false, rangees: null, aide: false, flash: s.activite === M.FLASH ? "attend" : "" }));
+    etat.questions = (etat.tout ? C.tirerDeTout(etat) : C.tirer(etat)).map((s) => ({ s, vu: false, rangees: null, aide: false, flash: s.activite === M.FLASH ? "attend" : "" }));
     // Là où l'on pousse les billes pour répondre, le boulier est au tableau dès le début.
     for (const q of etat.questions) if (aPousser(q.s)) q.rangees = [...depart(q.s)];
     Object.assign(etat, { q: 0, phase: "poser", ecran: "question" });
@@ -272,7 +273,7 @@
       case M.PARITE: return "Pair ou impair ?";
       case M.COLONNES: case M.RETRAIT: return `Pose ${s.termes.join(s.activite === M.RETRAIT ? " − " : " + ")}`;
       case M.PROBLEMES: return "";
-      default: return "Combien en tout ?";
+      default: return "C’est combien ?";
     }
   }
   // L'opération posée. Pour la soustraction, on casse une dizaine, comme dans « Soustraction posée ».
@@ -371,23 +372,42 @@
     const facons = lesFacons();
     return `${haut("Questions pour l’ardoise")}<main class="reglages questions">${colonnes(liste)}
       <div class="options">${facons.length > 1 ? choix(definition().nom, "facon", facons.map(([p, nom]) => [p, nom, p === etat.facon])) : ""}
-      <div class="deux-choix">${choix("Questions", "combien", [5, 10].map((n) => [n, n, n === etat.combien]))}${choix("Corriger", "fin", [["", "Après chaque question", !etat.fin], ["1", "Tout à la fin", etat.fin]])}</div></div></main>${bas(imprimerAussi("exercice"), bouton("lancer", "Commencer", true))}`;
+      <div class="deux-choix">${choix("Questions", "combien", [5, 10].map((n) => [n, n, n === etat.combien]))}${choix("Corriger", "fin", [["", "Après chaque question", !etat.fin], ["1", "Tout à la fin", etat.fin]])}</div></div></main>${bas(imprimerAussi("exercice"), `<button class="action clair" data-faire="lancerTout">${DES}Un peu de tout</button>${bouton("lancerUne", "Commencer", true)}`)}`;
   }
   const choix = (nom, faire, options) => `<div class="choix"><b>${nom}</b>${options.map(([v, texte, oui]) => `<button data-faire="${faire}" data-v="${v}" aria-pressed="${oui}">${texte}</button>`).join("")}</div>`;
   const imprimerAussi = (genre) => `<button class="action clair" data-faire="imprimerAussi" data-v="${genre}">${IMPRIMANTE}Imprimer</button>`;
   // Les activités, rangées dans les grandes cases de l'appli.
-  const colonnes = (liste) => `<div class="colonnes">${Object.keys(MENUS).filter((m) => liste.some((q) => C.menuDe(q) === m)).map((m) => `<section class="g-${m}"><h2>${MENUS[m]}</h2>${liste.filter((q) => C.menuDe(q) === m).map((q) => `<button data-faire="activite" data-v="${q.id}" aria-pressed="${q.id === etat.id}">${q.nom}</button>`).join("")}</section>`).join("")}</div>`;
+  const colonnes = (liste) => `<div class="colonnes">${Object.keys(MENUS).filter((m) => liste.some((q) => C.menuDe(q) === m)).map((m) => `<section class="g-${m}"><h2>${MENUS[m]}</h2>${liste.filter((q) => C.menuDe(q) === m).map((q) => `<button data-faire="activite" data-v="${q.id}" aria-pressed="${surPapier() && etat.melange ? etat.exercices.some((e) => e.id === q.id) : q.id === etat.id}">${q.nom}</button>`).join("")}</section>`).join("")}</div>`;
 
   // ---- Imprimer ----
   const evaluations = () => C.evaluationsPour(etat.classe, etat.palier, definition());
-  const aImprimer = () => C.imprimables(etat.classe, etat.palier).filter((q) => etat.genre !== "evaluation" || C.evaluationsPour(etat.classe, etat.palier, q).length);
+  const aImprimer = () => C.imprimables(etat.classe, etat.palier).filter((q) => etat.melange || etat.genre !== "evaluation" || C.evaluationsPour(etat.classe, etat.palier, q).length);
   // Une activité qui ne s'imprime pas, ou qui n'a pas d'évaluation ici, laisse sa place à la première qui va.
   function preparer() {
     if (etat.genre === "jour") { etat.tirage ||= paquetDeFiches(); return; }
+    if (etat.melange) { tirerMelange(); return; }
     const liste = aImprimer();
     if (liste.length && !liste.some((q) => q.id === etat.id)) choisirQuestion((liste.find((q) => q.id === "billes") || liste[0]).id);
     if (etat.genre === "evaluation" && !evaluations().some((x) => x.id === etat.evaluation)) etat.evaluation = evaluations()[0]?.id ?? null;
     if (!etat.tirage) etat.tirage = etat.genre === "exercice" ? C.exercice(etat) : etat.evaluation && C.versions(evaluations().find((x) => x.id === etat.evaluation).e);
+  }
+  // Plusieurs activités sur la même feuille : ce qui n'existe pas dans la classe choisie s'en va.
+  function tirerMelange() {
+    const ici = aImprimer();
+    etat.exercices = etat.exercices.filter((e) => ici.some((q) => q.id === e.id)).map((e) => { const q = definition(e.id); return lesFacons(q).some(([p]) => p === e.facon) ? e : { id: e.id, facon: C.faconSeule(etat.classe, etat.palier, q) }; });
+    if (!etat.exercices.length) etat.exercices = C.melange(etat.classe, etat.palier);
+    etat.tirage ||= [];
+    // Ajouter ou retirer un exercice ne change pas les autres.
+    etat.tirage = etat.exercices.map((e) => etat.tirage.find((t) => t.id === e.id && t.facon === e.facon) || tirerExercice(e));
+  }
+  function tirerExercice({ id, facon }) {
+    const reglage = { classe: etat.classe, palier: etat.palier, id, facon };
+    const nomFacon = lesFacons(definition(id)).find(([p]) => p === facon)?.[1];
+    return { id, facon, nom: definition(id).nom + (nomFacon ? ` · ${nomFacon}` : ""), versions: C.questionsMelees(reglage, P.combienMelees(C.exercice(reglage)[0])) };
+  }
+  function listeDuMelange() {
+    return `<div class="melange">${etat.exercices.map(({ id, facon }, i) => { const facons = lesFacons(definition(id)); return `<div><b>${i + 1}. ${definition(id).nom}</b>${facons.length > 1 ? `<select data-choix="${i}" aria-label="Façon de jouer">${facons.map(([p, nom]) => `<option value="${p}"${p === facon ? " selected" : ""}>${nom}</option>`).join("")}</select>` : ""}<button data-faire="retirer" data-v="${id}" aria-label="Retirer ${definition(id).nom}"${etat.exercices.length > 1 ? "" : " disabled"}>×</button></div>`; }).join("")}
+      <p><button data-faire="ouvrirListe">Choisir les activités</button><button data-faire="autreMelange">${DES}Au hasard</button></p></div>`;
   }
   // Les fiches du jour à imprimer : une, toutes celles qui sont prêtes, ou des nouvelles ; vides, avec le nombre choisi,
   // ou chacune avec le sien.
@@ -413,6 +433,7 @@
     const { classe, palier, bleu, corrige, parPage, deuxVersions, tirage } = etat;
     const reglage = { classe, palier, bleu, corrige };
     if (etat.genre === "jour") return P.pagesDuJour({ ...reglage, parPage, fiches: tirage });
+    if (etat.melange) return P.pagesMelange({ ...reglage, exercices: tirage, note: etat.genre === "evaluation", deuxVersions });
     if (!tirage) return { couchee: false, pages: [] };
     const facon = etat.genre === "exercice" ? lesFacons().find(([p]) => p === etat.facon)?.[1] : evaluations().find((x) => x.id === etat.evaluation).nom;
     const titre = definition().nom + (facon ? ` · ${facon}` : "");
@@ -425,22 +446,23 @@
     const genres = [["jour", "Nombre du jour"], ["exercice", "Exercices"], ["evaluation", "Évaluation"]];
     const facons = lesFacons();
     const evals = evaluations();
-    const uneSeule = etat.genre === "evaluation" && etat.tirage && P.uneVersion(etat.tirage[0]);
+    const uneSeule = etat.genre === "evaluation" && !etat.melange && etat.tirage && P.uneVersion(etat.tirage[0]);
     const reglages = etat.genre === "jour"
       ? `${choix("", "fichesVoulues", [["une", "Une fiche"], ["toutes", "Toutes"], ["nouvelles", `${COMBIEN} nouvelles`]].map(([v, nom]) => [v, nom, v === etat.fichesVoulues]))}
         ${etat.fichesVoulues === "une" ? `<div class="fiches">${lesFiches().map(([nom], i) => `<button data-faire="fiche" data-v="${i}" aria-pressed="${etat.fiche === i}">${nom}</button>`).join("")}</div>` : ""}
         ${choix("", "numero", [["vide", "Vides"], ["un", `Avec le ${etat.nombre}`], ["differents", "Nombres différents"]].map(([v, nom]) => [v, nom, v === etat.numero]))}
         ${etat.numero === "un" ? `<div class="compteur petit"><button data-faire="moins" aria-label="Un de moins">−</button><strong>${etat.nombre}</strong><button data-faire="plus" aria-label="Un de plus">+</button><button class="hasard" data-faire="hasard">${DES}Au hasard</button></div>` : ""}
         ${choix("Par feuille", "parPage", [[1, "Une grande", etat.parPage === 1], [2, "Deux, à couper", etat.parPage === 2]])}`
-      : `<button class="changer" data-faire="ouvrirListe"><b>${definition().nom}</b><span>Changer</span></button>
-        ${etat.genre === "exercice" ? (facons.length > 1 ? choix("", "facon", facons.map(([p, nom]) => [p, nom, p === etat.facon])) : "") : evals.length > 1 ? choix("", "evaluation", evals.map((x) => [x.id, x.nom, x.id === etat.evaluation])) : ""}
+      : `${choix("", "melange", [["", "Une activité", !etat.melange], ["1", "Plusieurs mélangées", etat.melange]])}
+        ${etat.melange ? listeDuMelange() : `<button class="changer" data-faire="ouvrirListe"><b>${definition().nom}</b><span>Changer</span></button>`}
+        ${etat.melange ? "" : etat.genre === "exercice" ? (facons.length > 1 ? choix("", "facon", facons.map(([p, nom]) => [p, nom, p === etat.facon])) : "") : evals.length > 1 ? choix("", "evaluation", evals.map((x) => [x.id, x.nom, x.id === etat.evaluation])) : ""}
         ${etat.genre === "evaluation" && etat.tirage ? (uneSeule ? "<p>Tu dis ou tu montres les questions : elles sont sur le corrigé.</p>" : choix("", "deuxVersions", [["1", "Versions A et B", etat.deuxVersions], ["", "Une seule", !etat.deuxVersions]])) : ""}`;
-    const sansCorrige = (etat.genre === "jour" && etat.numero === "vide") || (etat.genre === "exercice" && etat.id === "tracer");
-    const vide = pages.length ? "" : "<p>Il n’y a pas d’évaluation jusqu’à 5. Choisis « jusqu’à 10 ».</p>";
-    const liste = etat.liste ? `<div class="voile" data-faire="fermerListe"><div class="liste toutes-activites" role="dialog" aria-label="Choisir une activité">${colonnes(aImprimer())}</div></div>` : etat.choix ? changerCasePapier() : "";
-    const memes = etat.genre === "jour" ? etat.fichesVoulues !== "nouvelles" && etat.numero !== "differents" : etat.id === "tracer";
+    const sansCorrige = (etat.genre === "jour" && etat.numero === "vide") || (etat.genre === "exercice" && !etat.melange && etat.id === "tracer");
+    const vide = pages.length ? "" : "<p>Il n’y a pas d’évaluation jusqu’à 5. Choisis « jusqu’à 10 » ou « Plusieurs mélangées ».</p>";
+    const liste = etat.liste ? `<div class="voile" data-faire="fermerListe"><div class="liste toutes-activites" role="dialog" aria-label="Choisir une activité">${colonnes(aImprimer())}${etat.melange ? `<p><span>${etat.exercices.length} sur ${C.EXERCICES} au plus</span><button class="action fort" data-faire="fermerListe">C’est bon</button></p>` : ""}</div></div>` : etat.choix ? changerCasePapier() : "";
+    const memes = etat.genre === "jour" ? etat.fichesVoulues !== "nouvelles" && etat.numero !== "differents" : !etat.melange && etat.id === "tracer";
     return `${haut("Imprimer")}<main class="reglages imprimer"><section class="gauche-reglages"><div class="genres">${genres.map(([g, nom]) => `<button data-faire="genreImprime" data-v="${g}" aria-pressed="${etat.genre === g}">${nom}</button>`).join("")}</div>
-      ${pages.length ? reglages : ""}${vide}${sansCorrige || !pages.length ? "" : choix("Corrigé", "corrige", [["1", "Avec", etat.corrige], ["", "Sans", !etat.corrige]])}</section>
+      ${pages.length ? reglages : choix("", "melange", [["", "Une activité", true], ["1", "Plusieurs mélangées", false]])}${vide}${sansCorrige || !pages.length ? "" : choix("Corrigé", "corrige", [["1", "Avec", etat.corrige], ["", "Sans", !etat.corrige]])}</section>
       <section class="pages">${pages.join("")}</section></main>
       ${bas(etat.genre === "jour" ? "<p>Touche une case de la feuille pour la changer.</p>" : "", `${memes || !pages.length ? "" : `<button class="action clair" data-faire="autreTirage">${DES}${etat.genre === "jour" ? "Autres fiches" : "Autres questions"}</button>`}<button class="action fort" data-faire="imprimer" data-principal${pages.length ? "" : " disabled"}>${IMPRIMANTE}Imprimer ${pages.length > 1 ? `les ${pages.length} pages` : "la page"}</button>`)}${liste}`;
   }
@@ -491,7 +513,7 @@
   function ecranRecap() {
     const tout = etat.questions.every((q) => q.vu);
     const cartes = etat.questions.map((q, i) => `<button data-faire="revoirQuestion" data-v="${i}" class="a-${q.s.activite}${q.vu ? " vue" : ""}"><small>${i + 1}</small><span>${enonce(q, q.vu, { grand: false, id: `recap${i}` })}</span></button>`).join("");
-    return `<main class="recap"><h1>${tout ? "Ce qu’on a fait" : "On corrige"}</h1><div class="grille n${etat.combien} ${etat.questions[0].s.activite === M.PROBLEMES ? "textes" : ""}">${cartes}</div></main>
+    return `<main class="recap"><h1>${tout ? "Ce qu’on a fait" : "On corrige"}</h1><div class="grille n${etat.combien} ${etat.questions.every((q) => q.s.activite === M.PROBLEMES) ? "textes" : ""}">${cartes}</div></main>
       ${bas(`<button class="action clair" data-faire="reglerQuestions">${RETOUR}Autre activité</button>`, `${tout ? "" : '<button class="action clair" data-faire="toutCorriger">Toutes les réponses</button>'}${tout ? bouton("lancer", `${etat.combien} autres questions`, true) : bouton("corriger", "Une par une", true)}`)}`;
   }
 
@@ -601,12 +623,23 @@
     toutMontrer: () => { const vu = !etat.cases.every((c) => c.vu); etat.cases.forEach((c) => montrerCase(c, vu)); },
     autreNombre: () => changerNombre(C.nombreAuHasard(etat.voulues, etat, etat.nombre)),
     reglerQuestions: () => aller("reglerQuestions"),
-    activite: (v) => { choisirQuestion(v); Object.assign(etat, { tirage: null, liste: false }); },
+    melange: (v) => Object.assign(etat, { melange: v === "1", tirage: null }),
+    retirer: (v) => { etat.exercices = etat.exercices.filter((e) => e.id !== v); },
+    autreMelange: () => Object.assign(etat, { exercices: C.melange(etat.classe, etat.palier), tirage: null }),
+    activite: (v) => {
+      if (surPapier() && etat.melange) {
+        const la = etat.exercices.some((e) => e.id === v);
+        if (la && etat.exercices.length > 1) GESTES.retirer(v);
+        else if (!la && etat.exercices.length < C.EXERCICES) etat.exercices = [...etat.exercices, { id: v, facon: C.faconSeule(etat.classe, etat.palier, definition(v)) }];
+        return;
+      }
+      choisirQuestion(v); Object.assign(etat, { tirage: null, liste: false });
+    },
     facon: (v) => { etat.facon = v; etat.tirage = null; },
     combien: (v) => { etat.combien = Number(v); garder(); },
     fin: (v) => { etat.fin = v === "1"; garder(); },
     ouvrirImprimer: () => aller("imprimer"),
-    imprimerAussi: (v) => { Object.assign(etat, { genre: v, tirage: null, fichesVoulues: "une" }); aller("imprimer"); },
+    imprimerAussi: (v) => { Object.assign(etat, { genre: v, tirage: null, fichesVoulues: "une", melange: false }); aller("imprimer"); },
     genreImprime: (v) => Object.assign(etat, { genre: v, tirage: null }),
     fichesVoulues: (v) => Object.assign(etat, { fichesVoulues: v, tirage: null }),
     numero: (v) => Object.assign(etat, { numero: v, tirage: null }),
@@ -631,6 +664,8 @@
     autreTirage: () => { etat.tirage = null; },
     imprimer: () => window.print(),
     lancer: () => lancer(),
+    lancerUne: () => { etat.tout = false; lancer(); },
+    lancerTout: () => { etat.tout = true; lancer(); },
     eclair: () => eclair(),
     reecouter: () => dire(mot(laQuestion().s.nombre)),
     montrer: () => montrerReponse(),
@@ -652,6 +687,7 @@
     const b = e.target.closest("[data-faire]");
     if (b && !b.disabled && !(b.classList.contains("voile") && e.target.closest(".liste"))) faire(b.dataset.faire, b.dataset.v);
   });
+  racine.addEventListener("change", (e) => { const i = e.target.dataset.choix; if (i) { etat.exercices[i] = { ...etat.exercices[i], facon: e.target.value }; dessiner(); } });
   // Toucher une bille pousse tout le paquet, comme en vrai ; on peut aussi la faire glisser.
   racine.addEventListener("pointerdown", (e) => { const b = e.target.closest(".touche .bille"); if (b) pousser(b); });
   racine.addEventListener("keydown", (e) => { const b = e.target.closest?.(".touche .bille"); if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); pousser(b); } });

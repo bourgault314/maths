@@ -197,6 +197,15 @@
     return liste.map(({ paquet, nombres: tous, pieges: durs, rates, recents, ...q }) => ({ ...q, classe }));
   }
 
+  // « Un peu de tout », pour le début de l'heure : des questions rapides, d'activités toutes différentes tant qu'il en reste.
+  // Rien à compter jusqu'au bout, à tracer, à écouter ni à regarder en un éclair.
+  function tirerDeTout({ classe, palier, combien }, hasard = Math.random) {
+    const liste = questionsPour(classe, palier).filter((q) => !["compter", "tracer", "flash"].includes(q.id)).map((q) => [q, q.facons(classe, palier, q.activite).filter(([p]) => p !== "oreille")]).filter(([, facons]) => facons.length);
+    const choisies = [];
+    while (choisies.length < combien) choisies.push(...M.melanger(liste, hasard));
+    return choisies.slice(0, combien).map(([q, facons]) => tirer({ classe, palier, id: q.id, facon: facons[Math.floor(hasard() * facons.length)][0], combien: 1 }, hasard)[0]);
+  }
+
   // ---- À imprimer ----
   // Combien de questions tiennent sur une feuille : des petites en deux colonnes de dix (s'il y a assez de nombres pour
   // ne pas répéter les mêmes trois fois), des histoires par cinq.
@@ -222,6 +231,27 @@
     if (q.id === "tracer") return (reglage.palier === 20 ? de(11, 20) : M.tirables(M.TRACER, reglage.palier, "seul")).map((nombre) => ({ activite: M.TRACER, porte: "seul", nombre, attendu: nombre, palier: reglage.palier, classe: reglage.classe }));
     const [autre] = enPlus(reglage.classe, reglage.palier, q).find(([, porte]) => porte === reglage.facon) || [];
     return tirer({ ...reglage, combien: parFeuille(q, reglage), activite: autre || q.activite }, hasard);
+  }
+  // Une feuille mélangée : plusieurs activités à la suite, quelques questions de chacune. Au départ, une activité par grande
+  // case de l'appli ; de préférence une que l'élève fait seul, sans dictée.
+  const DITES = ["oreille", "claps"];
+  const faconSeule = (classe, palier, q) => faconDepart(faconsPapier(classe, palier, q).filter(([p]) => !DITES.includes(p)).concat(faconsPapier(classe, palier, q)));
+  const EXERCICES = 6; // au plus, sur une feuille mélangée
+  function melange(classe, palier, hasard = Math.random) {
+    const liste = imprimables(classe, palier).filter((q) => q.id !== "flash" && !DITES.includes(faconSeule(classe, palier, q)));
+    const choisies = Object.keys(M.MENUS).map((m) => liste.filter((q) => menuDe(q) === m)).filter((l) => l.length).map((l) => l[Math.floor(hasard() * l.length)]);
+    while (choisies.length > 4) choisies.splice(Math.floor(hasard() * choisies.length), 1);
+    for (const q of M.melanger(liste, hasard)) if (choisies.length < 4 && !choisies.includes(q)) choisies.push(q);
+    return QUESTIONS.filter((q) => choisies.includes(q)).map((q) => ({ id: q.id, facon: faconSeule(classe, palier, q) }));
+  }
+  // Les questions d'un exercice de la feuille mélangée, en deux versions : B prend d'abord ce qui n'est pas dans A.
+  function questionsMelees(reglage, combien, hasard = Math.random) {
+    const cle = (s) => JSON.stringify([s.nombre, s.termes, s.montre, s.paire, s.cartes]);
+    const tirees = [];
+    for (let i = 0; i < 4 && tirees.length < 2 * combien; i += 1) for (const s of M.melanger(exercice(reglage, hasard), hasard)) if (!tirees.some((x) => cle(x) === cle(s))) tirees.push(s);
+    const a = tirees.slice(0, combien);
+    const b = tirees.slice(combien, 2 * combien);
+    return [a, [...b, ...M.melanger(a, hasard)].slice(0, a.length)];
   }
   // Les évaluations sont celles de l'appli : mêmes familles de questions, mêmes pièges, dix questions.
   const EVALUEES = { oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", claps: "Les claquements", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux",
@@ -250,7 +280,7 @@
     return plus(...t) + egal + rep;
   }
 
-  const api = { CASES, but, fiches, nombres, possibles, possiblesSansNombre, casesPour, fichesNouvelles, nombreAuHasard, coupes, ecritures, savoirs, QUESTIONS, menuDe, questionsPour, faconDepart, tirer, imprimables, faconsPapier, exercice, evaluationsPour, versions, calculDuProbleme };
+  const api = { CASES, but, fiches, nombres, possibles, possiblesSansNombre, casesPour, fichesNouvelles, nombreAuHasard, coupes, ecritures, savoirs, QUESTIONS, menuDe, questionsPour, faconDepart, tirer, tirerDeTout, imprimables, faconsPapier, EXERCICES, faconSeule, melange, questionsMelees, exercice, evaluationsPour, versions, calculDuProbleme };
   if (noeud) module.exports = api;
   else global.MonBoulierClasse = api;
 })(typeof globalThis === "object" ? globalThis : this);

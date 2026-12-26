@@ -146,3 +146,36 @@ test("toutes les façons de jouer de l'appli s'impriment, sauf la comptine écou
     }
   }
 });
+
+test("une feuille mélangée : quatre activités différentes de la classe, sans dictée, et deux versions sans question répétée", () => {
+  for (const { classe, palier } of partout) {
+    for (let i = 0; i < 20; i += 1) {
+      const choix = C.melange(classe, palier);
+      assert.equal(new Set(choix.map((e) => e.id)).size, 4, `${classe}/${palier}`);
+      for (const { id, facon } of choix) {
+        const q = C.QUESTIONS.find((x) => x.id === id);
+        assert.ok(C.imprimables(classe, palier).includes(q));
+        assert.ok(C.faconsPapier(classe, palier, q).some(([p]) => p === facon));
+        assert.ok(!["oreille", "claps"].includes(facon) && id !== "flash");
+        const [a, b] = C.questionsMelees({ classe, palier, id, facon }, 6);
+        const cle = (s) => JSON.stringify([s.nombre, s.termes, s.montre, s.paire, s.cartes]);
+        assert.ok(a.length > 0 && a.length === b.length);
+        assert.equal(new Set(a.map(cle)).size, a.length, `${id} ${facon}`);
+        assert.equal(new Set(b.map(cle)).size, b.length, `${id} ${facon}`);
+      }
+    }
+  }
+});
+
+test("« Un peu de tout » : des activités toutes différentes tant qu'il y en a assez, rien à écouter ni à tracer", () => {
+  for (const { classe, palier } of partout) {
+    for (const combien of [5, 10]) {
+      for (let i = 0; i < 20; i += 1) {
+        const serie = C.tirerDeTout({ classe, palier, combien });
+        assert.equal(serie.length, combien);
+        assert.ok(serie.every((s) => s.porte !== "oreille" && ![M.COMPTER, M.TRACER, M.FLASH].includes(s.activite)));
+        assert.ok(new Set(serie.map((s) => s.activite)).size >= 5, `${classe}/${palier}`);
+      }
+    }
+  }
+});

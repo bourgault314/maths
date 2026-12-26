@@ -144,7 +144,7 @@
       case M.LIRE: return porte === "lettres" ? "Combien de billes sont à gauche ? Écris le nombre en lettres." : "Combien de billes sont à gauche ?";
       case M.FLASH: return "Regarde le boulier un instant. Combien de billes as-tu vues ?";
       case M.CONSTRUIRE: return "Entoure le bon nombre de billes.";
-      case M.CONTINUER: return `Des billes sont déjà entourées. Continue jusqu’au nombre demandé.`;
+      case M.CONTINUER: return `Des billes sont déjà entourées. Continue jusqu’au nombre.`;
       case M.MANUSCRIT: case M.ECRIRE: return "Écris le nombre en chiffres.";
       case M.TRACER: return "Repasse sur les chiffres, puis écris-les tout seul.";
       case M.MONTRER: return porte === "de" ? "Combien de points ?" : "Combien de doigts sont levés ?";
@@ -259,6 +259,10 @@
   const LARGES = [M.PROBLEMES, M.RANG, M.RANGER, M.TRACER];
   const enUneColonne = (s) => LARGES.includes(s.activite) || (s.activite === M.DROITE && s.classe === 0);
   const niveau = ({ classe, palier }) => `${NOMS[classe]}, jusqu’à ${palier}`;
+  function lesQuestions(questions, { lignes, debut = 0, seule, bleu, haut = "" }) {
+    const [s] = questions;
+    return `<ol class="liste-questions q-${s.activite} m-${s.porte.replace("-tete", "")} p${s.palier}${s.palier > 20 ? " cent" : ""} c${s.classe}${enUneColonne(s) ? " une" : ""}${estOral(s) && s.activite !== M.CONSTRUIRE ? " oral" : ""}" style="--lignes:${lignes}${haut}" start="${debut + 1}">${questions.map((q, k) => `<li><b class="numero">${debut + k + 1}</b>${seule ? "" : `<h3>${consigne(q)}</h3>`}<div>${enonce(q, bleu)}</div></li>`).join("")}</ol>`;
+  }
   function feuilles(questions, { titre, note, version, ...reglage }) {
     const [s] = questions;
     const parPage = s.activite === M.PROBLEMES ? 5 : questions.length;
@@ -270,7 +274,7 @@
       const suite = i > 0;
       pages.push(`<section class="page"><header><div><h1>${titre}</h1><small>${niveau(reglage)}</small></div>${version ? `<b class="version">${version}</b>` : ""}${note ? `<b class="note">${suite ? "suite" : "<i></i> / 10"}</b>` : ""}</header>
         <p class="qui"><span>Prénom</span><i></i><span>Date</span><i class="court"></i></p>${seule ? `<h2>${consigne(s)}</h2>` : ""}
-        <ol class="liste-questions q-${s.activite} m-${s.porte.replace("-tete", "")} p${s.palier}${s.palier > 20 ? " cent" : ""} c${s.classe}${enUneColonne(s) ? " une" : ""}${estOral(s) && s.activite !== M.CONSTRUIRE ? " oral" : ""}" style="--lignes:${Math.ceil(parPage / (enUneColonne(s) ? 1 : 2))}" start="${i + 1}">${ici.map((q, k) => `<li><b class="numero">${i + k + 1}</b>${seule ? "" : `<h3>${consigne(q)}</h3>`}<div>${enonce(q, reglage.bleu)}</div></li>`).join("")}</ol>${LOGO}${SIGNATURE}</section>`);
+        ${lesQuestions(ici, { lignes: Math.ceil(parPage / (enUneColonne(s) ? 1 : 2)), debut: i, seule, bleu: reglage.bleu })}${LOGO}${SIGNATURE}</section>`);
     }
     return pages;
   }
@@ -292,7 +296,75 @@
       ...(corrige ? [pageCorrige(titre, listes, noms, reglage, `Réussi à partir de ${M.REGLES.evaluation.valide} bonnes réponses sur ${M.REGLES.evaluation.questions}, comme dans l’appli.`)] : [])] };
   }
 
+  // ---- La feuille mélangée ----
+  // La hauteur d'une ligne de questions, en millimètres : c'est ce qui décide combien il y en a, et ce qui tient sur la page.
+  function hauteur(s) {
+    const cent = s.palier > 20;
+    const petite = s.classe === 0 ? 21 : 16;
+    if (s.activite === M.CONSTRUIRE) return cent ? (s.porte === "lettres" ? 48 : 42) : s.classe === 0 ? 35 : 33;
+    if (estOral(s)) return 21;
+    switch (s.activite) {
+      case M.LIRE: case M.CONTINUER: return cent ? 42 : s.classe === 0 ? 38 : 34;
+      case M.CACHEES: return cent ? 42 : s.classe === 0 ? 38 : 34;
+      case M.TRACER: return 21;
+      case M.MONTRER: return 31;
+      case M.RANG: return s.porte === "place" ? 23 : 27;
+      case M.COMPARER: return 36;
+      case M.COUVERTS: return 36;
+      case M.MANUSCRIT: case M.ECRIRE: return 25;
+      case M.DIZAINES: return s.porte === "nombre" ? 26 : 22;
+      case M.DROITE: return s.porte === "entre" ? petite : s.classe === 0 ? 24 : 42;
+      case M.DECOMPOSER: return s.porte === "rond" ? 42 : s.classe === 0 ? 46 : 38;
+      case M.COLONNES: case M.RETRAIT: return 10 * (s.termes.length + 2) * 0.9 + 5;
+      case M.PROBLEMES: return 44;
+      default: return petite;
+    }
+  }
+  const colonnesDe = (s) => (enUneColonne(s) ? 1 : 2);
+  const LIGNES = 5; // au plus, pour une activité
+  const combienMelees = (s) => LIGNES * colonnesDe(s);
+  const TITRE = 13;
+  // Les pages : quatre exercices au plus sur chacune, et autant de lignes que la place le permet, partagées entre eux.
+  function repartir(exercices) {
+    const LIBRE = [238, 252]; // la première page porte aussi le prénom
+    const pages = [];
+    const poser = (ici) => {
+      const libre = LIBRE[pages.length ? 1 : 0];
+      const blocs = ici.map((e) => { const [l] = e.versions; return { ...e, h: hauteur(l[0]), lignes: 1, max: Math.min(LIGNES, Math.floor(l.length / colonnesDe(l[0]))) }; });
+      const pris = () => blocs.reduce((t, b) => t + TITRE + b.lignes * b.h, 0);
+      if (pris() > libre && ici.length > 1) { const k = Math.ceil(ici.length / 2); poser(ici.slice(0, k)); poser(ici.slice(k)); return; }
+      for (;;) {
+        const [b] = blocs.filter((x) => x.lignes < x.max && pris() + x.h <= libre).sort((x, y) => x.lignes * x.h - y.lignes * y.h);
+        if (!b) break;
+        b.lignes += 1;
+      }
+      const vide = TITRE * blocs.length;
+      const large = Math.min(1.3, (libre - vide) / (pris() - vide)); // un peu plus d'air s'il reste de la place
+      pages.push(blocs.map((b) => ({ ...b, haut: (large * b.lignes * b.h).toFixed(1), versions: b.versions.map((l) => l.slice(0, b.lignes * colonnesDe(l[0]))) })));
+    };
+    const parPage = Math.ceil(exercices.length / Math.ceil(exercices.length / 4));
+    for (let i = 0; i < exercices.length; i += parPage) poser(exercices.slice(i, i + parPage));
+    return pages;
+  }
+  // « exercices » : [{ nom, versions: [questions A, questions B] }]. « note » : une évaluation, avec ses points par exercice.
+  function pagesMelange({ exercices, note, deuxVersions, corrige, ...reglage }) {
+    const noms = note && deuxVersions ? ["A", "B"] : [""];
+    const paquets = repartir(exercices.map((e, i) => ({ ...e, rang: i + 1 })));
+    const poses = paquets.flat();
+    const total = poses.reduce((t, e) => t + e.versions[0].length, 0);
+    const titre = note ? "Évaluation" : "Exercices";
+    const bloc = ({ rang, nom, versions, lignes, haut }, v) => {
+      const l = versions[v];
+      const seule = new Set(l.map(consigne)).size === 1;
+      return `<div class="exercice"><h2><b class="rang">${rang}</b><span>${seule ? consigne(l[0]) : nom}</span>${note ? `<em class="points-exercice">… / ${l.length}</em>` : ""}</h2>${lesQuestions(l, { lignes, seule, bleu: reglage.bleu, haut: `;height:${haut}mm` })}</div>`;
+    };
+    const pages = noms.flatMap((nom, v) => paquets.map((paquet, k) => `<section class="page melee"><header><div><h1>${titre}${k ? " (suite)" : ""}</h1><small>${niveau(reglage)}</small></div>${nom ? `<b class="version">${nom}</b>` : ""}${note && !k ? `<b class="note"><i></i> / ${total}</b>` : ""}</header>
+        <p class="qui">${k ? "" : '<span>Prénom</span><i></i><span>Date</span><i class="court"></i>'}</p>${paquet.map((e) => bloc(e, v)).join("")}${LOGO}${SIGNATURE}</section>`));
+    const corriges = noms.map((nom, v) => `<section class="page corrige"><header><div><h1>Corrigé · ${titre}</h1><small>${niveau(reglage)}</small></div>${nom ? `<b class="version">${nom}</b>` : ""}</header><div class="corrige-mele">${poses.map((e) => { const l = e.versions[v].filter((s) => s.activite !== M.TRACER); return l.length ? `<div><h3>${e.rang}. ${e.nom}</h3>${aDire(l[0]) ? `<p>${aDire(l[0])}</p>` : ""}<ol>${l.map((s) => `<li>${reponse(s)}</li>`).join("")}</ol></div>` : ""; }).join("")}</div>${LOGO}${SIGNATURE}</section>`);
+    return { couchee: false, pages: [...pages, ...(corrige ? corriges : [])] };
+  }
+
   // Un « ? » ne passe jamais seul à la ligne.
   const soigner = (f) => (reglage) => { const { couchee, pages } = f(reglage); return { couchee, pages: pages.map((p) => p.replace(/ ([?:])(?=[ <])/g, "\u00a0$1")) }; };
-  global.MonBoulierPapier = { pagesDuJour: soigner(pagesDuJour), pagesExercice: soigner(pagesExercice), pagesEvaluation: soigner(pagesEvaluation), uneVersion, titreDuJour, image, exemple };
+  global.MonBoulierPapier = { pagesDuJour: soigner(pagesDuJour), pagesExercice: soigner(pagesExercice), pagesEvaluation: soigner(pagesEvaluation), pagesMelange: soigner(pagesMelange), combienMelees, uneVersion, titreDuJour, image, exemple };
 })(globalThis);

@@ -109,6 +109,18 @@ footer p { font-size: 2.3rem; }
 .compteur.petit strong { min-width: 10rem; font-size: 5.6rem; }
 .changer { display: flex; align-items: center; justify-content: space-between; min-height: 7rem; padding: 0 2.4rem; border-radius: 1.8rem; background: #fff; font-size: 2.8rem; }
 .changer span { font-size: 2.2rem; color: var(--bleu); text-decoration: underline; }
+.gauche-reglages:has(.melange) { gap: 1.6rem; }
+.gauche-reglages:has(.melange) .choix button { height: 4.8rem; }
+.melange { display: grid; gap: .5rem; font-size: 2.2rem; }
+.melange > div { display: flex; align-items: center; gap: 1rem; height: 4.6rem; padding: 0 .4rem 0 1.8rem; border-radius: 1.6rem; background: #fff; }
+.melange > div b { flex: 1; min-width: 0; white-space: nowrap; }
+.melange select { min-width: 0; max-width: 31rem; height: 3.8rem; padding: 0 .8rem; border: .2rem solid #8ba0b5; border-radius: 1.2rem; background: #fff; color: inherit; font: inherit; }
+.melange > div button { width: 4rem; height: 4rem; border-radius: 50%; font-size: 3.4rem; line-height: 1; }
+.melange p { display: flex; gap: 1rem; }
+.melange p button { display: flex; align-items: center; gap: .8rem; height: 4.8rem; padding: 0 1.8rem; border-radius: 2.7rem; background: #fff; font-weight: 700; }
+.melange p svg { width: 2.8rem; height: 2.8rem; }
+.toutes-activites p { display: flex; align-items: center; justify-content: flex-end; gap: 3rem; margin-top: 2rem; font-size: 2.6rem; }
+.liste .action.fort { background: var(--orange); padding: 0 3rem; }
 .imprimer .case[role="button"] { cursor: pointer; }
 .imprimer .case[role="button"]:hover { border-color: var(--orange); }
 .toutes-activites { width: 150rem; }
