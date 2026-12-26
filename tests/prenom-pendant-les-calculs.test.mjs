@@ -28,7 +28,7 @@ test("« On te montre » après un « Je tente » arrêté : la mise en page de 
 });
 
 test("« Anzan » : le même nom dans l'appli et au catalogue", () => {
-  assert.match(lire("outils/calcul_mental/flash_anzan.html"), /<h1 id="titre" tabindex="-1">Anzan<\/h1>/);
-  assert.match(lire("assets/js/catalogue-refonte-data.js"), /"title": "Anzan"/);
+  assert.match(lire("outils/calcul_mental/flash_anzan.html"), /<h1 id="titre" tabindex="-1">Anzan \+ −<\/h1>/);
+  assert.match(lire("assets/js/catalogue-refonte-data.js"), /"title": "Anzan \+ −"/);
   assert.doesNotMatch(lire("assets/img/thumbnails/calcul-mental/flash-anzan.svg"), />Flash Anzan</);
 });

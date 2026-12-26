@@ -2390,7 +2390,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         <div class="colonne-applis" id="choix-appli" role="group" aria-label="Les applis ouvertes">
           <button type="button" data-appli="defi-tables" aria-pressed="true">Défi tables</button>
           <button type="button" data-appli="coffres" aria-pressed="false">Coffres magiques</button>
-          <button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan</button>
+          <button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan + −</button>
           <button type="button" data-appli="anzan-fois" aria-pressed="false">Anzan × ÷</button>
           <button type="button" data-appli="defi-calcul" aria-pressed="false">Défi calcul</button>
           <button type="button" data-appli="defi-conversions" aria-pressed="false">Défi conversions</button>
@@ -3390,7 +3390,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     {cle: "coffres", nom: "Coffres magiques", unite: ["niveau commencé", "niveaux commencés"]},
     // Anzan (lot « Qui voit quoi », lot 4b, 24/10/2026) : après Coffres,
     // comme au catalogue. Le serveur compte les séances (son compteur).
-    {cle: "flash-anzan", nom: "Anzan", unite: ["séance", "séances"]},
+    {cle: "flash-anzan", nom: "Anzan + −", unite: ["séance", "séances"]},
     {cle: "anzan-fois", nom: "Anzan × ÷", unite: ["séance", "séances"]},
     // Défi calcul (lot 2b, 31/10/2026) : après Anzan, comme au catalogue. Le
     // serveur compte les séances finies (son compteur).
@@ -9380,7 +9380,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("resume-classe").textContent = resumeDeLaClasse(eleves, aDuTravail, "aucun calcul reçu");
     if (!ANZAN) {
       messager("message-appli",
-        "La progression Anzan ne peut pas être détaillée : le moteur (prof/flash_anzan_parcours.js) n’a pas pu être chargé — vérifie qu’il est bien déposé sur le serveur.",
+        "La progression Anzan + − ne peut pas être détaillée : le moteur (prof/flash_anzan_parcours.js) n’a pas pu être chargé — vérifie qu’il est bien déposé sur le serveur.",
         "erreur");
     }
     dessinerPapier();

@@ -202,7 +202,7 @@ const CATALOGUE_APPLIS = [
     // compare ces listes à CLES_SERVEUR, MOTS_SERVEUR et MOTIF_SEANCES_PHP du
     // moteur ; tests/parcours-reference-anzan.json ressort identique du filtre.
     'flash-anzan' => [
-        'nom' => 'Anzan',
+        'nom' => 'Anzan + −',
         'description' => 'Le calcul mental du soroban, en Flash ou en Colonne.',
         'url' => 'https://mathsgo.re/outils/calcul_mental/flash_anzan.html',
         'ancre' => null,
@@ -1247,7 +1247,7 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
     if ($ouverture === SOLEY_APRES_UNE) return count($restent) < count($attendues) ? null : SOLEY_PHRASE_UNE;
     $noms = array_map(fn($cle) => (in_array($cle, ['flash-anzan', 'anzan-fois'], true) ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
     $dernier = array_pop($noms);
-    $seances = $noms === [] ? (in_array($dernier, ['de SPLAT!', 'd’Anzan', 'd’Anzan × ÷'], true) ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
+    $seances = $noms === [] ? (in_array($dernier, ['de SPLAT!', 'd’Anzan + −', 'd’Anzan × ÷'], true) ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
     return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
 }
 

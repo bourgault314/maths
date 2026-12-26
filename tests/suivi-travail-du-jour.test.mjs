@@ -253,7 +253,7 @@ test("une appli donnée à quelques élèves : proposée, et la carte dit à com
   const acces = portes => ({acces: {portes}});
   const c = laCarte(classeDe({applis: ["defi-tables"], portes: ["defi-tables", "flash-anzan"], portes_classe: ["defi-tables"]}), null,
     [acces(["defi-tables", "flash-anzan"]), acces(["defi-tables"]), acces(["defi-tables"])]);
-  assert.match(c.$("jour-choix").textContent, /AnzanUne série finie · ouverte à 1\u00a0élève sur\u00a03/);
+  assert.match(c.$("jour-choix").textContent, /Anzan \+ −Une série finie · ouverte à 1\u00a0élève sur\u00a03/);
   assert.deepEqual(c.cases().filter(x => !x.disabled).map(x => x.value), ["defi-tables", "flash-anzan"], "Anzan se coche même quand une seule élève l'a");
 });
 

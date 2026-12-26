@@ -14,7 +14,7 @@
   // Un lien peut ouvrir une feuille précise : ?epreuve=tete&kyu=6&feuille=fois&n=12345
   const adresse = new URLSearchParams(location.search);
   // Venu d'un Anzan : la flèche y ramène (un élève suivi ne retombe jamais sur le site).
-  const anzan = {anzan: ["./flash_anzan.html", "Anzan"], "anzan-fois": ["./anzan_fois.html", "Anzan × ÷"]}[adresse.get("depuis")];
+  const anzan = {anzan: ["./flash_anzan.html", "Anzan + −"], "anzan-fois": ["./anzan_fois.html", "Anzan × ÷"]}[adresse.get("depuis")];
   if (Array.isArray(anzan)) {
     const retour = document.getElementById("retour");
     retour.href = anzan[0];
