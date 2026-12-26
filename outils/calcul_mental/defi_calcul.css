@@ -601,13 +601,11 @@ body.challenge-playing .question { touch-action: manipulation; }
 .actions .lien-ne-sais-pas.aide-suivante { justify-self: stretch; height: var(--touche-h); border: 2px solid #c86a12; border-radius: 12px; background: #fff4e6; color: #8a4a0c; text-decoration: none; font-size: .9rem; line-height: 1.1; }
 .actions .lien-ne-sais-pas.aide-suivante:hover { background: #ffe8cc; color: #6b3908; }
 
-/* « On fait ensemble », au-dessus de « Je ne sais pas » : les deux petits
-   liens se partagent la hauteur de Valider. */
-.actions:has(#ensemble:not([hidden])) { grid-template-rows: 1fr 1fr; row-gap: 0; grid-template-columns: minmax(max-content, 1fr) 2fr; }
-.actions:has(#ensemble:not([hidden])) #validate { grid-area: 1 / 2 / 3 / 3; }
-.actions:has(#ensemble:not([hidden])) .lien-ne-sais-pas { min-height: 0; height: auto; white-space: nowrap; padding: 3px 2px; font-size: .8rem; }
-.actions #ensemble { grid-area: 1 / 1; visibility: visible; color: #0755b8; }
-.actions:has(#ensemble:not([hidden])) #skip { grid-area: 2 / 1; }
+/* « On fait ensemble » (dessin B, choisi par Gwenaël le 26/12/2026) : le seul
+   bouton d'aide de « J'apprends », à gauche de Valider, sur sa hauteur. */
+.actions:has(#ensemble:not([hidden])) { grid-template-columns: minmax(max-content, 1fr) 2fr; }
+.actions #ensemble { justify-self: stretch; min-width: max-content; height: var(--touche-h); padding: 0 6px; border: 2px solid #0755b8; border-radius: 12px; background: #fff; color: #0755b8; font-size: .9rem; line-height: 1.1; white-space: nowrap; text-decoration: none; visibility: visible; }
+.actions #ensemble:hover { background: #eaf2fe; color: #0755b8; }
 .actions #ensemble[hidden], .question.suivant-seul #ensemble { display: none; }
 .question.suivant-seul .actions:has(#ensemble) { grid-template-columns: 1fr; grid-template-rows: auto; }
 .question.suivant-seul .actions:has(#ensemble) #validate { grid-area: auto; }

@@ -40,6 +40,35 @@ test("le point avance d'une place à chaque juste, et passe d'un onglet à l'aut
   assert.deepEqual([0, 1, 2].map(i => T.placeDuPoint(f, i)), [0, -1, -1], "un seul point");
 });
 
+test("« On fait ensemble » : rien n'est compté ; deux de suite, l'aide d'avant ; une réponse remet à zéro", () => {
+  const cas = ["a", "b"];
+  const e = T.commencer({aides: 2, cas});
+  T.fairEnsemble(e); T.fairEnsemble(e);
+  assert.equal(e.ici, 0, "à la première aide : il y reste");
+  e.ici = 1; e.places[1] = 1;
+  assert.equal(T.fairEnsemble(e), false);
+  T.repondre(e, {juste: false});
+  assert.equal(T.fairEnsemble(e), false, "il a répondu entre les deux");
+  assert.equal(T.fairEnsemble(e), true);
+  assert.equal(e.ici, 0);
+  e.ici = 2; e.places[2] = 1;
+  T.fairEnsemble(e); T.fairEnsemble(e, 0);
+  assert.deepEqual([e.ici, e.places[2], e.faux], [0, 1, 0], "sans aide : la dernière aide qui dessine le calcul, le point gardé, rien de faux");
+  const sans = T.commencer({aides: 0, cas});
+  T.fairEnsemble(sans); T.fairEnsemble(sans);
+  assert.equal(sans.ici, 0, "un type sans aucune aide");
+});
+
+test("la phrase du type : celle de l'exemple pour lui seul, celle du calcul pour les autres", () => {
+  const [parts] = T.typesDe("N1-6"), carre = T.typesDe("X1-3")[2], avecNombres = T.typesDe("R3-1")[0];
+  assert.equal(T.phraseDe(parts, null), parts.phrase);
+  assert.equal(T.phraseDe(parts, {texte: "3/6 □ 3/4"}), "Autant de parts, mais les quarts sont plus grands que les sixièmes.");
+  assert.match(T.phraseDe(carre, {texte: "5 × 3² + 4 = □"}), /puis l’addition\.$/);
+  assert.match(T.phraseDe(carre, {texte: "2 × 4² − 9 = □"}), /puis la soustraction\.$/);
+  assert.equal(T.phraseDe(avecNombres, {texte: "5 − (−2) = □"}, {texte: "3 − (−4) = □"}), "");
+  assert.equal(T.phraseDe(avecNombres, {texte: "3 − (−4) = □"}, {texte: "3 − (−4) = □"}), avecNombres.phrase);
+});
+
 test("faux avec une aide : une place de moins ; deux de suite à la première, l'aide d'avant", () => {
   const e = T.commencer({aides: 2, cas: ["a"]});
   [true, true, true].forEach(juste => T.repondre(e, {juste}));

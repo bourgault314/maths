@@ -110,8 +110,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261226-2">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261226-6">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -444,18 +444,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261226-4"></script>
-  <script src="./defi_calcul_problemes.js?v=20261226-4"></script>
-  <script src="./defi_calcul_core.js?v=20261226-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261226-4"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261226-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261226-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261226-4"></script>
-  <script src="./defi_calcul_rappels.js?v=20261226-4"></script>
-  <script src="./defi_calcul_fiche.js?v=20261226-4"></script>
-  <script src="./defi_calcul_types.js?v=20261226-4"></script>
-  <script src="./defi_calcul_animations.js?v=20261226-4"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261226-4"></script>
+  <script src="./defi_calcul_enonces.js?v=20261226-6"></script>
+  <script src="./defi_calcul_problemes.js?v=20261226-6"></script>
+  <script src="./defi_calcul_core.js?v=20261226-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261226-6"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261226-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261226-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261226-6"></script>
+  <script src="./defi_calcul_rappels.js?v=20261226-6"></script>
+  <script src="./defi_calcul_fiche.js?v=20261226-6"></script>
+  <script src="./defi_calcul_types.js?v=20261226-6"></script>
+  <script src="./defi_calcul_animations.js?v=20261226-6"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261226-6"></script>
   <script>
     (() => {
       "use strict";
@@ -7944,6 +7944,8 @@
           $("answer-feedback").className = "dc-bulle is-vrai-mais";
           casesDeLaReponse().forEach(laCase => { laCase.classList.remove("is-invalid"); laCase.classList.add("is-vrai-mais"); });
           state.effacerAuProchain = true;
+        } else if (!$("ensemble").hidden) {
+          $("answer-feedback").textContent = `${choixDuMoment() ? "Touche" : "Tape"} une réponse, ou « On fait ensemble ».`;
         } else $("answer-feedback").textContent = choixDuMoment()
           ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : `Touche une réponse, ou « ${$("skip").textContent} ».`)
           : $("question-card").classList.contains("no-skip")
@@ -9010,7 +9012,7 @@
         const retour = () => {
           if (changementsDEleve !== lecture.eleve || epoqueDuParcours() !== lecture.epoque) { versAccueil(); return; }
           japEcran = null; state.serie = serie; state.running = true; show("play");
-          if (enCours) poserUnAutre(serie, q); else reposerQuestion(serie);
+          if (enCours) poserUnAutre(serie, q, TYPES.fairEnsemble(serie.points, aideProche(serie, q.calcul))); else reposerQuestion(serie);
         };
         retourDeLExemple = retour;
         montrerExemple(serie.module, serie.niveau, serie.type, enCours ? "Un autre calcul" : "Revenir au calcul", retour, "On te montre", enCours);
@@ -9019,9 +9021,10 @@
       // Un autre calcul à la place de celui qu'on vient de lui montrer, dans le
       // même onglet. (S'il n'y en a pas d'autre, un fait par cœur seul dans son
       // cas : le même revient, et compte comme aidé.)
-      function poserUnAutre(serie, q) {
-        const suivant = nouveauCalcul(serie, q.casCle);
-        serie.questions[serie.index] = Object.assign(suivant, {reprise: q.reprise}, suivant.calcul.texte === q.calcul.texte ? {aideVue: true} : {});
+      // (`recule` : revenu à l'aide d'avant, il en repart comme d'habitude.)
+      function poserUnAutre(serie, q, recule) {
+        const suivant = nouveauCalcul(serie, q.casCle, q.calcul);
+        serie.questions[serie.index] = Object.assign(suivant, {reprise: q.reprise && !recule}, suivant.calcul.texte === q.calcul.texte ? {aideVue: true} : {});
         renderQuestion();
         ajusterEchelle();
       }
@@ -9032,7 +9035,7 @@
         const exemple = calculDExemple(cle, type);
         const calcul = enCours || exemple;
         // (La phrase écrite pour l'exemple, avec ses nombres, ne va qu'à lui.)
-        const phraseDuType = type.phrase && !(enCours && /\d/.test(type.phrase) && enCours.texte !== (exemple || {}).texte) ? type.phrase.split("𝑥").join((enCours && enCours.lettre) || "𝑥") : "";
+        const phraseDuType = TYPES.phraseDe(type, enCours, exemple).split("𝑥").join((enCours && enCours.lettre) || "𝑥");
         if (!calcul) { action(); return; }
         const zone = document.createElement("div");
         zone.className = "jap-exemple";
@@ -9555,7 +9558,8 @@
       }
       // Un nouveau calcul pour l'onglet en cours : jamais un déjà posé tant
       // qu'il en reste, et que l'aide sait dessiner.
-      function nouveauCalcul(serie, dernier = null) {
+      // `montre` : le calcul qu'on vient de lui montrer, pas deux fois de suite.
+      function nouveauCalcul(serie, dernier = null, montre = null) {
         const etat = serie.points;
         const seul = TYPES.estSeul(etat);
         const bonsDe = c => serie.reserve[c].filter(x => seul || aideDansOnglet(serie, x, etat.ici));
@@ -9563,7 +9567,7 @@
         // (Un cas que cette aide ne dessine pas : le suivant qu'elle dessine.)
         if (!bonsDe(cas).length) cas = [...etat.cas.slice(etat.cas.indexOf(cas)), ...etat.cas].find(c => bonsDe(c).length);
         // (La bande construite depuis 0 : quatre à sept cases à remplir.)
-        const aConstruire = x => { const e = CORE.bandeDepuisZero(x); return Boolean(e) && e.etapes.length >= 5 && e.etapes.length <= 8 && aideDansOnglet(serie, x, etat.ici).outil === "bande"; };
+        const aConstruire = x => { const e = CORE.bandeDepuisZero(x); return Boolean(e) && !(montre && x.texte === montre.texte) && e.etapes.length >= 5 && e.etapes.length <= 8 && aideDansOnglet(serie, x, etat.ici).outil === "bande"; };
         const enBande = seul || etat.places[etat.ici] > 0 ? null : etat.cas.find(c => bonsDe(c).some(aConstruire));
         if (enBande) cas = enBande;
         const bons = enBande ? bonsDe(cas).filter(aConstruire) : bonsDe(cas);
@@ -9636,6 +9640,7 @@
           avancerOnglets(serie);
           return;
         }
+        etat.ensemble = 0;
         if (onglet === etat.ici) return;
         const aide = aEuUneAide(serie, q) || onglet < etat.aides;
         etat.ici = onglet;
@@ -12211,6 +12216,7 @@
         if (refus) { direVraiMais(refus); return true; }
         const valeur = CORE.lireReponse(state.answer);
         if (valeur === null) { showAnswerError(); return true; }
+        if (state.serie.points) state.serie.points.ensemble = 0; // une étape jugée est une réponse
         const juste = geste ? false : CORE.estJuste(etapes[question.etape], valeur, state.answer);
         // Lot C4a (ex-C5, point 4 ; choix du 21/11) : à la première case, le
         // résultat tapé tout de suite est juste — la case du milieu reste
@@ -12325,6 +12331,7 @@
         const morceaux = CORE.morceauxCases(state.answer, 2).slice(0, 2);
         if (morceaux[0] !== "") { question.etape = 1; return false; }
         if (morceaux[1] === "") { state.partie = PARTIES[1]; showAnswerError(); return true; }
+        if (state.serie.points) state.serie.points.ensemble = 0;
         const valeur = CORE.lireReponse(morceaux[1]);
         const juste = valeur !== null && CORE.memeNombre(valeur, exposant.exposant);
         if (!juste && question.essaisEtape < 1) {
@@ -12416,6 +12423,8 @@
       }
       function revoirToutLaLecon() {
         const serie = state.serie;
+        // (Pendant « On fait ensemble », sa série attend : le cours y ramène.)
+        if (japEcran && japEcran.nom === "montre" && japEcran.revenir) { ouvrirCours({revenir: japEcran.revenir}); return; }
         if (japEcran || (serie && serie.points)) { ouvrirCours(); return; }
         if (!serie || !serie.module) return;
         lancerApprends(serie.module, serie.niveau, state.origine, {lecon: true});
@@ -12494,7 +12503,11 @@
         // « Montre-moi » à la place de « Je ne sais pas ».
         $("skip").textContent = question.role && question.role !== "dessin" ? "Montre-moi" : "Je ne sais pas";
         $("skip").classList.remove("aide-suivante");
+        // (Gwenaël, 26/12/2026 : un seul bouton d'aide par moment. Dans
+        // « J'apprends », « On fait ensemble » ; ni « Montre-moi », les
+        // onglets le font, ni « Je ne sais pas », qui reste dans « Je tente ».)
         $("ensemble").hidden = !serie.points || !calculDExemple(cleDe(serie.module, serie.niveau), serie.type);
+        if (!$("ensemble").hidden) $("question-card").classList.add("no-skip");
         // (« Je m'entraîne » à l'envers : sans aide comme « Je tente », ni
         // « Montre-moi » ; « Je ne sais pas » avec le dessin seulement.)
         if (serie.genre === "rattrape") {
@@ -14677,6 +14690,8 @@
         else if (event.key === "Backspace" && !manip) effacer(false);
         else if ((event.key === "Delete" || event.key === "Escape") && !manip) effacer(true);
         else if (event.key === "Enter") {
+          // (Entrée sur « On fait ensemble » : le bouton, pas Valider.)
+          if (cible === $("ensemble")) return;
           // Entrée gardée enfoncée ne fait pas défiler les corrections.
           if (!event.repeat) next(false);
         }

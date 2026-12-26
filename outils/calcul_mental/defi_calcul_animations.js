@@ -812,7 +812,7 @@
         const [gx, hy] = [Math.max(...boites.filter(b => b.type === "rect" && b.x1 < 50).map(b => b.x2)), Math.max(...boites.filter(b => b.type === "rect" && b.y1 < 10).map(b => b.y2))];
         return boites.map(b => (b.y > bas + 4 ? 2 : b.x > gx + 4 && b.y > hy + 4 ? 1 : 0));
       });
-      if (im.sorte === "familles" && im.lignes.length === 1 && im.termes.length === 2 && im.termes.every(t => t.x)) return devoile(im, [`Les deux termes sont des ${X} : je les mets ensemble.`, `${im.termes[0].x} ${im.termes[1].op || (im.termes[1].x < 0 ? "−" : "+")} ${Math.abs(im.termes[1].x)} = ${rond(im.termes[0].x + (im.termes[1].op === "−" && im.termes[1].x > 0 ? -1 : 1) * im.termes[1].x)}, avec des ${X}.`], chaque(b => (b.y < 56 ? 0 : 1)));
+      if (im.sorte === "familles" && im.lignes.length === 1 && im.termes.length === 2 && im.termes.every(t => t.x)) return devoile(im, [`Les deux termes sont des ${X} : je les mets ensemble.`, `${virgule(im.termes[0].x)} ${im.termes[1].op || (im.termes[1].x < 0 ? "−" : "+")} ${virgule(Math.abs(im.termes[1].x))} = ${virgule(rond(im.termes[0].x + (im.termes[1].op === "−" && im.termes[1].x > 0 ? -1 : 1) * im.termes[1].x))}, avec des ${X}.`], chaque(b => (b.y < 56 ? 0 : 1)));
       if (im.sorte === "familles" && im.lignes.length === 2 && im.termes.length === 4) {
         const [lettres, nombres] = im.lignes.map(l => l.map(m => (typeof m === "string" ? m : m.v)).join(""));
         return devoile(im, [`Je repère les ${X} et les nombres seuls.`, `Les ${X} ensemble : ${lettres}.`, `Les nombres ensemble : ${nombres}.`], chaque(b => (b.y < 56 ? 0 : b.y < 92 ? 1 : 2)));

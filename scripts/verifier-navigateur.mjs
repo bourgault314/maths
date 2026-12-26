@@ -347,6 +347,8 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-tous-les-onglets-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], plafond: 45, garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-gestes-jusqu-au-bout-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], plafond: 45, garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-montrer-le-calcul-en-cours-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], plafond: 45, garde: DEFI_CALCUL },
+  // Ce que Codex a trouvé autour de ce bouton le 26/12/2026.
+  { fichier: "tests/defi-calcul-on-fait-ensemble-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot A « la distributivité, question en bas » (14/12/2026) : « Avec le dessin » de M8-1, M8-2, M8-3 et
   // M12-2, une seule question en bas à la fois, la frappe recopiée dans le dessin, aucun « ? ».
   { fichier: "tests/defi-calcul-lot-A-distributivite-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
