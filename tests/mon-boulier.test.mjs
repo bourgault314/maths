@@ -495,6 +495,19 @@ test("doigts et dés : le compte y est, avec une main ou deux, et l'image change
   }
 });
 
+test("les mains : chaque façon de lever les doigts a son dessin, avec un pli par doigt levé", () => {
+  require("../outils/bouliers/rekenrek/mon_boulier/mains.js");
+  const { main } = globalThis.MonBoulierMains;
+  const mains = toutes(MONTRER, "doigts", 10).flatMap((s) => s.images);
+  const dessins = new Map(mains.map((x) => [x.doigts.join(), main({ doigts: x.doigts })]));
+  assert.equal(dessins.size, 10);
+  assert.equal(new Set(dessins.values()).size, 10);
+  for (const [doigts, svg] of dessins) {
+    assert.doesNotMatch(svg, /undefined|NaN/);
+    assert.equal(svg.match(/q\d+ \d+ \d+ -?\d+"/g)?.length ?? 0, doigts.split(",").filter((d) => d !== "0").length, doigts);
+  }
+});
+
 test("les évaluations : une seule règle, dix questions et huit bonnes réponses, rien jusqu'à 5", () => {
   assert.deepEqual(M.REGLES.evaluation, { questions: 10, valide: 8 });
   const combien = (c, p) => toutesLesEvaluations().filter((e) => e.classe === c && e.palier === p).length;

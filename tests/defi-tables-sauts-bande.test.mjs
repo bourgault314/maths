@@ -1,13 +1,11 @@
 // Lot « sauts sous la bande » de Défi tables (étape 2 du chantier « le
 // parcours d'une table », décisions de Gwenaël le 30/09/2026) :
 //
-// 1. LES SAUTS « + 7 » (idée de Claire). Sous la bande de « Je construis la
-//    bande » et de « Je complète une bande à trous », un arc relie deux cases
-//    voisines remplies : il descend sous la bande et remonte vers la case
-//    d'arrivée (Gwenaël a fait retourner les arcs de la première maquette).
-//    Dans « Je construis », on montre en plus le saut À FAIRE, en bleu, vers
-//    la case bleue — c'est ce que l'activité enseigne. Dans la bande à trous,
-//    rien avant la réponse : sinon on additionne au lieu de se souvenir.
+// 1. LES SAUTS « + 7 ». D'abord des arcs sous la bande ; depuis le 26/12/2026
+//    (« la bande est une longueur »), le « 7 » écrit dans chaque part. Dans
+//    « Je construis » et sous les perles, la part À AJOUTER est en bleu. Dans
+//    la bande à trous, aucun nombre : sinon on additionne au lieu de se
+//    souvenir.
 //
 // 2. LE CALCUL QUI REVIENT SANS FIN. Dans la bande, à la 3e erreur sur le
 //    même calcul, l'appli écrit la réponse dans la case — en ambre, jamais en
@@ -75,106 +73,63 @@ test("bande à trous : aucun saut avant la réponse, un saut dès que deux voisi
   assert.deepEqual(sauts("gaps", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 9).faits.length, 10);
 });
 
-// --------------------------------------------------- 2. le dessin des arcs
+// ------------------------------------------- 2. la bande est une longueur
+//
+// Lot du 26/12/2026 (demande de Gwenaël : un vrai « number stick ») : dix parts
+// de 7, les résultats sous les traits. Les arcs « + 7 » disparaissent, le « 7 »
+// est écrit dans la part.
 
-// Un faux SVG : chaque élément garde ses attributs, ses enfants et son texte.
-function fauxNoeud(nom) {
-  return {
-    nom, attributs: {}, enfants: [], dataset: {}, style: {}, textContent: "",
-    setAttribute(n, v) { this.attributs[n] = v; },
-    append(...e) { this.enfants.push(...e); },
-    replaceChildren(...e) { this.enfants = [...e]; }
-  };
-}
+const partsDeLaBande = new Function(`
+  const CASES_BANDE = ${CASES_BANDE};
+  ${source("sautsDeLaBande")}
+  ${source("partsDeLaBande")}
+  return partsDeLaBande;
+`)();
+const parts = (activite, remplies, m) => partsDeLaBande(activite, new Set(remplies), m);
+const compte = (liste, etat) => liste.filter(e => e === etat).length;
 
-// Une fausse bande : `gauche` et `largeur` du cadre, onze cases égales à
-// l'intérieur (6 px de bord et de marge de chaque côté, comme la vraie).
-function dessiner({largeur = 358, gauche = 22, hauteurFenetre = 740, faits, suivant, table = 7}) {
-  const interieur = (largeur - 12) / 11;
-  const cases = Array.from({length: 11}, (_, k) => ({
-    getBoundingClientRect: () => ({left: gauche + 6 + k * interieur, width: interieur})
-  }));
-  const stick = {
-    isConnected: true,
-    getBoundingClientRect: () => ({left: gauche, width: largeur}),
-    querySelectorAll: () => cases
-  };
-  const dessin = fauxNoeud("div");
-  const images = [];
-  const tracer = new Function("ARG", `
-    const document = {createElementNS: (ns, nom) => ARG.fauxNoeud(nom)};
-    const window = {innerHeight: ARG.hauteurFenetre, requestAnimationFrame: f => ARG.images.push(f)};
-    ${source("tracerSauts")}
-    return tracerSauts;
-  `)({fauxNoeud, hauteurFenetre, images});
-  tracer(stick, dessin, table, {faits, suivant});
-  const centre = k => gauche + 6 + (k + 0.5) * interieur - gauche;
-  return {dessin, images, centre, svg: dessin.enfants[0]};
-}
-
-const nombres = d => d.match(/-?\d+(\.\d+)?/g).map(Number);
-
-test("un arc par saut, du milieu d’une case au milieu de la suivante, qui descend puis remonte", () => {
-  const {svg, centre} = dessiner({faits: [0, 1, 2], suivant: 3});
-  const groupes = svg.enfants;
-  assert.equal(groupes.length, 4, "trois sauts faits + le saut à faire");
-  assert.deepEqual(groupes.map(g => g.attributs.class), ["saut", "saut", "saut", "saut est-suivant"]);
-  assert.deepEqual(groupes.map(g => g.dataset.de), ["0", "1", "2", "3"]);
-  for (const g of groupes) {
-    const k = Number(g.dataset.de);
-    const [arc, pointe, texte] = g.enfants;
-    const [x1, y1, xq, yq, x2, y2] = nombres(arc.attributs.d);
-    assert.ok(Math.abs(x1 - (centre(k) + 3)) < 0.1, "départ : le milieu de la case");
-    assert.ok(Math.abs(x2 - (centre(k + 1) - 3)) < 0.1, "arrivée : le milieu de la case suivante");
-    assert.ok(yq > y1 && yq > y2, "le point de contrôle est PLUS BAS : l’arc descend sous la bande et remonte (sens corrigé le 30/09)");
-    // La pointe part de l'arrivée et s'étend vers le bas et la gauche : elle
-    // pointe vers le haut, dans la case d'arrivée.
-    const p = nombres(pointe.attributs.d);
-    assert.equal(p[0], x2); assert.equal(p[1], y2);
-    assert.ok(p[3] > y2 && p[5] > y2, "les deux ailes de la pointe sont sous son bout");
-    assert.equal(pointe.attributs.class, "pointe");
-    assert.equal(texte.textContent, "+ 7", "« + 7 », l’espace insécable fine");
-    assert.ok(Number(texte.attributs.y) > yq / 2, "l’étiquette est sous l’arc");
+test("4 × 7, c’est quatre parts de 7 : trois faites, la quatrième en bleu", () => {
+  for (const activite of ["construct", "beads"]) {
+    assert.deepEqual(parts(activite, [0], 1), ["est-suivante", "", "", "", "", "", "", "", "", ""]);
+    assert.deepEqual(parts(activite, [0, 1, 2, 3], 4),
+      ["est-faite", "est-faite", "est-faite", "est-suivante", "", "", "", "", "", ""], "les parts apparaissent une par une");
+    assert.equal(compte(parts(activite, [0, 1, 2, 3, 4], 4), "est-faite"), 4, "12 trouvé : quatre parts, pas cinq");
   }
+  assert.deepEqual(parts("construct", [], 0), Array(10).fill(""), "« Commence à 0. » : une bande vide, 0 n’a pas de longueur");
+  assert.deepEqual(parts("beads", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], null), Array(10).fill("est-faite"));
 });
 
-test("la place est réservée même sans arc : le pavé ne saute pas au premier saut", () => {
-  const vide = dessiner({faits: [], suivant: null});
-  assert.equal(vide.svg.enfants.length, 0);
-  assert.equal(vide.dessin.style.height, "35px", "téléphone : 13 de creux + 12 de texte + 10");
-  const plein = dessiner({faits: [0, 1, 2], suivant: 3});
-  assert.equal(plein.dessin.style.height, "35px", "même hauteur avec des arcs");
-  assert.equal(plein.dessin.style.width, "358px", "la largeur de la bande, pour que les arcs tombent sous les cases");
+test("bande à trous : la longueur cherchée, jamais le nombre à ajouter", () => {
+  const liste = parts("gaps", [0, 5, 10], 7);
+  assert.equal(compte(liste, "est-cherchee"), 7);
+  assert.equal(liste.lastIndexOf("est-cherchee"), 6, "de 0 au trait de 7 × 7");
+  const pleine = parts("gaps", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 9);
+  assert.ok(!pleine.includes("est-faite") && !pleine.includes("est-suivante"));
 });
 
-test("petits arcs sur un téléphone et sur un écran bas, grands arcs sur un grand écran", () => {
-  const grand = dessiner({largeur: 716, gauche: 442, hauteurFenetre: 900, faits: [0], suivant: null});
-  assert.equal(grand.dessin.style.height, "47px");
-  assert.equal(grand.svg.enfants[0].enfants[2].attributs["font-size"], "17");
-  const projecteur = dessiner({largeur: 716, gauche: 282, hauteurFenetre: 590, faits: [0], suivant: null});
-  assert.equal(projecteur.dessin.style.height, "35px", "1280 × 590 : la place manque en hauteur");
-  const telephone = dessiner({faits: [0], suivant: null});
-  assert.equal(telephone.svg.enfants[0].enfants[2].attributs["font-size"], "12");
+test("l’aide « Voir la bande » ne montre que les parts entre deux réponses trouvées", () => {
+  assert.deepEqual(parts("aide", [0, 1, 2, 3], 4), ["est-faite", "est-faite", "est-faite", "", "", "", "", "", "", ""]);
+  assert.equal(compte(parts("aide", [2, 5, 9], 4), ""), 10);
 });
 
-test("écran pas encore affiché : on ne dessine rien et on remesure à l’image suivante", () => {
-  const {dessin, images} = dessiner({largeur: 0, faits: [0], suivant: null});
-  assert.equal(dessin.enfants.length, 0);
-  assert.equal(images.length, 1, "un seul rappel demandé");
+test("« Voir la bande » : sa place est comptée dans la mesure de l’écran, même fermée", () => {
+  // Sur un écran bas (1366 × 650), l’ouvrir poussait « Valider » hors du cadre.
+  assert.match(html, /\.mesure-cadre \.question\.stick-trace \.learn-sequence:not\(:has\(\.number-stick\)\) \{ padding-bottom: 73px; \}/);
 });
 
-test("la page dessine les sauts sous la bande des deux activités, et les retrace quand l’écran change", () => {
-  // Audit 4 : les sauts suivent les cases écrites (complétées + réponses montrées en ambre).
-  assert.match(html, /zone\.replaceChildren\(instruction, stick, dessin\);\s*tracerSauts\(stick, dessin, table, sautsDeLaBande\(state\.configuration\.learnActivity, visibles, question\?\.multiplier\)\);/);
-  assert.match(html, /dessin\.className = "bande-sauts";\s*dessin\.setAttribute\("aria-hidden", "true"\);/,
-    "les arcs sont un dessin : les lecteurs d’écran lisent déjà les cases");
-  assert.match(html, /window\.addEventListener\("resize", retracerSauts\);/);
-  assert.match(source("retracerSauts"), /tracerSauts\(stick, dessin, Number\(dessin\.dataset\.table\), JSON\.parse\(dessin\.dataset\.sauts\)\)/);
-  // Les couleurs : gris-bleu foncé pour les sauts faits (lisible en 12 px),
-  // le bleu de la case bleue pour le saut à faire.
-  assert.match(html, /\.bande-sauts \.saut \{ color: #52708f; \}/);
-  assert.match(html, /\.bande-sauts \.saut\.est-suivant \{ color: var\(--blue\); \}/);
-  assert.match(html, /\.bande-sauts \.saut path\.pointe \{ fill: currentColor; stroke: none; \}/);
+test("la page : le nombre dans les parts faites et à faire seulement, et rien pour les lecteurs d’écran", () => {
+  const creer = source("createNumberStick");
+  assert.match(creer, /if \(etat === "est-faite" \|\| etat === "est-suivante"\) part\.textContent = String\(table\);/);
+  assert.match(creer, /parts\.setAttribute\("aria-hidden", "true"\);/);
+  assert.match(html, /zone\.replaceChildren\(instruction, stick\);/);
+  assert.match(html, /activite: stickOnly \? state\.configuration\.learnActivity : "aide"/);
+  assert.equal((html.match(/activite: "beads"/g) || []).length, 2, "les perles : à la construction et à chaque geste");
+});
+
+test("les bords : un seul trait partout, dix parts du milieu de la 1re colonne au milieu de la dernière", () => {
+  assert.match(html, /\.number-stick-parts \{[^}]*left: calc\(100% \/ 22\);\s*width: calc\(100% \* 10 \/ 11\);/);
+  assert.match(html, /\.number-stick-cell::before \{[^}]*left: calc\(50% - var\(--bande-fil\) \/ 2\);\s*width: var\(--bande-fil\);/);
+  assert.match(html, /\.number-stick-parts::before, \.number-stick-parts::after \{[^}]*height: var\(--bande-fil\);/);
 });
 
 // ------------------------------------- 3. à la 3e erreur, la réponse est donnée

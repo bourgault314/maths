@@ -546,6 +546,8 @@
     .fiche-etapes .option[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--papier); box-shadow: 0 3px 0 var(--papier-ombre); color: var(--ink); }
     /* Lot « anzan-cartes » (07/11/2026) : sous chaque bouton, ce qu'il fait
        (la phrase « Pas de Revoir… » était fausse pour M'entraîner). */
+    /* La feuille des dan : dire qu'il n'est pas question de la finir. */
+    .fiche-grade .fiche-conseil { margin: 14px 0 0; font-weight: 700; font-size: .98rem; line-height: 1.4; text-align: center; text-wrap: balance; }
     .fiche-grade .fiche-note { margin: 10px 0 0; color: var(--muted); font-weight: 700; font-size: .85rem; line-height: 1.3; }
     /* La carte du grade, en petit à droite des règles (au-dessus au
        téléphone) : en couleur si le grade est réussi, grisée sinon. Sa place
@@ -1163,6 +1165,7 @@
               <!-- Barème révisé (22/11/2026) : les étapes du grade, en onglets. -->
               <div class="options fiche-etapes" id="fiche-etapes" role="group" aria-label="Les étapes du grade" hidden></div>
               <ol class="regles" id="fiche-regles"></ol>
+              <p class="fiche-conseil" id="fiche-conseil" hidden></p>
             </div>
             <div class="fiche-carte-place" id="fiche-carte-place" hidden></div>
           </div>
@@ -1310,7 +1313,7 @@
     </div>
   </div>
 
-  <script src="./flash_anzan_core.js?v=20261226-1"></script>
+  <script src="./flash_anzan_core.js?v=20261226-2"></script>
   <!-- Le parcours de l'élève (moteur partagé avec le serveur de suivi) et l'habillage du suivi de
        classe (bloc, pastille, garde) : lot « Qui voit quoi », lot 4a, 23/10/2026 -->
   <script src="./flash_anzan_parcours.js?v=20261226-1"></script>
@@ -3139,6 +3142,14 @@
           b.append(document.createTextNode(`Étape ${e.rang}`), petit);
           onglets.append(b);
         });
+        // La feuille des dan : on ne la finit presque jamais, et ce n'est pas un échec
+        // (au 10e dan, 29 sur 30 : là, il faut presque tout).
+        const etape = CORE.etape(ficheEtape);
+        const feuille = Boolean(etape && etape.feuille);
+        $("fiche-conseil").hidden = !feuille;
+        $("fiche-conseil").textContent = !feuille ? "" : etape.seuil < 29
+          ? `C’est normal de ne pas finir\u00a0: ${etape.seuil}\u00a0colonnes justes suffisent, même si le temps s’arrête avant la fin.`
+          : "Ici, il faut presque toute la feuille\u00a0: une seule erreur permise.";
         const regles = $("fiche-regles");
         regles.replaceChildren();
         CORE.reglesEtape(ficheEtape).forEach(([fort, texte]) => {

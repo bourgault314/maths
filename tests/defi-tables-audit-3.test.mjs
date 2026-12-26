@@ -119,16 +119,11 @@ test("la mesure rend la position de défilement (Mon parcours défilé jusqu’e
   assert.match(ajuster, /if \(window\.scrollY !== defilement\) window\.scrollTo\(0, defilement\);/);
 });
 
-test("les sauts sous la bande restent sous leurs cases quand l’échelle n’est pas 1", () => {
-  const tracer = html.slice(html.indexOf("      function tracerSauts("), html.indexOf("      function retracerSauts() {"));
-  // getBoundingClientRect rend des pixels d’écran ; le dessin vit dans la colonne mise à l’échelle.
-  assert.match(tracer, /const echelle = stick\.offsetWidth \? cadre\.width \/ stick\.offsetWidth : 1;/);
-  assert.match(tracer, /return \(r\.left \+ r\.width \/ 2 - cadre\.left\) \/ echelle;/);
-  assert.match(tracer, /svg\.setAttribute\("width", String\(largeur\)\);/);
-  assert.match(tracer, /dessin\.style\.width = `\$\{largeur\}px`;/);
-  assert.doesNotMatch(tracer, /Math\.round\(cadre\.width\)/);
-  // La première question est dessinée avant la mesure : on retrace si l’échelle a changé.
-  assert.match(ajuster, /if \(z\.toFixed\(3\) !== avant\) retracerSauts\(\);/);
+test("la bande suit l’échelle de la colonne sans rien mesurer", () => {
+  // Lot « la bande est une longueur » (26/12/2026) : plus de dessin à retracer
+  // quand l’échelle change ; tout est en CSS, et le trait fait 2 px d’ÉCRAN.
+  assert.doesNotMatch(html, /tracerSauts|retracerSauts|bande-sauts/);
+  assert.match(html, /--bande-fil: calc\(2\.02px \/ var\(--echelle, 1\)\);/);
 });
 
 test("« Quitter le plein écran » reste dans la barre du haut", () => {

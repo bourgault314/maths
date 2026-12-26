@@ -219,11 +219,11 @@ test("Demis, quarts, millième : J'écris finit en décimal (7/2 = 350/100 = 3,5
 });
 
 // ---------------------------------------------------- Ajouter avec une retenue
-test("Ajouter avec une retenue : je compte dans le rang (7 dixièmes + 6 dixièmes)", () => {
+test("Ajouter avec une retenue : je vais d'abord au nombre rond (5,73 + 0,3 + 0,3, 25/12/2026)", () => {
   const a = CORE.niveauDe("D4-3").niveau.apprends;
-  assert.equal(espaces(a.ecris.consigne), "5,73 + 0,6 : 7 dixièmes + 6 dixièmes");
-  assert.deepEqual(a.ecris.etapes.map(e => [espaces(e.texte), e.reponse]), [["7 + 6 = □", 13], ["5,73 + 0,6 = □", 6.33]]);
-  const noms = {1: "dixièmes", 2: "centièmes", 3: "millièmes"};
+  assert.equal(espaces(a.ecris.consigne), "5,73 + 0,6 : 10 dixièmes font 1 unité");
+  assert.deepEqual(a.ecris.etapes.map(e => [espaces(e.texte), e.reponse]), [["5,73 + 0,3 = □", 6.03], ["5,73 + 0,6 = □", 6.33]]);
+  const noms = {1: "10 dixièmes font 1 unité", 2: "10 centièmes font 1 dixième", 3: "10 millièmes font 1 centième"};
   const tires = ecrisTires("D4-3");
   assert.ok(tires.length > 20);
   tires.forEach(({calcul, ecris}) => {
@@ -231,8 +231,8 @@ test("Ajouter avec une retenue : je compte dans le rang (7 dixièmes + 6 dixièm
     const k = String(espaces(calcul.texte).split(" + ")[1].split(" ")[0]).split(",")[1].length;
     const cn = Math.floor(n * 10 ** k + 1e-9) % 10;
     const cd = Math.round(d * 10 ** k);
-    assert.equal(espaces(ecris.consigne), `${espaces(calcul.texte).split(" = ")[0]} : ${cn} ${noms[k]} + ${cd} ${noms[k]}`);
-    assert.deepEqual(ecris.etapes.map(e => e.reponse), [cn + cd, calcul.reponse]);
+    assert.equal(espaces(ecris.consigne), `${espaces(calcul.texte).split(" = ")[0]} : ${noms[k]}`);
+    assert.deepEqual(ecris.etapes.map(e => e.reponse), [CORE.exact(n + (10 - cn) / 10 ** k), calcul.reponse]);
     assert.ok(cn + cd >= 10, `${calcul.texte} : une retenue`);
   });
 });
@@ -342,7 +342,7 @@ test("les données ne changent pas : version 11 (12 au lot K1 « la carte »), c
   TIRAGES["D7-3"].forEach(c => assert.match(c.cle, /^D7-3-\d+(d\d)?-\d+(d\d)?$/, c.cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261225-6/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261225-6/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261226-4/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261226-4/);
   assert.match(await lire("../_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot anzan-[a-z0-9-]+$|^lot mon-boulier-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-C4d$|^lot defi-calcul-lot-K1-la-carte$|^lot \S+$/m);
 });
