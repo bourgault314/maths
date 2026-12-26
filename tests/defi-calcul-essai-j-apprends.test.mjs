@@ -40,6 +40,25 @@ test("le point avance d'une place à chaque juste, et passe d'un onglet à l'aut
   assert.deepEqual([0, 1, 2].map(i => T.placeDuPoint(f, i)), [0, -1, -1], "un seul point");
 });
 
+test("« On fait ensemble » : rien n'est compté ; deux de suite, l'aide d'avant ; une réponse remet à zéro", () => {
+  const cas = ["a", "b"];
+  const e = T.commencer({aides: 2, cas});
+  T.fairEnsemble(e); T.fairEnsemble(e);
+  assert.equal(e.ici, 0, "à la première aide : il y reste");
+  e.ici = 1; e.places[1] = 1;
+  assert.equal(T.fairEnsemble(e), false);
+  T.repondre(e, {juste: false});
+  assert.equal(T.fairEnsemble(e), false, "il a répondu entre les deux");
+  assert.equal(T.fairEnsemble(e), true);
+  assert.equal(e.ici, 0);
+  e.ici = 2; e.places[2] = 1;
+  T.fairEnsemble(e); T.fairEnsemble(e, 0);
+  assert.deepEqual([e.ici, e.places[2], e.faux], [0, 1, 0], "sans aide : la dernière aide qui dessine le calcul, le point gardé, rien de faux");
+  const sans = T.commencer({aides: 0, cas});
+  T.fairEnsemble(sans); T.fairEnsemble(sans);
+  assert.equal(sans.ici, 0, "un type sans aucune aide");
+});
+
 test("faux avec une aide : une place de moins ; deux de suite à la première, l'aide d'avant", () => {
   const e = T.commencer({aides: 2, cas: ["a"]});
   [true, true, true].forEach(juste => T.repondre(e, {juste}));

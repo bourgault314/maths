@@ -602,7 +602,7 @@
   // `ici` : l'onglet ouvert ; `places` : où en est le point dans chacun.
   // `cartes` : « Sans aide » est une pile, une carte par cas.
   function commencer({aides, cas, seul = false, parCoeur = false, cartes = false, hasard = Math.random}) {
-    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, parCoeur, fauxDuCas: {}, deSuite: 0, ici: seul ? aides : 0,
+    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, parCoeur, fauxDuCas: {}, deSuite: 0, ensemble: 0, ici: seul ? aides : 0,
       pile: cartes ? melanger(cas, hasard) : null, sues: [], revues: []};
   }
   const estSeul = (etat, onglet = etat.ici) => onglet === etat.aides;
@@ -637,6 +637,20 @@
     etat.places[etat.ici] = POINTS - 1;
   }
   const reculer = etat => { etat.places[etat.ici] = Math.max(0, etat.places[etat.ici] - 1); };
+  // « On fait ensemble » (Gwenaël, 26/12/2026 : le seul bouton d'aide) : rien
+  // n'est compté faux. Deux de suite, sans avoir répondu entre les deux :
+  // l'aide d'avant (`proche` : la dernière aide qui dessine ce calcul, quand
+  // il est sans aide). Rend vrai si l'onglet a changé.
+  function fairEnsemble(etat, proche = etat.aides - 1) {
+    etat.ensemble += 1;
+    if (etat.ensemble < 2) return false;
+    etat.ensemble = 0;
+    const vers = estSeul(etat) ? proche : etat.ici - 1;
+    if (vers < 0) return false;
+    etat.deSuite = 0;
+    etat.ici = vers;
+    return true;
+  }
   // ------------------------------------------------------ la pile de cartes
   function melanger(liste, hasard) {
     const l = liste.slice();
@@ -714,6 +728,7 @@
   // Rend ce qui suit : "suivant" (un nouveau calcul), "aide" (le même calcul,
   // avec l'aide), "fini" (le type est réussi) ou "arret" (trop de faux).
   function repondre(etat, {juste, cas = null, aideVue = false, reprise = false}) {
+    etat.ensemble = 0;
     if (estSeul(etat) && etat.pile) return repondreCarte(etat, {juste, cas, aideVue, reprise});
     if (estSeul(etat)) {
       if (juste) return !aideVue && !reprise && avancer(etat) ? "fini" : "suivant";
@@ -758,7 +773,7 @@
     return apres;
   }
 
-  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, estDuType, typeDuCalcul, nomDeLAide, rangDeLAide, commencer, estSeul, nombreDePlaces, placeDuPoint, resteEnPile, aDesCartes, cartesDe, pairesDe, melanger, prochainCas, repondre, marqueDe, marquer, aProposer, marquerTentative});
+  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, estDuType, typeDuCalcul, nomDeLAide, rangDeLAide, commencer, estSeul, nombreDePlaces, placeDuPoint, resteEnPile, aDesCartes, cartesDe, pairesDe, melanger, prochainCas, repondre, fairEnsemble, marqueDe, marquer, aProposer, marquerTentative});
   if (typeof module === "object" && module.exports) module.exports = API;
   else racine.MATHSGO_DEFI_CALCUL_TYPES = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

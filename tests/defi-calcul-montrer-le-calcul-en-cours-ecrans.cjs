@@ -2,7 +2,9 @@
 // CALCUL que l'élève a sous les yeux, puis en pose un autre du même type. Dans
 // la vraie page, toutes les étoiles, tous les types, le premier et le dernier
 // onglet : le calcul montré est le bon, un autre arrive, dans le même onglet,
-// et rien n'est compté (ni juste, ni faux, le point ne bouge pas).
+// et rien n'est compté (ni juste, ni faux, le point ne bouge pas). Deux de
+// suite (26/12/2026) : l'aide d'avant. C'est le seul bouton d'aide : ni « Je ne
+// sais pas », ni « Montre-moi » dans « J'apprends ».
 //   node tests/defi-calcul-montrer-le-calcul-en-cours-ecrans.cjs [part/parts] [étoile,étoile]
 //   TAILLE=320x568 (390x664 sinon) ; NAVIGATEUR=webkit pour Safari
 // (Que l'animation aille au bout avec n'importe quel calcul : TIRAGES=12 node
@@ -35,7 +37,7 @@ function lire() {
   const serie = window.__serie(), q = serie.questions[serie.index], e = serie.points;
   return {texte: q.calcul.texte, cas: q.casCle, aideVue: Boolean(q.aideVue), reponses: serie.reponses.length, nombre: serie.questions.length,
     connu: serie.reserve[q.casCle].some(c => c.texte === q.calcul.texte), combien: serie.reserve[q.casCle].length,
-    point: JSON.stringify([e.ici, e.places, e.faux, e.deSuite, e.sues, e.revues, e.fauxDuCas]), pile: e.pile ? e.pile.slice().sort().join() : "", enPile: e.pile ? e.pile.length : 0,
+    ici: e.ici, aides: e.aides, point: JSON.stringify([e.places, e.faux, e.deSuite, e.sues, e.revues, e.fauxDuCas]), pile: e.pile ? e.pile.slice().sort().join() : "", enPile: e.pile ? e.pile.length : 0,
     jeu: Boolean(document.querySelector("#question-card").offsetParent)};
 }
 
@@ -72,6 +74,7 @@ function lire() {
       }
       const avant = await page.evaluate(lire);
       vus += 1;
+      if (await page.evaluate(() => document.querySelector("#skip").getClientRects().length > 0)) defauts.push(`${ici} : un deuxième bouton d'aide`);
       const lien = await page.evaluate(() => { const e = document.querySelector("#ensemble"); if (!e.offsetParent) return false; e.click(); return true; });
       if (!lien) { defauts.push(`${ici} : pas de lien`); continue; }
       await page.clock.runFor(400);
@@ -82,6 +85,8 @@ function lire() {
       const apres = await page.evaluate(lire);
       if (!apres.jeu) defauts.push(`${ici} : pas de retour au calcul`);
       if (!apres.connu) defauts.push(`${ici} : « ${apres.texte} » n'est pas de ce type`);
+      const bouge = apres.ici !== avant.ici, attendu = fois && avant.ici > 0;
+      if (attendu ? !(avant.ici === avant.aides ? apres.ici < avant.ici : apres.ici === avant.ici - 1) : bouge) defauts.push(`${ici} : onglet ${avant.ici + 1} puis ${apres.ici + 1}, touché ${fois + 1} fois`);
       if (apres.point !== avant.point || apres.pile !== avant.pile || apres.reponses !== avant.reponses || apres.nombre !== avant.nombre) defauts.push(`${ici} : le compte a bougé, ${avant.point} puis ${apres.point}`);
       if (apres.texte === avant.texte) {
         seuls.add(`${cle}/${rang + 1}`);

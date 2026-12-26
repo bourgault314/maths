@@ -110,8 +110,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261226-2">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261226-6">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -444,18 +444,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261226-4"></script>
-  <script src="./defi_calcul_problemes.js?v=20261226-4"></script>
-  <script src="./defi_calcul_core.js?v=20261226-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261226-4"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261226-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261226-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261226-4"></script>
-  <script src="./defi_calcul_rappels.js?v=20261226-4"></script>
-  <script src="./defi_calcul_fiche.js?v=20261226-4"></script>
-  <script src="./defi_calcul_types.js?v=20261226-4"></script>
-  <script src="./defi_calcul_animations.js?v=20261226-4"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261226-4"></script>
+  <script src="./defi_calcul_enonces.js?v=20261226-6"></script>
+  <script src="./defi_calcul_problemes.js?v=20261226-6"></script>
+  <script src="./defi_calcul_core.js?v=20261226-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261226-6"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261226-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261226-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261226-6"></script>
+  <script src="./defi_calcul_rappels.js?v=20261226-6"></script>
+  <script src="./defi_calcul_fiche.js?v=20261226-6"></script>
+  <script src="./defi_calcul_types.js?v=20261226-6"></script>
+  <script src="./defi_calcul_animations.js?v=20261226-6"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261226-6"></script>
   <script>
     (() => {
       "use strict";
@@ -7944,6 +7944,8 @@
           $("answer-feedback").className = "dc-bulle is-vrai-mais";
           casesDeLaReponse().forEach(laCase => { laCase.classList.remove("is-invalid"); laCase.classList.add("is-vrai-mais"); });
           state.effacerAuProchain = true;
+        } else if (!$("ensemble").hidden) {
+          $("answer-feedback").textContent = `${choixDuMoment() ? "Touche" : "Tape"} une réponse, ou « On fait ensemble ».`;
         } else $("answer-feedback").textContent = choixDuMoment()
           ? ($("question-card").classList.contains("no-skip") ? "Touche une réponse." : `Touche une réponse, ou « ${$("skip").textContent} ».`)
           : $("question-card").classList.contains("no-skip")
@@ -9010,7 +9012,7 @@
         const retour = () => {
           if (changementsDEleve !== lecture.eleve || epoqueDuParcours() !== lecture.epoque) { versAccueil(); return; }
           japEcran = null; state.serie = serie; state.running = true; show("play");
-          if (enCours) poserUnAutre(serie, q); else reposerQuestion(serie);
+          if (enCours) { TYPES.fairEnsemble(serie.points, aideProche(serie, q.calcul)); poserUnAutre(serie, q); } else reposerQuestion(serie);
         };
         retourDeLExemple = retour;
         montrerExemple(serie.module, serie.niveau, serie.type, enCours ? "Un autre calcul" : "Revenir au calcul", retour, "On te montre", enCours);
@@ -9640,6 +9642,7 @@
         const aide = aEuUneAide(serie, q) || onglet < etat.aides;
         etat.ici = onglet;
         etat.deSuite = 0;
+        etat.ensemble = 0;
         serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {casCle: q.casCle, aideVue: aide, reprise: q.reprise && onglet < etat.aides,
           pasEncore: onglet < etat.aides ? (q.reprise ? q.pasEncore : phraseDAide(q.calcul, null, aideDansOnglet(serie, q.calcul, onglet))) : ""});
         renderQuestion();
@@ -12494,7 +12497,11 @@
         // « Montre-moi » à la place de « Je ne sais pas ».
         $("skip").textContent = question.role && question.role !== "dessin" ? "Montre-moi" : "Je ne sais pas";
         $("skip").classList.remove("aide-suivante");
+        // (Gwenaël, 26/12/2026 : un seul bouton d'aide par moment. Dans
+        // « J'apprends », « On fait ensemble » ; ni « Montre-moi », les
+        // onglets le font, ni « Je ne sais pas », qui reste dans « Je tente ».)
         $("ensemble").hidden = !serie.points || !calculDExemple(cleDe(serie.module, serie.niveau), serie.type);
+        if (!$("ensemble").hidden) $("question-card").classList.add("no-skip");
         // (« Je m'entraîne » à l'envers : sans aide comme « Je tente », ni
         // « Montre-moi » ; « Je ne sais pas » avec le dessin seulement.)
         if (serie.genre === "rattrape") {
