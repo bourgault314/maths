@@ -1917,7 +1917,7 @@ function initPenColorUI() {
             try {
                 if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
                     if (!window.pdfjsLib) throw new Error('Le lecteur PDF n’est pas disponible.');
-                    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+                    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
                     const page = await pdf.getPage(1);
                     const vp = page.getViewport({ scale: 2 });
                     const cv = document.createElement('canvas');
