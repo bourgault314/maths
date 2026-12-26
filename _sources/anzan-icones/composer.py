@@ -47,11 +47,13 @@ def composer(nom,haut,bas):
     out=fond*sh2[...,None]
     base=Image.fromarray(np.dstack([out,alpha]).clip(0,255).astype('uint8'),'RGBA')
     base=Image.alpha_composite(base,tf(Image.fromarray(sor,'RGBA'),E_,DX,DY,Image.BICUBIC))
-    for n,cy in (((haut,172),(bas,308)) if bas else ((haut,238),)):
-        i=S[n]; t=(112 if bas else 124)/max(i.size); i=i.resize((round(i.width*t),round(i.height*t)),Image.LANCZOS)
-        x=(372 if bas else 379)-i.width//2; y=cy-i.height//2
+    # Les signes gardent entre eux les tailles de l'icône de Défi calcul : le ÷ y est plus grand que le ×.
+    ech,hauts=(112/138,(172,308)) if haut=='plus' else (.78,(164,300))
+    for n,cy in zip((haut,bas),hauts):
+        i=S[n]; i=i.resize((round(i.width*ech),round(i.height*ech)),Image.LANCZOS)
+        x=372-i.width//2; y=cy-i.height//2
         omb=Image.new('RGBA',(W,H),(0,0,0,0)); omb.paste(Image.new('RGBA',i.size,(90,10,20,120)),(x+3,y+8),i.getchannel('A')); omb=omb.filter(ImageFilter.GaussianBlur(7))
         base=Image.alpha_composite(base,omb); cal=Image.new('RGBA',(W,H),(0,0,0,0)); cal.paste(i,(x,y)); base=Image.alpha_composite(base,cal)
     al=np.asarray(base).copy(); al[...,3]=alpha.astype('uint8'); base=Image.fromarray(al,'RGBA')
     base.save(D+f'{nom}.webp',quality=90,method=6); return base
-composer('boulier-plus','plus','moins'); composer('boulier-fois','fois','divise')
+composer('boulier-fois','fois','divise') # le + − est déjà juste : composer('boulier-plus','plus','moins')
