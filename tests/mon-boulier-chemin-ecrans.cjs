@@ -1,5 +1,6 @@
 // Mon boulier (26/12/2026) : un enfant qui ne touche que le bouton orange, dans la vraie page, du premier exercice à la fin
 // du niveau. Aucune façon de jouer, aucune évaluation, aucune activité sautée ; un menu se finit avant le suivant.
+// En grande section, pas d'évaluation : la coche se gagne sur les dix premières réponses du jour, sinon l'étape revient le lendemain.
 // Les réponses sont données par le moteur de la page ; tous les écrans et tous les boutons sont les vrais.
 // node tests/mon-boulier-chemin-ecrans.cjs (SORTIE=<dossier> pour les captures)
 "use strict";
@@ -19,7 +20,7 @@ const AVANT = "  let suivie = false;\n  memoire.demarrer(";
 const PRISE = `  const minuteur = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...x) => minuteur(f, ms === 1300 ? 50 : ms, ...x); // le bravo n'attend pas
   let decalage = 0; const vraie = Date.now; Date.now = () => vraie() + decalage;
   window.jeu = {
-    etat,
+    etat, dessiner,
     serie(fautes) {
       if (seulement(COMPTER)) { decalage += 1000; etat.rangees = M.ranger(etat.palier, etat.palier); memoire.noterCompte(etat.classe, etat.palier); feter(); return; }
       for (let i = 0; i < 9 + fautes; i += 1) {
@@ -31,9 +32,11 @@ const PRISE = `  const minuteur = window.setTimeout.bind(window); window.setTime
       if (enFacons()) while (M.aTrouver(etat.serie).length) etat.serie.trouvees.push(M.aTrouver(etat.serie)[0]);
       Object.assign(etat.serie, { etat: "juste", essais: 0, bonnes: 10 });
       memoire.noterReponse(etat.serie, contexte(), etat.serie.attendu);
+      acquerir(etat.palier, etat.activite);
       etat.flash = "";
       dessiner(); feter();
     },
+    demain() { decalage += 86400000; dessiner(); },
     evaluation(juste) {
       decalage += 1000;
       const s = etat.serie;
@@ -140,8 +143,45 @@ function verifier(chemin, classe, palier) {
   for (const { activite } of attendues) {
     const la = chemin.filter((x) => x.activite === activite);
     for (const q of M.portes(classe, activite, palier)) assert.ok(la.some((x) => x.porte?.replace("-tete", "") === q.replace("-tete", "")), `${ou}, activité ${activite} : « ${q} » est sautée`);
-    for (const e of E.pour(classe, palier, activite)) assert.ok(la.some((x) => x.evaluation === e.id), `${ou} : l'évaluation ${e.id} est sautée`);
+    if (classe === 0) assert.ok(la.every((x) => !x.evaluation), `${ou} : pas d'évaluation sur le chemin de la grande section`);
+    else for (const e of E.pour(classe, palier, activite)) assert.ok(la.some((x) => x.evaluation === e.id), `${ou} : l'évaluation ${e.id} est sautée`);
   }
+}
+
+// Les dés ratés le samedi : bravo quand même, pas de coche, les doigts ensuite. Le dimanche, ils attendent en haut du menu.
+async function deuxJours(page, photo) {
+  await page.locator('[data-faire="palier"][data-valeur="10"]').click();
+  await page.locator('main [data-faire="menu"][data-valeur="compte"]').click();
+  await page.locator(`main [data-faire="activite"][data-valeur="${M.MONTRER}"]`).click();
+  await page.locator('main [data-faire="porte"][data-valeur="de"]').click();
+  await page.evaluate(() => jeu.serie(4));
+  await page.locator(".fete .principal").waitFor();
+  assert.match(await page.locator(".fete p").innerText(), /On le refera un autre jour/);
+  assert.equal(await page.locator(".fete .grande-coche").count(), 0, "raté : pas de grande coche");
+  await photo("bravo-a-refaire");
+  await page.locator(".fete .principal").click();
+  assert.equal(await page.evaluate(() => jeu.etat.porte), "doigts", "la suite, sans insister");
+  await page.evaluate(() => jeu.serie(0));
+  await page.locator(".fete .grande-coche").waitFor();
+  await photo("bravo-coche");
+  await page.locator('.haut [data-faire="retour"], .fete [data-faire="retour"]').first().evaluate((b) => b.click());
+  assert.equal(await page.locator("main .carte .arefaire").count(), 1, "la marque orange sur les dés");
+  assert.equal(await page.locator("main .carte .valide").count(), 1, "la coche sur les doigts");
+  await photo("portes-marque");
+  await page.evaluate(() => { jeu.etat.ecran = "activites"; jeu.dessiner(); });
+  assert.equal(await page.locator('[data-faire="refaireEtape"]').count(), 0, "pas le jour même");
+  await page.evaluate(() => jeu.demain());
+  await photo("lendemain-menu");
+  await page.locator('[data-faire="refaireEtape"]').click();
+  assert.equal(await page.evaluate(() => jeu.etat.porte), "de");
+  await page.evaluate(() => jeu.serie(0));
+  await page.locator(".fete .grande-coche").waitFor();
+  await photo("lendemain-bravo");
+  await page.locator(".fete .principal").click();
+  assert.equal(await page.evaluate(() => jeu.etat.activite), M.CONSTRUIRE, "puis elle reprend la suite");
+  await page.evaluate(() => { jeu.etat.ecran = "groupe"; jeu.etat.menu = "compte"; jeu.dessiner(); });
+  assert.equal(await page.locator("main .numero.coche").count(), 1, "Doigts et dés a sa coche");
+  await photo("lendemain-groupe");
 }
 
 module.exports = { RACINE, PAGE, TYPES, servir, parcourir, verifier };
@@ -165,6 +205,7 @@ if (require.main === module) (async () => {
     await page.goto(PAGE);
     await page.locator(`[data-faire="classe"][data-valeur="${classe}"]`).click();
     const nom = `${M.CLASSES[classe].id}-${palier}-${viewport.width}`;
+    if (options?.deuxJours) { await deuxJours(page, async (quoi) => { assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nom}, ${quoi} : rien ne déborde`); if (SORTIE) await page.screenshot({ path: path.join(SORTIE, `${nom}-${quoi}.png`) }); }); assert.deepEqual(erreurs, []); await ctx.close(); console.log(`${nom} : une étape ratée revient le lendemain`); return; }
     const chemin = await parcourir(page, classe, palier, { ...options, photo: async (quoi) => {
       const boite = await page.evaluate(() => { const c = document.querySelector(".carton"); if (!c) return null; const r = c.getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom]; });
       if (boite) assert.ok(boite.every((x) => x >= 0), `${nom}, ${quoi} : le bravo tient dans l'écran (${boite})`);
@@ -180,10 +221,12 @@ if (require.main === module) (async () => {
   };
   try {
     await Promise.all([
-      essai(0, 5, { width: 1080, height: 810 }, { encoreA: `${M.MONTRER} de` }),
+      essai(0, 5, { width: 1080, height: 810 }),
       essai(0, 5, { width: 390, height: 844 }),
-      essai(0, 10, { width: 1080, height: 810 }, { ratee: "des" }),
-      essai(1, 10, { width: 810, height: 1080 }, { ratee: "ajoute" }),
+      essai(0, 10, { width: 1080, height: 810 }),
+      essai(0, 10, { width: 1080, height: 811 }, { deuxJours: true }),
+      essai(0, 10, { width: 390, height: 844 }, { deuxJours: true }),
+      essai(1, 10, { width: 810, height: 1080 }, { ratee: "ajoute", encoreA: `${M.MONTRER} de` }),
     ]);
   } finally { await nav.close(); }
   console.log("Mon boulier, le bouton orange : recette verte");
