@@ -560,6 +560,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .regler .case-classe { font-size: 1.05rem; }
   .regler .grille-cases { display: grid; gap: 0 16px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .regler .grille-cases .case-a-cocher { font-weight: 400; }
+  /* Les mondes de chaque élève, quand la classe n'a pas l'appli (26/12/2026). */
+  .regler .grille-choix { display: grid; gap: 4px 20px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+  .regler .grille-choix .case-a-cocher { font-weight: 400; }
+  .regler .rangees-choix { display: grid; gap: 6px; padding: 0 0 10px; }
+  .regler .rangees-choix[hidden] { display: none; }
+  .regler .puces-choix { display: flex; flex-wrap: wrap; gap: 4px; }
+  .regler .puce-choix { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: 0;
+                        border: 2px solid transparent; border-radius: 50%; background: var(--blue); color: #fff;
+                        font-size: .92rem; font-weight: 800; line-height: 1; cursor: pointer; }
+  .regler .puce-choix.ferme { background: #fff !important; color: #6b7685; border: 2px dashed #b9c1cb; }
+  .regler .puce-choix input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .regler .puce-choix:focus-within { outline: 3px solid #7fb3e0; outline-offset: 2px; }
+  @media (max-width: 620px), (pointer: coarse) { .regler .puce-choix { width: 44px; height: 44px; } }
   .regler .sans-prenom { color: var(--muted); font-style: italic; }
   .regler .deja { margin: 4px 0 0; color: var(--muted); font-size: var(--texte-secondaire); }
   .regler .cases-ligne { display: flex; flex-wrap: wrap; gap: 0 18px; }
@@ -4759,7 +4772,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   //    « entière ») ;
   //  - décocher un numéro d'une appli donnée entière ({}) : chaque liste est
   //    d'abord écrite en entier (« tout, sauf ce numéro »).
-  // geste : {cle, ouvre} pour l'appli ; {cle, liste, numero, ouvre} pour un numéro.
+  // geste : {cle, ouvre} pour l'appli (« choix » : ses numéros, liste par liste) ; {cle, liste, numero, ouvre} pour un numéro.
   function ajoutsApres(ajouts, geste) {
     const suite = {};
     Object.keys(ajouts || {}).forEach(cle => {
@@ -4785,8 +4798,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       return suite;
     }
     if (geste.liste === undefined) {
-      if (geste.ouvre) suite[geste.cle] = {};
-      else delete suite[geste.cle];
+      if (geste.ouvre) {
+        suite[geste.cle] = {};
+        // Des mondes choisis pour cet élève : toutes les listes écrites, sauf
+        // si tout est ouvert (l'appli entière, {}).
+        const listes = LISTES_PAR_ELEVE[geste.cle] || [];
+        if (geste.choix && listes.some(liste => geste.choix[liste.nom].size < liste.numeros.length)) {
+          listes.forEach(liste => { suite[geste.cle][liste.nom] = [...geste.choix[liste.nom]].sort((a, b) => a - b); });
+        }
+      } else delete suite[geste.cle];
       return suite;
     }
     let ajout = suite[geste.cle];
@@ -5823,6 +5843,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         if (numeroAjoute(eleve, cle, liste, numero)) parNumero[cleNumero].add(eleve.id);
       }));
     });
+    const choix = new Map((eleves || []).map(eleve => [eleve.id, choixDeLEleve(eleve, cle)]));
     return {
       cle,
       classeOuverte: parLaClasse(cle),
@@ -5832,8 +5853,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       calcul: CEINTURES_REGLEES[cle] ? calculDeLaClasse(cle) : null,
       cours: cle === "cours" ? coursDeLaClasse() : null,
       coursPlus: cle === "cours" ? coursPlusDesEleves() : null,
-      listes, entiers, parNumero
+      listes, entiers, parNumero, choix
     };
+  }
+
+  // Ce que l'élève a quand sa classe n'a pas l'appli : pour chaque liste, les
+  // numéros que son ajout nomme ; une liste qu'il ne nomme pas est ouverte en
+  // entier (acces_de_l_eleve, lib/applis.php), comme pour un élève sans ajout,
+  // qui recevra l'appli entière si on le coche.
+  function choixDeLEleve(eleve, cle) {
+    const ajout = ajoutDe(eleve, cle) || {};
+    const choix = {};
+    (LISTES_PAR_ELEVE[cle] || []).forEach(liste => {
+      choix[liste.nom] = new Set(Array.isArray(ajout[liste.nom]) ? ajout[liste.nom] : liste.numeros.map(([numero]) => numero));
+    });
+    return choix;
   }
 
   // Solèy : QUAND le jeu s'ouvre aux élèves de la classe. Rangé dans
@@ -5870,10 +5904,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     Object.keys(etat.listes).forEach(nom => { listes[nom] = new Set(etat.listes[nom]); });
     const parNumero = {};
     Object.keys(etat.parNumero).forEach(cle => { parNumero[cle] = new Set(etat.parNumero[cle]); });
+    const choix = new Map([...etat.choix].map(([id, listesDeLEleve]) => [id,
+      Object.fromEntries(Object.entries(listesDeLEleve).map(([nom, numeros]) => [nom, new Set(numeros)]))]));
     return {cle: etat.cle, classeOuverte: etat.classeOuverte, records: etat.records, calcul: etat.calcul ? copierCalcul(etat.calcul) : null,
             cours: etat.cours ? copierCours(etat.cours) : null,
             coursPlus: etat.coursPlus ? new Map([...etat.coursPlus].map(([id, qui]) => [id, new Set(qui)])) : null,
-            listes, entiers: new Set(etat.entiers), parNumero};
+            listes, entiers: new Set(etat.entiers), parNumero, choix};
   }
 
   // La ligne en haut de l'onglet : « ● Ouvert à toute la 405 · … » ou
@@ -6082,17 +6118,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       return;
     }
     if (!b.classeOuverte) {
-      // La classe ne l'a pas : l'appli ENTIÈRE pour quelques élèves (D3).
+      // La classe ne l'a pas : l'appli pour quelques élèves (D3), entière ou,
+      // si elle a des mondes (des niveaux…), ceux qu'on choisit pour chacun.
       corps.append(el("h3", "", "Ou seulement pour quelques élèves"));
-      corps.append(el("p", "aide", `Ils ont ${nom} dans leur espace.`));
-      corps.append(grilleDesEleves(b.entiers, direQuiVoit, eleve => {
-        // Un ajout gardé alors que la classe a perdu l'appli (D4) peut ne
-        // nommer que certains numéros : on le dit.
-        const ajout = ajoutDe(eleve, cle);
-        if (!ajout || !Object.keys(ajout).length || !b.entiers.has(eleve.id)) return "";
-        const seulement = listes.map(liste => (ajout[liste.nom] || []).map(numero => motDe(liste, numero)).join(", ")).filter(Boolean);
-        return seulement.length ? `seulement : ${seulement.join(" · ")}` : "";
-      }));
+      corps.append(el("p", "aide", `Ils ont ${nom} dans leur espace.${AIDE_CHOIX[cle] ? ` ${AIDE_CHOIX[cle]}` : ""}`));
+      corps.append(listes.length ? grilleAvecChoix(cle, listes) : grilleDesEleves(b.entiers, direQuiVoit));
       direQuiVoit();
       // Relecture Codex (point 3) : Défi calcul ouvert à quelques élèves
       // seulement — leur durée et leur palier se voient et se changent ici
@@ -6142,6 +6172,62 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
     corps.append(el("p", "aide", `${cle === "splat" ? "Les mondes fermés" : "Ce qui est fermé"} à ${laClasse(classe.libelle)}. Rien n’est retiré à un élève : on ajoute.`));
     fermes.forEach(({liste, numero}) => corps.append(lignePlus(cle, liste, numero)));
+  }
+
+  // La classe n'a pas l'appli : sous chaque prénom coché, ses mondes (ses
+  // niveaux, ses opérations), à ouvrir ou fermer un par un (26/12/2026, demande
+  // de Gwenaël). Un prénom qu'on coche a tout ; le dernier numéro ne se ferme
+  // pas (pour retirer l'appli, on décoche le prénom).
+  function grilleAvecChoix(cle, listes) {
+    const b = reglage.brouillon;
+    const grille = el("div", "grille-choix");
+    ordreDeLaFeuille(eleves || []).forEach((eleve, index) => {
+      const nom = nomAffiche(eleve) || `n° ${index + 1} (sans prénom)`;
+      const bloc = el("div", "eleve-choix");
+      const rangees = el("div", "rangees-choix");
+      rangees.hidden = !b.entiers.has(eleve.id);
+      bloc.append(caseACocher(nomAffiche(eleve) ? nom : el("span", "sans-prenom", nom), b.entiers.has(eleve.id), coche => {
+        if (coche) b.entiers.add(eleve.id); else b.entiers.delete(eleve.id);
+        rangees.hidden = !coche;
+        direQuiVoit();
+      }));
+      listes.forEach(liste => {
+        const ouverts = b.choix.get(eleve.id)[liste.nom];
+        const groupe = el("div", "puces-choix");
+        groupe.setAttribute("role", "group");
+        groupe.setAttribute("aria-label", `${liste.titre} : ${nom}`);
+        liste.numeros.forEach(([numero, libelle]) => {
+          const puce = el("label", `puce-choix${ouverts.has(numero) ? "" : " ferme"}`);
+          if (cle === "splat") puce.style.background = COULEURS_MONDES[numero];
+          puce.title = liste.nom === "mondes" ? `Monde ${numero} : ${libelle}` : libelle;
+          const uneCase = document.createElement("input");
+          uneCase.type = "checkbox";
+          uneCase.checked = ouverts.has(numero);
+          uneCase.dataset.eleve = String(eleve.id);
+          uneCase.dataset.liste = liste.nom;
+          uneCase.dataset.numero = String(numero);
+          uneCase.setAttribute("aria-label", puce.title);
+          uneCase.addEventListener("change", () => {
+            if (!uneCase.checked && ouverts.size === 1) {
+              uneCase.checked = true;
+              messager("regler-message", `Il en faut au moins un. Pour retirer ${nomDeLAppli(cle)} à cet élève, décoche son prénom.`, "erreur");
+              return;
+            }
+            if (uneCase.checked) ouverts.add(numero); else ouverts.delete(numero);
+            puce.classList.toggle("ferme", !uneCase.checked);
+            direQuiVoit();
+          });
+          const signe = el("span", "", liste.nom === "operations" ? SIGNES_OPERATIONS[numero] : String(numero));
+          signe.setAttribute("aria-hidden", "true");
+          puce.append(uneCase, signe);
+          groupe.append(puce);
+        });
+        rangees.append(groupe);
+      });
+      bloc.append(rangees);
+      grille.append(bloc);
+    });
+    return grille;
   }
 
   // Les cases de la classe pour une liste (les mondes en puces, comme
@@ -6612,6 +6698,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return JSON.stringify(sortie);
   }
 
+  const SIGNES_OPERATIONS = {1: "+", 2: "−", 3: "×", 4: "÷"};
+  const AIDE_CHOIX = {
+    "splat": "Sous chaque prénom coché, touche un monde pour le fermer ou l’ouvrir : 1\u00a0Petit, 2\u00a0Classique, 3\u00a0Enquête, 4\u00a0Système, 5\u00a0Équations, 6\u00a0Relatifs.",
+    "coffres": "Sous chaque prénom coché, touche un niveau ou une opération pour le fermer ou l’ouvrir."
+  };
   const DERNIER_NUMERO = {
     mondes: "Une classe garde au moins un monde ouvert.",
     niveaux: "Une classe garde au moins un niveau ouvert.",
@@ -6825,7 +6916,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!b.classeOuverte) {
       const avait = depart.entiers.has(eleve.id);
       const veut = b.entiers.has(eleve.id);
-      if (avait !== veut) gestes.push({cle: b.cle, ouvre: veut});
+      // Ses mondes (ses niveaux…), seulement s'ils ont changé : un choix déjà
+      // rangé qu'on n'a pas touché ne repart pas.
+      const listes = LISTES_PAR_ELEVE[b.cle] || [];
+      const enTexte = etat => listes.map(liste => [...etat.choix.get(eleve.id)[liste.nom]].sort((x, y) => x - y).join(",")).join(";");
+      const autreChoix = veut && listes.length > 0 && enTexte(b) !== (avait ? enTexte(depart) : enTexte({choix: new Map([[eleve.id, choixDeLEleve(null, b.cle)]])}));
+      if (autreChoix) gestes.push({cle: b.cle, ouvre: true, choix: b.choix.get(eleve.id)});
+      else if (avait !== veut) gestes.push({cle: b.cle, ouvre: veut});
       return gestes;
     }
     (LISTES_PAR_ELEVE[b.cle] || []).forEach(liste => liste.numeros.forEach(([numero]) => {

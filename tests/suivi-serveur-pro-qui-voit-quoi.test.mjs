@@ -41,6 +41,8 @@ const banc = (o = {}) => reglerRejoue(Object.assign({classe: classe405(), eleves
 const SANS_COUPURE = 60000;
 const message = (r, id = "regler-message") => [r.$(id).textContent, r.$(id).className, r.$(id).hidden];
 const ligneDe = (r, numero) => lignesPlus(r.corps()).find(l => l.premier(n => n.className === "quoi").textContent.startsWith(String(numero)));
+const puceDe = (r, id, numero, liste = "mondes") => r.corps().tous(n => n.tag === "input" && n.dataset.eleve === String(id) && n.dataset.liste === liste && n.dataset.numero === String(numero))[0];
+const mondesDe = (r, id) => [1, 2, 3, 4, 5, 6].filter(n => puceDe(r, id, n).checked);
 const acces = r => r.serveur.appels.filter(a => a.action === "eleves.acces");
 
 // ------------------------------------------------------------ la page : le HTML, les écouteurs, la déconnexion
@@ -341,7 +343,7 @@ test("décocher la classe : la question d'abord (« sauf ceux qui l'ont en plus 
   cocher(caseDe(r.corps(), "Ouvert à toute la 405"), false);
   assert.deepEqual(titres(r.corps()), ["Ou seulement pour quelques élèves"]);
   assert.equal(caseDe(r.corps(), "Lucas D.").checked, true, "Lucas a un ajout SPLAT! : il est coché");
-  assert.equal(caseDe(r.corps(), "Lucas D.").parent.premier(n => n.tag === "small").textContent, "seulement : monde 3", "son ajout ne nomme que le monde 3 (D4) : on le dit");
+  assert.deepEqual(mondesDe(r, 16), [3], "son ajout ne nomme que le monde 3 (D4) : ses puces le montrent");
   cocher(caseDe(r.corps(), "Inès"), true);
   await r.f.enregistrerRegler();
   assert.deepEqual(r.questions.map(q => q.texte), ["Retirer SPLAT! de la classe 405 ? La tuile disparaît de l’espace des élèves (sauf ceux qui l’ont en plus). Leur travail reste enregistré : rien n’est effacé."]);
@@ -359,6 +361,53 @@ test("décocher la classe : la question d'abord (« sauf ceux qui l'ont en plus 
   assert.deepEqual(acces(l).map(a => a.corps), [{eleve_id: 16, avant: {splat: {mondes: [3]}}, ajouts: {}}]);
 });
 
+test("les mondes élève par élève, la classe sans SPLAT! : chacun les siens ; ce qu'on ne touche pas ne part pas", async () => {
+  const eleves = ELEVES();
+  eleves[2].ajouts = {splat: {mondes: [5, 6]}, "flash-anzan": {}};   // Rania, comme Marie
+  eleves[3].ajouts = {splat: {}};                                    // Inès : tout
+  const r = banc({classe: classe405({applis: ["defi-tables"], reglages: {}}), eleves});
+  r.f.ouvrirRegler("splat");
+  assert.deepEqual(mondesDe(r, 22), [5, 6]);
+  assert.deepEqual(mondesDe(r, 30), [1, 2, 3, 4, 5, 6]);
+  assert.equal(puceDe(r, 1, 1).parent.parent.parent.hidden, true, "Alice, décochée : pas de mondes sous son prénom");
+  cocher(caseDe(r.corps(), "Alice G."), true);
+  assert.equal(puceDe(r, 1, 1).parent.parent.parent.hidden, false);
+  [3, 4, 5, 6].forEach(n => cocher(puceDe(r, 1, n), false));
+  cocher(puceDe(r, 30, 1), false);
+  // Rania décochée puis recochée : elle retrouve ses mondes, rien ne part.
+  cocher(caseDe(r.corps(), "Rania"), false);
+  cocher(caseDe(r.corps(), "Rania"), true);
+  assert.deepEqual(mondesDe(r, 22), [5, 6]);
+  // Le dernier monde ne se ferme pas.
+  cocher(puceDe(r, 16, 3), false);
+  assert.equal(puceDe(r, 16, 3).checked, true);
+  assert.match(message(r)[0], /au moins un.*décoche son prénom/);
+  await r.f.enregistrerRegler();
+  assert.deepEqual(acces(r).map(a => a.corps), [
+    {eleve_id: 1, avant: {}, ajouts: {splat: {mondes: [1, 2]}}},
+    {eleve_id: 30, avant: {splat: {}}, ajouts: {splat: {mondes: [2, 3, 4, 5, 6]}}}
+  ]);
+  assert.deepEqual(r.serveur.etat.eleves.find(e => e.id === 22).ajouts, {splat: {mondes: [5, 6]}, "flash-anzan": {}});
+  // Tout rouvert à Alice : l'appli entière, {}.
+  r.f.ouvrirRegler("splat");
+  assert.deepEqual(mondesDe(r, 1), [1, 2]);
+  [3, 4, 5, 6].forEach(n => cocher(puceDe(r, 1, n), true));
+  await r.f.enregistrerRegler();
+  assert.deepEqual(acces(r).at(-1).corps, {eleve_id: 1, avant: {splat: {mondes: [1, 2]}}, ajouts: {splat: {}}});
+});
+
+test("Coffres élève par élève : une liste que l'ajout ne nomme pas est ouverte ; un choix écrit les deux listes", async () => {
+  const eleves = ELEVES();
+  eleves[0].ajouts = {coffres: {niveaux: [2]}};
+  const r = banc({appli: "coffres", eleves});
+  r.f.ouvrirRegler("coffres");
+  assert.deepEqual([1, 2, 3].map(n => puceDe(r, 1, n, "niveaux").checked), [false, true, false]);
+  assert.deepEqual([1, 2, 3, 4].map(n => puceDe(r, 1, n, "operations").checked), [true, true, true, true]);
+  cocher(puceDe(r, 1, 4, "operations"), false);
+  await r.f.enregistrerRegler();
+  assert.deepEqual(acces(r).map(a => a.corps.ajouts), [{coffres: {niveaux: [2], operations: [1, 2, 3]}}]);
+});
+
 test("D4 — un ajout rattrapé par la classe est GARDÉ : ouvrir le monde 3 à la classe ne touche pas à l'ajout de Lucas", async () => {
   const r = banc();
   r.f.ouvrirRegler("splat");
@@ -369,8 +418,9 @@ test("D4 — un ajout rattrapé par la classe est GARDÉ : ouvrir le monde 3 à 
   assert.deepEqual(r.serveur.etat.eleves.find(e => e.id === 16).ajouts, {splat: {mondes: [3]}}, "si la classe referme le monde 3, Lucas le garde");
   // gestesDe, la règle : seulement les numéros fermés dans le brouillon ; la classe décochée, seulement l'appli entière.
   const gestes = r.f.gestesDe;
-  const depart = {cle: "splat", classeOuverte: true, listes: {mondes: new Set([1, 2])}, entiers: new Set([16]), parNumero: {"mondes:3": new Set([16]), "mondes:4": new Set()}};
-  const brouillon = {cle: "splat", classeOuverte: true, listes: {mondes: new Set([1, 2, 3])}, entiers: new Set([16]), parNumero: {"mondes:3": new Set(), "mondes:4": new Set([16])}};
+  const choix = new Map([[16, {mondes: new Set([3])}]]);
+  const depart = {cle: "splat", choix, classeOuverte: true, listes: {mondes: new Set([1, 2])}, entiers: new Set([16]), parNumero: {"mondes:3": new Set([16]), "mondes:4": new Set()}};
+  const brouillon = {cle: "splat", choix, classeOuverte: true, listes: {mondes: new Set([1, 2, 3])}, entiers: new Set([16]), parNumero: {"mondes:3": new Set(), "mondes:4": new Set([16])}};
   assert.deepEqual(gestes({id: 16}, depart, brouillon), [{cle: "splat", liste: "mondes", numero: 4, ouvre: true}], "le monde 3, ouvert à la classe, est ignoré même décoché");
   assert.deepEqual(gestes({id: 16}, depart, Object.assign({}, brouillon, {classeOuverte: false, entiers: new Set()})), [{cle: "splat", ouvre: false}]);
   assert.deepEqual(gestes({id: 16}, depart, Object.assign({}, brouillon, {classeOuverte: false})), [], "toujours coché : rien");

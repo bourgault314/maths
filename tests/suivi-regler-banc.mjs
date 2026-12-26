@@ -301,7 +301,7 @@ export async function laisser(n = 6) { for (let i = 0; i < n; i += 1) await tic(
 
 const FONCTIONS = ["el", "messager", "avecEtages", "raisonDe", "nomAffiche", "ordreDeLaFeuille", "motDe", "numerosOuverts", "accesDe",
   "ajoutsApres", "parLaClasse", "recordsOuvertsPourLaClasse", "lesApplisConnues", "nomDeLAppli", "ajoutDe",
-  "numeroAjoute", "etatReglage", "copierEtat", "laClasse", "poserQuiVoit", "listeDePrenoms", "detailsDeLaClasse", "libelleDe",
+  "numeroAjoute", "choixDeLEleve", "grilleAvecChoix", "etatReglage", "copierEtat", "laClasse", "poserQuiVoit", "listeDePrenoms", "detailsDeLaClasse", "libelleDe",
   "ouvrirRegler", "fermerRegler", "caseACocher", "grilleDesEleves", "dessinerRegler", "casesDeLaClasse", "lignePlus",
   "direQuiVoit", "changementsDeLaClasse", "avantDeLaClasse", "poserEtatDeClasse", "poserAccesDeLEleve", "ajoutsCanoniques",
   "memesAjouts", "classeConforme", "gestesDe", "occuperRegler", "appelBorne", "relireBornee", "enregistrerRegler",
@@ -339,7 +339,7 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     createDocumentFragment: () => new Noeud("#fragment")};
   const etat = {jeton: "jeton-1", generation: 0};
   const lire = () => ({classe: copie(serveur.etat.classe), eleves: copie(serveur.etat.eleves)});
-  const sources = `${constante("APPLIS")}\n${constante("LISTES_PAR_ELEVE")}\n${constante("DERNIER_NUMERO")}\n${constante("COULEURS_MONDES")}
+  const sources = `${constante("APPLIS")}\n${constante("LISTES_PAR_ELEVE")}\n${constante("DERNIER_NUMERO")}\n${constante("SIGNES_OPERATIONS")}\n${constante("AIDE_CHOIX")}\n${constante("COULEURS_MONDES")}
     const DELAI_ACCES_MS = ${delai};
     ${constante("SANS_VERIFICATION")}
     ${constante("ZONES_PAR_VUE")}

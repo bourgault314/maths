@@ -336,7 +336,9 @@ Défi tables est la référence.
   la ligne) ouvre une fenêtre : la case « Ouvert à toute la classe », les
   réglages de l'appli pour la classe (déclarés dans `LISTES_PAR_ELEVE` de la
   page et dans `lib/applis.php`), puis ce qui est fermé à la classe, à ouvrir
-  EN PLUS à quelques élèves (on ne retire jamais rien à un élève). Rien ne
+  EN PLUS à quelques élèves (on ne retire jamais rien à un élève). La classe
+  sans l'appli : sous chaque prénom coché, ses mondes (ses niveaux, ses
+  opérations), à ouvrir ou fermer un par un (26/12/2026). Rien ne
   part avant « Enregistrer ». Tout ouvert par défaut. Plus de carte
   « Activités » dans ⚙ Réglages, plus de « Ce que voit… » dans Élèves.
   Toute écriture d'accès part avec « avant », l'état que la page croit rangé

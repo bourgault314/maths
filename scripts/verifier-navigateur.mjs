@@ -233,6 +233,9 @@ export const RECETTES = [
   // vrai serveur, à 360, 390 et à l'ordinateur (PHP absent : rien n'est joué, la recette le dit).
   { fichier: "tests/defi-calcul-autrement-par-eleve-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php", "_serveur/public/lib/applis.php"] },
+  // « Régler SPLAT! », la classe sans SPLAT! (26/12/2026) : les mondes de chaque élève, enregistrés et relus — vrai serveur.
+  { fichier: "tests/suivi-mondes-par-eleve-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php", "_serveur/public/lib/applis.php"] },
   // Lot « ceinture de départ » de Défi calcul (24/12/2026) : le professeur la règle pour la classe et pour un
   // élève, la carte et « Commencer » de l'élève en partent — vrai serveur, 360, 390 et ordinateur.
   { fichier: "tests/defi-calcul-ceinture-de-depart-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
