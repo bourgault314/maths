@@ -28,6 +28,7 @@ footer > div:last-child { justify-content: flex-end; }
 .action svg { width: 3rem; height: 3rem; }
 .clair { background: var(--ciel); }
 .fort { background: var(--orange); }
+footer p { font-size: 2.3rem; }
 .points { font-size: 3rem; padding-left: 1rem; white-space: nowrap; }
 .points b { font-size: 4.4rem; }
 
@@ -69,8 +70,8 @@ footer > div:last-child { justify-content: flex-end; }
 .compteur .dix { width: 10rem; font-size: 2.8rem; }
 .compteur .hasard { display: flex; align-items: center; justify-content: center; gap: 1rem; width: auto; padding: 0 2.4rem; font-size: 2.7rem; }
 .compteur .hasard svg { width: 3.4rem; height: 3.4rem; }
-.fiches { display: grid; gap: 1rem; }
-.fiches button { height: 6rem; padding: 0 2.4rem; border: .4rem solid transparent; border-radius: 1.8rem; background: #fff; text-align: left; font-size: 2.7rem; font-weight: 700; }
+.fiches { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.fiches button { height: 6rem; padding: 0 1.4rem; border: .4rem solid transparent; border-radius: 1.8rem; background: #fff; text-align: left; font-size: 2.2rem; line-height: 1.05; font-weight: 700; }
 [aria-pressed="true"] { border-color: var(--encre) !important; }
 .apercu { display: flex; flex-direction: column; gap: 1.2rem; align-items: center; justify-content: center; text-align: center; }
 .mini-ecran { width: 157rem; height: 76rem; zoom: .6; padding: 2rem; border-radius: 3rem; background: #cfe2f1; }
@@ -100,7 +101,6 @@ footer > div:last-child { justify-content: flex-end; }
 .genres { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1rem; }
 .genres button { height: 7rem; border: .4rem solid transparent; border-radius: 1.8rem; background: #fff; font-size: 2.4rem; font-weight: 700; }
 .genres button[aria-pressed="true"] { background: var(--encre); color: #fff; }
-.imprimer .fiches { grid-template-columns: 1fr 1fr; }
 .imprimer .fiches button { height: 5.6rem; padding: 0 1.4rem; font-size: 2.2rem; }
 .imprimer .choix b:empty { display: none; }
 .compteur.petit { margin: 0; }
@@ -109,6 +109,8 @@ footer > div:last-child { justify-content: flex-end; }
 .compteur.petit strong { min-width: 10rem; font-size: 5.6rem; }
 .changer { display: flex; align-items: center; justify-content: space-between; min-height: 7rem; padding: 0 2.4rem; border-radius: 1.8rem; background: #fff; font-size: 2.8rem; }
 .changer span { font-size: 2.2rem; color: var(--bleu); text-decoration: underline; }
+.imprimer .case[role="button"] { cursor: pointer; }
+.imprimer .case[role="button"]:hover { border-color: var(--orange); }
 .toutes-activites { width: 150rem; }
 .liste.toutes-activites > div { display: flex; }
 .toutes-activites button { text-align: center; }
@@ -177,6 +179,11 @@ footer > div:last-child { justify-content: flex-end; }
 .bande { display: flex; font-weight: 700; }
 .bande b { display: grid; place-items: center; width: 1.5em; height: 1.75em; margin-left: -.06em; border: .06em solid var(--encre); background: #fff; font-size: .66em; }
 .bande .ici { background: #ffe1c2; color: var(--vert); }
+.image-jour { display: flex; align-items: center; justify-content: center; gap: .6em; }
+.image-jour svg { width: auto; height: 3.4em; }
+.i-des svg { height: 2.4em; }
+.i-canards svg { height: 3em; }
+.exemple { max-width: 92%; font-size: .56em; line-height: 1.35; text-align: center; font-weight: 700; color: var(--vert); }
 .savoirs { display: grid; gap: .5em; font-size: .72em; text-align: left; }
 .deux-cases .g-savoir .dedans { justify-content: flex-start; padding-top: 5rem; }
 

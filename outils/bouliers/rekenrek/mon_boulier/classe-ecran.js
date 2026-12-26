@@ -25,7 +25,7 @@
     questions: [], q: 0, phase: "poser", // « poser », puis « corriger » quand tout se corrige à la fin
     crayon: false,
     // Imprimer : la fiche du jour, des exercices ou une évaluation. Le tirage reste le même tant qu'on n'en demande pas un autre.
-    genre: "jour", vide: true, parPage: 1, evaluation: null, deuxVersions: true, corrige: true, tirage: null, liste: false,
+    genre: "jour", fichesVoulues: "une", numero: "vide", parPage: 1, evaluation: null, deuxVersions: true, corrige: true, tirage: null, liste: false,
   };
   try {
     const garde = JSON.parse(localStorage.getItem(CLE));
@@ -83,7 +83,7 @@
   // ---- Les morceaux : une boîte vide se remplit quand la réponse est montrée ----
   const boite = (x, vu, cherche = true) => `<i class="boite${cherche ? (vu ? " trouve" : " vide") : ""}">${cherche && !vu ? "?" : x}</i>`;
   const ligne = (...x) => `<span class="calcul">${x.join(" ")}</span>`;
-  const somme = (a, b, t, classe = etat.classe) => (classe === 0 ? ligne(a, "et", b, '<span class="colle">, ça fait</span>', t) : ligne(a, "+", b, "=", t));
+  const somme = (a, b, t, classe = etat.classe) => (classe === 0 ? ligne(a, "et", b, '<span class="colle">, c’est</span>', t) : ligne(a, "+", b, "=", t));
   const cadres = (n, cases) => `<span class="cadres${cases > 10 ? " deux" : ""}">${Array.from({ length: cases / 10 }, (_, r) => `<span>${Array.from({ length: 10 }, (__, i) => `<b>${10 * r + i < n ? `<i class="${i < 5 ? "r" : ""}"></i>` : ""}</b>`).join("")}</span>`).join("")}</span>`;
   const pluriel = (n, un) => `${un}${n > 1 ? "s" : ""}`;
   // La ligne : une bande de cases en grande section, une demi-droite graduée ensuite.
@@ -103,6 +103,7 @@
   const nombreMontre = () => { const c = etat.cases.find((x) => x.genre === "lire"); return !c || c.vu; };
   function monterFiche() {
     etat.cases = C.casesPour(etat.voulues, contexte()).map((genre) => ({ genre, vu: false, coupe: 0, rangees: M.ranger(genre === "lire" ? etat.nombre : 0, Math.max(20, etat.palier)) }));
+    etat.tirage = null;
     delete bouliers.fiche;
   }
   function choisirFiche(i) {
@@ -151,6 +152,12 @@
       case "voisins": return ligne(boite(n - 1, vu), boite(N, vu, false), boite(n + 1, vu));
       case "dixautour": return ligne(boite(n - 10, vu), boite(N, vu, false), boite(n + 10, vu));
       case "ligne": return droite(n, { fleche: vu, ecrit: vu, bande: etat.classe === 0 });
+      case "doigts": case "canards": case "des": return P.image(c.genre, vu ? n : null, etat.bleu);
+      case "dessin": return vu ? P.image("dessin", n) : "";
+      case "suite": case "rebours": return ligne(boite(N, vu, false), ...[1, 2, 3].map((k) => boite(c.genre === "suite" ? n + k : n - k, vu)));
+      case "comparer": return ligne(boite(n - 1, vu), "&lt;", boite(N, vu, false), "&lt;", boite(n + 1, vu));
+      case "encadrer": return ligne(boite(10 * Math.floor(n / 10), vu), "&lt;", boite(N, vu, false), "&lt;", boite(10 * Math.floor(n / 10) + 10, vu));
+      case "probleme": return vu ? `<span class="exemple">${P.exemple(n)}</span>` : "";
       case "parite": return ligne(boite(n % 2 ? "impair" : "pair", vu));
       default: return `<span class="savoirs">${vu ? C.savoirs(contexte()).map((x) => `<b>${x}</b>`).join("") : ""}</span>`;
     }
@@ -189,7 +196,8 @@
   // ---- Les questions ----
   const laQuestion = () => etat.questions[etat.q];
   const definition = (id = etat.id) => C.QUESTIONS.find((q) => q.id === id);
-  const lesFacons = (d = definition()) => d.facons(etat.classe, etat.palier, d.activite);
+  const surPapier = () => etat.ecran === "imprimer";
+  const lesFacons = (d = definition()) => (surPapier() ? C.faconsPapier(etat.classe, etat.palier, d) : d.facons(etat.classe, etat.palier, d.activite));
   const calculPossible = (s) => [M.AJOUTER, M.ENLEVER, M.TABLES].includes(s.activite);
   const SIGNE = { [M.AJOUTER]: "+", [M.ENLEVER]: "−", [M.TABLES]: "×" };
   const SIGNES = ["&lt;", "=", "&gt;"];
@@ -264,7 +272,7 @@
       case M.PARITE: return "Pair ou impair ?";
       case M.COLONNES: case M.RETRAIT: return `Pose ${s.termes.join(s.activite === M.RETRAIT ? " − " : " + ")}`;
       case M.PROBLEMES: return "";
-      default: return "Combien ça fait ?";
+      default: return "Combien en tout ?";
     }
   }
   // L'opération posée. Pour la soustraction, on casse une dizaine, comme dans « Soustraction posée ».
@@ -375,17 +383,36 @@
   const aImprimer = () => C.imprimables(etat.classe, etat.palier).filter((q) => etat.genre !== "evaluation" || C.evaluationsPour(etat.classe, etat.palier, q).length);
   // Une activité qui ne s'imprime pas, ou qui n'a pas d'évaluation ici, laisse sa place à la première qui va.
   function preparer() {
-    if (etat.genre === "jour") return;
+    if (etat.genre === "jour") { etat.tirage ||= paquetDeFiches(); return; }
     const liste = aImprimer();
     if (liste.length && !liste.some((q) => q.id === etat.id)) choisirQuestion((liste.find((q) => q.id === "billes") || liste[0]).id);
     if (etat.genre === "evaluation" && !evaluations().some((x) => x.id === etat.evaluation)) etat.evaluation = evaluations()[0]?.id ?? null;
     if (!etat.tirage) etat.tirage = etat.genre === "exercice" ? C.exercice(etat) : etat.evaluation && C.versions(evaluations().find((x) => x.id === etat.evaluation).e);
   }
+  // Les fiches du jour à imprimer : une, toutes celles qui sont prêtes, ou des nouvelles ; vides, avec le nombre choisi,
+  // ou chacune avec le sien.
+  const COMBIEN = 6;
+  function paquetDeFiches() {
+    const { classe, palier, numero, fichesVoulues, voulues, nombre } = etat;
+    const ici = { classe, palier };
+    const pris = [];
+    const autre = (cases) => { let n = 0; for (let i = 0; i < 40; i += 1) { n = C.nombreAuHasard(cases, ici, pris.at(-1)); if (!pris.includes(n)) break; } pris.push(n); return n; };
+    if (fichesVoulues === "nouvelles") {
+      const pour = Array.from({ length: COMBIEN }, () => (numero === "un" ? nombre : autre(["construire"])));
+      return C.fichesNouvelles(ici, pour).map((cases, i) => ({ cases, nombre: numero === "vide" ? null : pour[i] }));
+    }
+    const modeles = fichesVoulues === "toutes" ? lesFiches().map(([, cases]) => cases) : Array(numero === "differents" ? COMBIEN : 1).fill(voulues);
+    return modeles.map((cases) => {
+      if (numero === "vide") return { cases, nombre: null };
+      const n = numero === "un" ? nombre : autre(cases);
+      return { cases: C.casesPour(cases, { ...ici, n }), nombre: n };
+    });
+  }
   function papier() {
     preparer();
     const { classe, palier, bleu, corrige, parPage, deuxVersions, tirage } = etat;
     const reglage = { classe, palier, bleu, corrige };
-    if (etat.genre === "jour") return P.pagesDuJour({ ...reglage, parPage, cases: etat.vide ? etat.voulues : C.casesPour(etat.voulues, contexte()), nombre: etat.vide ? null : etat.nombre });
+    if (etat.genre === "jour") return P.pagesDuJour({ ...reglage, parPage, fiches: tirage });
     if (!tirage) return { couchee: false, pages: [] };
     const facon = etat.genre === "exercice" ? lesFacons().find(([p]) => p === etat.facon)?.[1] : evaluations().find((x) => x.id === etat.evaluation).nom;
     const titre = definition().nom + (facon ? ` · ${facon}` : "");
@@ -400,20 +427,38 @@
     const evals = evaluations();
     const uneSeule = etat.genre === "evaluation" && etat.tirage && P.uneVersion(etat.tirage[0]);
     const reglages = etat.genre === "jour"
-      ? `<div class="fiches">${lesFiches().map(([nom], i) => `<button data-faire="fiche" data-v="${i}" aria-pressed="${etat.fiche === i}">${nom}</button>`).join("")}</div>
-        ${choix("", "vide", [["1", "Vide, à plastifier", etat.vide], ["", `Avec le nombre ${etat.nombre}`, !etat.vide]])}
-        ${etat.vide ? "" : `<div class="compteur petit"><button data-faire="moins" aria-label="Un de moins">−</button><strong>${etat.nombre}</strong><button data-faire="plus" aria-label="Un de plus">+</button><button class="hasard" data-faire="hasard">${DES}Au hasard</button></div>`}
+      ? `${choix("", "fichesVoulues", [["une", "Une fiche"], ["toutes", "Toutes"], ["nouvelles", `${COMBIEN} nouvelles`]].map(([v, nom]) => [v, nom, v === etat.fichesVoulues]))}
+        ${etat.fichesVoulues === "une" ? `<div class="fiches">${lesFiches().map(([nom], i) => `<button data-faire="fiche" data-v="${i}" aria-pressed="${etat.fiche === i}">${nom}</button>`).join("")}</div>` : ""}
+        ${choix("", "numero", [["vide", "Vides"], ["un", `Avec le ${etat.nombre}`], ["differents", "Nombres différents"]].map(([v, nom]) => [v, nom, v === etat.numero]))}
+        ${etat.numero === "un" ? `<div class="compteur petit"><button data-faire="moins" aria-label="Un de moins">−</button><strong>${etat.nombre}</strong><button data-faire="plus" aria-label="Un de plus">+</button><button class="hasard" data-faire="hasard">${DES}Au hasard</button></div>` : ""}
         ${choix("Par feuille", "parPage", [[1, "Une grande", etat.parPage === 1], [2, "Deux, à couper", etat.parPage === 2]])}`
       : `<button class="changer" data-faire="ouvrirListe"><b>${definition().nom}</b><span>Changer</span></button>
         ${etat.genre === "exercice" ? (facons.length > 1 ? choix("", "facon", facons.map(([p, nom]) => [p, nom, p === etat.facon])) : "") : evals.length > 1 ? choix("", "evaluation", evals.map((x) => [x.id, x.nom, x.id === etat.evaluation])) : ""}
         ${etat.genre === "evaluation" && etat.tirage ? (uneSeule ? "<p>Tu dis ou tu montres les questions : elles sont sur le corrigé.</p>" : choix("", "deuxVersions", [["1", "Versions A et B", etat.deuxVersions], ["", "Une seule", !etat.deuxVersions]])) : ""}`;
-    const sansCorrige = (etat.genre === "jour" && etat.vide) || (etat.genre === "exercice" && etat.id === "tracer");
+    const sansCorrige = (etat.genre === "jour" && etat.numero === "vide") || (etat.genre === "exercice" && etat.id === "tracer");
     const vide = pages.length ? "" : "<p>Il n’y a pas d’évaluation jusqu’à 5. Choisis « jusqu’à 10 ».</p>";
-    const liste = etat.liste ? `<div class="voile" data-faire="fermerListe"><div class="liste toutes-activites" role="dialog" aria-label="Choisir une activité">${colonnes(aImprimer())}</div></div>` : "";
+    const liste = etat.liste ? `<div class="voile" data-faire="fermerListe"><div class="liste toutes-activites" role="dialog" aria-label="Choisir une activité">${colonnes(aImprimer())}</div></div>` : etat.choix ? changerCasePapier() : "";
+    const memes = etat.genre === "jour" ? etat.fichesVoulues !== "nouvelles" && etat.numero !== "differents" : etat.id === "tracer";
     return `${haut("Imprimer")}<main class="reglages imprimer"><section class="gauche-reglages"><div class="genres">${genres.map(([g, nom]) => `<button data-faire="genreImprime" data-v="${g}" aria-pressed="${etat.genre === g}">${nom}</button>`).join("")}</div>
       ${pages.length ? reglages : ""}${vide}${sansCorrige || !pages.length ? "" : choix("Corrigé", "corrige", [["1", "Avec", etat.corrige], ["", "Sans", !etat.corrige]])}</section>
       <section class="pages">${pages.join("")}</section></main>
-      ${bas("", `${etat.genre === "jour" || !pages.length || etat.id === "tracer" ? "" : `<button class="action clair" data-faire="autreTirage">${DES}Autres questions</button>`}<button class="action fort" data-faire="imprimer" data-principal${pages.length ? "" : " disabled"}>${IMPRIMANTE}Imprimer ${pages.length > 1 ? `les ${pages.length} pages` : "la page"}</button>`)}${liste}`;
+      ${bas(etat.genre === "jour" ? "<p>Touche une case de la feuille pour la changer.</p>" : "", `${memes || !pages.length ? "" : `<button class="action clair" data-faire="autreTirage">${DES}${etat.genre === "jour" ? "Autres fiches" : "Autres questions"}</button>`}<button class="action fort" data-faire="imprimer" data-principal${pages.length ? "" : " disabled"}>${IMPRIMANTE}Imprimer ${pages.length > 1 ? `les ${pages.length} pages` : "la page"}</button>`)}${liste}`;
+  }
+  // Dans l'aperçu, chaque case d'une fiche se change, comme avant de projeter. Les corrigés suivent.
+  function cliquerLesCases() {
+    if (etat.genre !== "jour") return;
+    const fiches = [...racine.querySelectorAll(".pages .fiche:not(.corrigee)")];
+    fiches.forEach((fiche, i) => {
+      const k = Math.min(i, etat.tirage.length - 1); // la fiche seule, en double sur sa feuille
+      if (etat.tirage[k].cases.length === 4) fiche.querySelectorAll(".case").forEach((c, j) => { c.dataset.faire = "choisirPapier"; c.dataset.v = `${k} ${j}`; c.tabIndex = 0; c.setAttribute("role", "button"); });
+    });
+  }
+  function changerCasePapier() {
+    const [i, j] = etat.choix;
+    const { cases, nombre } = etat.tirage[i];
+    const ici = { classe: etat.classe, palier: etat.palier };
+    const vont = nombre === null ? C.possiblesSansNombre(ici) : C.possibles({ ...ici, n: nombre });
+    return `<div class="voile" data-faire="fermerChoix"><div class="liste" role="dialog" aria-label="Changer cette case"><h2>Changer cette case</h2><div>${vont.filter((g) => g === cases[j] || !cases.includes(g)).map((g) => `<button data-faire="genrePapier" data-v="${g}" aria-pressed="${g === cases[j]}">${P.titreDuJour(g, nombre, ici)}</button>`).join("")}</div></div></div>`;
   }
   // Toutes les pages se voient d'un coup, aussi grandes que possible.
   function ajusterPages() {
@@ -474,6 +519,7 @@
     glisser();
     ajuster();
     ajusterPages();
+    if (surPapier()) cliquerLesCases();
   }
   // Un énoncé trop grand se resserre, jamais coupé : le tableau n'a pas de barre de défilement.
   function ajuster() {
@@ -510,12 +556,15 @@
   function changerClasse(classe, palier = M.CLASSES[classe].paliers.includes(etat.palier) ? etat.palier : M.CLASSES[classe].paliers.at(classe === 1 ? 1 : -1)) {
     Object.assign(etat, { classe, palier, choix: null, tirage: null });
     garder();
-    choisirFiche(Math.min(etat.fiche, lesFiches().length - 1));
+    choisirFiche(Math.max(0, Math.min(etat.fiche, lesFiches().length - 1))); // -1 : une fiche composée case par case
     const ici = C.questionsPour(classe, palier);
     if (!ici.some((q) => q.id === etat.id)) choisirQuestion((ici.find((q) => q.id === "billes") || ici[0]).id);
     else if (!lesFacons().some(([p]) => p === etat.facon)) choisirQuestion(etat.id);
   }
-  function aller(ecran) { clearTimeout(minuterie); taire(); Object.assign(etat, { ecran, ici: null, choix: null, crayon: false }); }
+  function aller(ecran) { clearTimeout(minuterie); taire(); Object.assign(etat, { ecran, ici: null, choix: null, crayon: false });
+    // Une façon de jouer choisie pour le papier n'existe pas toujours au tableau.
+    if (ecran === "reglerQuestions" && !(C.questionsPour(etat.classe, etat.palier).includes(definition()) && lesFacons().some(([p]) => p === etat.facon))) choisirQuestion(C.questionsPour(etat.classe, etat.palier).includes(definition()) ? etat.id : "billes");
+  }
   const borner = (n) => Math.max(C.nombres(etat.palier)[0], Math.min(etat.palier, n));
   const GESTES = {
     accueil: () => aller("accueil"),
@@ -557,9 +606,22 @@
     combien: (v) => { etat.combien = Number(v); garder(); },
     fin: (v) => { etat.fin = v === "1"; garder(); },
     ouvrirImprimer: () => aller("imprimer"),
-    imprimerAussi: (v) => { Object.assign(etat, { genre: v, tirage: null }); aller("imprimer"); },
+    imprimerAussi: (v) => { Object.assign(etat, { genre: v, tirage: null, fichesVoulues: "une" }); aller("imprimer"); },
     genreImprime: (v) => Object.assign(etat, { genre: v, tirage: null }),
-    vide: (v) => { etat.vide = v === "1"; },
+    fichesVoulues: (v) => Object.assign(etat, { fichesVoulues: v, tirage: null }),
+    numero: (v) => Object.assign(etat, { numero: v, tirage: null }),
+    choisirPapier: (v) => { etat.choix = v.split(" ").map(Number); },
+    genrePapier: (v) => {
+      const [i, j] = etat.choix;
+      etat.tirage[i] = { ...etat.tirage[i], cases: etat.tirage[i].cases.map((g, k) => (k === j ? v : g)) };
+      etat.choix = null;
+      if (etat.fichesVoulues !== "une" || etat.numero === "differents") return;
+      etat.voulues = etat.tirage[i].cases; // la même fiche se retrouve au tableau
+      etat.fiche = lesFiches().findIndex(([, g]) => g.join() === etat.voulues.join());
+      const { tirage } = etat;
+      monterFiche();
+      etat.tirage = tirage;
+    },
     parPage: (v) => { etat.parPage = Number(v); },
     evaluation: (v) => Object.assign(etat, { evaluation: v, tirage: null }),
     deuxVersions: (v) => { etat.deuxVersions = v === "1"; },
@@ -593,6 +655,7 @@
   // Toucher une bille pousse tout le paquet, comme en vrai ; on peut aussi la faire glisser.
   racine.addEventListener("pointerdown", (e) => { const b = e.target.closest(".touche .bille"); if (b) pousser(b); });
   racine.addEventListener("keydown", (e) => { const b = e.target.closest?.(".touche .bille"); if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); pousser(b); } });
+  racine.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.('.case[role="button"]')) faire(e.target.dataset.faire, e.target.dataset.v); });
   // La télécommande de diaporama, ou le clavier : avancer, reculer.
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

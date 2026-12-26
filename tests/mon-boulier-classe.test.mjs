@@ -116,3 +116,33 @@ test("deux voisins : la version B évite les questions de la version A quand il 
     assert.ok(b.filter((n) => a.includes(n)).length <= 2, `${a} / ${b}`);
   }
 });
+
+test("les fiches nouvelles : quatre cases qui vont ensemble avec le nombre, toutes différentes, et rien d'oublié", () => {
+  for (const ici of partout) {
+    const nombres = Array.from({ length: 60 }, (_, i) => C.nombres(ici.palier)[i % C.nombres(ici.palier).length]);
+    const servies = new Set();
+    C.fichesNouvelles(ici, nombres).forEach((cases, i) => {
+      assert.equal(new Set(cases).size, 4);
+      assert.equal(cases[0], "construire");
+      for (const g of cases) { servies.add(g); assert.ok(C.CASES[g].va({ ...ici, n: nombres[i] }), `${g} ${nombres[i]}`); }
+    });
+    for (const g of C.possiblesSansNombre(ici)) assert.ok(servies.has(g), `${ici.classe}/${ici.palier} ${g} ne sort jamais`);
+    const six = C.fichesNouvelles(ici, Array(6).fill(nombres[3])).map((cases) => [...cases].sort().join());
+    assert.equal(new Set(six).size, 6);
+  }
+});
+
+test("toutes les façons de jouer de l'appli s'impriment, sauf la comptine écoutée et « J'écris » avec le boulier, qui est « Je lis »", () => {
+  for (const { classe, palier } of partout) {
+    for (const m of Object.keys(M.MENUS)) {
+      for (const activite of M.activites(palier, m, classe)) {
+        if (activite === M.COMPTER || (activite === M.CACHEES && palier === 5)) continue;
+        const q = C.QUESTIONS.find((x) => x.activite === (activite === M.ECRIRE ? M.MANUSCRIT : activite));
+        const papier = C.faconsPapier(classe, palier, q).map(([p]) => p);
+        const absentes = M.portes(classe, activite, palier).map((p) => p.replace(/-(tete|cache)$/, "")).filter((p) => !papier.includes(p));
+        assert.deepEqual(absentes.filter((p) => !(activite === M.SUITE && p === "ecoute") && !(activite === M.MANUSCRIT && p === "billes")), [], `${classe}/${palier} ${q.id}`);
+        for (const p of papier) assert.ok(C.exercice({ classe, palier, id: q.id, facon: p }).every((s) => s.porte === p), `${q.id} ${p}`);
+      }
+    }
+  }
+});

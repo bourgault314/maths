@@ -12,6 +12,7 @@
   const HISTOIRES = global.MonBoulierHistoires.fr;
   const { de: unDe, main: uneMain } = global.MonBoulierMains;
   const { CANARD, CUILLERE, MARE, TRACES } = global.MonBoulierDessins;
+  const pluriel = (n, un) => `${un}${n > 1 ? "s" : ""}`;
   const mot = (n) => M.enLettres(n, "fr");
   const NOMS = ["Grande section", "CP", "CE1"];
   const ENCRE = "#16304f";
@@ -43,7 +44,7 @@
   // ---- Les cases à remplir ----
   const boite = (x = "", trouve = true) => `<i class="boite${trouve && x !== "" ? " trouve" : ""}">${x}</i>`;
   const ligne = (...x) => `<span class="calcul">${x.join(" ")}</span>`;
-  const somme = (a, b, t, classe) => (classe === 0 ? ligne(a, "et", b, '<span class="colle">, ça fait</span>', t) : ligne(a, "+", b, "=", t));
+  const somme = (a, b, t, classe) => (classe === 0 ? ligne(a, "et", b, '<span class="colle">, c’est</span>', t) : ligne(a, "+", b, "=", t));
   const aEcrire = (texte = "") => `<i class="a-ecrire${texte ? " trouve" : ""}">${texte}</i>`;
   const rond = (tout, a, b) => `<span class="tout-parties"><svg viewBox="0 0 60 36"><path d="M26 12L14 24M34 12L46 24" stroke="${ENCRE}" stroke-width="1"/></svg><i class="rond tout">${tout}</i><i class="rond gauche">${a}</i><i class="rond droit">${b}</i></span>`;
   function droite(debut, { fleche = null, reponse = false, bouts = true, ecrit = null } = {}) {
@@ -54,10 +55,26 @@
   const bande = (n = null, ecrit = "") => `<span class="bande">${Array.from({ length: 10 }, (_, i) => `<b class="${i + 1 === n ? "ici" : ""}">${i + 1 === n ? ecrit : [1, 5, 10].includes(i + 1) ? i + 1 : ""}</b>`).join("")}</span>`;
   const cadres = (cases, n = 0, bleu = false) => `<span class="cadres">${Array.from({ length: cases / 10 }, (_, k) => `<svg viewBox="0 0 101 41">${Array.from({ length: 10 }, (__, i) => { const [x, y] = [0.5 + 20 * (i % 5), 0.5 + 20 * Math.floor(i / 5)]; return `<rect x="${x}" y="${y}" width="20" height="20" fill="#fff" stroke="${ENCRE}" stroke-width="1"/>${10 * k + i < n ? `<circle cx="${x + 10}" cy="${y + 10}" r="7.500" fill="${i < 5 ? "#e23b3b" : bleu ? "#8cc3ee" : "#fff"}" stroke="${ENCRE}" stroke-width=".9"/>` : ""}`; }).join("")}</svg>`).join("")}</span>`;
 
+  // ---- Les images du nombre du jour, au tableau comme sur papier ----
+  // Sans nombre : deux mains ouvertes, deux dés sans point, dix canards ; c'est l'élève qui entoure ou dessine.
+  const parts = (n) => (n <= 5 ? [n] : n <= 10 ? [5, n - 5] : [6, n - 6]);
+  const LEVES = [[], [1], [1, 2], [1, 2, 3], [1, 2, 3, 4], [0, 1, 2, 3, 4]];
+  const IMAGES = {
+    doigts: (n) => (n === null ? [5, 5] : parts(n)).map((x, i, l) => uneMain({ doigts: LEVES[x], miroir: l.length > 1 && i === 0 })).join(""),
+    des: (n) => (n === null ? [0, 0] : n === 6 ? [6] : parts(n)).map((x) => (x ? unDe({ points: x }) : `<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="20" fill="#fff" stroke="${ENCRE}" stroke-width="3.5"/></svg>`)).join(""),
+    canards: (n, bleu) => `<svg viewBox="-3 0 250 98">${Array.from({ length: 10 }, (_, i) => `<g transform="translate(${50 * (i % 5)} ${50 * Math.floor(i / 5)})"${n !== null && i >= n ? ' opacity=".25"' : ""}>${CANARD(i < 5 ? "#ef7a7a" : bleu ? "#8cc3ee" : "#fff")}</g>`).join("")}</svg>`,
+    // Une barre pour dix, un rond pour un.
+    dessin: (n) => { if (n === null) return ""; const [d, r] = [Math.floor(n / 10), n % 10]; const large = 14 * d + 14 * Math.min(5, r) + 6; return `<svg viewBox="0 0 ${large} 64">${Array.from({ length: d }, (_, i) => `<rect x="${14 * i + 2}" y="2" width="10" height="60" fill="#f6b26b" stroke="${ENCRE}" stroke-width="1"/>${Array.from({ length: 9 }, (__, k) => `<path d="M${14 * i + 2} ${6 * k + 8}h10" stroke="${ENCRE}" stroke-width=".6"/>`).join("")}`).join("")}${Array.from({ length: r }, (_, i) => `<circle cx="${14 * d + 10 + 14 * (i % 5)}" cy="${r > 5 ? 24 + 16 * Math.floor(i / 5) : 32}" r="5" fill="#f6b26b" stroke="${ENCRE}" stroke-width="1"/>`).join("")}</svg>`; },
+  };
+  const image = (genre, n, bleu) => `<span class="image-jour i-${genre}">${IMAGES[genre](n, bleu)}</span>`;
+  // Un exemple de problème dont la réponse est le nombre du jour.
+  const exemple = (n) => { const [a, b] = C.coupes(n)[0]; return HISTOIRES.ajoute[0](a, b); };
+
   // ---- La fiche du nombre du jour ----
   // Sans nombre, la fiche sert tous les jours : rien n'y dépend du nombre, l'élève l'écrit au milieu.
   function titreDuJour(genre, n, { classe, palier }) {
     if (genre === "ecrire" && classe === 0) return "Trace-le";
+    if (genre === "doigts") return "Entoure les doigts";
     if (n !== null) return C.CASES[genre].titre({ n, classe, palier });
     if (genre === "lire") return "Construis-le";
     if (genre === "cadre") return `Cadre à ${palier > 10 ? 20 : 10} cases`;
@@ -86,11 +103,16 @@
       case "barres": return `<span class="barres"><i>${N}</i><span><i>${vu ? `<em>${a}</em>` : ""}</i><i>${vu ? `<em>${b}</em>` : ""}</i></span></span>`;
       case "famille": return `<span class="famille">${ligne(T(a), "+", T(b), "=", D)}${ligne(T(b), "+", T(a), "=", D)}${ligne(D, "−", T(a), "=", T(b))}${ligne(D, "−", T(b), "=", T(a))}</span>`;
       case "decomposer": return `<span class="lignes">${(vu ? C.ecritures(n) : Array(3).fill("")).slice(0, 3).map((e) => `<span>${D} = ${aEcrire(e)}</span>`).join("")}</span>`;
-      case "dizaines": return ligne(T(Math.floor(n / 10)), "dizaines", T(n % 10), "unités").replace("calcul", "calcul long");
+      case "dizaines": return ligne(T(Math.floor(n / 10)), pluriel(vu ? Math.floor(n / 10) : 2, "dizaine"), T(n % 10), pluriel(vu ? n % 10 : 2, "unité")).replace("calcul", "calcul long");
       case "voisins": case "dixautour": { const e = genre === "voisins" ? 1 : 10; const m = e === 1 ? ["juste avant", "juste après"] : ["dix de moins", "dix de plus"]; return `<span class="trois"><small>${m[0]}</small><small></small><small>${m[1]}</small>${T(n - e)}${D}${T(n + e)}</span>`; }
       case "ligne": return classe === 0 ? bande(vu ? n : null, vu ? n : "") : droite(n === null ? 0 : n === 100 ? 90 : 10 * Math.floor(n / 10), { bouts: false, ecrit: vu, reponse: true, fleche: vu ? (n === 100 ? 10 : n % 10) : null });
+      case "doigts": case "des": case "canards": case "dessin": return image(genre, vu ? n : null, bleu);
+      case "suite": case "rebours": return ligne(D, ...[1, 2, 3].map((k) => T(genre === "suite" ? n + k : n - k)));
+      case "comparer": return ligne(T(n - 1), "&lt;", D, "&lt;", T(n + 1));
+      case "encadrer": return ligne(T(10 * Math.floor(n / 10)), "&lt;", D, "&lt;", T(10 * Math.floor(n / 10) + 10));
+      case "probleme": return vu ? `<span class="exemple">${exemple(n)}</span>` : `<span class="lignes">${aEcrire().repeat(3)}</span>`;
       case "parite": return `<span class="pair"><span class="${vu && n % 2 === 0 ? "entoure" : ""}">pair</span><span class="${vu && n % 2 ? "entoure" : ""}">impair</span></span>`;
-      default: return `<span class="lignes">${(vu ? C.savoirs({ n, classe, palier }) : Array(6).fill("")).map((x) => aEcrire(x)).join("")}</span>`;
+      default: return classe === 0 && !vu ? "" : `<span class="lignes">${(vu ? C.savoirs({ n, classe, palier }) : Array(6).fill("")).map((x) => aEcrire(x)).join("")}</span>`;
     }
   }
   function ficheDuJour(cases, n, reglage, vu) {
@@ -99,17 +121,21 @@
     // Un nombre à deviner n'est écrit nulle part.
     const contenu = (g) => (devine && g !== "lire" ? caseDuJour(g, null, reglage, false) : caseDuJour(g, n, reglage, vu));
     const titre = (g) => titreDuJour(g, devine && g !== "lire" ? null : n, reglage);
-    return `<div class="fiche${cases.length === 2 ? " deux-cases" : ""}">${cases.map((g) => `<div class="case p-${g}"><b class="nom">${titre(g)}</b><span class="dedans">${contenu(g)}</span></div>`).join("")}
+    return `<div class="fiche${cases.length === 2 ? " deux-cases" : ""}${vu ? " corrigee" : ""}">${cases.map((g) => `<div class="case p-${g}"><b class="nom">${titre(g)}</b><span class="dedans">${contenu(g)}</span></div>`).join("")}
       ${cases.length === 2 ? "" : `<div class="centre"><small>Le nombre du jour</small><strong>${N === null ? "" : N}</strong></div>`}${LOGO}${SIGNATURE}</div>`;
   }
-  // « parPage » : une fiche sur une feuille couchée, ou deux sur une feuille debout, à couper au milieu.
-  function pagesDuJour({ cases, nombre, parPage, corrige, ...reglage }) {
-    const page = (vu) => { const f = ficheDuJour(cases, nombre, reglage, vu); return parPage === 2 ? `<section class="page moities"><div>${f}</div><div>${f}</div></section>` : `<section class="page couchee">${f}</section>`; };
-    return { couchee: parPage === 1, pages: [page(false), ...(corrige && nombre !== null ? [page(true)] : [])] };
+  // « fiches » : [{ cases, nombre }], le nombre est null pour une fiche vide. Une par feuille couchée, ou deux par feuille
+  // debout, à couper au milieu ; une fiche seule y est en double. Les corrigés viennent après.
+  function pagesDuJour({ fiches, parPage, corrige, ...reglage }) {
+    const serie = (vu) => {
+      const liste = fiches.filter(({ nombre }) => !vu || nombre !== null).map(({ cases, nombre }) => ficheDuJour(cases, nombre, reglage, vu));
+      if (parPage === 1) return liste.map((f) => `<section class="page couchee">${f}</section>`);
+      return Array.from({ length: Math.ceil(liste.length / 2) }, (_, i) => `<section class="page moities"><div>${liste[2 * i]}</div><div>${liste[2 * i + 1] || liste[2 * i]}</div></section>`);
+    };
+    return { couchee: parPage === 1, pages: [...serie(false), ...(corrige ? serie(true) : [])] };
   }
 
   // ---- Les questions ----
-  const pluriel = (n, un) => `${un}${n > 1 ? "s" : ""}`;
   function consigne(s) {
     const { activite: a, porte, nombre: n } = s;
     if (porte === "oreille") return a === M.CONSTRUIRE ? "Écoute le nombre. Entoure autant de billes." : "Écoute le nombre. Écris-le.";
@@ -137,7 +163,7 @@
       case M.MOITIES: return "Trouve la moitié.";
       case M.PARITE: return "Entoure « pair » ou « impair ».";
       case M.PROBLEMES: return "Lis, cherche, puis écris ta réponse.";
-      case M.COLONNES: case M.RETRAIT: return "Pose l’opération et calcule.";
+      case M.COLONNES: case M.RETRAIT: return porte === "posee" ? "Calcule." : "Pose l’opération et calcule.";
       default: return "Calcule.";
     }
   }
@@ -152,6 +178,13 @@
     const rangs = [MARE, ...canards];
     return `<span class="file">${(s.porte === "droite" ? rangs.reverse() : rangs).join("")}</span>`;
   }
+  // L'opération déjà posée dans le quadrillage : la première ligne reste libre pour la retenue.
+  function dejaPosee(s) {
+    const rang = (i) => 10 * i + 8.2;
+    const chiffre = (x, y, c) => `<text x="${x}" y="${y}" text-anchor="middle">${c}</text>`;
+    const bas = s.termes.length;
+    return `${s.termes.map((n, i) => (n > 9 ? chiffre(25, rang(i + 1), Math.floor(n / 10)) : "") + chiffre(35, rang(i + 1), n % 10)).join("")}${chiffre(15, rang(bas), s.activite === M.RETRAIT ? "−" : "+")}<path class="trait" d="M10 ${10 * (bas + 1)}H40"/>`;
+  }
   // L'énoncé d'une question, avec la place pour répondre. Le corrigé est à part, en toutes lettres.
   function enonce(s, bleu) {
     const { activite: a, porte, nombre: n, palier, classe } = s;
@@ -164,7 +197,7 @@
       case M.LIRE: return boulier(palier > 10 ? pose(n, palier) : [n], { poussees: true, bleu }) + (porte === "lettres" ? aEcrire() : vide);
       case M.CONTINUER: { const r = palier > 10 || n > 10 ? rangees(palier) : 1; return donne(n) + boulier(Array(r).fill(10), { bleu, entoure: M.ranger(s.montre, 10 * r) }); }
       case M.MANUSCRIT: case M.ECRIRE: return `<b class="mot">${mot(n)}</b>${vide}`;
-      case M.TRACER: return `${chiffres(n, "modele")}${chiffres(n).repeat(5)}${'<i class="a-refaire"></i>'.repeat(3)}`;
+      case M.TRACER: return `${chiffres(n, "modele")}${chiffres(n).repeat(n > 9 ? 3 : 5)}${'<i class="a-refaire"></i>'.repeat(3)}`;
       case M.MONTRER: return `<span class="images ${porte}">${s.images.map((x) => (porte === "de" ? unDe(x) : uneMain(x))).join("")}</span>${vide}`;
       case M.SUITE: return ligne(...s.bande.map(donne), vide);
       case M.RANG: return porte === "bille" ? boulier([10, 10], { bleu }) : file(s, bleu) + (porte === "place" ? vide : "");
@@ -185,7 +218,7 @@
       case M.MOITIES: return somme(vide, vide, n, classe);
       case M.PARITE: return `<b class="nombre">${n}</b><span class="pair"><span>pair</span><span>impair</span></span>`;
       case M.PROBLEMES: return `<p>${HISTOIRES[s.facon][s.histoire](...s.termes)}</p><span class="recherche"><small>${classe ? "Mon calcul ou mon dessin" : "Mon dessin"}</small></span><span class="reponse"><small>Ma réponse</small>${vide}</span>`;
-      case M.COLONNES: case M.RETRAIT: return `<b class="mot">${s.termes.join(a === M.RETRAIT ? " − " : " + ")}</b><svg class="quadrillage" viewBox="-.5 -.5 41 ${10 * (s.termes.length + 2) + 1}">${Array.from({ length: s.termes.length + 3 }, (_, i) => `<path d="M0 ${10 * i}H40" />`).join("")}${Array.from({ length: 5 }, (_, i) => `<path d="M${10 * i} 0V${10 * (s.termes.length + 2)}"/>`).join("")}</svg>`;
+      case M.COLONNES: case M.RETRAIT: return `${porte === "posee" ? "" : `<b class="mot">${s.termes.join(a === M.RETRAIT ? " − " : " + ")}</b>`}<svg class="quadrillage" viewBox="-.5 -.5 41 ${10 * (s.termes.length + 2) + 1}">${Array.from({ length: s.termes.length + 3 }, (_, i) => `<path d="M0 ${10 * i}H40" />`).join("")}${Array.from({ length: 5 }, (_, i) => `<path d="M${10 * i} 0V${10 * (s.termes.length + 2)}"/>`).join("")}${porte === "posee" ? dejaPosee(s) : ""}</svg>`;
       default: { const signe = { [M.AJOUTER]: "+", [M.ENLEVER]: "−", [M.TABLES]: "×" }[a]; return ligne(s.termes[0], signe, s.trou ? vide : s.termes[1], "=", s.trou ? s.total : vide); }
     }
   }
@@ -237,7 +270,7 @@
       const suite = i > 0;
       pages.push(`<section class="page"><header><div><h1>${titre}</h1><small>${niveau(reglage)}</small></div>${version ? `<b class="version">${version}</b>` : ""}${note ? `<b class="note">${suite ? "suite" : "<i></i> / 10"}</b>` : ""}</header>
         <p class="qui"><span>Prénom</span><i></i><span>Date</span><i class="court"></i></p>${seule ? `<h2>${consigne(s)}</h2>` : ""}
-        <ol class="questions q-${s.activite} m-${s.porte.replace("-tete", "")} p${s.palier}${s.palier > 20 ? " cent" : ""} c${s.classe}${enUneColonne(s) ? " une" : ""}${estOral(s) && s.activite !== M.CONSTRUIRE ? " oral" : ""}" style="--lignes:${Math.ceil(parPage / (enUneColonne(s) ? 1 : 2))}" start="${i + 1}">${ici.map((q, k) => `<li><b class="numero">${i + k + 1}</b>${seule ? "" : `<h3>${consigne(q)}</h3>`}<div>${enonce(q, reglage.bleu)}</div></li>`).join("")}</ol>${LOGO}${SIGNATURE}</section>`);
+        <ol class="liste-questions q-${s.activite} m-${s.porte.replace("-tete", "")} p${s.palier}${s.palier > 20 ? " cent" : ""} c${s.classe}${enUneColonne(s) ? " une" : ""}${estOral(s) && s.activite !== M.CONSTRUIRE ? " oral" : ""}" style="--lignes:${Math.ceil(parPage / (enUneColonne(s) ? 1 : 2))}" start="${i + 1}">${ici.map((q, k) => `<li><b class="numero">${i + k + 1}</b>${seule ? "" : `<h3>${consigne(q)}</h3>`}<div>${enonce(q, reglage.bleu)}</div></li>`).join("")}</ol>${LOGO}${SIGNATURE}</section>`);
     }
     return pages;
   }
@@ -261,5 +294,5 @@
 
   // Un « ? » ne passe jamais seul à la ligne.
   const soigner = (f) => (reglage) => { const { couchee, pages } = f(reglage); return { couchee, pages: pages.map((p) => p.replace(/ ([?:])(?=[ <])/g, "\u00a0$1")) }; };
-  global.MonBoulierPapier = { pagesDuJour: soigner(pagesDuJour), pagesExercice: soigner(pagesExercice), pagesEvaluation: soigner(pagesEvaluation), uneVersion };
+  global.MonBoulierPapier = { pagesDuJour: soigner(pagesDuJour), pagesExercice: soigner(pagesExercice), pagesEvaluation: soigner(pagesEvaluation), uneVersion, titreDuJour, image, exemple };
 })(globalThis);
