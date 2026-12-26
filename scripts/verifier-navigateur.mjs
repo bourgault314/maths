@@ -50,6 +50,7 @@ const DEFI_CALCUL = ["outils/calcul_mental/defi_calcul", "assets/js/code-en-case
 const SPLAT = ["outils/splat.html", "assets/js/splat-", "assets/fonts/SplatLettres"];
 const AXELLE = ["axelle/"];
 const SOLEY = ["outils/club_maths/soley"];
+const MON_BOULIER = ["outils/bouliers/rekenrek/mon_boulier"];
 const DEFI_CONVERSIONS = ["outils/conversions/defi_conversions", "outils/conversions/conversions_carte.js", "outils/conversions/conversions_generateurs.js"];
 
 /*
@@ -192,6 +193,8 @@ export const RECETTES = [
   // Lot 3e-A de Défi calcul (08/12/2026) : l'étage 9 « La 3e » ouvert (7 étoiles) ; chaque étoile jouée
   // (plusieurs cases, 1/□, la touche « − »), ses aides, « On te montre ».
   { fichier: "tests/defi-calcul-lot-3e-A-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Mon boulier (26/12/2026) : un enfant qui ne touche que le bouton orange, du premier exercice à la fin du niveau.
+  { fichier: "tests/mon-boulier-chemin-ecrans.cjs", appli: "mon-boulier", besoin: ["playwright"], garde: MON_BOULIER },
   // Lot 3e-B de Défi calcul (09/12/2026) : les 13 étoiles neuves de la 3e (cachée), calculs longs
   // sur deux lignes au téléphone, aides, « On te montre ».
   { fichier: "tests/defi-calcul-lot-3e-B-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
