@@ -36,13 +36,13 @@ const liste = (mode, numero, calculs, faits = calculs, score = faits, id = 7, or
   return [jour, mode, e.operations, e.chiffresMin, e.chiffresMax, e.nombres, numero, calculs, faits, score, id, ordre];
 };
 const garde = l => PARCOURS.normaliserSeance(l) !== null;
-const brut = plus => ({version: 2, epoque: 0, reglages: {}, seances: {}, ...plus});
+const brut = plus => ({version: 3, epoque: 0, reglages: {}, seances: {}, ...plus});
 
 // ------------------------------------------------------------- la grille
 
-test("la grille des étapes est recopiée à l'identique dans le moteur du parcours : 79 au Flash, 26 en Colonne, le grade, les chiffres, les nombres et les opérations de chacune", () => {
+test("la grille des étapes est recopiée à l'identique dans le moteur du parcours : 79 au Flash, 66 en Colonne, le grade, les chiffres, les nombres et les opérations de chacune", () => {
   assert.equal(PARCOURS.NB_ETAPES_FLASH, 79);
-  assert.equal(PARCOURS.NB_ETAPES_COLONNE, 26);
+  assert.equal(PARCOURS.NB_ETAPES_COLONNE, 66);
   assert.equal(PARCOURS.ETAPES_FLASH.length, CORE.ETAPES_FLASH.length);
   assert.equal(PARCOURS.ETAPES_COLONNE.length, CORE.ETAPES_COLONNE.length);
   assert.deepEqual([PARCOURS.ETAPE_FLASH, PARCOURS.ETAPE_COLONNE], [CORE.ETAPE_FLASH, CORE.ETAPE_COLONNE]);
@@ -50,11 +50,12 @@ test("la grille des étapes est recopiée à l'identique dans le moteur du parco
   for (const numero of NUMEROS) {
     const r = CORE.reglagesEtape(numero, "bip");
     assert.deepEqual({...PARCOURS.etape(numero)},
-      {numero, grade: r.grade, chiffresMin: r.chiffresMin, chiffresMax: r.chiffresMax, nombres: r.nombres, operations: r.operations}, `étape ${numero}`);
+      {numero, grade: r.grade, chiffresMin: r.chiffresMin, chiffresMax: r.chiffresMax, nombres: r.nombres, operations: r.operations,
+        calculs: r.calculs, seuil: CORE.etape(numero).seuil, feuille: CORE.etape(numero).feuille}, `étape ${numero}`);
     assert.equal(PARCOURS.rangEtape(numero), CORE.rangEtape(numero), `rang de ${numero}`);
     assert.equal(PARCOURS.numeroEtape(PARCOURS.rangEtape(numero), numero > 200), numero);
   }
-  for (const numero of [0, 1, 20, 41, 53, 100, 180, 200, 227, 300, -101, 101.5, "101", null]) assert.equal(PARCOURS.etape(numero), null, `${numero} n'est pas une étape`);
+  for (const numero of [0, 1, 20, 41, 53, 100, 180, 200, 267, 300, -101, 101.5, "101", null]) assert.equal(PARCOURS.etape(numero), null, `${numero} n'est pas une étape`);
   for (let n = 1; n <= CORE.DERNIER_GRADE; n += 1) {
     assert.equal(PARCOURS.nomGrade(n), CORE.nomGrade(n));
     assert.deepEqual(PARCOURS.etapesDuGrade(n).map(e => e.numero), CORE.etapesDuGrade(n).map(e => e.numero), `les étapes du grade ${n}`);
@@ -63,7 +64,7 @@ test("la grille des étapes est recopiée à l'identique dans le moteur du parco
   }
   assert.deepEqual([PARCOURS.NB_GRADES, PARCOURS.NB_GRADES_COLONNE, PARCOURS.PREMIER_COLONNE, PARCOURS.DERNIER_GRADE],
     [CORE.NB_GRADES, CORE.NB_GRADES_COLONNE, CORE.PREMIER_COLONNE, CORE.DERNIER_GRADE]);
-  assert.deepEqual([PARCOURS.NB_GRADES, PARCOURS.NB_GRADES_COLONNE, PARCOURS.PREMIER_COLONNE, PARCOURS.DERNIER_GRADE], [40, 10, 41, 50]);
+  assert.deepEqual([PARCOURS.NB_GRADES, PARCOURS.NB_GRADES_COLONNE, PARCOURS.PREMIER_COLONNE, PARCOURS.DERNIER_GRADE], [40, 20, 41, 60]);
   assert.deepEqual([PARCOURS.GRADE_CALCULS, PARCOURS.GRADE_REUSSI, PARCOURS.SEUIL_COLONNE], [CORE.GRADE_CALCULS, CORE.GRADE_REUSSI, CORE.SEUIL_COLONNE]);
   assert.deepEqual([PARCOURS.GRADE_CALCULS, PARCOURS.GRADE_REUSSI, PARCOURS.SEUIL_COLONNE], [10, 7, 8], "7 sur 10 au Flash, 8 sur 10 en Colonne");
   assert.deepEqual([...PARCOURS.ENTRAINEMENT_CALCULS], [...CORE.ENTRAINEMENT_CALCULS]);
@@ -71,7 +72,7 @@ test("la grille des étapes est recopiée à l'identique dans le moteur du parco
   assert.equal(PARCOURS.estGradeColonne(40), false);
   assert.equal(PARCOURS.estGradeColonne(41), true);
   assert.equal(PARCOURS.estGradeColonne(50), true);
-  assert.equal(PARCOURS.estGradeColonne(51), false, "les dan de Colonne viendront au lot 2");
+  assert.deepEqual([51, 60, 61].map(n => PARCOURS.estGradeColonne(n)), [true, true, false], "les dan de la Colonne (26/12/2026)");
 });
 
 test("le verdict : au Flash réussi à 7, presque à 5 ou 6 ; en Colonne réussi à 8, presque à 6 ou 7 ; un passage incomplet est « arrêté »", () => {
@@ -91,30 +92,32 @@ test("les noms japonais — 二十級 … 一級, 初段 … 二十段 au Flash 
   assert.deepEqual([41, 42, 43, 44, 45, 46, 47, 48, 49, 50].map(n => CORE.nomJaponais(n)), ["十級", "九級", "八級", "七級", "六級", "五級", "四級", "三級", "二級", "一級"]);
   assert.deepEqual([41, 50].map(n => CORE.nomGrade(n)), ["10e kyu", "1er kyu"], "plus de grades « pré- »");
   assert.equal(CORE.nomGrade(0), "");
-  assert.equal(CORE.nomGrade(51), "");
+  assert.deepEqual([51, 60, 61].map(n => [CORE.nomGrade(n), CORE.nomJaponais(n)]), [["1er dan", "初段"], ["10e dan", "十段"], ["", ""]]);
 });
 
 // ------------------------------------------------------------- une séance
 
-test("une séance d'étape : le passage en 10 calculs, l'entraînement en 5, à sa ligne exacte de la grille — rien d'approché", () => {
+test("une séance d'étape : le passage en 10 calculs (30 à la feuille des dan), l'entraînement en 5, à sa ligne exacte de la grille — rien d'approché", () => {
   for (const numero of NUMEROS) {
-    assert.ok(garde(liste("grade", numero, 10)), `passage ${numero} en 10`);
+    const plein = CORE.etape(numero).calculs;
+    assert.ok(garde(liste("grade", numero, plein)), `passage ${numero} en ${plein}`);
+    if (plein !== 10) assert.ok(!garde(liste("grade", numero, 10)), `la feuille ${numero} en 10 : jetée`);
     assert.ok(garde(liste("entrainement", numero, 5)), `entraînement ${numero} en 5`);
     assert.ok(!garde(liste("grade", numero, 5)), `passage ${numero} en 5 : jeté`);
     assert.ok(!garde(liste("entrainement", numero, 10)), `entraînement ${numero} en 10 : jeté`);
     assert.ok(!garde(liste("grade", numero, 20)), `passage ${numero} en 20 : jeté`);
     for (const [champ, nom] of [[3, "chiffresMin"], [4, "chiffresMax"], [5, "nombres"]]) {
-      const fausse = liste("grade", numero, 10);
+      const fausse = liste("grade", numero, plein);
       fausse[champ] += 1;
       assert.ok(!garde(fausse), `étape ${numero}, ${nom} qui ne suit pas la grille : jetée`);
     }
-    const autresSignes = liste("grade", numero, 10);
+    const autresSignes = liste("grade", numero, plein);
     autresSignes[2] = autresSignes[2] === "plus" ? "plusmoins" : "plus";
     assert.ok(!garde(autresSignes), `étape ${numero} : les opérations de la grille seulement`);
     // Ce que la page écrit pour cette étape est exactement ce que le parcours relit.
     const r = CORE.reglagesEtape(numero, "bip");
     const p = PARCOURS.noterSeance(PARCOURS.creer(), {id: 3, mode: "grade", reglages: r, faits: 10, score: 4}, JOUR).parcours;
-    assert.deepEqual(p.seances["1"], liste("grade", numero, 10, 10, 4, 3, 1), `étape ${numero} : la séance notée`);
+    assert.deepEqual(p.seances["1"], liste("grade", numero, plein, 10, 4, 3, 1), `étape ${numero} : la séance notée`);
   }
   // Les bornes : au plus 10 faits et 10 justes en passage, 5 et 5 à l'entraînement.
   const trop = PARCOURS.normaliserSeance(liste("grade", 101, 10, 12, 11));
@@ -124,7 +127,7 @@ test("une séance d'étape : le passage en 10 calculs, l'entraînement en 5, à 
   // Le champ « temps » d'une séance d'étape porte son numéro.
   assert.equal(PARCOURS.normaliserSeance(liste("grade", 209, 10)).temps, 209);
   // Aucun numéro hors de la grille : ni l'ancienne (1 … 53), ni au-delà.
-  for (const numero of [1, 8, 20, 21, 40, 41, 53, 100, 180, 200, 227, 253]) {
+  for (const numero of [1, 8, 20, 21, 40, 41, 53, 100, 180, 200, 267, 300]) {
     for (const mode of ["grade", "entrainement"]) {
       assert.ok(!garde([JOUR, mode, "plus", 1, 1, 3, numero, mode === "grade" ? 10 : 5, 5, 5, 7, 1]), `${mode} ${numero} : jeté`);
     }
@@ -217,18 +220,18 @@ test("les cadenas : les étapes s'ouvrent une à une, un grade s'ouvre quand le 
   p = brut({etapeFlash: 69});
   assert.equal(PARCOURS.texteEnCours(p, false), "11e dan");
   // Tout est gagné : plus rien à tenter.
-  p = brut({etapeFlash: 79, etapeColonne: 26});
+  p = brut({etapeFlash: 79, etapeColonne: 66});
   assert.equal(PARCOURS.etapeATenter(p, false), null);
   assert.equal(PARCOURS.etapeATenter(p, true), null);
   assert.equal(PARCOURS.gradeReussi(p), 40);
-  assert.equal(PARCOURS.gradeColonneReussi(p), 10);
+  assert.equal(PARCOURS.gradeColonneReussi(p), 20);
   assert.ok(PARCOURS.etatGrades(p).every(g => g.reussi && !g.actuel && g.etapes.every(e => e.reussie)));
-  // La Colonne : 10 grades, les siens.
+  // La Colonne : 20 grades, les siens.
   p = brut({etapeColonne: 8});
   etat = PARCOURS.etatGradesColonne(p);
-  assert.equal(etat.length, 10);
-  assert.deepEqual(etat.map(g => g.numero), [41, 42, 43, 44, 45, 46, 47, 48, 49, 50]);
-  assert.deepEqual(etat.map(g => (g.reussi ? "R" : g.actuel ? "A" : g.ouvert ? "O" : "F")).join(""), "RRRAFFFFFF");
+  assert.equal(etat.length, 20);
+  assert.deepEqual(etat.map(g => g.numero), Array.from({length: 20}, (_, i) => 41 + i));
+  assert.deepEqual(etat.map(g => (g.reussi ? "R" : g.actuel ? "A" : g.ouvert ? "O" : "F")).join(""), "RRRA" + "F".repeat(16));
   assert.equal(etat[3].seuil, 8);
   assert.deepEqual(PARCOURS.etapeATenter(p, true), {numero: 209, grade: 44, rang: 3, sur: 3});
   assert.equal(PARCOURS.texteEnCours(p, true), "7e kyu · étape 3 sur 3");
@@ -246,7 +249,7 @@ test("« M'entraîner » : 5 calculs de l'étape, la moitié de son plan ; réus
     const r = CORE.reglagesEtape(numero, "bip", 5);
     assert.equal(r.calculs, 5, `étape ${numero}`);
     assert.equal(CORE.tirerSeance(r, rng).length, 5);
-    for (const autre of [0, 1, 7, 10, 20, "5", null, undefined]) assert.equal(CORE.reglagesEtape(numero, "bip", autre).calculs, 10, `étape ${numero}, ${autre} : un passage, 10 calculs`);
+    for (const autre of [0, 1, 7, 10, 20, "5", null, undefined]) assert.equal(CORE.reglagesEtape(numero, "bip", autre).calculs, CORE.etape(numero).calculs, `étape ${numero}, ${autre} : un passage entier`);
     const {calculs: _a, ...dix} = CORE.reglagesEtape(numero, "bip", 10);
     const {calculs: _b, ...cinq} = r;
     assert.deepEqual(cinq, dix, "le reste des réglages ne bouge pas");
@@ -305,9 +308,9 @@ test("Ma classe : le plus haut grade gagné de chaque mode, puis le grade et l'�
   assert.equal(nb(lu(brut({etapeColonne: 2})).texteGrade), "🥋 Colonne : 10e kyu réussi, 9e kyu · étape 1 sur 2 en cours");
   assert.deepEqual([lu(brut({etapeColonne: 2})).grade, lu(brut({etapeColonne: 2})).gradeColonne], [0, 41]);
   assert.equal(nb(lu(brut({etapeFlash: 25, etapeColonne: 9})).texteGrade),
-    "🥋 Flash : 10e kyu réussi, 9e kyu · étape 1 sur 2 en cours — Colonne : 7e kyu réussi, 6e kyu · étape 1 sur 2 en cours");
+    "🥋 Flash : 10e kyu réussi, 9e kyu · étape 1 sur 2 en cours — Colonne : 7e kyu réussi, 6e kyu · étape 1 sur 3 en cours");
   assert.equal(nb(lu(brut({etapeFlash: 69})).texteGrade), "🥋 Flash : 10e dan réussi, 11e dan en cours");
-  assert.equal(nb(lu(brut({etapeFlash: 79, etapeColonne: 26})).texteGrade), "🥋 Flash : 20e dan réussi — Colonne : 1er kyu réussi");
+  assert.equal(nb(lu(brut({etapeFlash: 79, etapeColonne: 66})).texteGrade), "🥋 Flash : 20e dan réussi — Colonne : 10e dan réussi");
   // La page prof écrit la cellule avec ces champs-là.
   const prof = readFileSync(new URL("../_serveur/public/prof/index.php", import.meta.url), "utf8");
   assert.match(prof, /const cFlash = cellule\(parMode\.flash, lu\.grade, lu\.enCours, etapes\.flash\);\s*const cColonne = cellule\(parMode\.colonne, lu\.gradeColonne, lu\.enCoursColonne, etapes\.colonne\);/);
@@ -431,12 +434,12 @@ test("fusion — une donnée abîmée ne casse rien : un rang qui n'est pas un e
   }
   assert.equal(PARCOURS.normaliser(brut({etapeFlash: 80})).etapeFlash, 79);
   assert.equal(PARCOURS.normaliser(brut({etapeFlash: 1e9})).etapeFlash, 79);
-  // Un rang de Colonne au-delà des 26 étapes d'aujourd'hui (les dan viendront
-  // au lot 2) : ramené à 26, jamais remis à zéro — un appareil resté sur ce
+  // Un rang de Colonne au-delà des 66 étapes d'aujourd'hui (une étape ajoutée
+  // un jour) : ramené à 66, jamais remis à zéro — un appareil resté sur ce
   // moteur ne fera pas repartir du 10e kyu un élève arrivé aux dan.
-  assert.equal(PARCOURS.normaliser(brut({etapeColonne: 30})).etapeColonne, 26);
-  assert.equal(PARCOURS.etapeATenter(brut({etapeColonne: 30}), true), null);
-  assert.equal(PARCOURS.gradeColonneReussi(brut({etapeColonne: 30})), 10);
+  assert.equal(PARCOURS.normaliser(brut({etapeColonne: 70})).etapeColonne, 66);
+  assert.equal(PARCOURS.etapeATenter(brut({etapeColonne: 70}), true), null);
+  assert.equal(PARCOURS.gradeColonneReussi(brut({etapeColonne: 70})), 20);
   const abime = brut({etapeFlash: 2, seances: {
     "1": liste("grade", 101, 10, 10, 9, 1, 1),
     "2": ["2026-11-22", "grade", "plus", 3, 3, 15, 101, 10, 10, 10, 2, 2],
