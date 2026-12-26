@@ -24,6 +24,7 @@ const pageATaille=(()=>{
 })();
 function show(id){
   if(id==='play')pageATaille();
+  else if(tirage)finTirage();   /* une pièce tenue pendant qu'on quitte le niveau ne suit pas sur la carte (un élève, 26/12/2026) */
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   /* la barre du navigateur prend la couleur de l'eau, puis retrouve la sienne */
@@ -2975,10 +2976,31 @@ function finTirage(){
   document.body.classList.remove('entirage');
   tirage=null;
 }
+/* geste abandonné : une pièce prise SUR le plateau revient à sa place, jamais perdue (audit Codex G13) */
+function abandonnerTirage(){
+  const t=tirage;
+  finTirage();
+  if(t&&t.actif&&t.depuis){
+    state.placed[t.depuis.x+','+t.depuis.y]={def:LV[cur].tools[t.i],ti:t.i};
+    state.sel=null;redraw();
+  }else if(t&&t.actif){state.sel=null;renderToolbox();}
+}
+/* UNE SEULE PIÈCE À LA FOIS (bug trouvé par un élève, 26/12/2026) : une deuxième pièce prise pendant qu'on en
+   tenait une écrasait `tirage`, et l'image de la première restait à l'écran pour toujours, de niveau en niveau.
+   Un second doigt ne prend donc rien. Un doigt PRINCIPAL qui se pose prouve que l'ancien geste est fini, même
+   si le navigateur n'en a jamais annoncé la fin : on le range, puis on commence le nouveau. */
+function dejaUnePiece(ev){
+  if(!tirage)return false;
+  if(!ev.isPrimary)return true;
+  abandonnerTirage();
+  return false;
+}
 function debutTirage(ev){
   if(celebrating||ev.button)return;
+  const i=+ev.currentTarget.dataset.i;
+  if(dejaUnePiece(ev))return;
   apresTirage=false;                       /* jamais de drapeau qui traîne */
-  tirage={i:+ev.currentTarget.dataset.i,x0:ev.clientX,y0:ev.clientY,actif:false};
+  tirage={id:ev.pointerId,i,x0:ev.clientX,y0:ev.clientY,actif:false};
 }
 /* DÉPLACER une pièce DÉJÀ POSÉE (17/08, demande de Gwenael). La difficulté qu'il a
    pointée : sur le plateau, le clic veut déjà dire « enlève-la ». Comment dire
@@ -2988,16 +3010,16 @@ function debutTirage(ev){
    depuis toujours ; la TIRER la décolle et la repose ailleurs. Aucun vocabulaire
    nouveau, et le retrait n'a pas changé d'une ligne. */
 function debutTiragePlateau(ev){
-  if(celebrating||ev.button)return;
+  if(celebrating||ev.button||dejaUnePiece(ev))return;
   const c=caseSous(ev.clientX,ev.clientY);
   if(!c)return;
   const p=state.placed[c.x+','+c.y];
   if(!p)return;                            /* case vide : il n'y a rien à prendre */
   apresTirage=false;
-  tirage={i:p.ti,x0:ev.clientX,y0:ev.clientY,actif:false,depuis:c};
+  tirage={id:ev.pointerId,i:p.ti,x0:ev.clientX,y0:ev.clientY,actif:false,depuis:c};
 }
 document.addEventListener('pointermove',ev=>{
-  if(!tirage)return;
+  if(!tirage||ev.pointerId!==tirage.id)return;
   if(!tirage.actif){
     if(Math.hypot(ev.clientX-tirage.x0,ev.clientY-tirage.y0)<SEUIL_TIRAGE)return;
     tirage.actif=true;
@@ -3024,7 +3046,7 @@ document.addEventListener('pointermove',ev=>{
   document.getElementById('toolbox').classList.toggle('recoit',Boolean(tirage.depuis&&!vise&&surLaBoite(ev.clientX,ev.clientY)));
 });
 document.addEventListener('pointerup',ev=>{
-  if(!tirage)return;
+  if(!tirage||ev.pointerId!==tirage.id)return;
   const actif=tirage.actif, i=tirage.i, depuis=tirage.depuis;
   finTirage();
   if(!actif)return;                        /* simple toucher : on laisse faire le clic */
@@ -3044,16 +3066,8 @@ document.addEventListener('pointerup',ev=>{
   if(depuis){remettre();return;}            /* lâchée ailleurs hors du plateau : elle rentre chez elle */
   state.sel=null;renderToolbox();           /* venue de la boîte : on la repose */
 });
-/* geste interrompu par le système (appel, notification, défilement) : une pièce prise
-   SUR le plateau revient à sa place, jamais perdue (audit Codex G13) */
-document.addEventListener('pointercancel',()=>{
-  const t=tirage;
-  finTirage();
-  if(t&&t.actif&&t.depuis){
-    state.placed[t.depuis.x+','+t.depuis.y]={def:LV[cur].tools[t.i],ti:t.i};
-    state.sel=null;redraw();
-  }else if(t&&t.actif){state.sel=null;renderToolbox();}
-});
+/* geste interrompu par le système (appel, notification, défilement) */
+document.addEventListener('pointercancel',ev=>{if(tirage&&ev.pointerId===tirage.id)abandonnerTirage();});
 document.getElementById('board').addEventListener('click',boardClick);
 document.getElementById('board').addEventListener('pointerdown',debutTiragePlateau);
 document.getElementById('resetbtn').addEventListener('click',()=>{

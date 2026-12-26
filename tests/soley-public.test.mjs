@@ -1361,7 +1361,15 @@ test("en plein écran, seule la partie est figée : la carte et la liste défile
 test("saisie : une pièce ne se pose qu'une fois, un geste interrompu ne la perd pas (audit Codex G12-G13)", () => {
   assert.match(js.ui, /if\(Object\.values\(state\.placed\)\.some\(p=>p\.ti===ti\)\)\{state\.sel=null;redraw\(\);return false;\}/);
   assert.match(js.ui, /data-i="\$\{i\}" aria-pressed="\$\{state\.sel===i\}"\$\{usedIdx\.has\(i\)\?' disabled':''\}>/);
-  assert.match(js.ui, /document\.addEventListener\('pointercancel',\(\)=>\{[\s\S]{0,200}if\(t&&t\.actif&&t\.depuis\)\{\n    state\.placed\[t\.depuis\.x\+','\+t\.depuis\.y\]=/);
+  assert.match(js.ui, /document\.addEventListener\('pointercancel',ev=>\{if\(tirage&&ev\.pointerId===tirage\.id\)abandonnerTirage\(\);\}\);/);
+  assert.match(js.ui, /function abandonnerTirage\(\)\{[\s\S]{0,60}finTirage\(\);\n  if\(t&&t\.actif&&t\.depuis\)\{\n    state\.placed\[t\.depuis\.x\+','\+t\.depuis\.y\]=/);
+});
+
+test("une seule pièce à la fois : un second doigt ne prend rien, chaque geste suit son doigt, et rien ne suit hors du niveau (bug d'un élève, 26/12/2026)", () => {
+  assert.match(js.ui, /function dejaUnePiece\(ev\)\{\n  if\(!tirage\)return false;\n  if\(!ev\.isPrimary\)return true;\n  abandonnerTirage\(\);/);
+  assert.equal(js.ui.match(/dejaUnePiece\(ev\)\)return;/g).length, 2);
+  assert.equal(js.ui.match(/if\(!tirage\|\|ev\.pointerId!==tirage\.id\)return;/g).length, 2);
+  assert.match(js.ui, /if\(id==='play'\)pageATaille\(\);\n  else if\(tirage\)finTirage\(\);/);
 });
 
 test("pas de victoire pendant qu'une pièce est soulevée ; un glisser ne survit ni à Recommencer ni au changement de niveau (contre-avis Codex)", () => {

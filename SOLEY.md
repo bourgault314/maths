@@ -2974,4 +2974,7 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
 - **25/12, essai de son père.** La petite main montre aussi le lagon sur la carte à la toute première visite (`mainDeLaCarte`,
   main-guide.js) et part dès que l'élève entre dans un monde. La consigne du niveau 1 dit le BUT (« Éclaire la maison… »),
   pas le geste : la main le montre déjà.
+- **26/12 : une seule pièce à la fois** (bug trouvé par un élève sur Android). Une deuxième pièce prise avec un autre doigt
+  laissait l'image de la première à l'écran, de niveau en niveau. Un second doigt ne prend plus rien (`dejaUnePiece`, ui.js),
+  chaque geste suit SON doigt (`tirage.id`), et quitter le niveau lâche la pièce tenue (`show`). Contrôle : T15 « deux doigts ».
 - (à compléter à chaque session)

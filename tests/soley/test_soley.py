@@ -933,6 +933,48 @@ def principal():
                 sorted(posees15()) == [kA15, kB15], f"{posees15()}")
         ctx15.close()
 
+        # T15 bis — DEUX DOIGTS (bug trouvé par un élève sur Android, 26/12/2026) : une
+        # deuxième pièce prise pendant qu'on en tenait une laissait l'image de la première
+        # à l'écran pour toujours, de niveau en niveau ; et une pièce tenue suivait le doigt
+        # sur la liste des niveaux. De vrais touchers (CDP) : la souris n'a qu'un pointeur.
+        ctx15d = navig.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR",
+                                   has_touch=True, is_mobile=True)
+        ctx15d.add_init_script(INIT_CONSENTEMENT)
+        pg15d = ctx15d.new_page()
+        pg15d.on("pageerror", lambda e: erreurs_js.append(str(e)))
+        pg15d.goto(url, wait_until="load")
+        pg15d.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
+        cdp15 = ctx15d.new_cdp_session(pg15d)
+
+        def doigts(genre, *points):
+            cdp15.send("Input.dispatchTouchEvent", {"type": genre, "touchPoints": [
+                {"id": n, "x": x, "y": y} for n, x, y in points]})
+            pg15d.wait_for_timeout(40)
+
+        def etat15d():
+            return pg15d.evaluate("() => [document.querySelectorAll('.fantome').length, !!tirage]")
+
+        CHIP15 = """n => { const r = document.querySelectorAll('#toolbox .chip')[n].getBoundingClientRect();
+          return [r.left + r.width / 2, r.top + r.height / 2]; }"""
+        deux, quittes = [], []
+        for tour in range(3):
+            pg15d.evaluate(f"() => window.SOLEY.openLevel({i15})")
+            pg15d.wait_for_timeout(150)
+            un, autre = pg15d.evaluate(CHIP15, 0), pg15d.evaluate(CHIP15, 1)
+            doigts("touchStart", (1, *un))
+            doigts("touchMove", (1, 150, 300))
+            doigts("touchStart", (1, 150, 300), (2, *autre))
+            doigts("touchMove", (1, 150, 300), (2, 250, 400))
+            deux.append(etat15d())
+            pg15d.evaluate("() => document.getElementById('backlv').click()")
+            doigts("touchMove", (1, 160, 330), (2, 250, 430))
+            quittes.append(etat15d())
+            doigts("touchEnd")
+            quittes.append(etat15d())
+        section("T15 deux doigts : une seule pièce à la fois, et rien ne reste à l'écran quand on quitte le niveau",
+                deux == [[1, True]] * 3 and quittes == [[0, False]] * 6, f"tenues={deux}, après={quittes}")
+        ctx15d.close()
+
         # T9.9 + T9.11 — stabilité 320 px et 402 px : accueil, panneau du cours,
         # chaînes CALC corrigées (règle R1) rendues sans débordement
         for largeur, hauteur in ((320, 700), (402, 874)):
