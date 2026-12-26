@@ -451,8 +451,8 @@ test("le tri « Calculs » : les calculs faits, puis les jours ; « Dernière fo
 
 test("APPLIS, l'onglet, l'en-tête, le moteur chargé d'ICI à la première ouverture ; plus de ligne dans Réglages (lot 5b : « Régler Anzan »)", () => {
   const APPLIS = new Function(`${constante("APPLIS")}\nreturn APPLIS;`)();
-  assert.deepEqual(APPLIS[2], {cle: "flash-anzan", nom: "Anzan", unite: ["séance", "séances"]}, "après Coffres, comme au catalogue ; nom « Anzan »");
-  assert.match(page, /<button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan<\/button>/);
+  assert.deepEqual(APPLIS[2], {cle: "flash-anzan", nom: "Anzan + −", unite: ["séance", "séances"]}, "après Coffres, comme au catalogue ; nom « Anzan + − » (26/12/2026)");
+  assert.match(page, /<button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan \+ −<\/button>/);
   const entete = page.slice(page.indexOf('<tr id="entete-anzan" hidden>'), page.indexOf("</tr>", page.indexOf('<tr id="entete-anzan"')));
   assert.deepEqual([...entete.matchAll(/<th(?: class="(\w+)")?>(?:<button type="button" data-tri="(\w+)">)?([^<]*)/g)].map(m => `${m[3]}${m[2] ? `:${m[2]}` : ""}${m[1] ? ` (${m[1]})` : ""}`),
     ["Élève:prenom", "Flash:flash", "Colonne:colonne", "Jours:jours (large)", "Dernière fois:date (large)", "", " (fin)"]);

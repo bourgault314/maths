@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot anzan-fois-icone
+lot anzan-plus-moins
 genere_le 2026-12-26
 fichiers 182
-manifeste 5a489986ee52ad92f28938090bbd882863265406bb980dfa3dcc713ff661784e
+manifeste 4a2f22bce87c588af8869a764d7a7dd40fc0c7de4ca3d0efae90b17b675c3431
 210b17577d814c2830522825676e37807db8716b3edb7cfe2a2dfcae3a69b9b9  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -112,7 +112,7 @@ c9087496c327c948cf370b9d6cc618061f7287d9ed022901ccbb55415bb3631f  images/menu/sp
 6f9bc040363dbce627cc951a4dbf16f62634c6a1564cf2292c681e6ed93eff4e  index.php
 cad77f6fecc19ca91a63a9927ff98def9de97e3cc9f3939c08f21204f264c42c  infos.php
 fa28d421a28ed9b6f4b997d5119c2b8adbacff6e2dd119a179b71230f9664934  lib/.htaccess
-c57f168bcaf538c312950436665cd96e573860eec8d7d33c8fc0a5820ee5dc07  lib/applis.php
+440134a58c1ab4ee8782b7da72701ae04c3e2c50c780fe9c1015d95d3da73633  lib/applis.php
 e2b1886c6b03e7dcf9eceeff21375b5637a2634f07cd4eea82e63cd058101e35  lib/archives.php
 5490894973ef27917543abf2ad9c4a97f1715fb967daf05b5f91596f0f1418f8  lib/auth.php
 05a55d60b161d88596c9907b1c5dc8bcd7fae1b8222a806600a2e65380dea313  lib/bd.php
@@ -155,7 +155,7 @@ a01b704a8c970d9258b06b49494893ff366738acdaa3256121bbe2b9f053dbf1  prof/defi_tabl
 7ab1799a069a2eda6967cb2fcd9a543d7474a7a13723530af6ca2141959ba5c6  prof/defi_tables_mon_parcours.js
 264644745109275644af155cc8c32c306a38c97d9b2f1e77b2ade9818172e3e0  prof/direct.php
 8567dc0d246705d5450d989a18027def5f94b41c2d6a754b94d996b2f0673367  prof/flash_anzan_parcours.js
-419e4421563022771be94f266b9fae182bbb299bbf80c47b4b57eb0002b68003  prof/index.php
+2da36ea86b2956b3f27f2bc5e083894d3a8c7b6a75df629ac779893e0d7b6391  prof/index.php
 0dc8fcc7aa33a9746fada87831cb148b17ef0428b9da9b7b85e100f8e3014a9a  prof/mon_boulier_bilan.js
 fc79d1ecf0dd5c0669082ac8fd87eb35bfd8caa753b0a5facc6dfa9ff7f4e6d7  prof/mon_boulier_core.js
 b8595f6ef8982dfa84a808f0339ffcd5234306b14f52b9932e05d9b873f4e802  prof/mon_boulier_evaluations.js

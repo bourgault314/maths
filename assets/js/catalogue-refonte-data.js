@@ -729,7 +729,7 @@ window.MATHSGO_CATALOGUE = {
       "primaryGroup": "entrainer",
       "collections": ["soroban"],
       "tags": ["calcul-mental", "soroban", "anzan", "additions", "soustractions", "entrainement"],
-      "thumbnail": "assets/img/thumbnails/calcul-mental/flash-anzan.svg?v=2",
+      "thumbnail": "assets/img/thumbnails/calcul-mental/flash-anzan.svg?v=3",
       "cardDescription": "Additionner de tête une suite de nombres, affichés un par un (Flash) ou écrits en colonne."
     },
     "outils/calcul_mental/anzan_fois.html": {
@@ -7770,7 +7770,7 @@ window.MATHSGO_CATALOGUE = {
     },
     {
       "id": "outils-calcul-mental-flash-anzan-html",
-      "title": "Anzan",
+      "title": "Anzan + −",
       "description": "Des nombres qui apparaissent un par un, ou écrits en colonne, à additionner de tête : l’entraînement au calcul mental du soroban.",
       "path": "outils/calcul_mental/flash_anzan.html",
       "domains": [

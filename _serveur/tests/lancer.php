@@ -7831,7 +7831,7 @@ verifier("anzan-suivi — Anzan s'enregistre et se relit par l'API élève, à s
     egal(200, $e['code'], 'l’identité par le code : ' . $e['texte'] . ' ' . $e['erreur_curl']);
     $applis = $e['json']['applis'] ?? [];
     egal(['defi-tables', 'coffres', 'flash-anzan', 'splat'], array_column($applis, 'cle'), 'l’espace élève reçoit les quatre tuiles dans cet ordre');
-    egal(['cle' => 'flash-anzan', 'nom' => 'Anzan', 'description' => 'Le calcul mental du soroban, en Flash ou en Colonne.',
+    egal(['cle' => 'flash-anzan', 'nom' => 'Anzan + −', 'description' => 'Le calcul mental du soroban, en Flash ou en Colonne.',
         'url' => 'https://mathsgo.re/outils/calcul_mental/flash_anzan.html', 'ancre' => null, 'disponible' => true], $applis[2],
         'la tuile : le nom « Anzan » (choix du 22/10), la phrase convenue, l’adresse ; pas de « cles » ni de « motifs »');
     vrai(!str_contains($e['texte'], 'flash-anzan":{'), 'aucun réglage de classe pour Anzan : rien dans « reglages »');
@@ -7953,7 +7953,7 @@ verifier("anzan-suivi — « Ma classe » charge le moteur Anzan d'ici, versionn
     vrai((bool)preg_match('#const MOTEUR_ANZAN = "flash_anzan_parcours\.js\?v=([0-9a-f]{10})";#', $p['texte'], $m), '« Ma classe » : l’adresse du moteur, relative, avec une version');
     egal(substr(md5($moteur['texte']), 0, 10), $m[1], 'la version dans l’adresse est l’empreinte du fichier servi');
     vrai(!str_contains($p['texte'], '<script src="flash_anzan_parcours.js'), 'pas chargé d’office : seulement à l’ouverture de l’onglet Anzan');
-    vrai(str_contains($p['texte'], '<button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan</button>'), 'l’onglet Anzan');
+    vrai(str_contains($p['texte'], '<button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan + −</button>'), 'l’onglet Anzan');
     // Serveur pro, lot 5b : plus de case dans ⚙ Réglages ni de ligne « En plus pour » — « Régler Anzan » dans son onglet.
     vrai(!str_contains($p['texte'], 'data-appli="flash-anzan">') && !str_contains($p['texte'], 'id="en-plus-flash-anzan"'), 'plus de case ni de « En plus pour » (lot 5b)');
     // Serveur pro, lot 5c : les séances d'Anzan vivent dans la fenêtre de l'élève (la même pour les quatre applis).
@@ -14295,8 +14295,8 @@ verifier("travail-du-jour — Anzan, ouvert à UNE élève de la classe : se coc
     egal(true, seance_finie('flash-anzan', $parcours($serie($j, 10, 3, 3), $serie($j, 5, 5, 1)), $j), 'une seule série finie suffit');
     egal(false, seance_finie('flash-anzan', $parcours($serie('2026-01-05', 10, 10, 10)), $j), 'celle d’un autre jour');
     foreach ([null, (object)[], json_decode('{"seances":{"1":["' . $j . '","flash"]}}'), json_decode('{"seances":{"1":"x"}}'), $parcours($serie($j, 0, 0, 0))] as $abime) egal(false, seance_finie('flash-anzan', $abime, $j), 'abîmé');
-    egal('Solèy s’ouvre après ta série d’Anzan.', soley_fermeture_pour(SOLEY_APRES_JOUR, ['flash-anzan'], ['flash-anzan']));
-    egal('Solèy s’ouvre après tes séances de Défi tables et d’Anzan.', soley_fermeture_pour(SOLEY_APRES_JOUR, ['defi-tables', 'flash-anzan'], ['defi-tables', 'flash-anzan']));
+    egal('Solèy s’ouvre après ta série d’Anzan + −.', soley_fermeture_pour(SOLEY_APRES_JOUR, ['flash-anzan'], ['flash-anzan']));
+    egal('Solèy s’ouvre après tes séances de Défi tables et d’Anzan + −.', soley_fermeture_pour(SOLEY_APRES_JOUR, ['defi-tables', 'flash-anzan'], ['defi-tables', 'flash-anzan']));
 
     $c = b3c_classe('anzan-une-eleve', ['defi-tables', 'soley'], 2, $jetonS1);
     [$rania, $noe] = $c['eleves'];
@@ -14305,7 +14305,7 @@ verifier("travail-du-jour — Anzan, ouvert à UNE élève de la classe : se coc
     egal(200, $r['code'], $r['texte']);
     egal(200, ecrire_jour($c['id'], ['jour' => ['flash-anzan'], 'reglages' => ['soley' => ['ouverture' => SOLEY_APRES_JOUR]]], $jetonS1)['code'], 'une seule élève l’a : la case se coche');
     egal([['flash-anzan'], ['flash-anzan']], [identite($rania['code'])['json']['aFaire']['seances'], identite($rania['code'])['json']['aFaire']['cles']], 'à faire pour elle');
-    egal('Solèy s’ouvre après ta série d’Anzan.', tuile_soley($rania['code'])['ferme'] ?? null);
+    egal('Solèy s’ouvre après ta série d’Anzan + −.', tuile_soley($rania['code'])['ferme'] ?? null);
     egal([], identite($noe['code'])['json']['aFaire']['seances'], 'rien pour les autres');
     egal(false, array_key_exists('ferme', tuile_soley($noe['code'])), 'et Solèy leur reste ouvert');
     bd_test()->prepare('INSERT INTO progressions (eleve_id, appli, donnees, maj_le, revision) VALUES (?, ?, ?, ?, 1)')

@@ -393,7 +393,7 @@ test("lib/applis.php déclare pour « flash-anzan » exactement CLES_SERVEUR, MO
   assert.deepEqual(listePhp("motifs"), [PARCOURS.MOTIF_SEANCES_PHP]);
   assert.match(entree, /'compteur' => 'seances',/);
   assert.doesNotMatch(entree, /'reglages' =>/, "pas de réglage de classe : ouvert ou non, c'est tout");
-  assert.match(entree, /'nom' => 'Anzan',/, "le nom affiché est « Anzan » (choix du 22/10/2026)");
+  assert.match(entree, /'nom' => 'Anzan \+ −',/, "le nom affiché est « Anzan + − » depuis qu'il y a Anzan × ÷ (26/12/2026)");
   assert.match(entree, /'url' => 'https:\/\/mathsgo\.re\/outils\/calcul_mental\/flash_anzan\.html',/);
   assert.match(entree, /'disponible' => true,/);
   // Le motif des numéros est bien celui que le moteur applique.

@@ -323,7 +323,7 @@ test("la classe décochée : « Ou seulement pour quelques élèves » — l'app
   r.f.ouvrirRegler("flash-anzan");
   assert.equal(caseDe(r.corps(), "Ouvert à toute la 405").checked, false);
   assert.deepEqual(titres(r.corps()), ["Ou seulement pour quelques élèves"]);
-  assert.equal(r.corps().premier(n => n.className === "aide").textContent, "Ils ont Anzan dans leur espace.");
+  assert.equal(r.corps().premier(n => n.className === "aide").textContent, "Ils ont Anzan + − dans leur espace.");
   assert.equal(caseDe(r.corps(), "Rania").checked, true);
   assert.deepEqual(message(r), ["Rania le voit dans son espace.", "message info", false]);
   cocher(caseDe(r.corps(), "Lucas D."), true);
@@ -332,7 +332,7 @@ test("la classe décochée : « Ou seulement pour quelques élèves » — l'app
   cocher(caseDe(r.corps(), "Inès"), true);
   assert.equal(r.$("regler-message").textContent, "4 élèves le voient dans leur espace.");
   ["Alice G.", "Inès", "Lucas D.", "Rania"].forEach(nom => cocher(caseDe(r.corps(), nom), false));
-  assert.equal(r.$("regler-message").textContent, "Personne ne verra Anzan.");
+  assert.equal(r.$("regler-message").textContent, "Personne ne verra Anzan + −.");
 });
 
 test("décocher la classe : la question d'abord (« sauf ceux qui l'ont en plus », rien n'est effacé) ; oui → la liste des applis, puis l'appli entière pour les élèves cochés", async () => {

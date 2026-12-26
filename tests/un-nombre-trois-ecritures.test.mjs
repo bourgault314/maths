@@ -97,7 +97,7 @@ test("la carte s'affiche dans Manipuler et aussi dans Créer / personnaliser", (
   assert.deepEqual(Array.from(classement.alsoInGroups), ["generer"]);
   const script = lire("assets/js/catalogue-refonte.js");
   assert.match(script, /resourceClassification\(item\.resource\)\.alsoInGroups \|\| \[\]\)\.forEach/);
-  assert.match(lire("outils/index.html"), /catalogue-refonte\.js\?v=vignettes-bouliers-20261225-1/);
+  assert.match(lire("outils/index.html"), /catalogue-refonte\.js\?v=anzan-plus-moins-20261226-1/);
 });
 
 test("lot 3 : changer le partage redonne toutes les graduations ; seul ↺ vide les droites", () => {
