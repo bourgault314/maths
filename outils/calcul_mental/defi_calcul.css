@@ -2432,7 +2432,6 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-etoile-jour > b, .ck-ligne-partie > b { font-weight: 800; line-height: 1.25; text-wrap: balance; }
 .ck-etoile-jour > b + span, .ck-ligne-partie > b + span { margin-top: 1px; color: #4b6478; font-size: .93rem; line-height: 1.3; }
 .ck-etoile-jour.demain > b + span, .ck-ligne-partie > b + span { color: #9a5b00; font-weight: 700; }
-.ck-etoile-jour > .tenu b { color: #147447; font-weight: 850; }
 .ck-ligne-partie .boutons { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 9px 0 5px; }
 .ck-ligne-partie .boutons .secondary { min-height: 46px; }
 .ck-bas-du-jour { display: grid; justify-items: center; gap: 12px; }

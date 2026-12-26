@@ -9,7 +9,7 @@
 //   bilan      Mes calculs du jour : une étoile partie (2 faux), une
 //              retrouvée au 2e calcul, cinq qui tiennent — « Tes étoiles du
 //              jour · 6 gardées sur 7 », « un calcul raté : revient demain »,
-//              « a tenu 1 semaine, revient dans 2 semaines » ; l'étoile partie en
+//              « revient dans 2 semaines » ; l'étoile partie en
 //              pointillés ;
 //   carte      le lendemain : la case de l'étoile partie dorée en pointillés,
 //              « partie, à regagner » ; son panneau aussi ;
@@ -159,7 +159,7 @@ async function cliquer(p, re) {
       const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
       assert.equal(lignes.length, 6);
       assert.match(lignes[0], /^Compléter : de 73 à 80 Un calcul raté : il revient demain$/);
-      assert.equal(lignes.filter(l => / A tenu 1 semaine, revient dans 2 semaines$/.test(l)).length, 5);
+      assert.equal(lignes.filter(l => / Revient dans 2 semaines$/.test(l)).length, 5);
       const pointilles = await p.evaluate(() => document.querySelector(".ck-ligne-partie svg path").getAttribute("stroke-dasharray"));
       assert.equal(pointilles, "2.6 2.2", "l'étoile partie, en pointillés");
       // (25/12/2026 : le bloc de l'étoile à gagner propose celle qui est partie, elle aussi en pointillés.)
