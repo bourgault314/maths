@@ -2977,4 +2977,7 @@ mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compt
 - **26/12 : une seule pièce à la fois** (bug trouvé par un élève sur Android). Une deuxième pièce prise avec un autre doigt
   laissait l'image de la première à l'écran, de niveau en niveau. Un second doigt ne prend plus rien (`dejaUnePiece`, ui.js),
   chaque geste suit SON doigt (`tirage.id`), et quitter le niveau lâche la pièce tenue (`show`). Contrôle : T15 « deux doigts ».
+- **26/12 : les défis proposés à la fin d'un monde** (essai de la nièce de Gwenael : le lagon fini, seul « Monde suivant »
+  s'affichait). Après le dernier niveau ordinaire, la fenêtre des soleils dit combien de défis restent et montre « Essayer les
+  défis » en doré, « Monde suivant » à côté (`defisAProposer`, engine.js). Rien n'est imposé : les défis restent hors du seuil.
 - (à compléter à chaque session)

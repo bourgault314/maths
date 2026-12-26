@@ -3221,6 +3221,7 @@ document.getElementById('nextbtn').addEventListener('click',()=>{
   }
   else openLevel(suiv);
 });
+document.getElementById('defibtn')?.addEventListener('click',()=>{const d=defisAProposer(cur);if(d.length)openLevel(d[0]);});
 document.getElementById('staybtn').addEventListener('click',()=>{document.getElementById('winov').classList.remove('show');repartir();});
 document.getElementById('backhome').addEventListener('click',()=>{renderHome();show('home');});
 document.getElementById('backlv').addEventListener('click',()=>{clearCeleb();openWorld(LV[cur].w);});

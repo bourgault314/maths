@@ -945,6 +945,15 @@
   #winov p{margin:2px 0 10px;font-size:15px;}
   #winov p:empty{display:none;}
   #winov button{background:var(--gold);color:#4a2b10;border:none;border-radius:12px;padding:12px 22px;font-size:16px;font-weight:800;cursor:pointer;}
+  /* fin d'un monde : les défis en doré, le monde suivant à côté (dessous si la place manque) */
+  #winsuite{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;}
+  #winov button[hidden]{display:none;}
+  #winov #defibtn:not([hidden])+#nextbtn{background:#1c2848;color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);}
+  @media (max-width:480px){   /* téléphone debout : côte à côte, pour que « Rester » ne sorte pas de la fenêtre */
+    #winov:has(#defibtn:not([hidden])){padding:10px;gap:5px;}
+    #winov:has(#defibtn:not([hidden])) h2{font-size:28px;}
+    #winov:has(#defibtn:not([hidden])) #winsuite button{padding-inline:14px !important;}
+  }
   #winov .stay{background:transparent;color:#c9d8f2;font-size:13px;font-weight:600;padding:6px;}
   #splash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:5;}
   #splash.show{display:flex;}

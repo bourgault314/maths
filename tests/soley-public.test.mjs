@@ -1397,6 +1397,26 @@ test("numéros et « Niveau suivant » suivent l'ordre vu par l'élève : ordina
   assert.ok(vm.runInContext("ordreMonde('foret').some(i=>LV[i].defi)", c));
 });
 
+test("fin d'un monde : les défis pas encore réussis sont proposés, à côté du monde suivant (nièce de Gwenael, 26/12/2026)", () => {
+  const c = createGameContext();
+  const r = vm.runInContext(`(() => {
+    const pb = [];
+    save.done = {};
+    for (const w of WORLDS) {
+      const ord = idxSeuil(w.id), def = idxMonde(w.id).filter(i => LV[i].defi);
+      if (!ord.length) continue;
+      const der = ord[ord.length - 1];
+      if (defisAProposer(der).join() !== def.join()) pb.push('défis oubliés : ' + w.id);
+      if ([...ord.slice(0, -1), ...def].some(i => defisAProposer(i).length)) pb.push('proposés trop tôt ou deux fois : ' + w.id);
+      def.forEach(i => { save.done[lvId(i)] = true; });
+      if (defisAProposer(der).length) pb.push('proposés alors que tout est réussi : ' + w.id);
+    }
+    return pb;
+  })()`, c);
+  assert.deepEqual([...r], []);
+  assert.match(html, /<button id="defibtn" hidden>Essayer les défis<\/button>\s*<button id="nextbtn">/);
+});
+
 test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse cachée, bandes", () => {
   const context = createGameContext();
   const r = vm.runInContext(`(() => {
