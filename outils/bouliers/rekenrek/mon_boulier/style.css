@@ -198,13 +198,12 @@ svg { display: block; flex: none; }
 
 /* Doigts et dés */
 .mains { display: flex; justify-content: center; gap: 3rem; }
-.mains span { width: 27rem; display: flex; flex-direction: column; align-items: center; }
+.mains span { width: 23rem; display: flex; flex-direction: column; align-items: center; }
 .mains.de span { width: 20rem; }
 .mains svg { width: 100%; height: auto; }
 .mains small { min-height: 4.4rem; font-size: 3.4rem; font-weight: 700; }
 .petite-main { width: 12rem; }
 .petite-main svg { display: block; width: 100%; height: auto; }
-.petite-main svg[viewBox^="0 118"] { width: 15.6rem; max-width: none; margin-left: -1.8rem; }
 
 /* La file */
 .bille.choisie { box-shadow: 0 0 0 .6rem var(--orange); z-index: 1; }
@@ -405,11 +404,10 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .cacher { height: 4.4rem; font-size: 1.9rem; }
 [data-forme="petite"] .table { width: 36rem; }
 [data-forme="petite"] .mains { gap: 1.4rem; }
-[data-forme="petite"] .mains span { width: 16.4rem; }
+[data-forme="petite"] .mains span { width: 14rem; }
 [data-forme="petite"] .mains.de span { width: 12rem; }
 [data-forme="petite"] .mains small { min-height: 3.2rem; font-size: 2.4rem; }
 [data-forme="petite"] .petite-main { width: 7rem; }
-[data-forme="petite"] .petite-main svg[viewBox^="0 118"] { width: 9.4rem; margin-left: -1.2rem; }
 [data-forme="petite"] .canard { width: 4.1rem; padding: .6rem 0 .2rem; border-width: .2rem; border-radius: 1rem; }
 [data-forme="petite"] .canard small { font-size: 2.2rem; min-height: 3.2rem; }
 [data-forme="petite"] .mare { width: 4.6rem; height: 5.4rem; margin: 0 .1rem 3rem; }
@@ -530,10 +528,10 @@ a.rond { color: inherit; text-decoration: none; }
 
 /* Les claquements de mains */
 .deux-mains { display: flex; }
-.deux-mains svg { width: 8.6rem; height: auto; }
+.deux-mains svg { width: 7rem; height: auto; }
 .deux-mains svg:first-child { rotate: 14deg; }
 .deux-mains svg:last-child { rotate: -14deg; }
-.ecouter .deux-mains svg { width: 5.6rem; }
+.ecouter .deux-mains svg { width: 4.6rem; }
 .claps.bat .deux-mains svg:first-child { animation: clap-gauche .3s ease-out; }
 .claps.bat .deux-mains svg:last-child { animation: clap-droite .3s ease-out; }
 @keyframes clap-gauche { 30% { translate: 1.4rem 0; } }

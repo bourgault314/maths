@@ -156,7 +156,7 @@
     `${[12, 24, 36].map((y) => [7, 16, 25].map((x) => rond(x, y, 4)).join("")).join("")}<path d="M34 19l10 10M44 19L34 29" stroke="#0a8f8a" stroke-width="4"/>`,
     `${[7, 18, 29].map((x) => rond(x, 17) + rond(x, 31)).join("")}${rond(41, 17)}`,
     '<rect x="3" y="6" width="28" height="36" rx="6" fill="#fff"/><path d="M10 17c3-6 13-5 13 1 0 7-9 11-13 17h14" stroke="#0a8f8a" stroke-width="4"/><g transform="translate(25 42) rotate(38) scale(.92)">' + CRAYON + '</g>',
-    `<svg x="-5" y="3" width="36" height="36.2" stroke="none">${uneMain({ doigts: [1, 2] }).replace("<svg", '<svg width="36" height="36.2"')}</svg><svg x="26" y="24" width="22" height="22" stroke="none">${unDe({ points: 5 }).replace("<svg", '<svg width="22" height="22"')}</svg>`,
+    `<svg x="-3" y="1" width="30" height="41" stroke="none">${uneMain({ doigts: [1, 2] }).replace("<svg", '<svg width="30" height="41"')}</svg><svg x="26" y="24" width="22" height="22" stroke="none">${unDe({ points: 5 }).replace("<svg", '<svg width="22" height="22"')}</svg>`,
     '<g font-size="17" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="24" y="17">2</text><text x="37" y="17">8</text><text x="24" y="32">3</text><text x="37" y="32">5</text><text x="9" y="32">+</text></g><path d="M5 37h38"/><path d="M20 43h8M33 43h8" stroke="#f58220" stroke-width="3.4"/>',
     '<g font-size="17" font-weight="700" fill="#16304f" stroke="none" text-anchor="middle"><text x="24" y="17">4</text><text x="37" y="17">3</text><text x="24" y="32">1</text><text x="37" y="32">7</text><text x="9" y="32">−</text></g><path d="M18 17l12-12" stroke="#7a3db0"/><path d="M5 37h38"/><path d="M20 43h8M33 43h8" stroke="#f58220" stroke-width="3.4"/>',
   ];
