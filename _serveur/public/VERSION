@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot anzan-fois-suivi
+lot anzan-fois-icone
 genere_le 2026-12-26
 fichiers 182
-manifeste 8c08f1ab1503f5857ad652b05505b14244bb9f2752a7edc10948da345725487b
+manifeste 5a489986ee52ad92f28938090bbd882863265406bb980dfa3dcc713ff661784e
 210b17577d814c2830522825676e37807db8716b3edb7cfe2a2dfcae3a69b9b9  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -72,7 +72,7 @@ d46843c91be78aa3f75c94acdc38a151e5a41f6548689880b96c9955f6b0590c  images/menu/bo
 26014f977aa456f248a12d7165636f468e74f3d8b0ba3e628400fe10a86f0a79  images/menu/boulier-d7.webp
 759be13a9025a76dbca582b00e5f965024c954e31b9f397dcd820b2ddf15fb95  images/menu/boulier-d8.webp
 cf96761e1909f6db27ed87ef1f9674206aafd73e53775da1102c77184e6f1367  images/menu/boulier-d9.webp
-ae7e4e99e68d88497eed674004d27cdacaa1dc95d325032a4e3966a9afa02ca8  images/menu/boulier-fois.webp
+e959727c6bb493c2dc5686eab5bad70613577a6332395dec2271929b14a4c35e  images/menu/boulier-fois.webp
 0d7a5cb1c3e45087f79ada76ec0d3f3b812bc3ef03d5963a0ce0c920b5d8f4ca  images/menu/boulier-plus.webp
 0506074b8881d57d98e44bf3f40d478894b86a32dd5e17ca607d48e792ee6283  images/menu/boulier-u1.webp
 eddbf8fba92cdb542b03cf1993a557f3533f79054e958da7592eff5289aabdf0  images/menu/boulier-u2.webp
