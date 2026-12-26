@@ -14,7 +14,7 @@
 
   // ---- Le nombre du jour ----
   const but = (n, palier) => (n < 10 || palier <= 10 ? (palier === 5 ? 5 : 10) : palier <= 20 ? 20 : palier === 59 ? 10 * Math.ceil(n / 10) : 100);
-  const doubles = (palier) => M.tirables(M.DOUBLES, palier <= 20 ? 20 : palier, "billes");
+  const doubles = (palier) => M.tirables(M.DOUBLES, Math.max(10, palier), "billes");
   // Chaque case : son titre, et avec quels nombres elle va.
   const CASES = {
     construire: { titre: () => "Construis-le", va: () => true },
@@ -25,24 +25,24 @@
     completer: { titre: ({ n, palier }) => `Complète à ${but(n, palier)}`, va: ({ n, palier }) => n < but(n, palier) },
     lettres: { titre: () => "Écris-le en lettres", va: ({ classe }) => classe > 0 },
     double: { titre: () => "Double-le", va: ({ n, palier, classe }) => (classe === 2 && palier > 20 ? n <= 50 : doubles(palier).includes(n)) },
-    moitie: { titre: () => "Partage-le en deux", va: ({ n, palier, classe }) => classe > 0 && M.tirables(M.MOITIES, Math.max(10, palier), M.portes(classe, M.MOITIES, palier)[0]).includes(n) },
+    moitie: { titre: () => "Partage-le en deux parts égales", va: ({ n, palier, classe }) => classe > 0 && M.tirables(M.MOITIES, Math.max(10, palier), M.portes(classe, M.MOITIES, palier)[0]).includes(n) },
     partage: { titre: () => "Partie, partie, tout", va: ({ n }) => n >= 3 },
     barres: { titre: () => "Schéma en barres", va: ({ n, classe }) => classe > 0 && n >= 3 },
     famille: { titre: () => "Famille d’égalités", va: ({ n, classe }) => classe > 0 && n >= 3 },
     decomposer: { titre: () => "Décompose-le de plusieurs façons", va: ({ n, classe }) => classe > 0 && n > 10 },
     dizaines: { titre: () => "Dizaines et unités", va: ({ n, classe }) => classe > 0 && n > 10 },
-    voisins: { titre: () => "Juste avant, juste après", va: ({ n }) => n < 100 },
-    dixautour: { titre: () => "Dix de moins, dix de plus", va: ({ n, palier }) => palier > 20 && n >= 10 && n <= 90 },
+    voisins: { titre: () => "Juste avant, juste après", va: ({ n, palier }) => n < palier },
+    dixautour: { titre: () => "Dix de moins, dix de plus", va: ({ n, palier }) => palier > 20 && n >= 10 && n + 10 <= palier },
     ligne: { titre: ({ classe }) => (classe ? "Place-le sur la demi-droite" : "Place-le sur la bande"), va: ({ n, palier }) => palier > 20 || n <= 10 },
     parite: { titre: () => "Pair ou impair ?", va: ({ classe }) => classe === 2 },
     doigts: { titre: () => "Montre-le avec les doigts", va: ({ n }) => n <= 10 },
     des: { titre: () => "Dessine les points des dés", va: ({ n, palier }) => palier <= 20 && n <= 12 },
     canards: { titre: () => "Entoure autant de canards", va: ({ n, classe }) => classe === 0 && n <= 10 },
     dessin: { titre: () => "Dessine-le", va: () => true },
-    suite: { titre: () => "Continue à compter", va: ({ n }) => n <= 97 },
+    suite: { titre: () => "Continue à compter", va: ({ n, palier }) => n + 3 <= Math.max(10, palier) },
     rebours: { titre: () => "Compte à l’envers", va: ({ n, classe }) => classe > 0 && n >= 4 },
-    comparer: { titre: () => "Un plus petit, un plus grand", va: ({ n, classe }) => classe > 0 && n < 100 },
-    encadrer: { titre: () => "Entre deux dizaines", va: ({ n, palier }) => palier > 20 && u(n) > 0 },
+    comparer: { titre: () => "Un plus petit, un plus grand", va: ({ n, classe, palier }) => classe > 0 && n < palier },
+    encadrer: { titre: () => "Dizaine avant, dizaine après", va: ({ n, palier }) => palier > 20 && u(n) > 0 },
     probleme: { titre: () => "Invente un problème", va: ({ n, classe }) => classe > 0 && n >= 3 },
     savoir: { titre: ({ n }) => `Qu’est-ce que tu sais sur ${n} ?`, va: () => true },
   };
@@ -118,29 +118,34 @@
     const liste = bons.length ? bons : autres;
     return liste[Math.floor(hasard() * liste.length)];
   }
-  // Les façons de couper le nombre en deux, la plus parlante d'abord : 14, c'est 10 et 4, puis 7 et 7, puis le reste.
+  // Combien de nombres vont avec toutes ces cases : autant de fiches différentes.
+  const combienVont = (voulues, { classe, palier }) => Math.max(1, nombres(palier).filter((n) => voulues.every((g) => CASES[g].va({ n, classe, palier }))).length);
+  // Les façons de couper le nombre en deux, la plus parlante d'abord : 14, c'est 10 et 4, puis le reste. Deux parts égales
+  // en dernier : la famille d'égalités n'y a que deux égalités.
   function coupes(n) {
     const toutes = n <= 20 ? de(1, Math.floor(n / 2)).map((b) => [n - b, b]) : [[n - u(n), u(n)], ...de(1, Math.floor(n / 10)).map((d) => [n - 10 * d, 10 * d])].filter(([a, b]) => a > 0 && b > 0);
-    const note = ([a, b]) => (a === 10 || (n > 20 && u(a) === 0 && b < 10) ? 0 : a === 5 || b === 5 ? 1 : a === b ? 2 : 3);
+    const note = ([a, b]) => ((a === 10 && b !== 10) || (n > 20 && u(a) === 0 && b < 10) ? 0 : a !== b && (a === 5 || b === 5) ? 1 : a === b ? 3 : 2);
     const vues = new Set();
     return toutes.sort((x, y) => note(x) - note(y)).filter(([a, b]) => { const cle = [a, b].sort().join(); return !vues.has(cle) && vues.add(cle); });
   }
   // Quelques écritures du nombre, pour lancer la discussion : ce ne sont pas les seules.
-  function ecritures(n) {
+  function ecritures(n, palier = 100) {
     const [d, r] = [Math.floor(n / 10), u(n)];
     const liste = [
       r ? `${10 * d} + ${r}` : `${n - 10} + 10`,
       d > 1 && d < 7 ? Array(d).fill(10).concat(r || []).join(" + ") : "",
       n % 2 === 0 ? `${n / 2} + ${n / 2}` : `${(n - 1) / 2} + ${(n - 1) / 2} + 1`,
-      r >= 5 ? `${10 * d + 10} − ${10 - r}` : r ? `${10 * d - 5} + ${5 + r}` : `${n - 5} + 5`,
+      r >= 5 && 10 * d + 10 <= palier ? `${10 * d + 10} − ${10 - r}` : r ? `${10 * d - 5} + ${5 + r}` : `${n - 5} + 5`,
+      `${n - 1} + 1`,
     ];
     return [...new Set(liste.filter(Boolean))].slice(0, 4);
   }
   function savoirs({ n, classe, palier }) {
     const mot = (x) => M.enLettres(x, "fr");
     const [d, r] = [Math.floor(n / 10), u(n)];
-    if (classe === 0) return [`Il vient après ${n - 1} et avant ${n + 1}`, n > 5 ? `C’est ${5} et ${n - 5}` : n > 1 ? `C’est ${n - 1} et 1` : "", n < 10 ? `Il manque ${10 - n} pour faire 10` : "C’est tous les doigts des deux mains", n % 2 ? "" : `C’est ${n / 2} et ${n / 2}`].filter(Boolean);
-    return [`Il s’écrit « ${mot(n)} »`, n > 9 ? `${d} dizaine${d > 1 ? "s" : ""} et ${r} unité${r > 1 ? "s" : ""}` : `Il manque ${10 - n} pour faire 10`, `Il est entre ${n - 1} et ${n + 1}`,
+    const voisins = n < palier;
+    if (classe === 0) return [voisins ? `Il vient après ${n - 1} et avant ${n + 1}` : `Il vient juste après ${n - 1}`, n > 5 ? `C’est ${5} et ${n - 5}` : n > 1 ? `C’est ${n - 1} et 1` : "", voisins ? `Il manque ${but(n, palier) - n} pour faire ${but(n, palier)}` : n === 10 ? "On le montre avec tous les doigts des deux mains" : "On le montre avec tous les doigts d’une main", n % 2 ? "" : `C’est ${n / 2} et ${n / 2}`].filter(Boolean);
+    return [`Il s’écrit « ${mot(n)} »`, n > 9 ? `${d} dizaine${d > 1 ? "s" : ""} et ${r} unité${r > 1 ? "s" : ""}` : `Il manque ${10 - n} pour faire 10`, voisins ? `Il est entre ${n - 1} et ${n + 1}` : `Il vient juste après ${n - 1}`,
       n % 2 ? (classe === 2 ? "Il est impair" : "") : classe === 2 ? `Il est pair : ${n / 2} + ${n / 2}` : `C’est ${n / 2} + ${n / 2}`, n > 10 && n < but(n, palier) ? `${n} + ${but(n, palier) - n} = ${but(n, palier)}` : ""].filter(Boolean);
   }
 
@@ -188,7 +193,18 @@
   // « Tout mélangé » d'abord proposé quand il existe.
   const faconDepart = (facons) => (facons.find(([p]) => p === "tout" || p === "melange" || p === "toutes") || facons[0])[0];
 
-  function tirer({ classe, palier, id, facon, combien, activite = QUESTIONS.find((q) => q.id === id).activite }, hasard = Math.random) {
+  // Ce que la classe borne plus bas que l'appli : on ne trace pas 8 jusqu'à 5, et on n'écrit pas 28 jusqu'à 10. La comptine
+  // dite avec toute la classe va plus loin (« ecrite » : sur papier, ou parmi d'autres questions).
+  const comptineEcrite = (palier, facon) => ({ suite: de(3, Math.max(10, palier)), deux: de(6, Math.max(10, palier)) }[facon]);
+  const bornes = ({ activite, palier, facon, ecrite }) => (activite === M.TRACER && palier === 5 ? de(0, 5) : activite === M.SUITE && ecrite && palier <= 20 ? comptineEcrite(palier, facon) : null);
+
+  function tirer({ classe, palier, id, facon, combien, ecrite = false, activite = QUESTIONS.find((q) => q.id === id).activite }, hasard = Math.random) {
+    const permis = bornes({ activite, palier, facon, ecrite });
+    if (permis) {
+      const paquet = [];
+      while (paquet.length < combien) { const suite = M.melanger(permis, hasard); if (suite[0] === paquet.at(-1)) suite.reverse(); paquet.push(...suite); }
+      return paquet.slice(0, combien).map((n) => ({ ...M.question(palier, activite, facon, n, hasard), classe }));
+    }
     const pieges = E.pieges(classe, palier, activite, facon) || [];
     const serie = M.nouvelleSerie(palier, hasard, { activite, porte: facon, pieges, classe });
     const total = activite === M.COMPTER ? 1 : combien; // compter ensemble : une seule fois, jusqu'au bout
@@ -203,7 +219,7 @@
     const liste = questionsPour(classe, palier).filter((q) => !["compter", "tracer", "flash"].includes(q.id)).map((q) => [q, q.facons(classe, palier, q.activite).filter(([p]) => p !== "oreille")]).filter(([, facons]) => facons.length);
     const choisies = [];
     while (choisies.length < combien) choisies.push(...M.melanger(liste, hasard));
-    return choisies.slice(0, combien).map(([q, facons]) => tirer({ classe, palier, id: q.id, facon: facons[Math.floor(hasard() * facons.length)][0], combien: 1 }, hasard)[0]);
+    return choisies.slice(0, combien).map(([q, facons]) => tirer({ classe, palier, id: q.id, facon: facons[Math.floor(hasard() * facons.length)][0], combien: 1, ecrite: true }, hasard)[0]);
   }
 
   // ---- À imprimer ----
@@ -216,7 +232,7 @@
   // Des façons de jouer de l'appli qui n'ont leur place que sur papier : au tableau, le professeur les fait lui-même.
   const EN_PLUS = {
     construire: [[M.CONSTRUIRE, "claps", "Les claquements"]], ecrire: [[M.ECRIRE, "claps", "Les claquements"]],
-    file: [[M.RANG, "droite", "Dans l’autre sens"], [M.RANG, "bille", "Jusqu’à vingtième"]], couverts: [[M.COUVERTS, "chiffres", "En chiffres"]],
+    file: [[M.RANG, "droite", "Dans l’autre sens"], [M.RANG, "bille", "Jusqu’à la vingtième bille"]], couverts: [[M.COUVERTS, "chiffres", "En chiffres"]],
     posee: [[M.COLONNES, "posee", "Déjà posée"]], retrait: [[M.RETRAIT, "posee", "Déjà posée"]],
   };
   const enPlus = (classe, palier, q) => (EN_PLUS[q.id] || []).filter(([activite, porte]) => M.portes(classe, activite, palier).includes(porte));
@@ -228,9 +244,11 @@
   // « Je trace » : une ligne par chiffre, dans l'ordre. Le reste vient du même tirage que les questions pour l'ardoise.
   function exercice(reglage, hasard = Math.random) {
     const q = QUESTIONS.find((x) => x.id === reglage.id);
-    if (q.id === "tracer") return (reglage.palier === 20 ? de(11, 20) : M.tirables(M.TRACER, reglage.palier, "seul")).map((nombre) => ({ activite: M.TRACER, porte: "seul", nombre, attendu: nombre, palier: reglage.palier, classe: reglage.classe }));
+    if (q.id === "tracer") return (reglage.palier === 20 ? de(11, 20) : reglage.palier === 5 ? de(0, 5) : M.tirables(M.TRACER, reglage.palier, "seul")).map((nombre) => ({ activite: M.TRACER, porte: "seul", nombre, attendu: nombre, palier: reglage.palier, classe: reglage.classe }));
     const [autre] = enPlus(reglage.classe, reglage.palier, q).find(([, porte]) => porte === reglage.facon) || [];
-    return tirer({ ...reglage, combien: parFeuille(q, reglage), activite: autre || q.activite }, hasard);
+    // De deux en deux jusqu'à 10 : cinq questions existent, pas dix.
+    const combien = q.id === "suite" && reglage.palier <= 10 && reglage.facon === "deux" ? 5 : parFeuille(q, reglage);
+    return tirer({ ...reglage, combien, ecrite: true, activite: autre || q.activite }, hasard);
   }
   // Une feuille mélangée : plusieurs activités à la suite, quelques questions de chacune. Au départ, une activité par grande
   // case de l'appli ; de préférence une que l'élève fait seul, sans dictée.
@@ -245,19 +263,25 @@
     return QUESTIONS.filter((q) => choisies.includes(q)).map((q) => ({ id: q.id, facon: faconSeule(classe, palier, q) }));
   }
   // Les questions d'un exercice de la feuille mélangée, en deux versions : B prend d'abord ce qui n'est pas dans A.
+  // Ce qui se dit ou se montre est le même pour tous : les deux versions se font en même temps.
   function questionsMelees(reglage, combien, hasard = Math.random) {
     const cle = (s) => JSON.stringify([s.nombre, s.termes, s.montre, s.paire, s.cartes]);
     const tirees = [];
     for (let i = 0; i < 4 && tirees.length < 2 * combien; i += 1) for (const s of M.melanger(exercice(reglage, hasard), hasard)) if (!tirees.some((x) => cle(x) === cle(s))) tirees.push(s);
     const a = tirees.slice(0, combien);
+    if (DITES.includes(reglage.facon) || reglage.id === "flash") return [a, a];
     const b = tirees.slice(combien, 2 * combien);
-    return [a, [...b, ...M.melanger(a, hasard)].slice(0, a.length)];
+    let reste = M.melanger(a, hasard);
+    if (!b.length && reste.every((s, i) => s === a[i])) reste = [...a.slice(1), ...a.slice(0, 1)]; // au moins un autre ordre
+    return [a, [...b, ...reste].slice(0, a.length)];
   }
   // Les évaluations sont celles de l'appli : mêmes familles de questions, mêmes pièges, dix questions.
   const EVALUEES = { oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", claps: "Les claquements", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux",
     "compare-autant": "Autant", compare: "Le plus, le moins", ligne: "Lire et placer", "ligne-entre": "Entre deux dizaines", problemes: "En une étape", "problemes-etapes": "En deux étapes", des: "Les dés", doigts: "Les doigts", tables: "Toutes" };
   const nomEvaluation = (e) => EVALUEES[e.id] || (e.id.startsWith("table-") ? `× ${e.id.slice(6)}` : EVALUEES[e.id.split("-")[1]] || "");
-  const evaluationsPour = (classe, palier, q) => E.pour(classe, palier, q.activite === M.MANUSCRIT ? M.ECRIRE : q.activite).map((e) => ({ e, id: e.id, nom: nomEvaluation(e) }));
+  // La comptine s'y arrête au palier de la feuille ; de deux en deux jusqu'à 10, il n'y a pas dix questions.
+  const surFeuille = (e) => (e.id === "comptine-suite" && e.palier <= 20 ? { ...e, familles: (e.palier === 20 ? [[2, 4, 10], [5, 11, 16], [3, 17, 20]] : [[10, 4, 10]]).map(([combien, a, b]) => ({ combien, piege: false, nombre: (n) => n >= a && n <= b })) } : e);
+  const evaluationsPour = (classe, palier, q) => E.pour(classe, palier, q.activite === M.MANUSCRIT ? M.ECRIRE : q.activite).filter((e) => !(e.id === "comptine-deux" && palier <= 10)).map(surFeuille).map((e) => ({ e, id: e.id, nom: nomEvaluation(e) }));
   // Deux voisins n'ont pas la même feuille : la version B évite les questions de la version A tant qu'il en reste d'autres.
   function versions(e, hasard = Math.random) {
     const nue = (s) => ({ ...s, classe: e.classe });
@@ -276,11 +300,14 @@
     if (facon === "fois") return (classe === 2 ? t.join(" × ") : plus(...Array(t[0]).fill(t[1]))) + egal + rep;
     if (facon === "partage") return plus(rep, rep) + egal + t[0];
     if (facon === "cherche" || facon === "ecart") return plus(t[0], rep) + egal + t[1];
+    if (classe === 0 && facon === "piste" && inverse) return `${t[0]}, on recule de ${t[1]}, c’est ${rep}`;
     if (facon === "enleve" || (facon === "piste" && inverse)) return classe === 0 ? `${t[0]}, on enlève ${t[1]}, il reste ${rep}` : `${t[0]} − ${t[1]} = ${rep}`;
     return plus(...t) + egal + rep;
   }
 
-  const api = { CASES, but, fiches, nombres, possibles, possiblesSansNombre, casesPour, fichesNouvelles, nombreAuHasard, coupes, ecritures, savoirs, QUESTIONS, menuDe, questionsPour, faconDepart, tirer, tirerDeTout, imprimables, faconsPapier, EXERCICES, faconSeule, melange, questionsMelees, exercice, evaluationsPour, versions, calculDuProbleme };
+  const consigneComptine = (facon) => ({ rebours: "Compte à l’envers. Quel nombre vient ensuite ?", deux: "Compte de deux en deux. Quel nombre vient ensuite ?", dizaines: "Compte de dix en dix. Quel nombre vient ensuite ?" }[facon] || "Continue à compter. Quel nombre vient ensuite ?");
+
+  const api = { consigneComptine, combienVont, CASES, but, fiches, nombres, possibles, possiblesSansNombre, casesPour, fichesNouvelles, nombreAuHasard, coupes, ecritures, savoirs, QUESTIONS, menuDe, questionsPour, faconDepart, tirer, tirerDeTout, imprimables, faconsPapier, EXERCICES, faconSeule, melange, questionsMelees, exercice, evaluationsPour, versions, calculDuProbleme };
   if (noeud) module.exports = api;
   else global.MonBoulierClasse = api;
 })(typeof globalThis === "object" ? globalThis : this);
