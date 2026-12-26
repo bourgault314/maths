@@ -111,7 +111,7 @@
     })(window);
   </script>
   <link rel="stylesheet" href="./defi_calcul.css?v=20261226-2">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-3">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-4">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -444,18 +444,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261226-3"></script>
-  <script src="./defi_calcul_problemes.js?v=20261226-3"></script>
-  <script src="./defi_calcul_core.js?v=20261226-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261226-3"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261226-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261226-3"></script>
-  <script src="./defi_calcul_retenir.js?v=20261226-3"></script>
-  <script src="./defi_calcul_rappels.js?v=20261226-3"></script>
-  <script src="./defi_calcul_fiche.js?v=20261226-3"></script>
-  <script src="./defi_calcul_types.js?v=20261226-3"></script>
-  <script src="./defi_calcul_animations.js?v=20261226-3"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261226-3"></script>
+  <script src="./defi_calcul_enonces.js?v=20261226-4"></script>
+  <script src="./defi_calcul_problemes.js?v=20261226-4"></script>
+  <script src="./defi_calcul_core.js?v=20261226-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261226-4"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261226-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261226-4"></script>
+  <script src="./defi_calcul_retenir.js?v=20261226-4"></script>
+  <script src="./defi_calcul_rappels.js?v=20261226-4"></script>
+  <script src="./defi_calcul_fiche.js?v=20261226-4"></script>
+  <script src="./defi_calcul_types.js?v=20261226-4"></script>
+  <script src="./defi_calcul_animations.js?v=20261226-4"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261226-4"></script>
   <script>
     (() => {
       "use strict";
@@ -2199,8 +2199,20 @@
           const base = i.r.h + (i.r.b - i.r.h) * .8;
           return {l: x, r: x + w, h: base - hh * .8, b: base + hh * .2};
         };
+        // (Les titres des colonnes, « Dixièmes », « Centièmes » : tous de la
+        // même taille, la plus grande où aucun ne touche son voisin.)
+        const titres = infos.filter(i => i.t.hasAttribute("data-titre") && i.k && i.fs && i.fs * i.k < 11);
+        for (let f = PLANCHER_TEXTE.grandit; titres.length && f > 1.02; f -= .05) {
+          if (titres.some(i => i.fs * i.k * f > PLANCHER_TEXTE.px)) continue;
+          const larges = titres.map(i => grandie(i, f));
+          // (Dans leur étiquette tant qu'ils restent lisibles.)
+          if (titres.some((i, n) => i.case && i.fs * i.k * f > 9.2 && (larges[n].l < i.case.l || larges[n].r > i.case.r))) continue;
+          if (larges.some((b, n) => b.l < cadre.left - 1 || b.r > cadre.right + 1 || larges.some((c, m) => m < n && Math.abs(b.b - c.b) < 2 && b.l < c.r + 3 && c.l < b.r + 3))) continue;
+          titres.forEach((i, n) => { i.f = f; i.r = larges[n]; });
+          break;
+        }
         infos.forEach((i, n) => {
-          if (!i.k || !i.fs || i.fs * i.k >= 11) return;
+          if (!i.k || !i.fs || i.fs * i.k >= 11 || i.t.hasAttribute("data-titre")) return;
           const voulu = Math.min(PLANCHER_TEXTE.px / (i.fs * i.k), PLANCHER_TEXTE.grandit);
           for (let f = voulu; f > 1.02; f -= .05) {
             const b = grandie(i, f);

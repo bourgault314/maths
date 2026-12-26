@@ -1553,7 +1553,10 @@
   // masque (l'étiquette dit « × ? »)}.
   function tableauFleches(o) {
     const plan = planTableau(o);
-    const {colonne: C, ecart: E, bord: B, titre: T, rangee: R, entre: G} = TABLEAU;
+    const {colonne: C, ecart: E, bord: B, titre, rangee: R, entre: G} = TABLEAU;
+    // (« Centaines de mille », sur deux lignes : la place de les lire au
+    // téléphone.)
+    const T = plan.colonnes.some(rang => RANGS[rang].includes(" de ")) ? titre + 8 : titre;
     const n = plan.colonnes.length;
     // L'étiquette « × 100 » se pose hors des colonnes, du côté où les
     // flèches ne vont pas (à droite pour ×, à gauche pour ÷) : elle ne
@@ -1597,8 +1600,8 @@
       const cx = x(rang) + C / 2;
       s += `<rect x="${x(rang)}" y="0" width="${C}" height="${T}" rx="7" fill="#e3ecf2"/>`;
       s += coupure > 0
-        ? `<text x="${cx}" y="13" text-anchor="middle" font-size="10.5" fill="#2c4a63">${nom.slice(0, coupure)}</text><text x="${cx}" y="25" text-anchor="middle" font-size="10.5" fill="#2c4a63">${nom.slice(coupure + 1)}</text>`
-        : `<text x="${cx}" y="19.5" text-anchor="middle" font-size="11" fill="#2c4a63">${nom}</text>`;
+        ? `<text data-titre="" x="${cx}" y="16" text-anchor="middle" font-size="12" fill="#2c4a63">${nom.slice(0, coupure)}</text><text data-titre="" x="${cx}" y="31.5" text-anchor="middle" font-size="12" fill="#2c4a63">${nom.slice(coupure + 1)}</text>`
+        : `<text data-titre="" x="${cx}" y="${T / 2 + (T > titre ? 4.5 : 4)}" text-anchor="middle" font-size="12" fill="#2c4a63">${nom}</text>`;
       // M3 (modules lot 3) : dans J'écris, le nombre du haut est le
       // résultat de la table, que l'élève écrit d'abord — « ? » tant qu'il
       // ne l'a pas trouvé (`haut: "cherche"`), en vert ensuite (« trouve »).
@@ -11106,7 +11109,10 @@
     ? ` class="dc-miroir" data-case="seul" data-vide="${vide}"${suite ? ` data-suite="${suite}"` : ""}`
     : o.miroirsLit && o.miroirsLit[id] !== undefined
       ? ` class="dc-miroir" data-case="${o.miroirsLit[id]}" data-vide="${vide}"${suite ? ` data-suite="${suite}"` : ""}` : "");
-  const litLigne = (o, ligne) => ligne.map(m => (typeof m === "string" ? m : litTrouve(o, m.id) ? m.v : litMiroir(o, m.id) ? `<tspan${litMiroir(o, m.id)}>□</tspan>` : "□")).join("");
+  // (« −2𝑥 − 18 » : le signe du deuxième terme est une soustraction, avec ses
+  // espaces, comme dans le calcul.)
+  const litSuite = (ligne, i) => (i > 1 && /^−\d/.test(ligne[i].v) && / $/.test(ligne[i - 1]) && !/[=+−×(] $/.test(ligne[i - 1]) ? `− ${ligne[i].v.slice(1)}` : ligne[i].v);
+  const litLigne = (o, ligne) => ligne.map((m, i) => (typeof m === "string" ? m : litTrouve(o, m.id) ? litSuite(ligne, i) : litMiroir(o, m.id) ? `<tspan${litMiroir(o, m.id)}>□</tspan>` : "□")).join("");
   const litLigneFinie = (o, ligne) => ligne.every(m => typeof m === "string" || litTrouve(o, m.id));
   const litCouleurLigne = (o, ligne, attente = EQUATION.bleu) => (!litLigneFinie(o, ligne) ? attente : o.donne ? EQUATION.encre : EQUATION.vert);
   // (La largeur d'un texte, à peu près : pour placer les cadres des familles.)
