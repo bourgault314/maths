@@ -166,7 +166,7 @@ test("la carte : sept cases décochées, ce qu'il faut finir pour chacune ; une 
   const c = laCarte(classeDe({reglages: {"defi-calcul": {minutes: 15}}}));
   assert.deepEqual(c.cases().map(x => [x.value, x.checked, x.disabled]), TOUTES.map(cle => [cle, false, false]));
   assert.deepEqual(c.$("jour-choix").tous().filter(n => n.nom === "small").map(n => n.textContent),
-    ["Sa séance : environ 5\u00a0minutes", "Sa séance : 15\u00a0minutes", "Sa séance : 10\u00a0minutes", "Une série finie", "Une série finie", "Un niveau gagné", "Le nombre du jour, ou 10\u00a0bonnes réponses"]);
+    ["Sa séance : environ 5\u00a0minutes", "Sa séance : 15\u00a0minutes", "Sa séance : 10\u00a0minutes", "Une série finie", "Une série finie", "Un niveau gagné", "Le nombre du jour, ou 10\u00a0réussites du premier coup"]);
   assert.equal(c.$("jour-apercu").textContent, "Rien de coché : tes élèves ne voient rien de plus.");
   const sans = laCarte(classeDe({applis: ["defi-tables"], portes: ["defi-tables"], portes_classe: ["defi-tables"]}));
   assert.deepEqual(sans.cases().filter(x => !x.disabled).map(x => x.value), ["defi-tables"]);

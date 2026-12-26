@@ -14131,6 +14131,8 @@ verifier("travail-du-jour — SPLAT! et Solèy se cochent aussi ; Solèy ne s'at
         [false, $carnet(20811, 9), 'neuf'],
         [false, $carnet(20810, 40), 'celles d’hier'],
         [false, $lire(['cartes' => ['2' => [20811, 1]], 'carnet' => ['20811' => 12]]), 'abîmé'],
+        [false, $lire(['carnet' => ['20811' => [0, 10]]]), 'plus de justes que de questions'],
+        [false, $lire(['cartes' => ['4' => [20811, 1, 36000, 210, 1, 2, 3, 4, 1, 1, 1, 1]]]), 'une classe qui n’existe pas'],
         [false, $lire([]), 'rien'],
     ] as [$attendu, $parcours, $quoi]) egal($attendu, seance_finie('mon-boulier', $parcours, $j), "Mon boulier : $quoi");
     foreach (['splat' => 'reussies', 'soley' => 'victoires'] as $cle => $colonne) {

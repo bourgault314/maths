@@ -1244,8 +1244,8 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //    étape déjà réussie (`journal.reussies`) ;
 //  - Solèy : un niveau gagné dans la journée, même déjà réussi
 //    (`journal.victoires`) ;
-//  - Mon boulier : « Le nombre du jour » terminé, ou dix bonnes réponses
-//    d'entraînement dans la journée (26/12/2026) ; tous les enfants n'ont pas
+//  - Mon boulier : « Le nombre du jour » terminé, ou dix réussites du premier
+//    coup à l'entraînement dans la journée (26/12/2026) ; tous les enfants n'ont pas
 //    encore la carte.
 // Seules ces applis se cochent (« seance_du_jour » au catalogue).
 function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes = 10): bool
@@ -1282,14 +1282,19 @@ function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes
 // Mon boulier compte ses jours depuis le 1er janvier 1970. Une carte : [0] son
 // jour, [1] son rang ce jour-là (la deuxième ne s'ouvre qu'une fois la première
 // finie), [8] à [11] ses quatre cases (0 : à faire). `carnet` : [questions, justes].
+// Ce que le moteur écarterait (plus de justes que de questions, une classe qui
+// n'existe pas) ne compte pas ici non plus.
 function boulier_fini(object $parcours, string $jour): bool
 {
     $numero = intdiv((int)strtotime($jour . ' 00:00:00 UTC'), 86400);
     $carnet = $parcours->carnet ?? null;
     $compte = is_object($carnet) ? ($carnet->{(string)$numero} ?? null) : null;
-    if (is_array($compte) && is_int($compte[1] ?? null) && $compte[1] >= 10) return true;
-    foreach (is_object($parcours->cartes ?? null) ? $parcours->cartes : [] as $carte) {
-        if (!is_array($carte) || count($carte) !== 12 || $carte[0] !== $numero) continue;
+    if (is_array($compte) && is_int($compte[0] ?? null) && is_int($compte[1] ?? null)
+        && $compte[1] >= 10 && $compte[1] <= $compte[0]) return true;
+    $cartes = $parcours->cartes ?? null;
+    foreach (['1', '2', '3'] as $classe) {
+        $carte = is_object($cartes) ? ($cartes->{$classe} ?? null) : null;
+        if (!is_array($carte) || count(array_filter($carte, 'is_int')) !== 12 || $carte[0] !== $numero) continue;
         if ($carte[1] > 1 || !in_array(0, array_slice($carte, 8), true)) return true;
     }
     return false;

@@ -372,7 +372,7 @@ async function travailDuJour(nav, s) {
     await page.evaluate(() => document.getElementById("onglet-reglages").click());
     const boite = page.locator('#jour-choix input[value="mon-boulier"]');
     await boite.waitFor();
-    assert.match(await page.locator("#jour-choix").innerText(), /Mon boulier\s*Le nombre du jour, ou 10.bonnes réponses/);
+    assert.match(await page.locator("#jour-choix").innerText(), /Mon boulier\s*Le nombre du jour, ou 10.réussites du premier coup/);
     await boite.check();
     await page.click("#jour-enregistrer");
     await page.waitForFunction(() => !document.getElementById("message-jour").hidden);

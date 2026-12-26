@@ -4863,7 +4863,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function texteSeance(cle) {
     if (cle === "splat" || cle === "flash-anzan") return "Une série finie";
     if (cle === "soley") return "Un niveau gagné";
-    if (cle === "mon-boulier") return "Le nombre du jour, ou 10\u00a0bonnes réponses";
+    if (cle === "mon-boulier") return "Le nombre du jour, ou 10\u00a0réussites du premier coup";
     if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
     const minutes = minutesValable(((classe.reglages || {})[cle] || {}).minutes);
     return `Sa séance : ${minutes}\u00a0minutes`;

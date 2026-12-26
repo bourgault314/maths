@@ -405,7 +405,7 @@ conversions, Anzan, SPLAT!, Solèy, Mon boulier), et dit quand Solèy s'ouvre (`
 les séances cochées sont finies ; Solèy ne s'attend jamais lui-même). Une seule
 règle dit ce qui est fini, `seance_finie` dans `lib/applis.php` : la séance
 entière pour les trois premières, une série menée au bout pour Anzan et SPLAT!, un niveau gagné pour
-Solèy, « Le nombre du jour » terminé ou dix bonnes réponses pour Mon boulier. `api/eleve.php` la joint à sa réponse (`aFaire` : le jour, les séances,
+Solèy, « Le nombre du jour » terminé ou dix réussites du premier coup pour Mon boulier. `api/eleve.php` la joint à sa réponse (`aFaire` : le jour, les séances,
 celles qui restent) et Mon espace la montre sur les ronds : un point orange et « À faire »
 tant que la séance n'est pas finie. Rangé dans `classes.reglages`, clé `jour` : pas de migration.
 
