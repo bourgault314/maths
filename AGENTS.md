@@ -575,6 +575,19 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
   écriture nouvelle de l'appareil passe par `stockageAppareil()`, jamais par
   `window.localStorage` directement.
 
+## Anzan × ÷ (26/12/2026)
+
+`outils/calcul_mental/anzan_fois.html` : multiplications et divisions de tête, la
+petite sœur d'Anzan (mêmes écrans, mêmes gestes, appli à part). Le moteur est
+`anzan_fois_core.js`, le parcours `anzan_fois_parcours.js` (modèle commun de
+fusion, pas encore branché au serveur de suivi), la page `anzan_fois.js` et
+`anzan_fois.css`. Le barème et ses sources : `_sources/anzan-fois-bareme/PRECISIONS.md`.
+
+- Le numéro d'une étape (grade × 100 + 10, 20, 30…) ne change jamais ; une étape
+  ajoutée prend un numéro libre entre deux autres.
+- `?visite=1` ouvre tout et n'enregistre rien.
+- La page est `noindex` et hors du catalogue tant que Gwenaël ne l'a pas essayée.
+
 ## Titres pour Google (depuis le 25/12/2026)
 
 - Toute nouvelle appli publiée reçoit dès sa création un titre et, si besoin,
