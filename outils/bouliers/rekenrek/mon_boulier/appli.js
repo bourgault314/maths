@@ -611,6 +611,7 @@
     preparer();
     lireLaQuestion();
   }
+  const suivreCarte = () => J.actualiser(etat.jour, J.depuis(memoire.carteDuJour(etat.jour.classe), etat.jour.classe));
   // La réponse se pose sur la carte, puis la case d'après se propose.
   function suivreCase() {
     const c = etat.jour;
@@ -618,10 +619,14 @@
     if (enFacons()) faite.facon = etat.serie.trouvees.at(-1);
     if (seulement(MANUSCRIT) && reussi()) faite.encre = etat.encre;
     const cherchait = !J.connu(c);
-    // Ce qui est arrivé d'un autre appareil pendant la question compte aussi.
-    J.actualiser(c, J.depuis(memoire.carteDuJour(c.classe), c.classe));
-    if (J.avancer(c, etat.serie.etat === "refait" ? null : reussi())) { ouvrirCase(c.ici); return; }
-    memoire.noterCarteDuJour(c.classe, J.garder(c), `${faite.genre}|${c.palier}`);
+    // Pendant la question, un autre appareil a pu passer à une autre carte, ou le professeur tout remettre à zéro : celle-ci
+    // se ferme sans rien écrire. Et la case a pu être finie ailleurs : elle ne se compte pas deux fois.
+    if (!suivreCarte()) { aller("activites"); return; }
+    if (!faite.etat) {
+      const lisible = etat.serie.etat !== "refait";
+      if (J.avancer(c, lisible ? reussi() : null)) { ouvrirCase(c.ici); return; }
+      memoire.noterCarteDuJour(c.classe, J.garder(c), lisible || faite.rate ? `${faite.genre}|${c.palier}` : null);
+    }
     aller("jour");
     if (J.finie(c)) sonner();
     direSeul(...lectureJour(cherchait));
@@ -691,7 +696,7 @@
       default: { // la ligne
         const debut = palier <= 10 ? 0 : Math.floor(n / 10) * 10;
         const x = (i) => 8 + 9 * i;
-        return `<svg class="ligne-jour" viewBox="0 0 106 34" aria-hidden="true"><path d="M3 19h98M97 15l5 4-5 4" fill="none" stroke="#16304f" stroke-width="1.200"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${x(i)} ${i % 5 ? 16.500 : 15}v${i % 5 ? 5 : 8}" stroke="#16304f" stroke-width="1"/>`).join("")}${su ? [0, 10].map((i) => `<text x="${x(i)}" y="32" text-anchor="middle">${debut + i}</text>`).join("") : ""}${fait ? `<text class="trouve" x="${x(n - debut)}" y="32" text-anchor="middle">${n}</text><path d="M${x(n - debut)} 3v9M${x(n - debut) - 3} 9l3 4 3-4" fill="none" stroke="#f58220" stroke-width="1.800"/>` : ""}</svg>`;
+        return `<svg class="ligne-jour" viewBox="0 0 106 34" aria-hidden="true"><path d="M3 19h98M97 15l5 4-5 4" fill="none" stroke="#16304f" stroke-width="1.200"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${x(i)} ${i % 5 ? 16.500 : 15}v${i % 5 ? 5 : 8}" stroke="#16304f" stroke-width="1"/>`).join("")}${su ? [0, 10].filter((i) => !fait || Math.abs(n - debut - i) !== 1).map((i) => `<text x="${x(i)}" y="32" text-anchor="middle">${debut + i}</text>`).join("") : ""}${fait ? `<text class="trouve" x="${x(n - debut)}" y="32" text-anchor="middle">${n}</text><path d="M${x(n - debut)} 3v9M${x(n - debut) - 3} 9l3 4 3-4" fill="none" stroke="#f58220" stroke-width="1.800"/>` : ""}</svg>`;
       }
     }
   }
@@ -2118,10 +2123,14 @@
     const sortie = suivie && !memoire.suivie();
     suivie = memoire.suivie();
     if (quoi === "repere") placerRepere();
-    if (sortie) { Object.keys(cartes).forEach((c) => delete cartes[c]); etat.jour = null; aller("classe"); }
+    if (sortie) {
+      for (const sien of [cartes, enPause, dernieres]) Object.keys(sien).forEach((x) => delete sien[x]);
+      etat.jour = null;
+      aller("classe");
+    }
     if (quoi === "repere") return;
-    if (etat.ecran === "jour") { J.actualiser(etat.jour, J.depuis(memoire.carteDuJour(etat.jour.classe), etat.jour.classe)); dessiner(); }
-    // Des réponses arrivent d'un autre appareil : le bilan les montre ; un jeu en cours ne bouge pas.
-    else if (etat.ecran === "bilan" || etat.ecran === "detail") dessiner();
+    if (etat.ecran === "jour" && !suivreCarte()) aller("activites");
+    // Des réponses arrivent d'un autre appareil : le bilan, la carte et le menu les montrent ; un jeu en cours ne bouge pas.
+    else if (["jour", "activites", "groupe", "bilan", "detail"].includes(etat.ecran)) dessiner();
   });
 })();

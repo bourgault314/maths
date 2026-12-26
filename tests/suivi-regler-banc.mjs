@@ -301,7 +301,7 @@ export async function laisser(n = 6) { for (let i = 0; i < n; i += 1) await tic(
 
 const FONCTIONS = ["el", "messager", "avecEtages", "raisonDe", "nomAffiche", "ordreDeLaFeuille", "motDe", "numerosOuverts", "accesDe",
   "ajoutsApres", "parLaClasse", "recordsOuvertsPourLaClasse", "lesApplisConnues", "nomDeLAppli", "ajoutDe",
-  "numeroAjoute", "etatReglage", "copierEtat", "poserQuiVoit", "listeDePrenoms", "detailsDeLaClasse", "libelleDe",
+  "numeroAjoute", "etatReglage", "copierEtat", "laClasse", "poserQuiVoit", "listeDePrenoms", "detailsDeLaClasse", "libelleDe",
   "ouvrirRegler", "fermerRegler", "caseACocher", "grilleDesEleves", "dessinerRegler", "casesDeLaClasse", "lignePlus",
   "direQuiVoit", "changementsDeLaClasse", "avantDeLaClasse", "poserEtatDeClasse", "poserAccesDeLEleve", "ajoutsCanoniques",
   "memesAjouts", "classeConforme", "gestesDe", "occuperRegler", "appelBorne", "relireBornee", "enregistrerRegler",

@@ -75,7 +75,7 @@ async function demarrer() {
   };
   // Le nombre du jour : « Les doubles », réussis en évaluation, ratés deux fois de suite hier.
   const hier = Math.floor(Date.now() / 86400000) - 1;
-  etats["Léa"] = P.noterCarte(etats["Léa"], 1, { j: hier, p: 10, n: 4, g: ["construire", "double", "completer", "voisins"], e: ["juste", "montre", "juste", "juste"], r: { "double|10": [hier, 2, 0, hier + 1] }, v: [4] }, Date.now() - 86400000);
+  etats["Léa"] = P.noterCarte(etats["Léa"], 1, { j: hier, o: 1, p: 10, n: 4, g: ["construire", "double", "completer", "voisins"], e: ["juste", "montre", "juste", "juste"], r: { "double|10": [hier, 2, 0, hier + 1] }, v: [4] }, Date.now() - 86400000);
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-test-mon-boulier-"));
   fs.cpSync(path.join(RACINE, "_serveur/public"), dossier, { recursive: true });
   fs.writeFileSync(path.join(dossier, "config.php"), `<?php return ['bd' => ['dsn' => 'sqlite:${path.join(dossier, "test.sqlite")}'], 'origines' => ['https://mathsgo.re', 'https://suivi.mathsgo.re'], 'jeton_installation' => 'JETON-DE-TEST-ASSEZ-LONG', 'records_depuis' => '2026-01-01T00:00:00.000000Z'];\n`);
@@ -324,6 +324,20 @@ async function professeur(nav, s, format, vp) {
   await page.locator("#fe-contenu .mb-bas summary", { hasText: "Comment" }).click();
   assert.match(await page.locator("#fe-contenu .mb-bas").innerText(), /Par exercice[\s\S]*Ses erreurs/);
   await tient("le détail");
+
+  // « Régler » : quel que soit le nombre d'élèves cochés, « Annuler » et « Enregistrer » restent côte à côte.
+  const reglage = await ctx.newPage();
+  await reglage.goto(`${ESPACE}prof/index.php`);
+  await reglage.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
+  await reglage.evaluate(() => document.getElementById("onglet-applis").click());
+  await reglage.locator("#liste-applis li", { hasText: "Coffres" }).locator("button.regler").click();
+  for (let i = 0; i < 3; i += 1) {
+    await reglage.locator("#regler .grille-cases input").nth(i).check();
+    const [a, e] = await reglage.evaluate(() => ["regler-annuler", "regler-enregistrer"].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { haut: Math.round(r.top), droite: Math.round(r.right), gauche: Math.round(r.left) }; }));
+    assert.ok(a.haut === e.haut && a.droite < e.gauche, `${format} : ${i + 1} élève(s), les boutons côte à côte`);
+    await photo(reglage, `${format}-10-regler-${i + 1}`);
+  }
+  await reglage.close();
 
   // « Faire ensemble ↗ » : Je construis à l'écoute, sur un des nombres ratés ; l'appareil et le serveur ne reçoivent rien.
   const avant = JSON.stringify(await s.lire(0));

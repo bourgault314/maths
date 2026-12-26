@@ -1118,7 +1118,7 @@ const CATALOGUE_APPLIS = [
     // (le jour, la seconde, laquelle, le seuil, puis cinq entiers par question) ;
     // `carnet` : le compte de chaque jour, 300 jours.
     // `cartes`, `boites`, `vus` : « Le nombre du jour », une liste par classe : la
-    // carte (onze entiers), chaque compétence revue (huit), les nombres déjà donnés.
+    // carte (douze entiers), chaque compétence revue (six), les nombres déjà donnés.
     // Que des entiers : ni texte, ni voix, ni tracé du doigt. Une rangée abîmée
     // devient des zéros, que le moteur écarte. Le pire cas : 133 619 octets
     // (_serveur/tests/parcours-pire-mon-boulier.json).
@@ -1148,9 +1148,9 @@ const CATALOGUE_APPLIS = [
             'carnet' => ['motif', 0],
             'carnet.*' => ['places', [[0, 99999], [0, 99999]]],
             'cartes' => ['motif', 0],
-            'cartes.*' => ['places', [[1, 99999], [0, 86399], [0, 504], [0, 99], [0, 99], [0, 99], [0, 99], [0, 2], [0, 2], [0, 2], [0, 2]], 'cycle', 11, 'entiere'],
+            'cartes.*' => ['places', [[1, 99999], [1, 99], [0, 86399], [0, 504], [0, 99], [0, 99], [0, 99], [0, 99], [0, 2], [0, 2], [0, 2], [0, 2]], 'cycle', 12, 'entiere'],
             'boites' => ['motif', 0],
-            'boites.*' => ['places', [[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999], [0, 99999], [0, 99999]], 'cycle', 960, 'entiere'],
+            'boites.*' => ['places', [[0, 999], [1, 99999], [0, 86399], [0, 2], [0, 9], [0, 99999]], 'cycle', 720, 'entiere'],
             'vus' => ['motif', 0],
             'vus.*' => ['places', [[1, 100]], 'cycle', 99, 'entiere'],
         ],

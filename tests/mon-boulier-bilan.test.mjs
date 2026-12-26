@@ -159,7 +159,7 @@ test("le nombre du jour : chaque case a son activité, son conseil et son exerci
     assert.ok(B.conseiller(a, m, ici, null), `${g} : un conseil`);
   }
   const t = jour(27);
-  const parcours = P.noterCarte(P.noter(P.creer(), l(M.LIRE, "chiffres", 13, t)), 1, { j: 20814, p: 20, n: 13, g: ["construire", "double", "plus", "moins"], e: ["", "", "", ""], r: { "double|20": [20814, 2, 0, 20815], "plus|20": [20814, 1, 0, 20815] }, v: [13] }, t);
+  const parcours = P.noterCarte(P.noter(P.creer(), l(M.LIRE, "chiffres", 13, t)), 1, { j: 20814, o: 1, p: 20, n: 13, g: ["construire", "double", "plus", "moins"], e: ["", "", "", ""], r: { "double|20": [20814, 2, 0, 20815], "plus|20": [20814, 1, 0, 20815] }, v: [13] }, t);
   const b = B.page(parcours);
   assert.deepEqual([b.reprendre.length, b.revoir.length], [0, 1]);
   assert.deepEqual([b.revoir[0].nom, b.revoir[0].jour, b.revoir[0].conseil], ["Les doubles, avec le boulier, jusqu’à 20".replace(", avec le boulier", B.nomDeFacon(M.DOUBLES, "billes") ? ", avec le boulier" : ""), "2026-12-27", "Pousser deux fois le même nombre, puis tout regarder."]);

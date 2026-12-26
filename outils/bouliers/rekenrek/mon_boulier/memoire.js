@@ -29,12 +29,16 @@
 
   let surChangement = () => {};
   const suivi = !voir && window.MonBoulierSuivi && P ? window.MonBoulierSuivi.creer({
-    surRepere: () => surChangement("repere"),
+    surRepere: () => { if (quiJoue() !== joueur) reprendre(); surChangement("repere"); },
     surParcours: () => { reprendre(); surChangement("parcours"); },
   }) : null;
   const suivie = () => Boolean(suivi && suivi.actif());
 
+  // Venue de Mon espace, mais son lien a expiré : elle peut jouer, sans rien lire ni changer de ce que l'appareil garde à un autre.
   const inconnue = () => Boolean(suivi && !suivie() && (suivi.attente() || suivi.client?.entreeRefusee));
+  const quiJoue = () => (suivie() ? "suivie" : inconnue() ? "inconnue" : "appareil");
+  const surAppareil = (cle, texte) => inconnue() || ecrire(cle, texte);
+  let joueur = "";
 
   let journal = [];
   let evaluations = [];
@@ -43,17 +47,18 @@
     try { const lues = JSON.parse(lire(CARTES)); return lues && typeof lues === "object" ? lues : {}; } catch { return {}; } // une mémoire abîmée ne casse rien
   }
   function reprendre() {
+    joueur = quiJoue();
     const parcours = suivie() ? suivi.lire() : null;
-    journal = parcours ? P.lignes(parcours) : M.relireJournal(lire(JOURNAL));
-    evaluations = parcours ? P.evaluations(parcours) : E.relire(lire(EVALUATIONS));
-    // La carte de l'appareil n'est pas pour l'élève venue de Mon espace, même quand son lien a expiré.
+    const gardee = (cle) => (inconnue() ? null : lire(cle));
+    journal = parcours ? P.lignes(parcours) : M.relireJournal(gardee(JOURNAL));
+    evaluations = parcours ? P.evaluations(parcours) : E.relire(gardee(EVALUATIONS));
     cartes = parcours ? Object.fromEntries(M.CLASSES.map((_, c) => [c, P.carteDuJour(parcours, c)])) : inconnue() ? {} : relireCartes();
   }
   reprendre();
 
   function rangerJournal() {
     // Appareil plein : on laisse partir la moitié la plus ancienne. Sans mémoire du tout, le bilan dure le temps de la visite.
-    if (!ecrire(JOURNAL, M.ecrireJournal(journal))) ecrire(JOURNAL, M.ecrireJournal(journal.slice(-Math.ceil(journal.length / 2))));
+    if (!surAppareil(JOURNAL, M.ecrireJournal(journal))) ecrire(JOURNAL, M.ecrireJournal(journal.slice(-Math.ceil(journal.length / 2))));
   }
   // La ligne de la question en cours. Des réponses venues du serveur peuvent refaire le journal pendant que l'enfant
   // cherche : la ligne revient alors à la fin, où core.js note l'essai suivant.
@@ -85,16 +90,16 @@
     noterEvaluation(evaluation) {
       evaluations.push(evaluation);
       if (suivie()) suivi.ecrire(P.noterEvaluation(suivi.lire(), evaluation));
-      else ecrire(EVALUATIONS, E.ecrire(evaluations));
+      else surAppareil(EVALUATIONS, E.ecrire(evaluations));
     },
     carteDuJour: (classe) => cartes[classe] ?? null, // telle quelle : jour.js vérifie sa forme
     // « cle » : la seule boîte que l'enfant vient de faire bouger.
     noterCarteDuJour(classe, carte, cle) {
       cartes[classe] = carte;
       if (suivie()) suivi.ecrire(P.noterCarte(suivi.lire(), classe, carte, Date.now(), cle));
-      else if (!inconnue()) ecrire(CARTES, JSON.stringify(cartes));
+      else surAppareil(CARTES, JSON.stringify(cartes));
     },
-    toutEffacer() { if (suivie()) return; journal = []; evaluations = []; cartes = {}; ecrire(CARTES, "{}"); rangerJournal(); ecrire(EVALUATIONS, "[]"); },
+    toutEffacer() { if (suivie()) return; journal = []; evaluations = []; cartes = {}; surAppareil(CARTES, "{}"); rangerJournal(); surAppareil(EVALUATIONS, "[]"); },
 
     // Le suivi : une élève est-elle reconnue ; vient-elle de son espace (même si son lien a expiré) ; sa ligne ; le retour.
     suivie,
