@@ -59,7 +59,7 @@
       verifier: "Vérifier", suivant: "Suivant",
       oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", malPosee: "Le résultat est bon, mais regarde comme on la pose.", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
       effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", encore: "Encore", plusTard: "Plus tard", termine: "Terminé", changer: "Changer d’activité",
-      passer: "Passer à la suite", rester: "Rester ici", toutReussi: (n) => `Tu as réussi toutes les évaluations jusqu’à ${n}`, defiTables: "Défi tables",
+      passer: "Passer à la suite", rester: "Rester ici", autreJour: "On le refera un autre jour", aRefaire: "À refaire", toutReussi: (n) => `Tu as réussi toutes les ${etat.classe ? "évaluations" : "activités"} jusqu’à ${n}`, defiTables: "Défi tables",
       bilan: "Mon bilan", bilanVide: "Joue un peu, et reviens voir ici !", connus: "Je connais bien", revoirs: "À revoir", encours: "J’apprends",
       trouve: (n) => (n > 1 ? `Tu as trouvé ${n} nombres du premier coup !` : n === 1 ? "Tu as trouvé 1 nombre du premier coup !" : "Continue, tu vas y arriver !"),
       detail: "Détail pour l’adulte", periodes: ["Aujourd’hui", "7 jours", "Tout"], rien: "Aucune réponse sur cette période.",
@@ -113,7 +113,7 @@
       verifier: "Check", suivant: "Next",
       oui: "Yes!", encore: "Try again", montre: "Look: it is ", malPosee: "The answer is right, but look how to set it out.", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
       effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", encore: "Again", plusTard: "Later", termine: "Finished", changer: "Change activity",
-      passer: "Move on", rester: "Stay here", toutReussi: (n) => `You passed all the tests up to ${n}`, defiTables: "Défi tables",
+      passer: "Move on", rester: "Stay here", autreJour: "We will do it again another day", aRefaire: "Do again", toutReussi: (n) => `You passed all the ${etat.classe ? "tests" : "activities"} up to ${n}`, defiTables: "Défi tables",
       bilan: "My progress", bilanVide: "Play a little, then come back here!", connus: "I know these well", revoirs: "To practise", encours: "I’m learning",
       trouve: (n) => (n > 1 ? `You got ${n} numbers right first time!` : n === 1 ? "You got 1 number right first time!" : "Keep going, you’ll get there!"),
       detail: "Details for grown-ups", periodes: ["Today", "7 days", "All"], rien: "No answers in this period.",
@@ -382,6 +382,12 @@
   const coche = (fait, nom = T.valide) => (fait ? `<i class="valide" role="img" aria-label="${nom}">${trait(COCHE, 26, 4.5)}</i>` : "");
   // Un entraînement réussi : un simple trait vert. La pastille pleine est pour ce qui est fini : évaluation, activité, menu.
   const petiteCoche = (fait) => (fait ? `<i class="entrainee" role="img" aria-label="${T.termine}">${trait(COCHE, 30, 4.5)}</i>` : "");
+  // En grande section, la coche se gagne à l'entraînement ; une petite flèche orange : à refaire un autre jour.
+  function marque(p) {
+    const sue = C.entrainee(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, p);
+    if (!C.parJour({ classe: etat.classe, activite: etat.activite })) return petiteCoche(sue);
+    return revient(p) ? `<i class="entrainee arefaire" role="img" aria-label="${T.aRefaire}">${trait(MARQUES.revoir, 28, 3.5)}</i>` : coche(sue, T.termine);
+  }
   const cacheBase = () => seulement(CONTINUER) && etat.porte.endsWith("-cache") && !fini();
   const parDix = () => seulement(COMPTER) && grand();
   const pousse = () => etat.defi?.etat === "cherche" || (enFacons() && !fini()) || (seulement(COMPTER) && M.somme(etat.rangees) < etat.palier) || (([CONSTRUIRE, CONTINUER, PROBLEMES, AJOUTER, ENLEVER, MOITIES, COLONNES, RETRAIT].includes(etat.activite) || (seulement(DIZAINES) && etat.porte === "nombre")) && !fini() && !deTete());
@@ -491,7 +497,7 @@
 
   const cible = (faire, valeur) => `[data-faire="${faire}"]${valeur === undefined ? "" : `[data-valeur="${valeur}"]`}`;
   const lectureClasse = () => [T.classe, ...T.classesDites.map((nom, c) => [nom, cible("classe", c)])];
-  const lectureActivites = () => [T.quoi, ...(carteDuJour() ? [[T.jour.nom, cible("jour")]] : []), ...groupes().map((m) => [T.menus[m], cible("menu", m)]), ...(niveauFini() ? lectureSuite() : [])];
+  const lectureActivites = () => [T.quoi, ...(carteDuJour() ? [[T.jour.nom, cible("jour")]] : []), ...(aRefaire() ? [[`${T.aRefaire} : ${nomARefaire(aRefaire())}`, cible("refaireEtape")]] : []), ...groupes().map((m) => [T.menus[m], cible("menu", m)]), ...(niveauFini() ? lectureSuite() : [])];
   const lectureGroupe = () => [T.menus[etat.menu], ...activites().map((a) => [T.activites[a], cible("activite", a)])];
   const finie = (a) => C.finie(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, a);
   const activites = () => M.activites(etat.palier, etat.menu, etat.classe);
@@ -506,14 +512,17 @@
   // Ces activités n'ont qu'une façon de jouer, sans nom : le choix est entre s'entraîner et l'évaluation.
   const SEULES = ["seul", "grandes"];
   // Le nom d'une porte, en une ou deux parties : « Juste après » + « sans le boulier ».
-  function nomDePorte(p) {
+  function nomDePorte(p, activite = etat.activite) {
     const [base, sans] = p.split("-");
     if (SEULES.includes(base)) return [T.entrainer];
     if (p.startsWith("table-")) return [T.table(sans), ...(p.endsWith("-tete") ? [T.tete] : [])];
-    const nom = titreDePorte(base, etat.activite);
+    const nom = titreDePorte(base, activite);
     if (sans === "tete") return [CACHEES, DOUBLES].includes(etat.activite) ? [T.tete] : [nom, T.tete];
     return sans === "cache" ? [nom, T.cache] : [nom];
   }
+  // « Doigts et dés, Les doigts » ; l'activité seule quand elle n'a qu'une façon de jouer.
+  const nomEtape = ({ activite, porte }) => (activite === FLASH ? T.vitesses[M.portes(etat.classe, activite, etat.palier).indexOf(porte)] : M.portes(etat.classe, activite, etat.palier).length > 1 ? nomDePorte(porte, activite)[0] : "");
+  const nomARefaire = (x) => [T.activites[x.activite], nomEtape(x)].filter(Boolean).join(", ");
   const nomDit = (p) => { const [nom, sans] = nomDePorte(p); return sans ? `${nom}, ${sans.toLowerCase()}` : nom; };
   const nomDesEvaluations = () => (evaluations().length > 1 ? T.evaluations : T.evaluation);
   const nomEvaluation = (e) => T.nomsEvaluation[e.id] ?? nomDit(e.portes[0]);
@@ -878,9 +887,12 @@
     const { porte, dabord } = E.aRevoir(etat.epreuve.bilan);
     commencer(porte, dabord);
   }
+  // Le palier d'après s'ouvre tout seul ; à la fin de la classe, un écran le fête et laisse le choix.
+  const memeClasse = () => N.suite(memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier)?.classe === etat.classe;
   // Suivre le chemin (chemin.js) : une façon de jouer, une évaluation, une autre activité, ou le niveau d'après.
-  function suivre({ menu = etat.menu, activite = etat.activite, porte, evaluer, niveau }) {
-    if (niveau) { if (N.suite(memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier)) FAIRE.passerSuite(); else montrerNiveau(); return; }
+  function suivre({ menu = etat.menu, activite = etat.activite, porte, evaluer, niveau, demain }) {
+    if (demain) { aller("activites"); return; }
+    if (niveau) { if (memeClasse()) FAIRE.passerSuite(); else montrerNiveau(); return; }
     Object.assign(etat, { menu, activite });
     if (evaluer) annoncer(evaluer.id); else FAIRE.versPorte(porte);
   }
@@ -983,6 +995,12 @@
   function feter() {
     minuterie = window.setTimeout(() => { etat.fete = true; dessiner(); if (voixSeule()) ajouterParoles(...lectureFete()); }, 1300);
   }
+  // La grande section : dix premières réponses assez justes, et la coche est gagnée ; elle se garde comme une évaluation réussie.
+  function acquerir(palier, activite) {
+    if (etat.classe === 0) for (const e of C.gagnees(memoire.reponses(), memoire.evaluations(), 0, palier, activite)) memoire.noterEvaluation(e);
+  }
+  const revient = (m) => C.aRevenir(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, m);
+  const aRefaire = () => (niveauFini() ? undefined : C.aRefaire(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier)[0]);
   const contexte = () => ({ c: etat.classe, a: etat.activite, m: etat.porte + (seCache() && etat.sansBoulier ? "-tete" : "") });
   function repondre(valeur, juste) {
     if (!etat.serie || fini() || (etat.flash && etat.flash !== "cache")) return;
@@ -995,7 +1013,7 @@
     if (resultat === "suite" && enColonnes()) { colonneSuivante(); return; }
     if (enColonnes() && resultat === "encore" && serie.essais === essais && !serie.aide) { effacerColonne(); direSeul(T.encore, aidePose()); dessiner(); return; } // mal recopié
     if (resultat === "suite") { etat.ratees = []; direSeul(mot(valeur)); dessiner(); return; }
-    if (!serie.aide && !etat.jour) memoire.noterReponse(serie, contexte(), valeur);
+    if (!serie.aide && !etat.jour) { memoire.noterReponse(serie, contexte(), valeur); acquerir(etat.palier, etat.activite); }
     etat.tape = "";
     if (resultat !== "encore") etat.avis = "";
     if (resultat === "encore") {
@@ -1019,7 +1037,7 @@
       const reponse = dejaEntendu() ? [] : [phrase]; // la coche et le son disent déjà que c'est bon
       if (reussi()) sonner();
       if (resultat === "montre") direSeul(fin || T.montre + phrase);
-      else if (M.estBravo(serie)) direSeul(...reponse, T.bravo, mot(serie.bonnes) + T.bonnes);
+      else if (M.estBravo(serie)) direSeul(...reponse, T.bravo, mot(serie.bonnes) + T.bonnes, ...(revient(contexte().m) ? [T.autreJour] : []));
       else direSeul(...reponse, ...(defiPossible() ? [[T.defiDit(M.pousseesMini(serie.nombre)), cible("essayerDefi")]] : []));
     }
     dessiner();
@@ -1291,13 +1309,14 @@
     const jour = carteDuJour();
     // Proposée en premier, jamais imposée ; une fois faite, elle reste là, avec sa coche.
     const bandeau = jour ? `<button class="bandeau-jour${J.finie(jour) ? " faite" : ""}" data-faire="jour"><strong>${J.connu(jour) ? jour.nombre : "?"}</strong><b>${T.jour.nom}</b>${J.finie(jour) ? `<i class="fait-jour">${trait(COCHE, 26, 4.5)}</i>` : trait(FLECHE_SUITE, 40, 3.5)}</button>` : "";
-    const suite = niveauFini() ? boutonSuite("bandeau-jour bandeau-suite") : "";
+    const x = aRefaire();
+    const suite = niveauFini() ? boutonSuite("bandeau-jour bandeau-suite") : x ? `<button class="bandeau-jour bandeau-suite" data-faire="refaireEtape"><span class="vignette">${dessin(x.activite)}</span><span>${T.aRefaire}<small>${nomEtape(x) || T.activites[x.activite]}</small></span>${trait(FLECHE_SUITE, 36, 3.5)}</button>` : "";
     return `<main class="ecran menu">${suite ? `<div class="bandeaux">${bandeau}${suite}</div>` : bandeau}<div class="onglets">${boutonVoix("direActivites")}${onglets}</div><div class="cartes groupes">${cartes}</div></main>`;
   }
 
   function ecranGroupe() {
     // Une seule case en bleu : d'abord ce que le nombre du jour a montré à retravailler, sinon la prochaine.
-    const suivante = activites().find((a) => J.aRetravailler(memoire.carteDuJour(etat.classe), etat.classe, etat.palier).includes(a)) ?? activites().find((a) => !finie(a));
+    const suivante = activites().find((a) => J.aRetravailler(memoire.carteDuJour(etat.classe), etat.classe, etat.palier).includes(a)) ?? activites().find((a) => C.aJouer(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, a)) ?? activites().find((a) => !finie(a));
     // Une fois l'activité finie, la coche prend la place du numéro ; les autres gardent le leur.
     const pastille = (n, fait) => (fait ? `<span class="numero coche" role="img" aria-label="${T.termine}">${trait(COCHE, 30, 4.5)}</span>` : `<span class="numero">${n}</span>`);
     const cartes = activites().map((a, i) => `<button class="carte${a === suivante ? " prochaine" : finie(a) ? " faite" : ""}" data-faire="activite" data-valeur="${a}">${pastille(i + 1, finie(a))}
@@ -1339,7 +1358,7 @@
     const montrees = choix ? evaluations().map((e) => e.portes[0]) : portes();
     const ouverte = !choix && evaluations().length > 0;
     // Un liseré bleu sur l'étape où reprendre, comme le numéro bleu du menu.
-    const ici = finie(etat.activite) ? {} : C.entree(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite);
+    const ici = !C.aJouer(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite) ? {} : C.entree(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite);
     const reprise = (oui) => (oui ? " ici" : "");
     const cartes = montrees.map((p, i) => {
       let image, nom;
@@ -1366,7 +1385,7 @@
         const [titre, detail] = nomDePorte(p);
         nom = lier(titre) + (detail ? `<small>${detail}</small>` : "");
       }
-      if (!choix) return `<button class="carte${reprise(ici.porte && (ici.porte === p || ici.porte === `${p}-tete`))}" data-faire="porte" data-valeur="${p}">${petiteCoche(C.entrainee(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, p))}${image}<b>${nom}</b></button>`;
+      if (!choix) return `<button class="carte${reprise(ici.porte && (ici.porte === p || ici.porte === `${p}-tete`))}" data-faire="porte" data-valeur="${p}">${marque(p)}${image}<b>${nom}</b></button>`;
       const e = evaluations()[i];
       return `<button class="carte evaluation${E.valide(memoire.evaluations(), e) ? " reussie" : ""}${reprise(ici.evaluer?.id === e.id)}" data-faire="annoncer" data-valeur="${e.id}">${coche(E.valide(memoire.evaluations(), e))}${image}<b>${T.nomsEvaluation[e.id] ?? nom}</b></button>`;
     }).join("") + (ouverte ? `<button class="carte evaluation${valide(etat.activite) ? " reussie" : ""}${reprise(ici.evaluer)}" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image dessin">${feuille(14, valide(etat.activite) ? FEUILLE : A_FAIRE)}</span><b>${nomDesEvaluations()}</b></button>` : "");
@@ -1742,10 +1761,11 @@
   // Le gros bouton de la fin dit où il mène : l'évaluation, la façon de jouer d'après, l'activité d'après. S'il y a
   // eu trop d'erreurs, c'est « Encore ».
   function grosBouton() {
-    const { encore, evaluer, menu, activite, porte, niveau } = versOu();
+    const { encore, evaluer, menu, activite, porte, niveau, demain } = versOu();
     if (encore) return { nom: T.encore, faire: "continuer" };
-    if (niveau) return { nom: T.passer, faire: "versSuite", fini: true };
-    if (menu) return { activite, nom: T.activites[activite], image: `<span class="vignette">${dessin(activite)}</span>`, faire: "versSuite", fini: true };
+    if (niveau) return { nom: memeClasse() ? T.passer : T.continuer, faire: "versSuite", fini: true };
+    if (demain) return { nom: T.termine, faire: "versSuite" };
+    if (menu && activite !== etat.activite) return { activite, nom: T.activites[activite], image: `<span class="vignette">${dessin(activite)}</span>`, faire: "versSuite", fini: true };
     if (evaluer) return { nom: nomDesEvaluations(), image: feuille(5), faire: "versSuite" };
     return { nom: seulement(FLASH) ? T.vitesses[portes().indexOf(porte)] : porte === `${etat.porte}-tete` ? T.tete : nomDit(porte), faire: "versSuite" };
   }
@@ -1755,13 +1775,15 @@
   function fete() {
     const gros = grosBouton();
     const boules = Array.from({ length: 10 }, (_, i) => `<i class="${i < 5 ? "r" : ""}"></i>`).join("");
-    const phrase = seulement(COMPTER) ? T.jusquIci + etat.palier : etat.serie.bonnes + T.bonnes;
+    const phrase = seulement(COMPTER) ? T.jusquIci + etat.palier : etat.serie.bonnes + T.bonnes + (revient(contexte().m) ? `<br>${T.autreJour}` : "");
+    // La grande coche : l'étape est sue (grande section), ou l'activité est finie.
+    const sue = C.parJour({ classe: etat.classe, activite: etat.activite }) ? C.entrainee(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m) : gros.fini;
     // Quand le bouton orange mène déjà à cette autre activité, un seul bouton suffit.
     const autre = autreActivite();
     const changer = gros.activite !== undefined && gros.activite === autre?.activite ? "" : `<button class="action clair" data-faire="changer">${autre ? dessin(autre.activite) : trait(GRILLE, 34, 2.6)}${T.changer}</button>`;
     const encore = gros.faire === "continuer" ? "" : `<button class="action clair" data-faire="continuer">${T.encore}</button>`;
     return `<div class="fete" role="dialog" aria-modal="true" aria-label="${T.bravo}"><div class="carton">
-      <div class="titre">${gros.fini ? `<span class="grande-coche" aria-hidden="true">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${T.bravo}</h1>${boutonVoix("direFete")}</div><div class="boules">${boules}</div><p>${phrase}</p>
+      <div class="titre">${sue ? `<span class="grande-coche" aria-hidden="true">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${T.bravo}</h1>${boutonVoix("direFete")}</div><div class="boules">${boules}</div><p>${phrase}</p>
       <div class="choix"><button class="action suivant principal" data-faire="${gros.faire}">${gros.image ?? ""}${gros.nom}${trait(FLECHE_SUITE, 30, 3.5)}</button></div><div class="choix">${encore}${changer}</div></div></div>`;
   }
 
@@ -1893,6 +1915,7 @@
     porte: (v) => commencer(v),
     evaluations: choisirEvaluation, annoncer, poserQuestion, revoirErreurs, erreurs: () => revoir(0),
     apresEvaluation: () => { if (etat.epreuve.finitNiveau) montrerNiveau(); else suivre(C.apresEvaluation(memoire.reponses(), memoire.evaluations(), etat.epreuve.e)); },
+    refaireEtape: () => { if (aRefaire()) suivre(aRefaire()); else dessiner(); },
     passerSuite: () => { Object.assign(etat, N.suite(memoire.evaluations(), memoire.reponses(), etat.classe, etat.palier)); garder(); aller("activites"); },
     partirAilleurs: () => taire(), // un lien : le navigateur fait le reste
     direNiveau: () => dire(...lectureNiveau()),
@@ -1933,7 +1956,7 @@
     direActivites: () => dire(...lectureActivites()),
     direGroupe: () => dire(...lectureGroupe()),
     direPortes: () => dire(...lecturePortes()),
-    direFete: () => dire(T.bravo, ...lectureFete()),
+    direFete: () => dire(T.bravo, ...(etat.serie && revient(contexte().m) ? [T.autreJour] : []), ...lectureFete()),
     direConsigne: () => { dire(...toutLEnonce()); if (!fini()) lancerClaps(); },
     ecouterClaps: () => { taire(); lancerClaps(); },
     direNombre: () => dire(mot(etat.serie.nombre)),
@@ -2146,8 +2169,9 @@
     if (portes().includes(cachee ? m.replace("-tete", "") : m)) FAIRE.versPorte(m, d.split(".").filter((x) => /^\d+$/.test(x)).map(Number));
   }
 
+  const toutAcquerir = () => { for (const p of M.CLASSES[0].paliers) for (const g of M.groupes(p, 0)) for (const a of M.activites(p, g, 0)) acquerir(p, a); };
   let suivie = false;
-  memoire.demarrer(() => { suivie = memoire.suivie(); reprendreReglages(); if (memoire.voir()) allerVoir(); dessiner(); }, (quoi) => {
+  memoire.demarrer(() => { suivie = memoire.suivie(); reprendreReglages(); toutAcquerir(); if (memoire.voir()) allerVoir(); dessiner(); }, (quoi) => {
     // L'élève se déconnecte : son écran, sa carte et sa question partent avec lui. La page peut revenir par « précédent ».
     const sortie = suivie && !memoire.suivie();
     suivie = memoire.suivie();
@@ -2158,6 +2182,7 @@
       aller("classe");
     }
     if (quoi === "repere") return;
+    toutAcquerir();
     if (etat.ecran === "jour" && !suivreCarte()) aller("activites");
     // Des réponses arrivent d'un autre appareil : le bilan, la carte et le menu les montrent ; un jeu en cours ne bouge pas.
     else if (["jour", "activites", "groupe", "bilan", "detail"].includes(etat.ecran)) dessiner();
