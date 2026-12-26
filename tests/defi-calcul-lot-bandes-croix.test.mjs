@@ -68,6 +68,6 @@ test("droite des relatifs : des croix, plus de ronds (Passer sous zéro, Relatif
 
 test("la page charge les dessins du lot (cache 20261219-6)", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261226-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261226-6/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261226-7`)));
+  assert.match(page, /defi_calcul\.css\?v=20261226-7/);
 });

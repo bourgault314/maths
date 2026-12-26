@@ -137,7 +137,7 @@ test("4 bis. le bilan et « Séance terminée »", () => {
   const fin = corps("renderFinDeSeance");
   assert.ok(fin.includes('tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu"'));
   assert.ok(fin.indexOf('"Mes calculs du jour"') < fin.indexOf("étoiles ont tenu"), "juste après Mes calculs du jour");
-  assert.ok(corps("noterRetour").includes("if (m.tenu > 0) r.tenues = (r.tenues || 0) + 1;"));
+  assert.ok(corps("noterRetour").includes("etoiles[cle] = m.rate || m.perdue ? 0 : m.tenu > 0 ? 2 : 1;"));
   assert.ok(corps("garderRetrouves").includes("tenues: r.tenues || 0"), "gardé dans l'onglet (rechargement)");
 });
 

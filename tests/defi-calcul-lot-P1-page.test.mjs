@@ -196,7 +196,14 @@ test("7. « Séance terminée » en lignes : ✓ Mes calculs du jour (« 9 retro
   assert.ok(ordre.every(i => i > 0));
   // La page compte ce que la séance a retrouvé (un retour réglé, pas raté) et ses ceintures.
   const noter = corps("noterRetour");
-  assert.ok(/if \(m\.regle && !m\.perime && state\.seance\) \{[\s\S]*?r\.total \+= 1;\s*if \(!m\.rate\) r\.justes \+= 1;\s*garderRetrouves\(r\);/.test(noter));
+  // (Une étoile revenue deux fois compte une fois, sa dernière réponse : relecture
+  // de Codex, 26/12/2026. Le bloc de la page est joué ici.)
+  const [bloc] = noter.match(/if \(m\.regle && !m\.perime && state\.seance\) \{[\s\S]*?garderRetrouves\(r\);\s*\}/);
+  const regler = Function("state", "m", "cleDe", "garderRetrouves", bloc);
+  const compter = suite => { const state = {seance: {}}; suite.forEach(m => regler(state, Object.assign({module: "A1", niveau: 1, regle: true}, m), (id, n) => `${id}-${n}`, () => {})); const {justes, total, tenues = 0} = state.seance.retrouves; return [justes, total, tenues]; };
+  assert.deepEqual(compter([{}, {niveau: 2, rate: true}, {niveau: 3, tenu: 7}]), [2, 3, 1]);
+  assert.deepEqual(compter([{tenu: 7}, {rate: true, perdue: true}]), [0, 1, 0], "juste, puis perdue : elle n'a pas tenu");
+  assert.deepEqual(compter([{rate: true}, {}]), [1, 1, 0]);
   assert.ok(corps("finish").includes("noterCeintures(gagnees);"));
   // (Correctif P1 : le compte repris dans l'onglet après un rechargement.)
   assert.ok(corps("nouvelleSeance").includes("retrouves: retrouvesGardes(), ceintures: []"));
@@ -303,9 +310,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261226-6">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261226-6"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261226-6"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261226-7">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261226-7"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261226-7"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }
