@@ -140,6 +140,7 @@
   // Une vraie tige : dix billes, n à gauche, les autres à droite.
   const vraieRangee = (n, y, pas, large, envers = false) => `<path d="M0 ${y}h${large}" stroke="#7d8c9b" stroke-width="${pas / 7}"/>${Array.from({ length: 10 }, (_, k) => `<circle cx="${k < n ? (k + 0.5) * pas : large - (9.5 - k) * pas}" cy="${y}" r="${pas / 2 - 0.2}" fill="${k < 5 !== envers ? "#d63a3a" : "#fff"}" stroke="${k < 5 !== envers ? "#9c1f1f" : "#7d8c9b"}" stroke-width=".7"/>`).join("")}`;
   // Une tige a toujours dix billes ; quand un dessin n'en montre que quelques-unes, elles n'ont pas de tige.
+  // Jamais deux ronds l'un sur l'autre à côté d'un trait ou d'une barre : la silhouette prête à rire (Gwenaël, 26/12/2026).
   const DESSINS = [
     `${rond(9, 24)}${rond(20, 24)}${rond(38, 24)}`,
     `${rond(8, 24)}${rond(18, 24)}${rond(28, 24)}<path d="M43 36H31M35 31l-5 5 5 5"/>`,
@@ -155,12 +156,12 @@
     `<path d="M6 8h36v24H24l-8 9v-9H6z" fill="#fff"/>${rond(15, 20, 4)}${rond(24.500, 20, 4)}<text x="34" y="25.5" text-anchor="middle" font-size="15" font-weight="700" fill="#16304f" stroke="none">?</text>`,
     '<path d="M16 40C10 24 20 8 30 10c9 2 6 16-14 30h20" stroke="#a9c6dc" stroke-width="7"/><path d="M18 17c4-7 9-8 12-7" stroke="#0a8f8a" stroke-width="5"/><circle cx="18" cy="17" r="4.500" fill="#f58220" stroke="none"/>',
     `${rond(9, 15)}${rond(19, 15)}${rond(29, 15)}${rond(9, 33)}${rond(19, 33)}${rond(29, 33)}`,
-    `<rect x="4" y="8" width="9" height="32" rx="4" fill="#d63a3a" stroke="#9c1f1f"/><rect x="17" y="8" width="9" height="32" rx="4" fill="#d63a3a" stroke="#9c1f1f"/>${rond(37, 14)}${rond(37, 27)}`,
+    `${[10, 24].map((y) => `<rect x="1.4" y="${y - 5.4}" width="45.2" height="10.8" rx="5.4" fill="#fff" stroke="#f58220" stroke-width="2"/><g transform="translate(3.5 0)">${vraieRangee(10, y, 4.1, 41)}</g>`).join("")}${rond(8, 39, 4)}${rond(18, 39, 4)}${rond(28, 39, 4)}`,
     '<path d="M18 12L5 24l13 12M30 12l13 12-13 12"/>',
     '<path d="M7 40V31h8v9zM20 40V21h8v19zM33 40V9h8v31z" fill="#f9c23c"/>',
     '<path d="M3 32h42M6 26v12M15 28v8M24 26v12M33 28v8M42 26v12"/><path d="M33 7v13M28 15l5 6 5-6" stroke="#f58220"/>',
-    `${rond(9, 14)}${rond(9, 34)}<path d="M31 12v24M19 24h24" stroke="#0a8f8a" stroke-width="5"/>`,
-    `${rond(9, 14)}${rond(9, 34)}<path d="M19 24h24" stroke="#0a8f8a" stroke-width="5"/>`,
+    `${rond(7, 12, 4.6)}${rond(17, 12, 4.6)}${rond(27, 12, 4.6)}${rond(41, 12, 4.6)}<path d="M24 24v18M15 33h18" stroke="#0a8f8a" stroke-width="5"/>`,
+    `${rond(7, 12, 4.6)}${rond(17, 12, 4.6)}${rond(27, 12, 4.6)}<circle cx="41" cy="12" r="4.6" fill="#fff" stroke="#7d8c9b" stroke-width="1.6" stroke-dasharray="2.4 2.6"/><path d="M15 33h18" stroke="#0a8f8a" stroke-width="5"/>`,
     `${rond(10, 14)}${rond(10, 26)}${rond(10, 38)}${rond(38, 14)}${rond(38, 26)}${rond(38, 38)}<path d="M24 5v38" stroke-dasharray="5 5"/>`,
     `${[12, 24, 36].map((y) => [7, 16, 25].map((x) => rond(x, y, 4)).join("")).join("")}<path d="M34 19l10 10M44 19L34 29" stroke="#0a8f8a" stroke-width="4"/>`,
     `${[8, 20, 32].map((x) => rond(x, 16) + rond(x, 32)).join("")}${rond(43, 16)}`,
@@ -1303,8 +1304,13 @@
           plus: tete ? "7 &gt; 4" : comparaison(0), moins: tete ? "4 &lt; 7" : comparaison(1), billes: seulement(DOUBLES) ? (tete ? "3 + 3" : grandDessin(DOUBLES)) : tete ? "7 + ?" : grandDessin(seulement(MANUSCRIT) ? COMPTER : CACHEES),
           cinq: depart(5, sans), dix: depart(10, sans), dizaines: dizaines ? depart(dizaines, sans) : "10 20 ?",
           ecoute: `<span class="un30">1 2 3… 30</span>`, suite: "4 5 ?", rebours: "6 5 ?", deux: "2 4 ?",
+<<<<<<< HEAD
           bille: `<svg style="width:17rem;height:9rem" viewBox="0 0 74 36" aria-hidden="true">${[6, 16, 26, 36, 46, 56, 66].map((x) => rond(x, 10) + (x < 40 ? rond(x, 26) : "")).join("")}<circle cx="36" cy="26" r="7.5" fill="none" stroke="#f58220" stroke-width="2.6"/></svg>`, gauche: file(1), droite: file(2), place: file(3), ajoute: mouvement(true), enleve: mouvement(false), partage: `<svg style="width:16rem;height:9rem" viewBox="0 0 54 30" aria-hidden="true">${[0, 30].map((x) => `<g transform="translate(${x})">${rond(7, 8)}${rond(17, 8)}${rond(12, 18)}<path d="M2 26h20" stroke="#16304f" stroke-width="2.4" stroke-linecap="round"/></g>`).join("")}</svg>` }[base];
         image = `<span class="image ${{ oreille: "oreille", chiffres: "chiffre" }[p] || (typeof face === "string" && !face.includes("<") && face.length > 4 ? "long" : /^<svg.*<\/svg>$/s.test(face) && face.split("<svg").length === 2 ? "dessin" : "")}">${face}</span>`;
+=======
+          bille: `<svg style="width:17rem;height:9rem" viewBox="0 0 74 36" aria-hidden="true">${[6, 16, 26, 36, 46, 56, 66].map((x) => rond(x, 10) + (x < 40 ? rond(x, 26) : "")).join("")}<circle cx="36" cy="26" r="7.5" fill="none" stroke="#f58220" stroke-width="2.6"/></svg>`, gauche: file(1), droite: file(2), place: file(3), ajoute: mouvement(true), enleve: mouvement(false), partage: `<span style="display:flex;gap:2rem">${[0, 1].map(() => `<svg style="width:7rem;height:9rem" viewBox="0 0 24 30" aria-hidden="true">${rond(7, 7)}${rond(17, 7)}${rond(7, 17)}${rond(17, 17)}<path d="M2 26h20" stroke="#16304f" stroke-width="2.4" stroke-linecap="round"/></svg>`).join("")}</span>` }[base];
+        image = `<span class="image ${{ oreille: "oreille", chiffres: "chiffre" }[p] || (typeof face === "string" && !face.includes("<") && face.length > 4 ? "long" : "")}">${face}</span>`;
+>>>>>>> origin/main
         const [titre, detail] = nomDePorte(p);
         nom = lier(titre) + (detail ? `<small>${detail}</small>` : "");
       }
