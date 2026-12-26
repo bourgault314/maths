@@ -504,7 +504,7 @@ test("les mains : chaque façon de lever les doigts a son dessin, avec un pli pa
   assert.equal(new Set(dessins.values()).size, 10);
   for (const [doigts, svg] of dessins) {
     assert.doesNotMatch(svg, /undefined|NaN/);
-    assert.equal(svg.match(/q\d+ \d+ \d+ \d+"/g)?.length ?? 0, doigts.split(",").filter((d) => d !== "0").length, doigts);
+    assert.equal(svg.match(/q\d+ \d+ \d+ -?\d+"/g)?.length ?? 0, doigts.split(",").filter((d) => d !== "0").length, doigts);
   }
 });
 
