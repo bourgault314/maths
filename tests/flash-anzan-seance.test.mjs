@@ -2011,6 +2011,24 @@ test("Colonne, la feuille du 1er dan : 30 colonnes en 4 min ; dix justes suffise
   assert.deepEqual(caseDe(p).seances["1"].slice(1, 10), ["grade", "plusmoins", 4, 8, 10, 234, 30, 12, 10]);
 });
 
+test("la fiche de la feuille des dan dit qu'on n'a pas à la finir (au 10e dan : une seule erreur permise) ; les autres étapes n'en disent rien", () => {
+  const p = ouvrirGradesColonne(caseEtapes(0, 65));
+  const ouvrir = (grade, numero) => {
+    p.$("grades-liste").querySelector(`[data-grade="${grade}"]`).click();
+    p.$("fiche-etapes").querySelector(`[data-etape="${numero}"]`).click();
+    return [p.$("fiche-conseil").hidden, p.$("fiche-conseil").textContent.replace(/\u00a0/g, " ")];
+  };
+  assert.deepEqual(ouvrir(51, 231), [true, ""]);
+  p.$("fiche-etapes").querySelector('[data-etape="234"]').click();
+  assert.equal(p.$("fiche-conseil").hidden, false);
+  assert.equal(p.$("fiche-conseil").textContent.replace(/\u00a0/g, " "), "C’est normal de ne pas finir : 10 colonnes justes suffisent, même si le temps s’arrête avant la fin.");
+  p.$("fiche-etapes").querySelector('[data-etape="233"]').click();
+  assert.equal(p.$("fiche-conseil").hidden, true);
+  const q = ouvrirGradesColonne(caseEtapes(0, 65));
+  q.$("grades-liste").querySelector('[data-grade="60"]').click();
+  assert.equal(q.$("fiche-conseil").textContent.replace(/\u00a0/g, " "), "Ici, il faut presque toute la feuille : une seule erreur permise.");
+});
+
 test("Colonne, la feuille du 1er dan à 9 justes : rien ne s'ouvre", () => {
   const t = tirages();
   const p = ouvrirGradesColonne(caseEtapes(0, 33));
