@@ -69,3 +69,18 @@ du Flash sont donc décalés d'un rang, à partir de là, par rapport au barème
   Les codes F13 et suivants sont décalés par rapport à l'ancienne grille ; les
   parcours déjà enregistrés sont convertis (RANGS_VERSION_1 de
   `flash_anzan_parcours.js`).
+- **Les dan de la Colonne (26/12/2026).** 40 étapes de plus (26 → 66).
+  *Quatre chez les kyu* : au 6e et au 5e kyu, cinq nombres de largeurs mêlées
+  (un de 2 chiffres et quatre d'un chiffre ; trois et deux) — la fédération y
+  demande 5 nombres et 6 puis 8 chiffres en tout, que nos étapes à 2 et
+  3 nombres ne travaillaient pas ; au 3e et au 2e kyu, le chrono de 4 minutes
+  qui n'existait qu'au 1er kyu. *Les dan* : la dernière étape de chacun est la
+  feuille de l'épreuve japonaise, 30 colonnes de 10 nombres en 4 minutes
+  (10 à 4 chiffres, 10 à 6, 10 à 8). Le barème révisé demandait 24 sur 30 à
+  partir d'un format qui changeait ; on a gardé la vraie feuille et ses scores
+  (10, 12, 14, 16, 18, 20, 22, 24, 26, 29 justes). La feuille et ses 4 minutes
+  ont été lues sur shuzan.jp ; la table des scores par dan vient de Kani Math,
+  qui cite la fédération : nous ne l'avons pas retrouvée sur le site japonais.
+  Avant la feuille, des étapes de 10 calculs montent en largeur puis en
+  vitesse, jamais plus vite (à 8 % près) que ce que demande la feuille du même
+  dan. Dans chaque dizaine : 6 additions, 4 calculs avec 4 nombres enlevés.

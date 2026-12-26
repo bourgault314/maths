@@ -53,7 +53,7 @@ const seanceV1 = (mode, ancienNumero, faits, score, id, ordre, jour = "2026-11-2
 // ------------------------------------------------------------- la table
 
 test("la table : 65 anciens rangs, chacun vers un nouveau, toujours en montant ; 14 rangs neufs, les marches ; le numéro suit le rang", () => {
-  assert.equal(PARCOURS.VERSION, 2);
+  assert.equal(PARCOURS.VERSION, 3);
   assert.equal(R.length, 65);
   assert.equal(PARCOURS.NB_ETAPES_FLASH_VERSION_1, 65);
   assert.deepEqual([R[0], R[64]], [1, 79], "le 20e kyu reste la 1re étape, le 20e dan la dernière");
@@ -76,7 +76,7 @@ test("chaque ancien rang (0 … 65) : rien de validé n'est enlevé, rien n'est 
   for (let r = 0; r <= 65; r += 1) {
     const p = PARCOURS.normaliser(v1(r ? {etapeFlash: r} : {}));
     const nouveau = r ? R[r - 1] : 0;
-    assert.equal(p.version, 2);
+    assert.equal(p.version, 3);
     assert.equal(PARCOURS.etapeReussie(p, false), nouveau, `ancien rang ${r}`);
     // Les cartes : le plus haut grade gagné ne bouge pas.
     assert.equal(PARCOURS.gradeReussi(p), ancienGradeGagne(r), `ancien rang ${r} : le grade gagné`);
@@ -94,11 +94,11 @@ test("chaque ancien rang (0 … 65) : rien de validé n'est enlevé, rien n'est 
       assert.equal(i + 1 <= nouveau, apres <= r, `${e.code} : réussie si et seulement si l'ancienne étape qui la suit l'était`);
     });
   }
-  // La Colonne ne bouge pas.
-  for (let c = 0; c <= 26; c += 1) assert.equal(PARCOURS.etapeReussie(PARCOURS.normaliser(v1(c ? {etapeColonne: c} : {})), true), c);
+  // La Colonne suit la table de la version 2 (tests/flash-anzan-version-3.test.mjs).
+  for (let c = 0; c <= 26; c += 1) assert.equal(PARCOURS.etapeReussie(PARCOURS.normaliser(v1(c ? {etapeColonne: c} : {})), true), PARCOURS.rangColonneDepuisVersion2(c));
 });
 
-test("une version 2 n'est jamais convertie : ni deux fois, ni par erreur — seul l'entier 1 l'est (relecture Codex du 29/11/2026)", () => {
+test("une version d'après n'est jamais convertie deux fois au Flash : ni deux fois, ni par erreur — seul l'entier 1 l'est (relecture Codex du 29/11/2026)", () => {
   const p = PARCOURS.normaliser(v1({etapeFlash: 21}));
   assert.equal(p.etapeFlash, 22);
   assert.equal(json(PARCOURS.normaliser(p)), json(p), "relue, rien ne bouge");
@@ -106,13 +106,13 @@ test("une version 2 n'est jamais convertie : ni deux fois, ni par erreur — seu
   assert.equal(json(PARCOURS.fusionner(p, p)), json(p), "fusionnée avec elle-même, rien ne bouge");
   // Le moteur de la version 1 a toujours écrit « version: 1 » : c'est le seul cas converti. Une copie de la version 2 dont
   // la version est abîmée (« 2 » en texte, absente, 0, 1,5…) ne gagne pas d'étape.
-  for (const version of [2, "2", undefined, null, 0, 1.5, "1", 3, 999]) {
+  for (const version of [2, 3, "2", undefined, null, 0, 1.5, "1", "3", 999]) {
     const copie = {...p, version};
     if (version === undefined) delete copie.version;
     assert.equal(PARCOURS.normaliser(copie).etapeFlash, 22, `version ${json(version)} : lue sur la grille d'aujourd'hui, pas convertie`);
   }
   assert.equal(PARCOURS.normaliser({...v1({etapeFlash: 21}), version: 1}).etapeFlash, 22, "l'entier 1 : converti");
-  assert.equal(PARCOURS.creer().version, 2);
+  assert.equal(PARCOURS.creer().version, 3);
 });
 
 // ------------------------------------------------------------- la case de Rania
@@ -121,7 +121,7 @@ test("le parcours de Rania écrit par le vrai moteur de la version 1 : ses grade
   assert.equal(RANIA.version, 1);
   assert.deepEqual([RANIA.etapeFlash, RANIA.etapeColonne], [21, 1]);
   const p = PARCOURS.normaliser(RANIA);
-  assert.deepEqual([p.version, p.etapeFlash, p.etapeColonne], [2, 22, 1]);
+  assert.deepEqual([p.version, p.etapeFlash, p.etapeColonne], [3, 22, 1]);
   assert.equal(PARCOURS.gradeReussi(p), 10, "11e kyu gagné, comme avant");
   assert.equal(PARCOURS.texteEnCours(p, false), "10e kyu · étape 1 sur 3", "elle en est là où elle en était");
   // Ses cartes : les dix premières.
@@ -297,14 +297,14 @@ test("la case de l'appareil : l'ancienne clé est lue sans être touchée ; à c
   const lu = PARCOURS.charger(st, "");
   assert.equal(lu.etapeFlash, 22);
   assert.equal(st.getItem("mathsgo-anzan-parcours"), json(RANIA), "lire n'écrit rien (l'élève venu de son espace lit sans déplacer)");
-  assert.equal(st.getItem("mathsgo-anzan-parcours_v2"), null);
+  assert.equal(st.getItem("mathsgo-anzan-parcours_v3"), null);
   // Un onglet resté sur l'ancien moteur écrit encore l'ancienne case entre la lecture et l'écriture : rien ne se perd.
   const ancienne = JSON.parse(json(RANIA));
   ancienne.seances["99"] = seanceV1("grade", 122, 10, 9, 700001, ordreMax(ancienne) + 1, "2026-11-29");
   st.setItem("mathsgo-anzan-parcours", json(ancienne));
   const range = PARCOURS.sauver(st, lu, "");
-  assert.deepEqual([range.version, range.etapeFlash], [2, 23], "sauver rend ce qu'il a rangé : la fusion, le passage d'avant converti");
-  assert.equal(json(JSON.parse(st.getItem("mathsgo-anzan-parcours_v2"))), json(range));
+  assert.deepEqual([range.version, range.etapeFlash], [3, 23], "sauver rend ce qu'il a rangé : la fusion, le passage d'avant converti");
+  assert.equal(json(JSON.parse(st.getItem("mathsgo-anzan-parcours_v3"))), json(range));
   assert.ok(Object.values(range.seances).some(s => s[10] === 700001 && s[6] === 123));
   assert.equal(st.getItem("mathsgo-anzan-parcours"), json(ancienne), "l'ancienne case reste : on ne la retire pas (pas de verrou entre deux onglets)");
   // L'écriture de l'onglet d'avant tombe JUSTE APRÈS l'écriture neuve (la fenêtre que Codex a ouverte) : elle n'est pas
@@ -323,7 +323,7 @@ test("la case de l'appareil : l'ancienne clé est lue sans être touchée ; à c
 test("la case de l'appareil : une époque abîmée dans l'ancienne case (1 000 001) ne vide pas la case saine ; une époque plus basse (avant une restauration) perd en bloc", () => {
   const st = memoire();
   const saine = {...PARCOURS.normaliser(RANIA), epoque: 1};
-  st.setItem("mathsgo-anzan-parcours_v2", json(saine));
+  st.setItem("mathsgo-anzan-parcours_v3", json(saine));
   st.setItem("mathsgo-anzan-parcours", json({version: 1, epoque: 1000001, reglages: {}, seances: {}}));
   const lu = PARCOURS.charger(st, "");
   assert.deepEqual([lu.epoque, lu.etapeFlash, Object.keys(lu.seances).length], [1, 22, Object.keys(RANIA.seances).length], "rien de la case saine ne part");
@@ -337,7 +337,7 @@ test("la case de l'appareil : une époque abîmée dans l'ancienne case (1 000 0
 
 test("la case de l'appareil : c'est la CLÉ qui dit la version — la nouvelle case n'est jamais convertie, l'ancienne toujours", () => {
   const st = memoire();
-  st.setItem("mathsgo-anzan-parcours_v2", json({...PARCOURS.pourServeur(PARCOURS.normaliser(RANIA)), version: 1}));
+  st.setItem("mathsgo-anzan-parcours_v3", json({...PARCOURS.pourServeur(PARCOURS.normaliser(RANIA)), version: 1}));
   assert.equal(PARCOURS.charger(st, "").etapeFlash, 22, "une version 1 écrite dans la nouvelle case (impossible, ou abîmée) n'est pas convertie une 2e fois");
   const st2 = memoire();
   st2.setItem("mathsgo-anzan-parcours", json({...RANIA, version: 2}));
@@ -349,7 +349,7 @@ test("la case de l'appareil : c'est la CLÉ qui dit la version — la nouvelle c
     "le motif des mémoires est resté celui de l'ancien moteur");
   const motif = new RegExp("^mathsgo-anzan-[a-z0-9-]+:([0-9a-f]{" + PARCOURS.LONGUEUR_EMPREINTE + "})$");
   const empreinte = "0".repeat(PARCOURS.LONGUEUR_EMPREINTE);
-  assert.equal(motif.test(`mathsgo-anzan-parcours_v2:${empreinte}`), false);
+  assert.equal(motif.test(`mathsgo-anzan-parcours_v3:${empreinte}`), false);
   assert.equal(motif.test(`mathsgo-anzan-parcours:${empreinte}`), true, "(l'ancienne clé, elle, l'était)");
   assert.equal(motif.test(`mathsgo-anzan-parcours-v2:${empreinte}`), true, "(la clé du premier lot l'aurait été)");
 });
@@ -357,10 +357,10 @@ test("la case de l'appareil : c'est la CLÉ qui dit la version — la nouvelle c
 test("« Effacer mon historique » : une case vide d'une époque plus haute ; un onglet resté sur l'ancien moteur qui réécrit ensuite toute son ancienne case ne fait rien revenir", () => {
   const st = memoire();
   st.setItem("mathsgo-anzan-parcours", json(RANIA));
-  st.setItem("mathsgo-anzan-parcours_v2", json(PARCOURS.sauver(memoire(), PARCOURS.normaliser(RANIA), "")));
+  st.setItem("mathsgo-anzan-parcours_v3", json(PARCOURS.sauver(memoire(), PARCOURS.normaliser(RANIA), "")));
   assert.equal(PARCOURS.effacer(st, ""), true);
   assert.equal(st.getItem("mathsgo-anzan-parcours"), null, "l'ancienne case est retirée");
-  assert.deepEqual(JSON.parse(st.getItem("mathsgo-anzan-parcours_v2")), {version: 2, epoque: 1, reglages: {}, seances: {}});
+  assert.deepEqual(JSON.parse(st.getItem("mathsgo-anzan-parcours_v3")), {version: 3, epoque: 1, reglages: {}, seances: {}});
   assert.equal(PARCOURS.estVide(PARCOURS.charger(st, "")), true);
   // L'onglet d'avant, au 9e calcul d'une étape, écrit son 10e calcul : toute son ancienne case revient sous l'ancienne clé.
   const relance = JSON.parse(json(RANIA));
@@ -386,7 +386,7 @@ test("la case d'un code : la même chose sous l'empreinte du code ; lire n'écri
   const vieille = PARCOURS.cleStockage("ABCDEF", st, PARCOURS.CLE_STOCKAGE_VERSION_1);
   const neuve = PARCOURS.cleStockage("ABCDEF", st);
   assert.match(vieille, /^mathsgo-anzan-parcours:[0-9a-f]+$/);
-  assert.match(neuve, /^mathsgo-anzan-parcours_v2:[0-9a-f]+$/);
+  assert.match(neuve, /^mathsgo-anzan-parcours_v3:[0-9a-f]+$/);
   assert.equal(vieille.split(":")[1], neuve.split(":")[1], "la même empreinte");
   st.setItem(vieille, json(RANIA));
   assert.equal(PARCOURS.charger(st, "ABCDEF").etapeFlash, 22);
@@ -405,7 +405,7 @@ test("la case d'un code : la même chose sous l'empreinte du code ; lire n'écri
 
 // ------------------------------------------------------------- une page d'avant qui reçoit un fichier d'aujourd'hui
 
-test("cache mixte : une page d'avant les marches (?v= plus ancien que 20261128) qui reçoit un fichier d'aujourd'hui le voit refuser de se charger ; la page du jour, la page prof et Node le chargent", async () => {
+test("cache mixte : une page d'avant les dan de la Colonne (?v= plus ancien que 20261226) qui reçoit un fichier d'aujourd'hui le voit refuser de se charger ; la page du jour, la page prof et Node le chargent", async () => {
   const vm = await import("node:vm");
   const fichiers = ["flash_anzan_core.js", "flash_anzan_parcours.js", "flash_anzan_suivi.js"];
   const charger = (fichier, src) => {
@@ -417,11 +417,11 @@ test("cache mixte : une page d'avant les marches (?v= plus ancien que 20261128) 
     return ctx;
   };
   for (const fichier of fichiers) {
-    for (const ancienne of ["20261123-1", "20261122-1", "20261111-2", "20261127-9"]) {
-      assert.throws(() => charger(fichier, `https://mathsgo.re/outils/calcul_mental/${fichier}?v=${ancienne}`), /page d'avant les marches/,
+    for (const ancienne of ["20261123-1", "20261122-1", "20261111-2", "20261129-1", "20261225-9"]) {
+      assert.throws(() => charger(fichier, `https://mathsgo.re/outils/calcul_mental/${fichier}?v=${ancienne}`), /page d'avant les dan/,
         `${fichier} appelé par une page d'avant (?v=${ancienne})`);
     }
-    for (const bonne of [`?v=20261129-1`, `?v=20261128-1`, `?v=20270101-3`, `?v=0a1b2c3d4e`, `?v=2026112312`, ""]) {
+    for (const bonne of [`?v=20261226-1`, `?v=20270101-3`, `?v=0a1b2c3d4e`, `?v=2026112312`, ""]) {
       assert.doesNotThrow(() => charger(fichier, `https://suivi.mathsgo.re/prof/${fichier}${bonne}`), `${fichier}${bonne}`);
     }
     assert.doesNotThrow(() => charger(fichier, null), `${fichier} sans document`);
@@ -430,7 +430,7 @@ test("cache mixte : une page d'avant les marches (?v= plus ancien que 20261128) 
   const page = readFileSync(new URL("../outils/calcul_mental/flash_anzan.html", import.meta.url), "utf8");
   for (const fichier of fichiers) {
     const v = new RegExp(`${fichier.replace(".", "\\.")}\\?v=(\\d{8})-\\d+`).exec(page);
-    assert.ok(v && v[1] >= "20261128", `${fichier} : la page l'appelle par une adresse d'après les marches`);
+    assert.ok(v && v[1] >= "20261226", `${fichier} : la page l'appelle par une adresse d'après les dan`);
   }
 });
 
@@ -448,7 +448,7 @@ function client(st, {distant = null, aJour = true} = {}) {
     if (/eleve\.php$/.test(url)) return reponse({ok: true, prenom: "Rania", classe: "405"});
     if (corps.lire) {
       serveur.lectures.push(corps);
-      const annonce = aJour ? {version_min: 2} : {};
+      const annonce = aJour ? {version_min: 3} : {};
       return reponse(serveur.distant ? {ok: true, existe: true, parcours: serveur.distant, revision: serveur.revision, ...annonce} : {ok: true, existe: false, revision: 0, ...annonce});
     }
     serveur.envois.push(corps);
@@ -478,11 +478,11 @@ test("serveur d'avant le FTP (site publié trop tôt) : la page lit, voit qu'il 
   const b = client(st2, {distant: RANIA});
   await b.c.demarrer();
   await attendre(20);
-  assert.deepEqual(b.serveur.lectures.map(l => l.version), [2]);
+  assert.deepEqual(b.serveur.lectures.map(l => l.version), [3]);
   entrainement(b.c, 123);
   await attendre(900);
   assert.equal(b.serveur.envois.length, 1);
-  assert.equal(b.serveur.envois[0].parcours.version, 2);
+  assert.equal(b.serveur.envois[0].parcours.version, 3);
 });
 
 test("hors ligne au démarrage puis le réseau revient : l'envoi relit d'abord le serveur (il doit être à jour), puis part", async () => {
@@ -497,7 +497,7 @@ test("hors ligne au démarrage puis le réseau revient : l'envoi relit d'abord l
     const corps = JSON.parse(options.body);
     if (/eleve\.php$/.test(url)) return reponse(200, {ok: true, prenom: "Rania", classe: "405"});
     if (enPanne) return Promise.resolve({status: 0, json: () => Promise.reject(new Error("réseau")), headers: {get: () => null}});
-    if (corps.lire) { lectures.push(corps); return reponse(200, {ok: true, existe: true, parcours: RANIA, revision: 5, version_min: 2}); }
+    if (corps.lire) { lectures.push(corps); return reponse(200, {ok: true, existe: true, parcours: RANIA, revision: 5, version_min: 3}); }
     envois.push(corps);
     return reponse(200, {ok: true, revision: 6});
   };
@@ -512,7 +512,7 @@ test("hors ligne au démarrage puis le réseau revient : l'envoi relit d'abord l
   await attendre(2500);
   assert.ok(lectures.length >= 1, "le serveur a été relu avant d'envoyer");
   assert.equal(envois.length, 1, "puis l'envoi est parti");
-  assert.deepEqual([envois[0].parcours.version, envois[0].parcours.etapeFlash], [2, 22], "la case de Rania convertie, avec l'entraînement");
+  assert.deepEqual([envois[0].parcours.version, envois[0].parcours.etapeFlash], [3, 22], "la case de Rania convertie, avec l'entraînement");
   assert.equal(PARCOURS.historique(envois[0].parcours).length, Object.keys(RANIA.seances).length + 1);
 });
 
