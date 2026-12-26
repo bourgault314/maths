@@ -1712,6 +1712,10 @@
       cursor: pointer;
     }
     .stick-help-button[aria-expanded="true"] { color: #075b55; background: #e7f8f5; }
+    /* « Voir la bande » (26/12/2026) : l'échelle de l'écran se mesure AVEC la
+       place de la bande, même fermée. L'ouvrir ne pousse plus « Valider » sous
+       le bas de l'écran, et rien ne change de taille au clic. */
+    .mesure-cadre .question.stick-trace .learn-sequence:not(:has(.number-stick)) { padding-bottom: 73px; }
     .question.stick-trace .number-stick {
       width: min(100%, 720px);
       --bande-etiquette: 15px; --bande-part: 20px; --bande-trait: 4px; --bande-valeur: 22px;

@@ -538,6 +538,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      réglages de l'appli pour la classe. Rien n'est enregistré avant
      « Enregistrer ». */
   dialog.regler { max-width: 600px; }
+  /* Le message s'allonge avec le nombre d'élèves : il passe à la ligne, les deux boutons ne bougent pas. */
+  .regler .fenetre-pied { flex-wrap: nowrap; }
+  .regler .fenetre-pied .message { flex: 1 1 0; min-width: 0; max-width: none; }
+  .regler .fenetre-pied button { flex: none; }
+  @media (max-width: 560px) {
+    .regler .fenetre-pied { flex-wrap: wrap; }
+    .regler .fenetre-pied .message { flex-basis: 100%; }
+    .regler .fenetre-pied button { flex: 1 1 0; }
+  }
   .regler h3 { margin: 18px 0 2px; font-size: 16px; color: var(--ink); }
   .regler .aide { margin: 0 0 8px; color: var(--muted); font-size: var(--texte-secondaire); }
   .regler .case-a-cocher { display: flex; align-items: center; gap: 10px; min-height: var(--cible); margin: 0;
@@ -4459,7 +4468,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
       // Mon boulier : les réponses justes du premier coup, les questions, les jours.
       if (tri.colonne === "b-justes") return eleve.lu.commence ? eleve.lu.justes : -1;
-      if (tri.colonne === "b-bloque") return eleve.lu.commence ? (eleve.lu.page ? eleve.lu.page.aReprendre : 0) : -1;
+      if (tri.colonne === "b-bloque") return eleve.lu.commence ? (eleve.lu.page ? eleve.lu.page.aReprendre + eleve.lu.page.revoir.length : 0) : -1;
       if (tri.colonne === "b-jours") return eleve.lu.commence ? eleve.lu.jours : -1;
       if (tri.colonne === "date" && appliAffichee === "mon-boulier") return eleve.lu.dernier || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
@@ -4928,7 +4937,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       image.alt = "";
       const textes = el("span");
       textes.append(el("b", "", nomPourLEleve(cle)),
-        el("small", "", ouverte ? `${texteSeance(cle)}${part ? ` · ouverte à ${texteDeLaPart(part)}` : ""}` : `Pas ouverte à la ${classe.libelle}`));
+        el("small", "", ouverte ? `${texteSeance(cle)}${part ? ` · ouverte à ${texteDeLaPart(part)}` : ""}` : `Pas ouverte à ${laClasse(classe.libelle)}`));
       label.append(coche, image, textes);
       ligne.append(label);
       choix.append(ligne);
@@ -5040,7 +5049,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         if (!memeListe(jourDeLaClasse(), ecrite)) classe.jour = ecrite;
         reglageEnCours = false;
         poserJourClasse(true);
-        messager("message-jour", `Enregistré pour la ${libelle}.`, "ok");
+        messager("message-jour", `Enregistré pour ${laClasse(libelle)}.`, "ok");
         return;
       }
       if (erreur.statut === 409) {
@@ -5070,7 +5079,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       reglageEnCours = false;
       if (relu && memeListe(jourDeLaClasse(), voulue) && (!changeSoley || ouvertureDeLaClasse() === b.soley)) {
         poserJourClasse(true);
-        messager("message-jour", `Enregistré pour la ${libelle}.`, "ok");
+        messager("message-jour", `Enregistré pour ${laClasse(libelle)}.`, "ok");
       } else if (relu) {
         poserJourClasse(true);
         messager("message-jour", "Pas enregistré : le serveur ne répond pas. La carte montre ce qui est en place : réessaie.", "erreur");
@@ -5361,7 +5370,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const total = liste.length;
     const deLaClasse = ch => parLaClasse("cours") && c.chapitres.has(ch.id);
     const quiVoit = ch => (deLaClasse(ch) ? liste : liste.filter(eleve => chapitresVusPar(eleve).has(ch.id)));
-    panneau.append(el("h2", "", `Ce que voient les élèves de la ${classe.libelle}`));
+    panneau.append(el("h2", "", `Ce que voient les élèves de ${laClasse(classe.libelle)}`));
     if (total) {
       const lundi = lundiDuJour(aujourdhuiSuivi());
       const semaine = liste.filter(eleve => ouvertesDeLEleve(eleve).some(id => {
@@ -5674,11 +5683,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     corps.append(el("h3", "", b.classeOuverte ? "En plus pour quelques élèves" : "Ou seulement pour quelques élèves"));
     if (!COURS.some(ch => ch.niveau === niveau)) return;
     if (!fermes.length) {
-      corps.append(el("p", "aide", `Tous les chapitres de ${niveau} sont ouverts à la ${classe.libelle} : rien à ajouter.`));
+      corps.append(el("p", "aide", `Tous les chapitres de ${niveau} sont ouverts à ${laClasse(classe.libelle)} : rien à ajouter.`));
       return;
     }
     corps.append(el("p", "aide", b.classeOuverte
-      ? `Les chapitres de ${niveau} fermés à la ${classe.libelle}. Rien n’est retiré à un élève : on ajoute.`
+      ? `Les chapitres de ${niveau} fermés à ${laClasse(classe.libelle)}. Rien n’est retiré à un élève : on ajoute.`
       : `Ils ont « Mes cours » dans leur espace, avec les chapitres choisis ici.`));
     if (fermes.length > 1) corps.append(ligneNiveauCours(niveau, fermes));
     fermes.forEach(ch => corps.append(ligneChapitrePlus(ch)));
@@ -5864,7 +5873,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Solèy (relecture Codex n°3, B8) : « Visible par toute la 405 · fermé
       // en ce moment » — la tuile est dans l'espace de chacun, et l'ouverture
       // du jeu se dit après (« Ouvert à toute la 405 · fermé » se contredisait).
-      const fort = el("strong", "", cle === "soley" ? `Visible par toute la ${classe.libelle}` : `Ouvert à toute la ${classe.libelle}`);
+      const fort = el("strong", "", cle === "soley" ? `Visible par toute ${laClasse(classe.libelle)}` : `Ouvert à toute ${laClasse(classe.libelle)}`);
       etat.append(point, fort);
       const details = detailsDeLaClasse(cle);
       if (details.length) etat.append(" ", el("span", "", `· ${details.join(" · ")}`));
@@ -5882,15 +5891,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Personne : l'onglet est grisé, et dedans la carte (planche 7).
     ligne.hidden = true;
     fermee.hidden = false;
-    $("af-titre").textContent = `${nom} est fermé à la ${classe.libelle}`;
+    $("af-titre").textContent = `${nom} est fermé à ${laClasse(classe.libelle)}`;
     $("af-texte").textContent = proprietaire
-      ? `Aucun élève de la ${classe.libelle} ne le voit dans son espace. Ouvre-le à toute la classe, ou seulement à quelques élèves.`
-      : `Aucun élève de la ${classe.libelle} ne le voit dans son espace.`;
-    $("af-toute").textContent = `Ouvrir à toute la ${classe.libelle}`;
+      ? `Aucun élève de ${laClasse(classe.libelle)} ne le voit dans son espace. Ouvre-le à toute la classe, ou seulement à quelques élèves.`
+      : `Aucun élève de ${laClasse(classe.libelle)} ne le voit dans son espace.`;
+    $("af-toute").textContent = `Ouvrir à toute ${laClasse(classe.libelle)}`;
     $("af-actions").hidden = !proprietaire;
     // Lot « cours-appli-3 » : Cours aussi, chapitre par chapitre.
     $("af-quelques").hidden = false;
-    if (cle === "cours") $("af-texte").textContent = `Les élèves de la ${classe.libelle} n’ont pas « Mes cours » dans leur espace.`;
+    if (cle === "cours") $("af-texte").textContent = `Les élèves de ${laClasse(classe.libelle)} n’ont pas « Mes cours » dans leur espace.`;
     // Pendant un enregistrement (le raccourci lui-même, ou la fenêtre), les
     // deux boutons attendent (correctif, point 2 : une seule écriture à la fois).
     ["af-toute", "af-quelques"].forEach(id => { $(id).disabled = reglageEnCours; });
@@ -5995,6 +6004,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return grille;
   }
 
+  // « la 405 », « la 6e A », « la CM1 » ; tout autre nom (« Cours particuliers ») n'est pas
+  // forcément féminin : « la classe ». Son nom est déjà affiché en haut du menu.
+  function laClasse(libelle) {
+    return /^(?:\d|CP\b|CE ?[12]\b|CM ?[12]\b|[PMG]S\b)/i.test(String(libelle)) ? `la ${libelle}` : "la classe";
+  }
+
   // Le dessin de la fenêtre, d'après le brouillon (redessinée à chaque case
   // qui change ce qu'on montre : la case de la classe, un monde).
   function dessinerRegler() {
@@ -6005,11 +6020,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const listes = LISTES_PAR_ELEVE[cle] || [];
     $("regler-titre").textContent = cle === "cours" ? "Régler les cours" : `Régler ${nom}`;
     $("regler-sous").textContent = cle === "cours"
-      ? `Les chapitres et les fiches que trouvent les élèves de la ${classe.libelle} dans « Mes cours ».`
-      : `Ce que trouvent les élèves de la ${classe.libelle} dans leur espace.`;
+      ? `Les chapitres et les fiches que trouvent les élèves de ${laClasse(classe.libelle)} dans « Mes cours ».`
+      : `Ce que trouvent les élèves de ${laClasse(classe.libelle)} dans leur espace.`;
     const corps = $("regler-corps");
     corps.textContent = "";
-    corps.append(caseACocher(`Ouvert à toute la ${classe.libelle}`, b.classeOuverte, coche => {
+    corps.append(caseACocher(`Ouvert à toute ${laClasse(classe.libelle)}`, b.classeOuverte, coche => {
       b.classeOuverte = coche;
       dessinerRegler();
     }));
@@ -6024,7 +6039,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else {
         // Correctif (relecture Codex, point 3) : vrai même quand quelques
         // élèves l'ont en plus — le pied dit qui le voit.
-        corps.append(el("p", "aide", `« Mes cours » n’est pas ouvert à toute la ${classe.libelle}.`));
+        corps.append(el("p", "aide", `« Mes cours » n’est pas ouvert à toute ${laClasse(classe.libelle)}.`));
         dessinerNiveauxCours(corps, b);
       }
       dessinerCoursEnPlus(corps, b);
@@ -6073,7 +6088,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
     if (cle === "defi-tables") {
       corps.append(caseACocher("🏆 Les records", b.records, coche => { b.records = coche; },
-        `Le concours de temps des Légendes des tables. Décoché : la ${classe.libelle} ne le voit pas et n’y apparaît pas.`));
+        `Le concours de temps des Légendes des tables. Décoché : ${laClasse(classe.libelle)} ne le voit pas et n’y apparaît pas.`));
     }
     if (CEINTURES_REGLEES[cle]) corps.append(...choixCalcul());
     listes.forEach(liste => corps.append(...casesDeLaClasse(cle, liste)));
@@ -6083,17 +6098,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }));
     if (CEINTURES_REGLEES[cle]) { corps.append(...autrementPourQuelquesEleves()); return; }
     if (!listes.length) {
-      corps.append(el("p", "deja", `Toute la ${classe.libelle} le voit déjà.`));
+      corps.append(el("p", "deja", `Toute ${laClasse(classe.libelle)} le voit déjà.`));
       return;
     }
     corps.append(el("h3", "", cle === "splat" ? "Un monde en plus pour quelques élèves" : "En plus pour quelques élèves"));
     if (!fermes.length) {
       corps.append(el("p", "aide", cle === "splat"
-        ? `Tous les mondes sont ouverts à la ${classe.libelle} : rien à ajouter.`
-        : `Tout est ouvert à la ${classe.libelle} : rien à ajouter.`));
+        ? `Tous les mondes sont ouverts à ${laClasse(classe.libelle)} : rien à ajouter.`
+        : `Tout est ouvert à ${laClasse(classe.libelle)} : rien à ajouter.`));
       return;
     }
-    corps.append(el("p", "aide", `${cle === "splat" ? "Les mondes fermés" : "Ce qui est fermé"} à la ${classe.libelle}. Rien n’est retiré à un élève : on ajoute.`));
+    corps.append(el("p", "aide", `${cle === "splat" ? "Les mondes fermés" : "Ce qui est fermé"} à ${laClasse(classe.libelle)}. Rien n’est retiré à un élève : on ajoute.`));
     fermes.forEach(({liste, numero}) => corps.append(lignePlus(cle, liste, numero)));
   }
 
@@ -6998,16 +7013,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const prenomDe = eleve => nomAffiche(eleve) || "un élève sans prénom";
       if (pourLaClasse) {
         const sansReponse = erreurClasse && !erreurClasse.statut;
-        if (classeEcrite) fait.push(`la ${libelle}`);
+        if (classeEcrite) fait.push(`${laClasse(libelle)}`);
         else if (sansReponse && neuf && classeConforme(pourLaClasse, b, neuf)) {
           // Écrite, la réponse perdue : confirmée par la relecture. Les
           // élèves, eux, n'ont pas été envoyés (la classe n'avait pas
           // répondu) : ils restent à faire, la fenêtre le dit.
-          fait.push(`la ${libelle}`);
+          fait.push(`${laClasse(libelle)}`);
           // Relecture Codex (point 2) : les réglages des élèves aussi.
           const pasEnvoyes = [];
           aChanger.concat(aRegler).forEach(({eleve}) => { if (!pasEnvoyes.includes(eleve)) pasEnvoyes.push(eleve); });
-          if (pasEnvoyes.length) manques.push(`Pas enregistré pour ${pasEnvoyes.map(prenomDe).join(", ")} : la ${libelle} n’avait pas répondu.`);
+          if (pasEnvoyes.length) manques.push(`Pas enregistré pour ${pasEnvoyes.map(prenomDe).join(", ")} : ${laClasse(libelle)} n’avait pas répondu.`);
         }
         else if (erreurClasse && erreurClasse.statut === 409) {
           // Un autre onglet a changé la classe (point 1) : rien n'est parti,
@@ -7017,9 +7032,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             ? `La ${libelle} a été changée ailleurs : la fenêtre montre l’état actuel, refais ton réglage.`
             : `La ${libelle} a été changée ailleurs : rien n’est enregistré.`);
         }
-        else if (!sansReponse) manques.push(phrase(`Rien d’enregistré pour la ${libelle} : ${raisonDe(erreurClasse)}`));
-        else if (neuf) manques.push(phrase(`Pas enregistré pour la ${libelle} : ${raisonDe(erreurClasse)}`));
-        else { incertain = true; manques.push(`Peut-être enregistré pour la ${libelle} (le serveur n’a pas répondu).`); }
+        else if (!sansReponse) manques.push(phrase(`Rien d’enregistré pour ${laClasse(libelle)} : ${raisonDe(erreurClasse)}`));
+        else if (neuf) manques.push(phrase(`Pas enregistré pour ${laClasse(libelle)} : ${raisonDe(erreurClasse)}`));
+        else { incertain = true; manques.push(`Peut-être enregistré pour ${laClasse(libelle)} (le serveur n’a pas répondu).`); }
       }
       const confirmes = reussis.slice();
       rates.forEach(({eleve, erreur, ajouts, reglages}) => {
@@ -7118,8 +7133,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const ouverte = ((classe.applis) || []).includes(cle);
       if (relu && ouverte) {
         messager(zoneAppli(), cle === "cours"
-          ? `Cours ouvert à toute la ${classe.libelle} : coche maintenant les chapitres dans « Régler les cours ».`
-          : `${nom} ouvert à toute la ${classe.libelle} : la tuile apparaît dans l’espace des élèves.`, "ok");
+          ? `Cours ouvert à toute ${laClasse(classe.libelle)} : coche maintenant les chapitres dans « Régler les cours ».`
+          : `${nom} ouvert à toute ${laClasse(classe.libelle)} : la tuile apparaît dans l’espace des élèves.`, "ok");
       } else if (erreur && erreur.statut === 409) {
         messager(zoneAppli(), relu
           ? `La ${classe.libelle} a été changée ailleurs : la page montre l’état actuel, réessaie.`
@@ -7128,12 +7143,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         messager(zoneAppli(), erreur.message, "erreur");
       } else if (erreur) {
         messager(zoneAppli(), relu
-          ? `${nom} : pas enregistré pour la ${classe.libelle}. ${raisonDe(erreur)}`
-          : `${nom} : peut-être ouvert à la ${classe.libelle} (le serveur n’a pas répondu). ${SANS_VERIFICATION}`, "erreur");
+          ? `${nom} : pas enregistré pour ${laClasse(classe.libelle)}. ${raisonDe(erreur)}`
+          : `${nom} : peut-être ouvert à ${laClasse(classe.libelle)} (le serveur n’a pas répondu). ${SANS_VERIFICATION}`, "erreur");
       } else {
         messager(zoneAppli(), relu
           ? `${nom} vient d’être refermé ailleurs : la page montre l’état actuel.`
-          : `${nom} ouvert à toute la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
+          : `${nom} ouvert à toute ${laClasse(classe.libelle)}. ${SANS_VERIFICATION}`, "erreur");
       }
     } finally {
       // Les boutons se libèrent toujours (poserQuiVoit les suit aussi) ; le
@@ -7190,7 +7205,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (!relu && !erreur) poserAppli();
       if (relu && !parLaClasse(cle)) {
         const qui = applisAMontrer().includes(cle) ? " Les élèves qui l’ont en plus la gardent." : "";
-        messager(zoneAppli(), `${nom} retiré de la ${classe.libelle}.${qui}`, "ok");
+        messager(zoneAppli(), `${nom} retiré de ${laClasse(classe.libelle)}.${qui}`, "ok");
       } else if (erreur && erreur.statut === 409) {
         messager(zoneAppli(), relu
           ? `La ${classe.libelle} a été changée ailleurs : la page montre l’état actuel, réessaie.`
@@ -7198,10 +7213,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       } else if (erreur && erreur.statut) {
         messager(zoneAppli(), erreur.message, "erreur");
       } else if (relu) {
-        messager(zoneAppli(), erreur ? `${nom} : pas enregistré pour la ${classe.libelle}. ${raisonDe(erreur)}`
+        messager(zoneAppli(), erreur ? `${nom} : pas enregistré pour ${laClasse(classe.libelle)}. ${raisonDe(erreur)}`
           : `${nom} vient d’être rouvert ailleurs : la page montre l’état actuel.`, "erreur");
       } else {
-        messager(zoneAppli(), `${nom} ${erreur ? ": peut-être " : ""}retiré de la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
+        messager(zoneAppli(), `${nom} ${erreur ? ": peut-être " : ""}retiré de ${laClasse(classe.libelle)}. ${SANS_VERIFICATION}`, "erreur");
       }
     } finally {
       if (encoreLa()) { reglageEnCours = false; rafraichirApresVerrou(); }
@@ -7253,7 +7268,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const inter = bouton("inter", "", () => { if (ouverte) fermerATouteLaClasse(cle); else ouvrirATouteLaClasse(cle); });
         inter.setAttribute("role", "switch");
         inter.setAttribute("aria-checked", String(ouverte));
-        inter.setAttribute("aria-label", `${nom}, pour toute la ${classe.libelle}`);
+        inter.setAttribute("aria-label", `${nom}, pour toute ${laClasse(classe.libelle)}`);
         bouton("secondaire regler", "Régler", () => reglerDepuisApplis(cle)).setAttribute("aria-label", `Régler ${nom}`);
       }
       bouton("secondaire voir", "Résultats ›", () => allerAAppli(cle)).setAttribute("aria-label", `Résultats ${deNom(nom)}`);
@@ -8559,13 +8574,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       };
       const cJustes = cellule(`${lu.justes} sur ${lu.questions}`);
       const bloque = lu.page ? lu.page.reprendre : [];
-      const cBloque = cellule(bloque.length ? `${bloque[0].nom}${lu.page.aReprendre > 1 ? ` et ${pluriel(lu.page.aReprendre - 1, "autre")}` : ""}` : "");
+      const nombreBloque = lu.page ? lu.page.aReprendre + lu.page.revoir.length : 0;
+      const surQuoi = nombreBloque ? `${(bloque[0] || lu.page.revoir[0]).nom}${nombreBloque > 1 ? ` et ${pluriel(nombreBloque - 1, "autre")}` : ""}` : "";
+      const cBloque = cellule(surQuoi);
       const cJours = cellule(`${lu.jours} jour${lu.jours > 1 ? "s" : ""}`);
       large(cBloque);
       large(cJours);
       ligne.append(cNom, cJustes, cBloque, cJours, cellule(jourCourt(lu.dernier)));
       finirLigne(ligne, eleve, cNom);
-      if (bloque.length) indiceTelephone(cNom, `bloque : ${bloque[0].nom}`, "fort soley-indice");
+      if (nombreBloque) indiceTelephone(cNom, `bloque : ${surQuoi}`, "fort soley-indice");
       corps.appendChild(ligne);
     });
     $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
@@ -8576,7 +8593,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
   }
 
-  // « Ouvrir ↗ » : l'exercice exact dans l'appli, qui n'enregistre alors rien. L'adresse vient du moteur (lienDe).
+  // « Ouvrir ↗ » : l'exercice, ou le plus proche, dans l'appli, qui n'enregistre alors rien. L'adresse vient du moteur (lienDe).
   function lienMonBoulier(adresse, texte, quoi) {
     if (typeof adresse !== "string" || !/^https:\/\/mathsgo\.re\//.test(adresse)) return document.createTextNode("");
     const lien = el("a", "", `${texte}\u00a0↗`);
@@ -8623,9 +8640,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
     // 2. Ce qui demande quelque chose au professeur.
     const une = el("div", "mb-une");
-    const reprendre = el("section", `mb-reprendre${b.reprendre.length ? "" : " rien"}`);
+    const reprendre = el("section", `mb-reprendre${b.reprendre.length || b.revoir.length ? "" : " rien"}`);
     reprendre.append(el("h3", "", prenom ? `À reprendre avec ${prenom}` : "À reprendre ensemble"));
-    if (!b.reprendre.length) reprendre.append(el("p", "", b.juge ? "Rien ne bloque pour l’instant." : "Pas encore assez de réponses pour le dire."));
+    if (!b.reprendre.length && !b.revoir.length) reprendre.append(el("p", "", b.juge ? "Rien ne bloque pour l’instant." : "Pas encore assez de réponses pour le dire."));
     b.reprendre.forEach(x => {
       const bloc = el("div", "");
       const dit = el("div", "");
@@ -8636,6 +8653,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       reprendre.append(bloc);
     });
     if (b.aReprendre > b.reprendre.length) reprendre.append(el("p", "vide", `Et ${pluriel(b.aReprendre - b.reprendre.length, "autre")}, dans le tableau.`));
+    // Le nombre du jour : réussi en évaluation, puis raté deux fois de suite. Part dès que l'élève le réussit.
+    b.revoir.slice(0, BOULIER_BILAN.REGLES.reprendre).forEach(x => {
+      const bloc = el("div", "");
+      const dit = el("div", "");
+      const fait = el("p", "");
+      fait.append(el("strong", "", "À retravailler."), document.createTextNode(dire(` Raté deux fois de suite dans « Le nombre du jour », la dernière fois ${quand(x.jour)}. L’évaluation reste réussie.`)));
+      dit.append(el("b", "", x.nom), fait, el("p", "", dire(x.conseil)));
+      bloc.append(dit, lienMonBoulier(x.lien, "Faire ensemble", x.nom));
+      reprendre.append(bloc);
+    });
+    if (b.revoir.length > BOULIER_BILAN.REGLES.reprendre) reprendre.append(el("p", "vide", dire(`Et ${pluriel(b.revoir.length - BOULIER_BILAN.REGLES.reprendre, "autre")} dans « Le nombre du jour ».`)));
     const bien = el("div", "mb-bien");
     const prets = el("section", "prets");
     prets.append(el("h3", "", "Prêt à évaluer"));
@@ -8756,7 +8784,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     b.seances.slice(0, BOULIER_BILAN.REGLES.seances).forEach(s => {
       const li = document.createElement("li");
       li.append(el("b", "", majuscule(quand(s.jour))), document.createTextNode(` · ${s.evaluation ? "Évaluation, " : ""}${s.nom}`),
-        el("span", "", s.evaluation ? `${sur(s.justes, s.sur)}, ${s.reussie ? "réussie" : "à refaire"}` : s.compte ? "a compté jusqu’au bout" : `${pluriel(s.questions, "question")}, ${pluriel(s.reussies, "réussie")}`));
+        el("span", "", s.evaluation ? `${sur(s.justes, s.sur)}, ${s.reussie ? "réussie" : "à refaire"}` : s.compte ? "a compté jusqu’au bout" : `${pluriel(s.questions, s.cases ? "case" : "question")}, ${pluriel(s.reussies, "réussie")}`));
       liste.append(li);
     });
     seances.append(liste);
@@ -8772,9 +8800,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       el("p", "", "Évaluation : dix questions, un seul essai par question, réussie à 8 sur 10. Elle seule dit qu’une compétence est acquise ; une évaluation ratée ensuite n’enlève rien."),
       el("p", "", "Entraînement : une réponse est réussie quand elle est juste du premier coup, sans l’aide. Les carrés sont les dix dernières réponses."),
       el("p", "", "À reprendre : une évaluation ratée, ou la moitié de réussites ou moins sur les dix dernières réponses. Avant cinq réponses, rien n’est jugé."),
+      el("p", "", "Le nombre du jour : une carte pour revoir ce qui est réussi en évaluation. Une compétence ratée deux fois de suite est signalée ici, jusqu’à ce qu’elle soit réussie. L’évaluation reste réussie."),
       el("p", "", "Prêt à évaluer : huit réussites sur les dix dernières réponses, dans chaque façon de jouer que l’évaluation demande."),
       el("p", "", "Un nombre est jugé sur ses six dernières réponses, à partir de trois."),
-      el("p", "", "« Ouvrir » et « Faire ensemble » mènent à l’exercice exact. Rien n’y est enregistré pour l’élève."));
+      el("p", "", "« Ouvrir » et « Faire ensemble » mènent à l’exercice, ou au plus proche. Rien n’y est enregistré pour l’élève."));
     cellule.append(bas);
     return cellule;
   }
@@ -13963,8 +13992,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Mon boulier : ce qui est à reprendre et le conseil de sa fiche (mon_boulier_bilan.js), avec « Faire ensemble ↗ ».
       if (cle === "mon-boulier" && eleve.lu && eleve.lu.page && eleve.lu.page.reprendre.length) {
         const x = eleve.lu.page.reprendre[0];
-        const autres = eleve.lu.page.aReprendre - 1;
-        ajouter("bloque", cle, `${x.nom}${autres ? ` et ${pluriel(autres, "autre")}` : ""} : ${x.evaluation ? "évaluation à refaire, " : ""}${x.evaluation ? x.justes : pluriel(x.justes, "réussite")} sur ${x.sur}`, x.conseil, {boulier: x.lien, nom: x.nom});
+        const autres = eleve.lu.page.aReprendre - 1 + eleve.lu.page.revoir.length;
+        ajouter("bloque", cle, `${x.nom} : ${x.evaluation ? "évaluation à refaire, " : ""}${x.evaluation ? x.justes : pluriel(x.justes, "réussite")} sur ${x.sur}${autres ? `, et ${pluriel(autres, "autre")} à voir` : ""}`, x.conseil, {boulier: x.lien, nom: x.nom});
+      } else if (cle === "mon-boulier" && eleve.lu && eleve.lu.page && eleve.lu.page.revoir.length) {
+        const [x, ...autres] = eleve.lu.page.revoir;
+        ajouter("bloque", cle, `${x.nom} : raté deux fois de suite dans « Le nombre du jour »${autres.length ? `, et ${pluriel(autres.length, "autre")} à voir` : ""}`, x.conseil, {boulier: x.lien, nom: x.nom});
       }
     });
     // Solèy, étape 4 (19/12/2026) : comme Défi conversions, la page lit le blocage dans ce que l'onglet a
@@ -14180,7 +14212,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (surSeries()) { $("resume-classe").textContent = "Défi calcul : projeter au tableau, imprimer, donner à travailler, évaluer. Avec les prénoms : à ne pas projeter."; return; }
     // Cours n'a pas de progression : le nombre d'élèves, sans « rien reçu ».
     if (vue === "appli" && appliAffichee === "cours" && eleves.length) { $("resume-classe").textContent = pluriel(eleves.length, "élève"); return; }
-    if (vue === "applis") { $("resume-classe").textContent = `Ce que les élèves de la ${classe.libelle} ont dans leur espace.`; return; }
+    if (vue === "applis") { $("resume-classe").textContent = `Ce que les élèves de ${laClasse(classe.libelle)} ont dans leur espace.`; return; }
     if (vue !== "eleves" && vue !== "reglages") return;
     const liste = elevesDeLaVue();
     const aujourdhui = aujourdhuiSuivi();
@@ -17126,7 +17158,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const e = evalCalculEnCours();
     if (!e) return;
     const minutes = e.reglage && e.reglage.minutes;
-    if (!await demander(`Lancer l’évaluation pour la ${classe.libelle} maintenant ?`, null, {oui: "Lancer l’évaluation",
+    if (!await demander(`Lancer l’évaluation pour ${laClasse(classe.libelle)} maintenant ?`, null, {oui: "Lancer l’évaluation",
       detail: `L’entraînement se ferme. Chaque élève a un seul passage${minutes ? ` de ${minutes} minutes` : ", sans limite de temps"}, sans aide. Un élève ne voit que son évaluation pendant son passage ; avant et après, il garde sa carte. Pense à fermer l’évaluation à la fin.`})) return;
     await gesteEvalCalcul("evalcalcul.lancer", {evaluation_id: e.id, etat_vu: e.etat}, "Évaluation lancée : les élèves voient « Je commence » sur leur carte (20 secondes au plus, ou en rechargeant la page).");
   }
@@ -17636,9 +17668,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // (Une série d'étoiles choisies se « donne à travailler » ; la liste tirée
       // dans le niveau garde « Ouvrir l'entraînement », celui de l'évaluation.)
       const donner = Boolean(choix && entrainement);
-      if (!await demander(donner ? `Donner à travailler à ${groupe ? `${pluriel(avecListe, "élève")} de la ${classe.libelle}` : `la ${classe.libelle}`} ?`
-        : groupe ? `Lancer l’évaluation pour ${pluriel(avecListe, "élève")} de la ${classe.libelle} tout de suite ?`
-        : entrainement ? `Ouvrir l’entraînement pour la ${classe.libelle} ?` : `Lancer l’évaluation pour la ${classe.libelle} tout de suite, sans entraînement ?`, null, {
+      if (!await demander(donner ? `Donner à travailler à ${groupe ? `${pluriel(avecListe, "élève")} de ${laClasse(classe.libelle)}` : `${laClasse(classe.libelle)}`} ?`
+        : groupe ? `Lancer l’évaluation pour ${pluriel(avecListe, "élève")} de ${laClasse(classe.libelle)} tout de suite ?`
+        : entrainement ? `Ouvrir l’entraînement pour ${laClasse(classe.libelle)} ?` : `Lancer l’évaluation pour ${laClasse(classe.libelle)} tout de suite, sans entraînement ?`, null, {
         oui: donner ? "Donner à travailler" : entrainement ? "Ouvrir l’entraînement" : "Lancer l’évaluation",
         detail: (donner
           ? "Les élèves voient tout de suite l’encadré « Ton professeur te demande » dans Défi calcul : les étoiles, et un entraînement autant de fois qu’ils veulent, en classe ou à la maison. Tu vois leurs scores ici, et tu peux lancer une évaluation dessus quand tu veux. "
@@ -17915,7 +17947,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const modifier = el("button", "secondaire", "Modifier");
       modifier.type = "button";
       modifier.addEventListener("click", () => ouvrirBoiteModele(modele));
-      const ouvrir = el("button", "", `Ouvrir pour la ${classe.libelle}`);
+      const ouvrir = el("button", "", `Ouvrir pour ${laClasse(classe.libelle)}`);
       ouvrir.type = "button";
       ouvrir.disabled = evalEclair;
       ouvrir.addEventListener("click", () => ouvrirBoiteOuvrir(modele));
@@ -18065,8 +18097,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function ouvrirBoiteOuvrir(modele) {
     evalAOuvrir = modele;
     evalDuree = 3600;
-    $("eo-titre").textContent = `Ouvrir « ${modele.nom} » pour la ${classe.libelle} ?`;
-    $("eo-texte").textContent = `Les élèves de la ${classe.libelle} verront « 📝 Évaluation » dans Défi tables. Elle se ferme toute seule au bout de :`;
+    $("eo-titre").textContent = `Ouvrir « ${modele.nom} » pour ${laClasse(classe.libelle)} ?`;
+    $("eo-texte").textContent = `Les élèves de ${laClasse(classe.libelle)} verront « 📝 Évaluation » dans Défi tables. Elle se ferme toute seule au bout de :`;
     dessinerDurees();
     $("eval-ouvrir").showModal();
   }
@@ -18090,7 +18122,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!modele || !classe) return;
     try {
       recevoirEvaluation(await api("evaluation.ouvrir", {classe_id: classe.id, modele_id: modele.id, duree: evalDuree}));
-      messager("message-evaluations", `Évaluation ouverte pour la ${classe.libelle}.`, "ok");
+      messager("message-evaluations", `Évaluation ouverte pour ${laClasse(classe.libelle)}.`, "ok");
     } catch (erreur) { surErreur(erreur, "message-evaluations"); }
   });
 

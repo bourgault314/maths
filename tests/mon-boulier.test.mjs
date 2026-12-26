@@ -8,7 +8,7 @@ const M = require("../outils/bouliers/rekenrek/mon_boulier/core.js");
 const E = require("../outils/bouliers/rekenrek/mon_boulier/evaluations.js");
 const HISTOIRES = require("../outils/bouliers/rekenrek/mon_boulier/histoires.js");
 const { COMPTER, CONSTRUIRE, LIRE, ECRIRE, FLASH, VOISIN, COMPARER, CACHEES, CONTINUER, SUITE, RANG, PROBLEMES, TRACER, DOUBLES,
-  DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER, COLONNES, RETRAIT } = M;
+  DIZAINES, SIGNES, RANGER, DROITE, AJOUTER, ENLEVER, MOITIES, TABLES, PARITE, MONTRER, COLONNES, RETRAIT, DECOMPOSER, COUVERTS } = M;
 
 function hasard(graine) {
   let x = graine;
@@ -172,13 +172,13 @@ test("sans le boulier : à partir du CP seulement ; chaque palier a ses activit�
   assert.deepEqual(M.groupes(100, 1), Object.keys(M.MENUS));
   assert.deepEqual(M.activites(5, "compte"), [COMPTER, MONTRER, CONSTRUIRE, SUITE, RANG]);
   assert.deepEqual(M.activites(10, "compte"), [COMPTER, MONTRER, CONSTRUIRE, CONTINUER, SUITE, RANG]);
-  assert.deepEqual(M.activites(10, "compare"), [VOISIN, COMPARER, DROITE]);
-  assert.deepEqual(M.activites(10, "cherche"), [CACHEES, DOUBLES, PROBLEMES]);
+  assert.deepEqual(M.activites(10, "compare"), [VOISIN, COMPARER, COUVERTS, DROITE]);
+  assert.deepEqual(M.activites(10, "cherche"), [CACHEES, DECOMPOSER, DOUBLES, PROBLEMES]);
   assert.deepEqual(M.activites(100, "calcule", 1), [AJOUTER, ENLEVER, COLONNES], "les tables attendent le CE1");
   assert.deepEqual(M.activites(100, "calcule", 2), M.MENUS.calcule);
   assert.deepEqual(M.activites(59, "cherche", 1), [DOUBLES, MOITIES, PROBLEMES]);
   // Aucune activité n'est oubliée ni rangée deux fois, et un groupe n'est jamais réduit à une case.
-  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 27 }, (_, a) => a));
+  assert.deepEqual(Object.values(M.MENUS).flat().sort((a, b) => a - b), Array.from({ length: 29 }, (_, a) => a));
   M.CLASSES.forEach((c, classe) => c.paliers.forEach((p) => M.groupes(p, classe).forEach((g) => assert.ok(M.activites(p, g, classe).length >= 2, `${classe} ${p} ${g}`))));
 });
 
@@ -511,7 +511,7 @@ test("les mains : chaque façon de lever les doigts a son dessin, avec un pli pa
 test("les évaluations : une seule règle, dix questions et huit bonnes réponses, rien jusqu'à 5", () => {
   assert.deepEqual(M.REGLES.evaluation, { questions: 10, valide: 8 });
   const combien = (c, p) => toutesLesEvaluations().filter((e) => e.classe === c && e.palier === p).length;
-  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 21, 27, 26, 24, 26, 27, 38]);
+  assert.deepEqual([combien(0, 5), combien(0, 10), combien(1, 10), combien(1, 20), combien(1, 59), combien(1, 100), combien(2, 20), combien(2, 100)], [0, 23, 28, 26, 24, 26, 27, 38]);
   assert.equal(new Set(E.EVALUATIONS.map((e) => e.id)).size, E.EVALUATIONS.length);
   for (const e of toutesLesEvaluations()) {
     assert.equal(e.familles.reduce((n, f) => n + f.combien, 0), 10, e.id);
@@ -566,7 +566,7 @@ test("les évaluations : tout ce qui est demandé existe à l'entraînement, dan
 
 test("les numéros du suivi : toutes les façons de jouer sont dans la liste, une seule fois", () => {
   assert.equal(new Set(E.FACONS).size, E.FACONS.length);
-  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id, E.EVALUATIONS[39].id, E.EVALUATIONS[40].id], [108, "oreille", "toutes-tete", 46, "construis-oreille", "tables", "doigts", "pose"]);
+  assert.deepEqual([E.FACONS.length, E.FACONS[1], E.FACONS[95], E.EVALUATIONS.length, E.EVALUATIONS[0].id, E.EVALUATIONS[37].id, E.EVALUATIONS[39].id, E.EVALUATIONS[40].id], [112, "oreille", "toutes-tete", 48, "construis-oreille", "tables", "doigts", "pose"]);
   for (const [c, { paliers }] of M.CLASSES.entries()) for (const p of paliers) for (const a of Object.values(M.MENUS).flat()) {
     if (!M.activites(p, Object.keys(M.MENUS).find((m) => M.MENUS[m].includes(a)), c).includes(a)) continue;
     for (const m of M.portes(c, a, p)) assert.ok(E.FACONS.includes(m) && (!M.SANS_BOULIER.includes(a) || E.FACONS.includes(`${m}-tete`)), m);
@@ -1125,4 +1125,215 @@ test("problèmes en deux étapes : du CP, avec des nombres jusqu'à 30, et une r
       assert.equal(new Set(q.map((x) => x.termes.join())).size, 10);
     }
   }
+});
+
+test("je décompose : toutes les façons, une question par façon, sans erreur pour une rangée vide ou une façon déjà trouvée", () => {
+  assert.deepEqual([5, 6, 7, 8, 9, 10].map((n) => M.facons(n, 2).length), [2, 3, 3, 4, 4, 5]);
+  assert.deepEqual([5, 6, 7, 8].map((n) => M.facons(n, 3).length), [2, 3, 4, 5]);
+  assert.deepEqual([M.portes(0, DECOMPOSER, 10), M.portes(1, DECOMPOSER, 10)], [["facons", "rond"], ["facons", "rond", "trois"]]);
+  assert.ok([5, 20, 59, 100].every((p) => !M.activites(p, "cherche", 1).includes(DECOMPOSER)));
+  const suite = hasard(27);
+  for (const porte of ["facons", "trois"]) {
+    const s = M.nouvelleSerie(10, suite, { activite: DECOMPOSER, porte, classe: 1 });
+    const k = porte === "trois" ? 3 : 2;
+    assert.deepEqual(M.plateau(s), Array(k).fill(0), "un vrai boulier vide pour commencer");
+    for (let tour = 0; tour < 40; tour += 1) {
+      const n = s.nombre;
+      const toutes = M.facons(n, k);
+      for (const [i, f] of toutes.entries()) {
+        assert.equal(s.nombre, n, "le même nombre jusqu'à la dernière façon");
+        assert.equal(M.essayerFacon(s, [n, ...Array(k - 1).fill(0)]), "vide");
+        if (i) assert.equal(M.essayerFacon(s, [...toutes[i - 1]].reverse()), "deja");
+        assert.equal(s.essais, 0);
+        assert.ok(f.every((x) => x >= 1 && x <= 10));
+        assert.equal(M.essayerFacon(s, [...f].reverse()), "juste");
+        assert.deepEqual(M.plateau(s, true), [...f].reverse(), "les billes restent où l'enfant les a mises");
+        M.questionSuivante(s, suite);
+      }
+      assert.notEqual(s.nombre, n);
+      assert.deepEqual(s.trouvees, []);
+    }
+  }
+  // Deux erreurs : une façon qui manquait se montre, et le nombre revient une seule fois.
+  const s = M.nouvelleSerie(10, suite, { activite: DECOMPOSER, porte: "facons", classe: 0 });
+  const n = s.nombre;
+  assert.equal(M.essayerFacon(s, [n, 1]), "encore");
+  assert.equal(M.essayerFacon(s, [1, 1]), "montre");
+  assert.equal(M.somme(s.trouvees[0]), n);
+  M.questionSuivante(s, suite);
+  if (M.aTrouver(s).length) { M.essayerFacon(s, [10, 10]); M.essayerFacon(s, [10, 10]); }
+  assert.equal(s.rates.filter((x) => x === n).length, 1);
+});
+
+test("le rond partagé et la table : la partie qui manque, et l'écriture du détail", () => {
+  const suite = hasard(28);
+  for (const [activite, porte, min] of [[DECOMPOSER, "rond", 4], [COUVERTS, "manque", 2]]) {
+    const s = M.nouvelleSerie(10, suite, { activite, porte, classe: 0 });
+    const touts = new Set();
+    for (let i = 0; i < 600; i += 1) {
+      assert.ok(s.nombre >= min && s.nombre <= 10 && s.montre >= 1 && s.attendu >= 1);
+      assert.equal(s.montre + s.attendu, s.nombre);
+      assert.equal(M.ecriture(s), `${s.montre}+?=${s.nombre}`);
+      touts.add(s.nombre);
+      assert.equal(M.repondre(s, s.attendu), "juste");
+      M.questionSuivante(s, suite);
+    }
+    assert.equal(touts.size, 11 - min);
+  }
+  for (const palier of [5, 10]) for (const porte of ["assiettes", "chiffres"]) {
+    const s = M.nouvelleSerie(palier, suite, { activite: COUVERTS, porte, classe: 0 });
+    for (let i = 0; i < 100; i += 1) { assert.ok(s.attendu >= 1 && s.attendu <= palier && s.attendu === s.nombre); M.repondre(s, s.attendu); M.questionSuivante(s, suite); }
+  }
+  // La table : en grande section seulement.
+  assert.ok(M.activites(5, "compare", 0).includes(COUVERTS) && M.activites(10, "compare", 0).includes(COUVERTS) && !M.activites(10, "compare", 1).includes(COUVERTS));
+});
+
+test("je décompose et la table : leurs numéros pour le suivi, et leurs évaluations", () => {
+  assert.deepEqual([DECOMPOSER, COUVERTS], [27, 28]);
+  assert.deepEqual(E.FACONS.slice(108), ["facons", "rond", "assiettes", "manque"]);
+  assert.deepEqual(E.EVALUATIONS.slice(46).map((e) => e.id), ["decompose", "couverts"]);
+  const suite = hasard(29);
+  const evaluation = (classe, activite) => E.pour(classe, 10, activite)[0];
+  assert.equal(evaluation(1, COUVERTS), undefined);
+  for (const [classe, activite] of [[0, DECOMPOSER], [1, DECOMPOSER], [0, COUVERTS]]) {
+    const vus = new Map();
+    for (let i = 0; i < 1000; i += 1) {
+      const q = E.tirer(evaluation(classe, activite), [], suite);
+      assert.equal(new Set(q.map((s) => `${s.porte}${s.tire}`)).size, 10, "dix questions différentes");
+      if (activite === DECOMPOSER) assert.ok(q.filter((s) => s.nombre >= 6 && s.nombre <= 9).length === 8);
+      else assert.deepEqual(["assiettes", "chiffres", "manque"].map((p) => q.filter((s) => s.porte === p).length), [4, 2, 4]);
+      for (const s of q) vus.set(`${s.porte} ${s.nombre}`, (vus.get(`${s.porte} ${s.nombre}`) || 0) + 1);
+    }
+    if (activite === DECOMPOSER) for (const n of [5, 6, 7, 8, 9, 10]) assert.ok(vus.get(`rond ${n}`) > 500, `${n} : ${vus.get(`rond ${n}`)}`);
+    else for (const n of [5, 6, 7, 8, 9, 10]) assert.ok(vus.get(`assiettes ${n}`) > 500, `${n}`);
+  }
+});
+
+test("la table : des assiettes jamais posées pareil, qui ne se touchent pas, et des cuillères en vrac", () => {
+  const suite = hasard(31);
+  const { large, place, haut, parRang } = M.TABLE;
+  for (const palier of [5, 10]) for (const porte of M.portes(0, COUVERTS, palier)) {
+    const s = M.nouvelleSerie(palier, suite, { activite: COUVERTS, porte, classe: 0 });
+    const vues = new Set();
+    for (let i = 0; i < 400; i += 1) {
+      assert.equal(s.assiettes.length, s.nombre);
+      for (const [x, y] of s.assiettes) assert.ok(x >= 0 && x <= large - place && y / haut < (palier === 5 ? 2 : 3), `${x} ${y}`);
+      for (const [a, b] of s.assiettes.flatMap((p1, k) => s.assiettes.slice(k + 1).map((p2) => [p1, p2]))) assert.ok(a[1] !== b[1] || Math.abs(a[0] - b[0]) >= place - 1, `${a} ${b}`);
+      assert.ok([0, 1, 2].every((r) => s.assiettes.filter(([, y]) => y === r * haut).length <= parRang));
+      assert.ok(s.vrac.length > palier, "toujours plus de cuillères que d'assiettes");
+      vues.add(JSON.stringify([...s.assiettes].sort()));
+      M.repondre(s, s.attendu);
+      M.questionSuivante(s, suite);
+    }
+    assert.ok(vues.size > 350, `${palier} ${porte} : ${vues.size}`);
+  }
+});
+const J = require("../outils/bouliers/rekenrek/mon_boulier/jour.js");
+const NIVEAUX = M.CLASSES.flatMap((c, classe) => c.paliers.map((palier) => [classe, palier]));
+// Des évaluations réussies : toutes celles d'un palier, ou seulement celles qu'on nomme.
+const reussi = (classe, palier, noms = null, note = 8) => Object.keys(M.MENUS).flatMap((m) => M.activites(palier, m, classe)).flatMap((a) => E.pour(classe, palier, a)).filter((e) => !noms || noms.includes(e.id))
+  .map((e) => ({ t: 1, c: classe, p: palier, e: e.id, s: 8, q: E.tirer(e, [], hasard(palier + 3)).map((serie, i) => E.ligne(serie, i < note ? null : 0)) }));
+const DEPART = ["construis-chiffres", "trouve-oreille", "cachees"];
+
+test("le nombre du jour : chaque case parle bien du nombre, et sa bonne réponse passe, à tous les niveaux", () => {
+  for (const [classe, palier] of NIVEAUX.filter(([, p]) => p > 5)) {
+    const vus = new Set();
+    for (const n of J.nombres(palier)) {
+      const cases = J.possibles(classe, palier, n);
+      assert.ok(cases.length >= 6, `${classe} ${palier} ${n} : ${cases.length}`);
+      for (const { genre, questions } of cases) {
+        vus.add(genre);
+        const premiere = J.premieresPour(classe, palier).includes(genre);
+        for (const q of questions) {
+          const s = J.question({ jour: 20450, nombre: n }, q);
+          assert.ok(M.entier(s.attendu, 0, 100), `${genre} ${n} : ${s.attendu}`);
+          if (premiere) assert.equal(s.attendu, n, `${genre} fait découvrir ${n}`);
+          else assert.ok([s.nombre, s.montre, s.termes?.[0], s.tire, Math.floor(s.tire / 1000), s.tire - 3].includes(n) || genre === "completer" || s.paire?.includes(n), `${genre} parle bien de ${n}`);
+          if (genre === "autrement") {
+            assert.ok(M.aTrouver(s).every((f) => f.every((x) => x >= 1 && x <= 10)), "dix billes par rangée");
+            assert.equal(M.essayerFacon(s, M.aTrouver(s)[0]), "juste");
+          } else if (["posee", "retrait"].includes(genre)) assert.ok(s.termes.length >= 2);
+          else {
+            if (genre === "etapes") assert.equal(s.termes.slice(1).reduce((t, x, i) => (s.gestes[i] === "+" ? t + x : t - x), s.termes[0]), n);
+            assert.equal(M.repondre(s, s.attendu), "juste", genre);
+          }
+        }
+      }
+    }
+    assert.deepEqual([...vus].sort(), [...J.premieresPour(classe, palier), ...J.casesPour(classe, palier)].filter((g) => !(palier === 10 && g === "dizaines")).sort(), `${classe} ${palier}`);
+    // Chaque case dépend d'évaluations qui existent à ce niveau.
+    const existent = reussi(classe, palier).map((x) => x.e);
+    const plusBas = reussi(classe, 10).map((x) => x.e);
+    for (const g of vus) for (const [id, p] of J.evaluationsDe(g, palier, classe)) assert.ok((p === palier ? existent : plusBas).includes(id), `${classe} ${palier} ${g} : ${id}`);
+  }
+});
+
+test("le nombre du jour : pas de carte avant d'avoir réussi de quoi la remplir, et seulement ce qui est réussi", () => {
+  const carte = (classe, evaluations) => J.carte({ classe, evaluations, jour: 20450 });
+  assert.equal(carte(0, []), null);
+  assert.equal(carte(0, reussi(0, 10, DEPART.slice(1))), null);
+  assert.equal(carte(0, reussi(0, 10, DEPART, 7)), null, "7 sur 10 n'est pas réussi");
+  assert.equal(carte(1, reussi(0, 10)), null, "la grande section ne compte pas pour le CP");
+  assert.deepEqual(carte(0, reussi(0, 10, DEPART)).cases.map((c) => c.genre).sort(), ["cadre", "completer", "construire", "ecrire"]);
+  assert.equal(carte(1, [...reussi(1, 10), ...reussi(1, 20)]).palier, 20, "le plus grand palier prêt");
+  assert.equal(carte(1, [...reussi(1, 10), ...reussi(1, 20, DEPART.slice(1))]).palier, 10, "pas encore prêt jusqu'à 20");
+});
+
+test("le nombre du jour : sur des mois, jamais deux fois de suite le même nombre, et tout ce qui est réussi revient", () => {
+  for (const [classe, palier] of [[0, 10], [1, 20], [1, 59], [2, 100]]) {
+    const evaluations = reussi(classe, palier).concat(palier > 10 && classe ? reussi(classe, 10, ["decompose"]) : []);
+    const sues = J.acquises(evaluations, classe, palier);
+    const h = hasard(palier + classe);
+    const dernier = new Map(sues.map((g) => [g, 0]));
+    let garde = null;
+    for (let i = 1; i <= 150; i += 1) {
+      const c = J.carte({ classe, evaluations, jour: 20450 + i, garde });
+      assert.notEqual(c.nombre, garde?.n);
+      assert.equal(new Set(c.cases.map((x) => x.genre)).size, 4);
+      assert.ok(J.premieresPour(classe, palier).includes(c.cases[0].genre));
+      assert.ok(c.cases.every((x) => sues.includes(x.genre)));
+      assert.ok(c.cases.filter((x) => c.revu[`${x.genre}|${palier}`]?.[1] > 0).length <= 2, "de quoi réussir aussi");
+      assert.deepEqual(J.depuis(JSON.parse(JSON.stringify(J.garder(c))), classe), c, "la même carte en revenant");
+      c.cases.forEach((x, k) => { dernier.set(x.genre, i); c.ici = k; const juste = h() < 0.9; while (J.avancer(c, juste)) { /* toutes ses questions */ } });
+      assert.ok(J.finie(c));
+      garde = JSON.parse(JSON.stringify(J.garder(c)));
+      for (const [g, vu] of dernier) assert.ok(i - vu <= 40, `${g} attend depuis ${i - vu} jours`);
+    }
+  }
+});
+
+test("le nombre du jour : réussie, une case revient après 3 jours, une semaine, un mois ; ratée, le lendemain ; ratée encore, à retravailler", () => {
+  let v = J.noter(undefined, 100, true);
+  assert.deepEqual(v, [100, 0, 1, 103]);
+  assert.deepEqual(J.noter(v, 101, true), [101, 0, 1, 103], "revue en avance, elle garde sa date");
+  v = J.noter(v, 103, true);
+  assert.equal(v[3], 110);
+  v = J.noter(v, 110, true);
+  assert.equal(v[3], 140);
+  assert.equal(J.noter(v, 140, true)[3], 170);
+  v = J.noter(v, 141, false);
+  assert.deepEqual(v, [141, 1, 0, 142]);
+  assert.deepEqual(J.aRetravailler({ r: { "double|10": v } }, 0, 10), []);
+  v = J.noter(v, 142, false);
+  assert.deepEqual(J.aRetravailler({ r: { "double|10": v } }, 0, 10), [DOUBLES]);
+  assert.deepEqual(J.aRetravailler({ r: { "double|10": v } }, 1, 20), [], "seulement à son palier");
+  assert.deepEqual(J.aRetravailler({ r: { "double|10": J.noter(v, 143, true) } }, 0, 10), [], "réussie, elle n'est plus à retravailler");
+
+  // Ratée aujourd'hui, elle est sur la carte de demain ; le même jour, une autre carte change de nombre.
+  const evaluations = reussi(0, 10);
+  const c = J.carte({ classe: 0, evaluations, jour: 20450 });
+  c.ici = 1;
+  const { genre } = c.cases[1];
+  while (J.avancer(c, false)) { /* toutes ses questions */ }
+  assert.equal(c.cases[1].etat, "montre");
+  const garde = J.garder(c);
+  assert.ok(J.carte({ classe: 0, evaluations, jour: 20451, garde }).cases.some((x) => x.genre === genre));
+  assert.notEqual(J.carte({ classe: 0, evaluations, jour: 20450, garde }).nombre, c.nombre);
+});
+
+test("le nombre du jour : une mémoire abîmée ne casse rien", () => {
+  const bonne = J.garder(J.carte({ classe: 0, evaluations: reussi(0, 10), jour: 20450 }));
+  for (const abime of [null, {}, 3, { ...bonne, n: 99 }, { ...bonne, p: 59 }, { ...bonne, g: ["double", "cadre", "suite", "voisins"] }, { ...bonne, g: bonne.g.slice(1) }, { ...bonne, e: null }]) assert.equal(J.depuis(abime, 0), null);
+  assert.deepEqual(J.depuis({ ...bonne, r: { "double|10": "x", "rien|10": [1, 0, 1, 2], "cadre|10": [1, 0, 1, 4] }, v: 7 }, 0).revu, { "cadre|10": [1, 0, 1, 4] });
+  assert.ok(J.carte({ classe: 0, evaluations: reussi(0, 10), jour: 20450, garde: { r: 4, v: "a", n: null } }));
 });

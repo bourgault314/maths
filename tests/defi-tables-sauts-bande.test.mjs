@@ -112,6 +112,11 @@ test("l’aide « Voir la bande » ne montre que les parts entre deux réponses 
   assert.equal(compte(parts("aide", [2, 5, 9], 4), ""), 10);
 });
 
+test("« Voir la bande » : sa place est comptée dans la mesure de l’écran, même fermée", () => {
+  // Sur un écran bas (1366 × 650), l’ouvrir poussait « Valider » hors du cadre.
+  assert.match(html, /\.mesure-cadre \.question\.stick-trace \.learn-sequence:not\(:has\(\.number-stick\)\) \{ padding-bottom: 73px; \}/);
+});
+
 test("la page : le nombre dans les parts faites et à faire seulement, et rien pour les lecteurs d’écran", () => {
   const creer = source("createNumberStick");
   assert.match(creer, /if \(etat === "est-faite" \|\| etat === "est-suivante"\) part\.textContent = String\(table\);/);

@@ -229,6 +229,6 @@ test("B8 (n°3) — Ma classe : « Visible par toute la 405 · fermé en ce mome
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(texte), ["toujours ouvert", "s’ouvre après une séance de Défi calcul", "fermé en ce moment", "ouvert en ce moment",
     "s’ouvre après une séance de Défi tables", "s’ouvre après une séance de Défi calcul ou de Défi tables", "s’ouvre après une séance de Défi calcul et une de Défi tables"]);
   const poser = fonctionDe(scriptProf, "poserQuiVoit");
-  assert.match(poser, /cle === "soley" \? `Visible par toute la \$\{classe\.libelle\}` : `Ouvert à toute la \$\{classe\.libelle\}`/);
+  assert.match(poser, /cle === "soley" \? `Visible par toute \$\{laClasse\(classe\.libelle\)\}` : `Ouvert à toute \$\{laClasse\(classe\.libelle\)\}`/);
   assert.doesNotMatch(scriptProf, /en ce moment \(à la main\)/);
 });
