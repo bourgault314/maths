@@ -61,7 +61,7 @@ test("le HTML : la ligne « qui voit », la carte d'un onglet fermé, la fenêtr
     "changerReglageCoffres", "changerRecords", "celluleEnPlus", "pastillesEnPlus", "poserEnPlusPour", "enPlusDe", "reporterAcces(", "texteEnregistre"]) {
     assert.ok(!script.includes(partie), `parti : ${partie}`);
   }
-  assert.match(page, /<p class="sous note-regler">Pour ouvrir, fermer ou régler une appli : « Applis », dans le menu\.<\/p>/, "une note dans Réglages, à la place des cases");
+  assert.doesNotMatch(page, /note-regler/, "26/12/2026 : Réglages ne parle plus des applis");
 });
 
 test("les écouteurs : « Régler … » et « Choisir quelques élèves » ouvrent la fenêtre de l'onglet regardé ; Annuler, ✕ et Échap ne ferment pas pendant un enregistrement", () => {

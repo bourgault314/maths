@@ -347,7 +347,7 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     let reglage = null, reglageEnCours = false;
     let {classe, eleves} = lireServeur();
     let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart, pageSeries = false;
-    const surSeries = () => false, dessinerApplis = () => {}, resumeHorsAppli = () => {};
+    const surSeries = () => false, dessinerApplis = () => {}, dessinerJourClasse = () => {}, resumeHorsAppli = () => {};
     let jeton = etat.jeton, generation = etat.generation;
     let demandeAppli = 0, tableaux = {};
     const codesARelire = new Map();

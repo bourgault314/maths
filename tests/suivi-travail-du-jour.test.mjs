@@ -1,6 +1,6 @@
 // « Le travail du jour » (suivi.mathsgo.re, 24/12/2026, choix de Gwenaël). Remplace
 // le bloc « Aujourd'hui » des lots B1, B2 et B3 (et leurs deux fichiers de tests) :
-//  - Ma classe › Réglages : six cases (Défi tables, Défi calcul, Défi
+//  - Ma classe › Applis (dans Réglages jusqu'au 26/12/2026) : six cases (Défi tables, Défi calcul, Défi
 //    conversions, et au choix Anzan, SPLAT! et Solèy), sans ordre, et quand Solèy
 //    s'ouvre ; un seul envoi, rien avant « Enregistrer » ;
 //  - Mon espace : un point orange sur chaque appli dont la séance du jour
@@ -132,7 +132,7 @@ test("au clic, la porte est revalidée avec les accès frais : fermée ou dépla
   assert.deepEqual((await essayer(undefined)).departs.length, 1, "une réponse sans liste (ancien serveur) : comme avant");
 });
 
-// ------------------------------------------------------------ Ma classe › Réglages
+// ------------------------------------------------------------ Ma classe › Applis
 
 const debutCarte = prof.indexOf("  // --------------------------------- « Aujourd'hui, dans Mon espace » (lot B2, 21/11/2026)");
 const finCarte = prof.indexOf("  // ------------------------------------------- « Régler … » (serveur pro, lot 5b)");
@@ -148,11 +148,11 @@ function laCarte(classe, repondre = null, eleves = []) {
   const messages = {}, appels = [];
   const etat = {classe, eleves, relues: 0, relire: null};
   const outils = new Function("document", "$", "messager", "etat", "appelBorne",
-    `let classe = etat.classe; let eleves = etat.eleves; let reglageEnCours = false; let droitClasse = "proprietaire"; let generation = 1; let jeton = "j"; let vue = "reglages"; let demandeAppli = 0;
-     const SANS_VERIFICATION = "…"; function viderControle() {} function surErreur() {} function poserQuiVoit() {}
+    `let classe = etat.classe; let eleves = etat.eleves; let reglageEnCours = false; let droitClasse = "proprietaire"; let generation = 1; let jeton = "j"; let vue = "applis"; let demandeAppli = 0;
+     const SANS_VERIFICATION = "…"; function viderControle() {} function surErreur() {} function poserQuiVoit() {} function dessinerApplis() { etat.applisDessinees = (etat.applisDessinees || 0) + 1; }
      async function relireBornee() { etat.relues += 1; if (!etat.relire) return false; classe = etat.relire(); return true; }
      ${["APPLIS = [", "SOLEY_TOUJOURS", "SOLEY_TRAVAUX = [", "travailSoley", "MINUTES_CALCUL", "minutesValable"].map(n => constanteDe(prof, n)).join("\n")}
-     ${["el", "laClasse", "nomDeLAppli", "poserEtatDeClasse", "ouvertureDeLaClasse", "avantDeLaClasse", "parLaClasse"].map(n => fonctionDe(prof, n)).join("\n")}
+     ${["el", "laClasse", "nomDeLAppli", "poserEtatDeClasse", "ouvertureDeLaClasse", "texteOuvertureSoley", "avantDeLaClasse", "parLaClasse"].map(n => fonctionDe(prof, n)).join("\n")}
      ${SECTION_CARTE}
      return {poserJourClasse, choisirAppliDuJour, enregistrerJour, viderCarteJour, brouillon: () => jourBrouillon, classe: () => classe, naviguer: () => { demandeAppli += 1; }};`)(
     documentFaux, $, (id, texte, type) => { messages[id] = [texte, type]; }, etat,
@@ -257,7 +257,7 @@ test("une appli donnée à quelques élèves : proposée, et la carte dit à com
   assert.deepEqual(c.cases().filter(x => !x.disabled).map(x => x.value), ["defi-tables", "flash-anzan"], "Anzan se coche même quand une seule élève l'a");
 });
 
-test("quitter la classe ou se déconnecter range la carte ; un second clic sur Réglages garde le brouillon ; le propriétaire seul enregistre", () => {
+test("quitter la classe ou se déconnecter range la carte ; revenir sur Applis garde le brouillon ; le propriétaire seul enregistre", () => {
   const c = laCarte(classeDe());
   c.choisirAppliDuJour("splat", true);
   c.poserJourClasse(false);
@@ -265,9 +265,28 @@ test("quitter la classe ou se déconnecter range la carte ; un second clic sur R
   c.viderCarteJour();
   assert.deepEqual([c.brouillon(), c.cases().length, c.ronds().length, c.$("jour-apercu").textContent], [null, 0, 0, ""]);
   for (const nom of ["viderLaClasse", "viderZones"]) assert.match(fonctionDe(prof, nom), /viderCarteJour\(\);/, nom);
-  assert.match(fonctionDe(prof, "ouvrirReglages"), /poserJourClasse\(false\);/);
+  assert.equal(c.$("jour-resume").textContent, "");
+  assert.match(fonctionDe(prof, "poserVue"), /\$\("bloc-jour"\)\.hidden = droitClasse !== "proprietaire";\s*if \(vue === "applis" && classe && droitClasse === "proprietaire"\) poserJourClasse\(false\);/);
+  assert.doesNotMatch(fonctionDe(prof, "ouvrirReglages"), /poserJourClasse/);
   assert.match(fonctionDe(prof, "enregistrerJour"), /droitClasse !== "proprietaire"/);
   assert.doesNotMatch(SECTION_CARTE, /innerHTML/);
+});
+
+test("26/12/2026 — en haut de la page « Applis », repliée ; elle dit ce qui est enregistré, pas le brouillon ; « Régler Solèy » y mène", async () => {
+  const applis = prof.slice(prof.indexOf('<div id="vue-applis" hidden>'), prof.indexOf('id="liste-applis"'));
+  assert.match(applis, /<details class="carte carte-jour" id="bloc-jour" hidden>[\s\S]*id="jour-resume"[\s\S]*id="jour-choix"[\s\S]*id="jour-enregistrer"/);
+  assert.doesNotMatch(prof.slice(prof.indexOf('id="vue-reglages"'), prof.indexOf('id="bandelettes"')), /jour-|« Applis »/, "plus rien dans Réglages");
+  const c = laCarte(classeDe({jour: ["defi-calcul"]}));
+  assert.equal(c.$("jour-resume").textContent, "Défi calcul · Solèy toujours ouvert");
+  c.choisirAppliDuJour("splat", true);
+  c.choisirRond(7);
+  assert.equal(c.$("jour-resume").textContent, "Défi calcul · Solèy toujours ouvert", "pas encore enregistré");
+  await c.enregistrerJour();
+  assert.equal(c.$("jour-resume").textContent, "Défi calcul, SPLAT! · Solèy s’ouvre quand les séances du jour sont finies");
+  assert.equal(c.etat.applisDessinees, 2, "la liste des applis attend pendant l'envoi, puis se redessine");
+  assert.equal(laCarte(classeDe({applis: ["defi-tables"], portes: ["defi-tables"], portes_classe: ["defi-tables"]})).$("jour-resume").textContent, "Rien de coché");
+  assert.match(fonctionDe(prof, "dessinerRegler"), /if \(parLaClasse\("soley"\)\) \{[\s\S]{0,300}allerAuTravailDuJour/);
+  assert.match(fonctionDe(prof, "allerAuTravailDuJour"), /droitClasse !== "proprietaire" \|\| reglageEnCours\) return;\s*\$\("regler"\)\.close\(\);\s*ouvrirApplis\(\);\s*\$\("bloc-jour"\)\.open = true;/);
 });
 
 test("les cases de la page sont celles que le serveur accepte (seance_du_jour, huit au plus)", () => {
