@@ -83,3 +83,36 @@ test("chaque façon donne le bon nombre de questions, et le calcul d'un problèm
     }
   }
 });
+
+test("à imprimer : les fiches d'exercices sont pleines, et les évaluations sont celles de l'appli", () => {
+  for (const { classe, palier } of partout) {
+    const activites = C.imprimables(classe, palier);
+    assert.ok(!activites.some((q) => q.id === "compter"));
+    for (const q of activites) {
+      for (const [facon] of q.facons(classe, palier, q.activite)) {
+        const liste = C.exercice({ classe, palier, id: q.id, facon });
+        assert.ok([5, 10, 20].includes(liste.length), `${q.id} ${facon} ${liste.length}`);
+        for (const s of liste) assert.equal(s.classe, classe);
+      }
+      const evaluations = C.evaluationsPour(classe, palier, q);
+      if (palier === 5) assert.equal(evaluations.length, 0);
+      if (evaluations.length > 1) assert.equal(new Set(evaluations.map((x) => x.nom)).size, evaluations.length, `${q.id} : deux évaluations du même nom`);
+      for (const { e } of evaluations) {
+        const [a, b] = C.versions(e);
+        for (const version of [a, b]) {
+          assert.equal(version.length, 10);
+          assert.ok(version.every((s) => e.portes.includes(s.porte)), e.id);
+        }
+      }
+    }
+  }
+});
+
+test("deux voisins : la version B évite les questions de la version A quand il y en a assez", () => {
+  const q = C.QUESTIONS.find((x) => x.id === "billes");
+  const { e } = C.evaluationsPour(1, 100, q)[0];
+  for (let i = 0; i < 30; i += 1) {
+    const [a, b] = C.versions(e).map((version) => version.map((s) => s.nombre));
+    assert.ok(b.filter((n) => a.includes(n)).length <= 2, `${a} / ${b}`);
+  }
+});

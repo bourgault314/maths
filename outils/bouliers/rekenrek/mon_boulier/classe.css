@@ -41,15 +41,19 @@ footer > div:last-child { justify-content: flex-end; }
 .onglets button[aria-pressed="true"], .accueil .onglets button[aria-pressed="true"] { background: var(--encre); color: #fff; }
 .accueil { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rem; }
 .accueil h1 { font-size: 5.4rem; }
-.portes { display: flex; gap: 4rem; }
-.portes button { width: 58rem; padding: 3.4rem 2rem 3rem; border-radius: 3.6rem; background: #fff; box-shadow: 0 .8rem 0 #c3d9ea; display: flex; flex-direction: column; align-items: center; gap: 1.4rem; }
+.portes { display: flex; gap: 3rem; }
+.portes button { width: 49rem; padding: 3.4rem 2rem 3rem; border-radius: 3.6rem; background: #fff; box-shadow: 0 .8rem 0 #c3d9ea; display: flex; flex-direction: column; align-items: center; gap: 1.4rem; }
 .portes button:active { transform: translateY(.5rem); box-shadow: 0 .3rem 0 #c3d9ea; }
-.portes b { font-size: 4.2rem; }
-.portes small { font-size: 2.4rem; }
+.portes b { font-size: 3.9rem; }
+.portes small { font-size: 2.1rem; }
 .mini-fiche { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 34rem; height: 22rem; }
 .mini-fiche i { border: .4rem solid var(--encre); border-radius: 1.6rem; background: var(--ciel); }
 .mini-fiche b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .4rem 1.8rem; border: .4rem solid var(--encre); border-radius: 1.6rem; background: #fff; font-size: 5rem; }
 .mini-ardoise { display: grid; place-items: center; width: 34rem; height: 22rem; border: 1.2rem solid #b08d57; border-radius: 2rem; background: #22374a; color: #fff; font-size: 7.6rem; font-weight: 700; }
+.mini-feuilles { position: relative; width: 34rem; height: 22rem; }
+.mini-feuilles i { position: absolute; left: 13.5rem; top: 0; width: 15.5rem; height: 21rem; border: .4rem solid var(--encre); border-radius: 1rem; background: #fff; transform: rotate(7deg); }
+.mini-feuilles i + i { left: 6rem; display: grid; place-items: center; background: #fff3d6; transform: rotate(-4deg); }
+.mini-feuilles b { position: static; padding: 0; border: 0; background: none; font-size: 6rem; }
 .pied-accueil { display: flex; gap: 2rem; font-size: 2.3rem; }
 .pied-accueil > * { display: flex; align-items: center; gap: .8rem; height: 6rem; padding: 0 2.4rem; border-radius: 3rem; background: #fff; color: inherit; text-decoration: none; }
 .pied-accueil svg { width: 3rem; height: 3rem; }
@@ -90,6 +94,25 @@ footer > div:last-child { justify-content: flex-end; }
 .choix { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; font-size: 2.3rem; }
 .choix b { margin-right: .8rem; }
 .choix button { height: 5.4rem; padding: 0 1.8rem; border: .4rem solid transparent; border-radius: 2.7rem; background: #fff; font-weight: 700; }
+
+.reglages.imprimer { grid-template-columns: 60rem 1fr; }
+.imprimer .gauche-reglages { display: flex; flex-direction: column; gap: 2.4rem; }
+.genres { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 1rem; }
+.genres button { height: 7rem; border: .4rem solid transparent; border-radius: 1.8rem; background: #fff; font-size: 2.4rem; font-weight: 700; }
+.genres button[aria-pressed="true"] { background: var(--encre); color: #fff; }
+.imprimer .fiches { grid-template-columns: 1fr 1fr; }
+.imprimer .fiches button { height: 5.6rem; padding: 0 1.4rem; font-size: 2.2rem; }
+.imprimer .choix b:empty { display: none; }
+.compteur.petit { margin: 0; }
+.compteur.petit button { height: 5.6rem; width: 5.6rem; font-size: 3.4rem; }
+.compteur.petit .hasard { width: auto; font-size: 2.3rem; }
+.compteur.petit strong { min-width: 10rem; font-size: 5.6rem; }
+.changer { display: flex; align-items: center; justify-content: space-between; min-height: 7rem; padding: 0 2.4rem; border-radius: 1.8rem; background: #fff; font-size: 2.8rem; }
+.changer span { font-size: 2.2rem; color: var(--bleu); text-decoration: underline; }
+.toutes-activites { width: 150rem; }
+.liste.toutes-activites > div { display: flex; }
+.toutes-activites button { text-align: center; }
+.pages { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2rem; min-width: 0; height: 65rem; overflow: hidden; border-radius: 2.4rem; background: #c3d6e6; }
 
 /* Le boulier */
 .boulier { position: relative; flex: none; box-sizing: content-box; background: #dbe9f5; border: solid #b08d57; border-radius: 1rem; }

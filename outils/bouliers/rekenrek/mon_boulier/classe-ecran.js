@@ -8,6 +8,7 @@
 
   const M = window.MonBoulier;
   const C = window.MonBoulierClasse;
+  const P = window.MonBoulierPapier;
   const HISTOIRES = window.MonBoulierHistoires.fr;
   const { de: unDe, main: uneMain } = window.MonBoulierMains;
   const racine = document.getElementById("appli");
@@ -23,6 +24,8 @@
     id: "ajouter", facon: "tout", combien: 5, fin: false,
     questions: [], q: 0, phase: "poser", // « poser », puis « corriger » quand tout se corrige à la fin
     crayon: false,
+    // Imprimer : la fiche du jour, des exercices ou une évaluation. Le tirage reste le même tant qu'on n'en demande pas un autre.
+    genre: "jour", vide: true, parPage: 1, evaluation: null, deuxVersions: true, corrige: true, tirage: null, liste: false,
   };
   try {
     const garde = JSON.parse(localStorage.getItem(CLE));
@@ -37,6 +40,7 @@
   const CRAYON = trait('<path d="M4 20l1-5L16 4l4 4L9 19z"/>');
   const GOMME = trait('<path d="M8 20h12M4 14l9-9 7 7-8 8H9z"/>');
   const PLEIN = trait('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
+  const IMPRIMANTE = trait('<path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/>');
   const DES = trait('<path d="M4 4h16v16H4z"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="3.600"/>');
   const HAUT_PARLEUR = trait('<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', 2.2);
 
@@ -169,7 +173,7 @@
         <h2>La fiche</h2><div class="fiches">${fiches}</div>
       </section>
       <section class="apercu"><div class="mini-ecran">${carte(true)}</div><p>Touche une case pour la changer.</p></section>
-      </main>${bas("", bouton("projeterFiche", "Projeter", true))}${choix}`;
+      </main>${bas(imprimerAussi("jour"), bouton("projeterFiche", "Projeter", true))}${choix}`;
   }
   function ecranFiche() {
     if (etat.ici !== null) {
@@ -356,12 +360,71 @@
 
   function ecranReglerQuestions() {
     const liste = C.questionsPour(etat.classe, etat.palier);
-    const colonnes = Object.keys(MENUS).filter((m) => liste.some((q) => C.menuDe(q) === m)).map((m) => `<section class="g-${m}"><h2>${MENUS[m]}</h2>${liste.filter((q) => C.menuDe(q) === m).map((q) => `<button data-faire="activite" data-v="${q.id}" aria-pressed="${q.id === etat.id}">${q.nom}</button>`).join("")}</section>`).join("");
     const facons = lesFacons();
-    const choix = (nom, faire, options) => `<div class="choix"><b>${nom}</b>${options.map(([v, texte, oui]) => `<button data-faire="${faire}" data-v="${v}" aria-pressed="${oui}">${texte}</button>`).join("")}</div>`;
-    return `${haut("Questions pour l’ardoise")}<main class="reglages questions"><div class="colonnes">${colonnes}</div>
+    return `${haut("Questions pour l’ardoise")}<main class="reglages questions">${colonnes(liste)}
       <div class="options">${facons.length > 1 ? choix(definition().nom, "facon", facons.map(([p, nom]) => [p, nom, p === etat.facon])) : ""}
-      <div class="deux-choix">${choix("Questions", "combien", [5, 10].map((n) => [n, n, n === etat.combien]))}${choix("Corriger", "fin", [["", "Après chaque question", !etat.fin], ["1", "Tout à la fin", etat.fin]])}</div></div></main>${bas("", bouton("lancer", "Commencer", true))}`;
+      <div class="deux-choix">${choix("Questions", "combien", [5, 10].map((n) => [n, n, n === etat.combien]))}${choix("Corriger", "fin", [["", "Après chaque question", !etat.fin], ["1", "Tout à la fin", etat.fin]])}</div></div></main>${bas(imprimerAussi("exercice"), bouton("lancer", "Commencer", true))}`;
+  }
+  const choix = (nom, faire, options) => `<div class="choix"><b>${nom}</b>${options.map(([v, texte, oui]) => `<button data-faire="${faire}" data-v="${v}" aria-pressed="${oui}">${texte}</button>`).join("")}</div>`;
+  const imprimerAussi = (genre) => `<button class="action clair" data-faire="imprimerAussi" data-v="${genre}">${IMPRIMANTE}Imprimer</button>`;
+  // Les activités, rangées dans les grandes cases de l'appli.
+  const colonnes = (liste) => `<div class="colonnes">${Object.keys(MENUS).filter((m) => liste.some((q) => C.menuDe(q) === m)).map((m) => `<section class="g-${m}"><h2>${MENUS[m]}</h2>${liste.filter((q) => C.menuDe(q) === m).map((q) => `<button data-faire="activite" data-v="${q.id}" aria-pressed="${q.id === etat.id}">${q.nom}</button>`).join("")}</section>`).join("")}</div>`;
+
+  // ---- Imprimer ----
+  const evaluations = () => C.evaluationsPour(etat.classe, etat.palier, definition());
+  const aImprimer = () => C.imprimables(etat.classe, etat.palier).filter((q) => etat.genre !== "evaluation" || C.evaluationsPour(etat.classe, etat.palier, q).length);
+  // Une activité qui ne s'imprime pas, ou qui n'a pas d'évaluation ici, laisse sa place à la première qui va.
+  function preparer() {
+    if (etat.genre === "jour") return;
+    const liste = aImprimer();
+    if (liste.length && !liste.some((q) => q.id === etat.id)) choisirQuestion((liste.find((q) => q.id === "billes") || liste[0]).id);
+    if (etat.genre === "evaluation" && !evaluations().some((x) => x.id === etat.evaluation)) etat.evaluation = evaluations()[0]?.id ?? null;
+    if (!etat.tirage) etat.tirage = etat.genre === "exercice" ? C.exercice(etat) : etat.evaluation && C.versions(evaluations().find((x) => x.id === etat.evaluation).e);
+  }
+  function papier() {
+    preparer();
+    const { classe, palier, bleu, corrige, parPage, deuxVersions, tirage } = etat;
+    const reglage = { classe, palier, bleu, corrige };
+    if (etat.genre === "jour") return P.pagesDuJour({ ...reglage, parPage, cases: etat.vide ? etat.voulues : C.casesPour(etat.voulues, contexte()), nombre: etat.vide ? null : etat.nombre });
+    if (!tirage) return { couchee: false, pages: [] };
+    const facon = etat.genre === "exercice" ? lesFacons().find(([p]) => p === etat.facon)?.[1] : evaluations().find((x) => x.id === etat.evaluation).nom;
+    const titre = definition().nom + (facon ? ` · ${facon}` : "");
+    return etat.genre === "exercice" ? P.pagesExercice({ ...reglage, titre, questions: tirage }) : P.pagesEvaluation({ ...reglage, titre, versions: tirage, deuxVersions });
+  }
+  function ecranImprimer() {
+    const { couchee, pages } = papier();
+    // La feuille est prête dès cet écran : le bouton, comme le raccourci du navigateur, n'a plus qu'à imprimer.
+    document.getElementById("papier").innerHTML = `<style>@page { size: A4 ${couchee ? "landscape" : "portrait"}; margin: 0; }</style>${pages.join("")}`;
+    const genres = [["jour", "Nombre du jour"], ["exercice", "Exercices"], ["evaluation", "Évaluation"]];
+    const facons = lesFacons();
+    const evals = evaluations();
+    const uneSeule = etat.genre === "evaluation" && etat.tirage && P.uneVersion(etat.tirage[0]);
+    const reglages = etat.genre === "jour"
+      ? `<div class="fiches">${lesFiches().map(([nom], i) => `<button data-faire="fiche" data-v="${i}" aria-pressed="${etat.fiche === i}">${nom}</button>`).join("")}</div>
+        ${choix("", "vide", [["1", "Vide, à plastifier", etat.vide], ["", `Avec le nombre ${etat.nombre}`, !etat.vide]])}
+        ${etat.vide ? "" : `<div class="compteur petit"><button data-faire="moins" aria-label="Un de moins">−</button><strong>${etat.nombre}</strong><button data-faire="plus" aria-label="Un de plus">+</button><button class="hasard" data-faire="hasard">${DES}Au hasard</button></div>`}
+        ${choix("Par feuille", "parPage", [[1, "Une grande", etat.parPage === 1], [2, "Deux, à couper", etat.parPage === 2]])}`
+      : `<button class="changer" data-faire="ouvrirListe"><b>${definition().nom}</b><span>Changer</span></button>
+        ${etat.genre === "exercice" ? (facons.length > 1 ? choix("", "facon", facons.map(([p, nom]) => [p, nom, p === etat.facon])) : "") : evals.length > 1 ? choix("", "evaluation", evals.map((x) => [x.id, x.nom, x.id === etat.evaluation])) : ""}
+        ${etat.genre === "evaluation" && etat.tirage ? (uneSeule ? "<p>Tu dis ou tu montres les questions : elles sont sur le corrigé.</p>" : choix("", "deuxVersions", [["1", "Versions A et B", etat.deuxVersions], ["", "Une seule", !etat.deuxVersions]])) : ""}`;
+    const sansCorrige = (etat.genre === "jour" && etat.vide) || (etat.genre === "exercice" && etat.id === "tracer");
+    const vide = pages.length ? "" : "<p>Il n’y a pas d’évaluation jusqu’à 5. Choisis « jusqu’à 10 ».</p>";
+    const liste = etat.liste ? `<div class="voile" data-faire="fermerListe"><div class="liste toutes-activites" role="dialog" aria-label="Choisir une activité">${colonnes(aImprimer())}</div></div>` : "";
+    return `${haut("Imprimer")}<main class="reglages imprimer"><section class="gauche-reglages"><div class="genres">${genres.map(([g, nom]) => `<button data-faire="genreImprime" data-v="${g}" aria-pressed="${etat.genre === g}">${nom}</button>`).join("")}</div>
+      ${pages.length ? reglages : ""}${vide}${sansCorrige || !pages.length ? "" : choix("Corrigé", "corrige", [["1", "Avec", etat.corrige], ["", "Sans", !etat.corrige]])}</section>
+      <section class="pages">${pages.join("")}</section></main>
+      ${bas("", `${etat.genre === "jour" || !pages.length || etat.id === "tracer" ? "" : `<button class="action clair" data-faire="autreTirage">${DES}Autres questions</button>`}<button class="action fort" data-faire="imprimer" data-principal${pages.length ? "" : " disabled"}>${IMPRIMANTE}Imprimer ${pages.length > 1 ? `les ${pages.length} pages` : "la page"}</button>`)}${liste}`;
+  }
+  // Toutes les pages se voient d'un coup, aussi grandes que possible.
+  function ajusterPages() {
+    const cadre = racine.querySelector(".pages");
+    const pages = cadre ? [...cadre.querySelectorAll(".page")] : [];
+    if (!pages.length) return;
+    const mm = 96 / 25.4;
+    const [l, h] = (pages[0].classList.contains("couchee") ? [297, 210] : [210, 297]).map((x) => x * mm);
+    const vide = 2 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const zoom = Math.max(...pages.map((_, i) => { const colonnes = i + 1; const lignes = Math.ceil(pages.length / colonnes); return Math.min((cadre.clientWidth - vide * (colonnes + 1)) / (colonnes * l), (cadre.clientHeight - vide * (lignes + 1)) / (lignes * h)); }));
+    for (const page of pages) page.style.zoom = zoom;
   }
   function ecranQuestion() {
     const q = laQuestion();
@@ -399,16 +462,18 @@
     const mini = '<span class="mini-fiche"><i></i><i></i><i></i><i></i><b>14</b></span>';
     return `<main class="accueil"><h1>Mon boulier, avec toute la classe</h1>${onglets()}
       <div class="portes"><button data-faire="reglerJour">${mini}<b>Le nombre du jour</b><small>Un nombre, quatre cases à remplir ensemble</small></button>
-      <button data-faire="reglerQuestions"><span class="mini-ardoise">8 + 5</span><b>Questions pour l’ardoise</b><small>5 ou 10 questions, puis on corrige ensemble</small></button></div>
+      <button data-faire="reglerQuestions"><span class="mini-ardoise">8 + 5</span><b>Questions pour l’ardoise</b><small>5 ou 10 questions, puis on corrige ensemble</small></button>
+      <button data-faire="ouvrirImprimer"><span class="mini-feuilles"><i></i><i><b>14</b></i></span><b>Imprimer</b><small>Fiches à plastifier, exercices, évaluations</small></button></div>
       <div class="pied-accueil"><a href="https://mathsgo.re/outils/bouliers/rekenrek/rekenrek.html" target="_blank" rel="noopener">Boulier seul, à manipuler</a><button data-faire="couleur"><i class="r"></i><i class="${etat.bleu ? "b" : ""}"></i>Billes ${etat.bleu ? "rouges et bleues" : "rouges et blanches"}</button>${pleinPossible ? `<button data-faire="plein">${PLEIN}Plein écran</button>` : ""}</div></main>`;
   }
 
-  const ECRANS = { accueil: ecranAccueil, reglerJour: ecranReglerJour, fiche: ecranFiche, reglerQuestions: ecranReglerQuestions, question: ecranQuestion, recap: ecranRecap };
+  const ECRANS = { accueil: ecranAccueil, reglerJour: ecranReglerJour, fiche: ecranFiche, reglerQuestions: ecranReglerQuestions, question: ecranQuestion, recap: ecranRecap, imprimer: ecranImprimer };
   function dessiner() {
     racine.className = `e-${etat.ecran}${etat.bleu ? " bleu" : ""}${etat.crayon ? " ecrit" : ""}`;
     racine.innerHTML = ECRANS[etat.ecran]();
     glisser();
     ajuster();
+    ajusterPages();
   }
   // Un énoncé trop grand se resserre, jamais coupé : le tableau n'a pas de barre de défilement.
   function ajuster() {
@@ -443,7 +508,7 @@
 
   // ---- Les gestes ----
   function changerClasse(classe, palier = M.CLASSES[classe].paliers.includes(etat.palier) ? etat.palier : M.CLASSES[classe].paliers.at(classe === 1 ? 1 : -1)) {
-    Object.assign(etat, { classe, palier, choix: null });
+    Object.assign(etat, { classe, palier, choix: null, tirage: null });
     garder();
     choisirFiche(Math.min(etat.fiche, lesFiches().length - 1));
     const ici = C.questionsPour(classe, palier);
@@ -487,10 +552,22 @@
     toutMontrer: () => { const vu = !etat.cases.every((c) => c.vu); etat.cases.forEach((c) => montrerCase(c, vu)); },
     autreNombre: () => changerNombre(C.nombreAuHasard(etat.voulues, etat, etat.nombre)),
     reglerQuestions: () => aller("reglerQuestions"),
-    activite: (v) => choisirQuestion(v),
-    facon: (v) => { etat.facon = v; },
+    activite: (v) => { choisirQuestion(v); Object.assign(etat, { tirage: null, liste: false }); },
+    facon: (v) => { etat.facon = v; etat.tirage = null; },
     combien: (v) => { etat.combien = Number(v); garder(); },
     fin: (v) => { etat.fin = v === "1"; garder(); },
+    ouvrirImprimer: () => aller("imprimer"),
+    imprimerAussi: (v) => { Object.assign(etat, { genre: v, tirage: null }); aller("imprimer"); },
+    genreImprime: (v) => Object.assign(etat, { genre: v, tirage: null }),
+    vide: (v) => { etat.vide = v === "1"; },
+    parPage: (v) => { etat.parPage = Number(v); },
+    evaluation: (v) => Object.assign(etat, { evaluation: v, tirage: null }),
+    deuxVersions: (v) => { etat.deuxVersions = v === "1"; },
+    corrige: (v) => { etat.corrige = v === "1"; },
+    ouvrirListe: () => { etat.liste = true; },
+    fermerListe: () => { etat.liste = false; },
+    autreTirage: () => { etat.tirage = null; },
+    imprimer: () => window.print(),
     lancer: () => lancer(),
     eclair: () => eclair(),
     reecouter: () => dire(mot(laQuestion().s.nombre)),
@@ -507,7 +584,7 @@
     if (!MEME_ENCRE.includes(nom)) effacerEncre();
     if (nom !== "crayon" && nom !== "gomme" && nom !== "plein" && !MEME_ENCRE.includes(nom)) etat.crayon = false;
     GESTES[nom](v);
-    if (nom !== "eclair" && nom !== "plein") dessiner();
+    if (!["eclair", "plein", "imprimer"].includes(nom)) dessiner();
   }
   racine.addEventListener("click", (e) => {
     const b = e.target.closest("[data-faire]");
@@ -520,6 +597,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "Escape" && etat.choix !== null) faire("fermerChoix");
+    else if (e.key === "Escape" && etat.liste) faire("fermerListe");
     else if (e.key === "Escape" && etat.ici !== null) faire("fermerCase");
     if (!["fiche", "question", "recap"].includes(etat.ecran)) return;
     const surBouton = document.activeElement?.closest?.("button");
@@ -537,6 +615,7 @@
     document.documentElement.style.fontSize = `${Math.min(w / 160, h / 90)}px`;
     effacerEncre();
     ajuster();
+    ajusterPages();
   }
   window.addEventListener("resize", tailler);
   changerClasse(etat.classe, etat.palier);

@@ -162,6 +162,31 @@
     return liste.map(({ paquet, nombres: tous, pieges: durs, rates, recents, ...q }) => ({ ...q, classe }));
   }
 
+  // ---- À imprimer ----
+  // Combien de questions tiennent sur une feuille : des petites en deux colonnes de dix (s'il y a assez de nombres pour
+  // ne pas répéter les mêmes trois fois), des histoires par cinq.
+  const PETITES = ["signes", "ajouter", "enlever", "tables", "doubles", "moities", "parite"];
+  const parFeuille = ({ id, activite }, { classe, palier, facon }) => (id === "problemes" ? 5 : PETITES.includes(id) && classe > 0 && M.tirables(activite, palier, facon).length >= 15 ? 20 : 10);
+  // Tout s'imprime, sauf « Je compte », qui se fait ensemble sur le boulier.
+  const imprimables = (classe, palier) => questionsPour(classe, palier).filter((q) => q.id !== "compter");
+  // « Je trace » : une ligne par chiffre, dans l'ordre. Le reste vient du même tirage que les questions pour l'ardoise.
+  function exercice(reglage, hasard = Math.random) {
+    const q = QUESTIONS.find((x) => x.id === reglage.id);
+    if (q.id === "tracer") return M.tirables(M.TRACER, reglage.palier, "seul").map((nombre) => ({ activite: M.TRACER, porte: "seul", nombre, attendu: nombre, palier: reglage.palier, classe: reglage.classe }));
+    return tirer({ ...reglage, combien: parFeuille(q, reglage) }, hasard);
+  }
+  // Les évaluations sont celles de l'appli : mêmes familles de questions, mêmes pièges, dix questions.
+  const EVALUEES = { oreille: "J’écoute", chiffres: "En chiffres", lettres: "En lettres", claps: "Les claquements", suite: "Et après ?", rebours: "À l’envers", deux: "De deux en deux",
+    "compare-autant": "Autant", compare: "Le plus, le moins", ligne: "Lire et placer", "ligne-entre": "Entre deux dizaines", problemes: "En une étape", "problemes-etapes": "En deux étapes", des: "Les dés", doigts: "Les doigts", tables: "Toutes" };
+  const nomEvaluation = (e) => EVALUEES[e.id] || (e.id.startsWith("table-") ? `× ${e.id.slice(6)}` : EVALUEES[e.id.split("-")[1]] || "");
+  const evaluationsPour = (classe, palier, q) => E.pour(classe, palier, q.activite === M.MANUSCRIT ? M.ECRIRE : q.activite).map((e) => ({ e, id: e.id, nom: nomEvaluation(e) }));
+  // Deux voisins n'ont pas la même feuille : la version B évite les questions de la version A tant qu'il en reste d'autres.
+  function versions(e, hasard = Math.random) {
+    const nue = (s) => ({ ...s, classe: e.classe });
+    const a = E.tirer(e, [], hasard);
+    return [a.map(nue), E.tirer(e, a.map((s) => E.ligne(s, null)), hasard).map(nue)];
+  }
+
   // Le calcul d'un problème, écrit comme on l'apprend dans la classe : pas de signe en grande section, pas de « × » au CP.
   // La réponse est entre crochets : dans « 25 + [24] = 49 », on cherchait 24.
   function calculDuProbleme({ facon, termes: t, attendu, inverse, gestes, classe }) {
@@ -177,7 +202,7 @@
     return plus(...t) + egal + rep;
   }
 
-  const api = { CASES, but, fiches, nombres, possibles, casesPour, nombreAuHasard, coupes, ecritures, savoirs, QUESTIONS, menuDe, questionsPour, faconDepart, tirer, calculDuProbleme };
+  const api = { CASES, but, fiches, nombres, possibles, casesPour, nombreAuHasard, coupes, ecritures, savoirs, QUESTIONS, menuDe, questionsPour, faconDepart, tirer, imprimables, exercice, evaluationsPour, versions, calculDuProbleme };
   if (noeud) module.exports = api;
   else global.MonBoulierClasse = api;
 })(typeof globalThis === "object" ? globalThis : this);

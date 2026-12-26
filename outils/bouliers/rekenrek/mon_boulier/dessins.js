@@ -1,5 +1,5 @@
 /*
- * Mon boulier — le canard, la mare et la cuillère, repris tels quels de appli.js pour la version à projeter.
+ * Mon boulier — le canard, la mare, la cuillère et les chiffres à tracer, repris tels quels de appli.js pour la version à projeter.
  * À la mise en ligne, appli.js les lira ici : un seul dessin pour les deux pages.
  */
 (function (global) {
@@ -10,5 +10,19 @@
   const CUILLERE = (couleur) => `<path d="M5 1c3.200 0 4.500 3.400 4.500 6.600 0 3.300-1.500 5.700-3.200 6.500l.9 21.900a2.200 2.200 0 0 1-4.400 0l.9-21.900C2 13.300.5 10.900.5 7.600.5 4.400 1.800 1 5 1z" fill="${couleur}" stroke="#16304f" stroke-width="1.300" stroke-linejoin="round"/>`;
   const MARE = '<svg class="mare" viewBox="0 0 40 44" aria-hidden="true"><ellipse cx="20" cy="31" rx="19" ry="11" fill="#4aa3df" stroke="#16304f" stroke-width="1.9"/><path d="M8 29c3-2.5 5-2.5 8 0s5 2.5 8 0M17 36c3-2.5 5-2.5 8 0s5 2.5 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M31 27C31 19 31.5 13 33 7M35 28C35 22 36 18 38 14" fill="none" stroke="#2e7d4f" stroke-width="2.2" stroke-linecap="round"/><path d="M32.9 9.5L34.3 3.5" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/></svg>';
 
-  global.MonBoulierDessins = { CANARD, CUILLERE, MARE };
+  // Les chiffres à tracer, trait par trait (case de 100 sur 140).
+  const TRACES = [
+    ["M50 15C25 15 18 45 18 70C18 100 28 125 50 125C72 125 82 100 82 70C82 45 75 15 50 15"],
+    ["M26 48L56 15L56 125"],
+    ["M22 42C22 22 38 14 52 14C70 14 80 26 80 42C80 68 40 95 20 124L82 124"],
+    ["M24 26C32 17 42 14 50 14C68 14 78 26 78 40C78 56 64 64 46 65C66 66 82 76 82 95C82 114 68 126 48 126C36 126 26 121 19 112"],
+    ["M52 14L18 88L84 88", "M62 56L62 126"],
+    ["M30 16L25 64C34 56 44 53 52 53C70 53 81 68 81 88C81 110 67 126 47 126C35 126 26 121 20 113", "M30 16L76 16"],
+    ["M70 18C45 20 20 55 20 90C20 112 33 126 51 126C69 126 80 112 80 95C80 78 68 66 52 66C36 66 24 76 21 90"],
+    ["M20 16L80 16L42 126", "M36 70L72 70"],
+    ["M74 34C70 18 60 14 50 14C36 14 26 24 26 38C26 62 80 66 80 96C80 114 67 126 50 126C33 126 20 114 20 96C20 66 74 62 74 34"],
+    ["M78 42C76 24 65 14 50 14C32 14 21 27 21 44C21 61 32 73 49 73C64 73 76 62 78 42L78 60C78 95 70 115 48 126"],
+  ];
+
+  global.MonBoulierDessins = { TRACES, CANARD, CUILLERE, MARE };
 })(globalThis);
