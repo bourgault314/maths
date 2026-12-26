@@ -1227,7 +1227,7 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
   assert.deepEqual(noms("A2"), ["Compléter : de 73 à 80", "Compléter : de 30 à 100", "Compléter : de 38 à 100", "Compléter : de 450 à 1 000", "Compléter : de 383 à 1 000", "Compléter : de 161 à 170"]);
   assert.deepEqual(noms("A5"), ["ajouter 9", "ajouter 19, 29, 39", "ajouter 8, 18, 28, 38", "ajouter 48, 49… 98, 99", "Ajouter 9 jusqu’à 1 000", "Ajouter 19, ajouter 29"], "sans nom court, le titre du niveau (relecture 2 : en mots d'élève)");
   assert.deepEqual(noms("A10"), ["Ajouter 1, 2… 9 sans passer la dizaine", "Ajouter 2, 3… 9 en passant la dizaine", "Ajouter 1, 2… 9 : la centaine change", "Ajouter jusqu’à 1 000, sans passer la dizaine", "Ajouter jusqu’à 1 000, en passant la dizaine"]);
-  assert.deepEqual(noms("A11"), ["Soustraire 1, 2… 8 sans passer la dizaine", "Soustraire 1, 2… 9", "Soustraire 2, 3… 9 : la centaine change", "Soustraire 1, 2… 9 en passant la dizaine"]);
+  assert.deepEqual(noms("A11"), ["Soustraire 1, 2… 9 sans passer la dizaine", "Soustraire 1, 2… 9", "Soustraire 1, 2… 9 : la centaine change", "Soustraire 1, 2… 9 en passant la dizaine"]);
   assert.deepEqual(noms("A3"), ["Ajouter, soustraire 10, 20… 90", "Ajouter, soustraire 10, 20… en passant la centaine", "Jusqu’à 10 000 : ajouter, soustraire 90, 500…", "Grands nombres : ajouter, soustraire 600, 4 000…", "Ajouter, soustraire 10, 20… ou 100, 200…"]);
   assert.deepEqual(noms("M2"), ["× 10, × 100", "Multiplier, diviser par 10, 100, 1 000", "Un nombre × 10"]);
   assert.deepEqual(noms("D2"), ["Décimal × 10", "Décimal × 10, × 100, × 1 000", "Décimal × 100, × 1 000 : zéros à écrire", "× 10, × 100, × 1 000 : égalités à trou"]);

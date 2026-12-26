@@ -110,8 +110,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261226-6">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261226-7">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261226-7">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
@@ -444,18 +444,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261226-6"></script>
-  <script src="./defi_calcul_problemes.js?v=20261226-6"></script>
-  <script src="./defi_calcul_core.js?v=20261226-6"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261226-6"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261226-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261226-6"></script>
-  <script src="./defi_calcul_retenir.js?v=20261226-6"></script>
-  <script src="./defi_calcul_rappels.js?v=20261226-6"></script>
-  <script src="./defi_calcul_fiche.js?v=20261226-6"></script>
-  <script src="./defi_calcul_types.js?v=20261226-6"></script>
-  <script src="./defi_calcul_animations.js?v=20261226-6"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261226-6"></script>
+  <script src="./defi_calcul_enonces.js?v=20261226-7"></script>
+  <script src="./defi_calcul_problemes.js?v=20261226-7"></script>
+  <script src="./defi_calcul_core.js?v=20261226-7"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261226-7"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261226-7"></script>
+  <script src="./defi_calcul_aides.js?v=20261226-7"></script>
+  <script src="./defi_calcul_retenir.js?v=20261226-7"></script>
+  <script src="./defi_calcul_rappels.js?v=20261226-7"></script>
+  <script src="./defi_calcul_fiche.js?v=20261226-7"></script>
+  <script src="./defi_calcul_types.js?v=20261226-7"></script>
+  <script src="./defi_calcul_animations.js?v=20261226-7"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261226-7"></script>
   <script>
     (() => {
       "use strict";
@@ -8323,13 +8323,13 @@
           const justes = Math.min(total, Math.max(0, Math.floor(Number(lu.justes)) || 0));
           // (Lot « l'étoile qui a tenu » : les étoiles retrouvées une semaine
           // après ou plus, pour « Séance terminée ».)
-          return {justes, total, tenues: Math.min(justes, Math.max(0, Math.floor(Number(lu.tenues)) || 0))};
+          return {justes, total, tenues: Math.min(justes, Math.max(0, Math.floor(Number(lu.tenues)) || 0)), etoiles: lu.etoiles && typeof lu.etoiles === "object" ? lu.etoiles : {}};
         } catch (_) { return {justes: 0, total: 0, tenues: 0}; }
       }
       function garderRetrouves(r) {
         try {
           const s = parcours.seance || {};
-          if (!MODE_PROF && s.i) stockageSession().setItem(CLE_RETROUVES, JSON.stringify({code: codeSuivi, jour: s.jour, i: s.i, justes: r.justes, total: r.total, tenues: r.tenues || 0}));
+          if (!MODE_PROF && s.i) stockageSession().setItem(CLE_RETROUVES, JSON.stringify({code: codeSuivi, jour: s.jour, i: s.i, justes: r.justes, total: r.total, tenues: r.tenues || 0, etoiles: r.etoiles || {}}));
         } catch (_) {}
       }
       // Lot « parcours d'une étoile » (relecture de Codex, 3a ; 2e relecture,
@@ -8344,7 +8344,10 @@
       // cas qui reste. Effacés quand tous les cas sont vus.
       const CLE_PREMIERS = "mathsgo-defi-calcul-premiers";
       const CLE_CAS = "mathsgo-defi-calcul-cas";
-      const codeDuStockage = () => String(codeSuivi || "");
+      // (Jamais le code en clair sur l'appareil : son empreinte, celle qui
+      // range déjà les parcours. AGENTS.md, « Mémoire de l'appli ».)
+      const cleDuCode = code => PARCOURS.cleStockage(code, storage()).split(":").pop();
+      const codeDuStockage = () => (codeSuivi ? cleDuCode(codeSuivi) : "");
       function lireAppareil(cleStockage) {
         try {
           const lu = JSON.parse(storage().getItem(cleStockage) || "null");
@@ -8355,6 +8358,29 @@
         if (MODE_PROF) return;
         try { storage().setItem(cleStockage, JSON.stringify(valeur)); } catch (_) {}
       }
+      // Ce que les pages d'avant avaient rangé sous le code lui-même passe sous
+      // l'empreinte ; le code disparaît. L'élève en cours tout de suite ; les
+      // autres (tablette de classe) un par un ensuite : une empreinte se
+      // calcule en quelques dizaines de millisecondes.
+      const CLES_PAR_CODE = [CLE_PREMIERS, CLE_CAS, "mathsgo-defi-calcul-lecon", "mathsgo-defi-calcul-vues", "mathsgo-defi-calcul-tentative"];
+      function rangerSousLEmpreinte(code) {
+        CLES_PAR_CODE.forEach(cle => {
+          const tout = lireAppareil(cle);
+          if (!Object.prototype.hasOwnProperty.call(tout, code)) return;
+          const neuve = cleDuCode(code), brut = tout[code];
+          delete tout[code];
+          if (tout[neuve] === undefined) tout[neuve] = brut;
+          ecrireAppareil(cle, tout);
+        });
+      }
+      function retirerLesCodesEnClair() {
+        if (MODE_PROF) return;
+        if (codeSuivi) rangerSousLEmpreinte(codeSuivi);
+        const reste = [...new Set(CLES_PAR_CODE.flatMap(cle => Object.keys(lireAppareil(cle))).filter(PARCOURS.codeValide))];
+        const suivant = () => { if (reste.length) { rangerSousLEmpreinte(reste.shift()); setTimeout(suivant, 30); } };
+        if (reste.length) setTimeout(suivant, 30);
+      }
+      retirerLesCodesEnClair();
       // Lot « la leçon reprend où elle s'était arrêtée » (18/12/2026, question
       // de Gwenaël après la vérification de nuit) : J'apprends arrêté par le
       // temps PENDANT LA LEÇON (avant les cas) reprenait « On te montre »
@@ -9343,8 +9369,13 @@
           // du premier type, puis retour à la carte.)
           const type = TYPES.typesDe(cleDe(id, n))[0];
           if (type && gestesARevoir(id, n, type)) {
-            boutons.unshift(japBouton("Revoir les étapes", "secondary", siLeMeme(() =>
-              montrerExemple(id, n, type, "Revenir", siLeMeme(() => ouvrirCours({fin, module: id, niveau: n, finDeSeance, revenir}))))));
+            // (Ouvert pendant un calcul : le cours, puis le calcul, reviennent.)
+            const auCours = siLeMeme(() => ouvrirCours({fin, module: id, niveau: n, finDeSeance, revenir: revenir || (enCours ? retour : null)}));
+            boutons.unshift(japBouton("Revoir les étapes", "secondary", siLeMeme(() => {
+              retourDeLExemple = auCours;
+              montrerExemple(id, n, type, "Revenir", auCours);
+              retourDeLExemple = null;
+            })));
           }
         }
         montrerJap({nom: "cours", module: id, niveau: n, revenir: revient}, "À retenir", zone, boutons, false);
@@ -13164,9 +13195,13 @@
         const m = suivi.mouvement || {};
         if (m.regle && !m.perime && state.seance) {
           const r = state.seance.retrouves || (state.seance.retrouves = {justes: 0, total: 0});
-          if (m.tenu > 0) r.tenues = (r.tenues || 0) + 1;
-          r.total += 1;
-          if (!m.rate) r.justes += 1;
+          // (Une étoile revenue deux fois compte une fois : sa dernière réponse
+          // fait foi, comme au bilan. `etoiles` : 0 ratée, 1 retrouvée, 2 tenue.)
+          const etoiles = r.etoiles || (r.etoiles = {}), cle = cleDe(m.module, m.niveau);
+          const compter = (issue, un) => { r.total += un; if (issue > 0) r.justes += un; if (issue > 1) r.tenues = (r.tenues || 0) + un; };
+          if (cle in etoiles) compter(etoiles[cle], -1);
+          etoiles[cle] = m.rate || m.perdue ? 0 : m.tenu > 0 ? 2 : 1;
+          compter(etoiles[cle], 1);
           garderRetrouves(r);
         }
         if (m.perdue && !serie.perdues.some(e => e.module === m.module && e.niveau === m.niveau)) serie.perdues.push({module: m.module, niveau: m.niveau});
@@ -13806,7 +13841,8 @@
       const TEXTE_PARTIE = "Deux calculs faux : l’étoile est partie. Tu peux la regagner tout de suite.";
       function renderBilanDuJour(serie, suivi, sur, fin) {
         const reste = suivi.encore || 0;
-        const justes = serie.reponses.filter(r => r.juste).length;
+        const reponses = [...(serie.premierePartie || []), ...serie.reponses];
+        const justes = reponses.filter(r => r.juste).length;
         // (Lot « les retours », planche R-3 : le paquet joué, ils sont faits
         // — « Encore des calculs du jour » dessous, s'il en reste, si tu veux.)
         // (Lot « l'étoile qui a tenu », planche T-2 : la pause de la moitié
@@ -13828,7 +13864,7 @@
         const resteMin = versEtoile ? minutesRestantesDeSeance() : 0;
         poserVerdict({classe: serie.perdues.length ? "is-neutre" : "is-fete", icone: "",
           titre: pause ? "La moitié de ta séance est passée." : resteMin ? "Calculs du jour : faits !" : "Tes calculs du jour sont faits.",
-          score: `${justes} juste${justes > 1 ? "s" : ""} sur ${serie.reponses.length}`});
+          score: `${justes} juste${justes > 1 ? "s" : ""} sur ${reponses.length}`});
         const choix = pause ? [phraseDeLaPause(serie.pause)] : [];
         const lignes = serie.perdues.map(({module: id, niveau: n}) => {
           const ligne = document.createElement("div");
@@ -13950,8 +13986,10 @@
         // (Remise à zéro pendant la pause : ces calculs sont à l'ancien parcours.)
         bouton.addEventListener("click", () => avant.perimee ? quitterSerie() : lancerDepuisCarte(() => {
           marquerEtape("jour");
-          // (Le bilan d'après garde les étoiles de la première partie.)
-          demarrerSerie({genre: "jour", total: n || 1, questions: restantes.slice(), perdues: [], encore: 0, reglees: (avant.reglees || []).slice()}, "seance");
+          // (Le bilan d'après garde les étoiles de la première partie.
+          // Et ses réponses, et celles qui sont parties.)
+          demarrerSerie({genre: "jour", total: n || 1, questions: restantes.slice(), perdues: (avant.perdues || []).slice(), encore: 0, reglees: (avant.reglees || []).slice(),
+            premierePartie: [...(avant.premierePartie || []), ...avant.reponses]}, "seance");
         }));
         return bouton;
       }
@@ -14645,7 +14683,13 @@
         majPlaces();
       });
       setupFullscreen();
+      // (Un bouton atteint avec Tab : Entrée est pour lui. Dès qu'on tape un
+      // chiffre ou qu'on touche l'écran, Entrée valide de nouveau.)
+      let atteintAuClavier = false;
+      document.addEventListener("pointerdown", () => { atteintAuClavier = false; }, true);
       document.addEventListener("keydown", event => {
+        if (event.key === "Tab") atteintAuClavier = true;
+        else if (/^[\d,.<>−-]$/.test(event.key) || event.key === "Backspace") atteintAuClavier = false;
         if (!state.running) return;
         // « C'est toujours toi ? » : les touches vont à SON champ de code.
         if (gardeVisible || sortieAttente) return;
@@ -14691,7 +14735,7 @@
         else if ((event.key === "Delete" || event.key === "Escape") && !manip) effacer(true);
         else if (event.key === "Enter") {
           // (Entrée sur « On fait ensemble » : le bouton, pas Valider.)
-          if (cible === $("ensemble")) return;
+          if (cible === $("ensemble") || (atteintAuClavier && cible && typeof cible.closest === "function" && cible.closest("#bouton-lecon, #game-menu, #jap-tete button"))) return;
           // Entrée gardée enfoncée ne fait pas défiler les corrections.
           if (!event.repeat) next(false);
         }
