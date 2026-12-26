@@ -282,7 +282,7 @@
     plan.forEach(([profil, combien]) => {
       for (let i = 0; i < combien; i += 1) {
         for (let essai = 0; ; essai += 1) {
-          if (essai > 3 * ESSAIS) throw new Error("Anzan × ÷ : un profil trop étroit");
+          if (essai > 8 * ESSAIS) throw new Error("Anzan × ÷ : un profil trop étroit");
           const a = hasard(rng, bas(profil.na), haut(profil.na));
           const b = hasard(rng, bas(profil.nb), haut(profil.nb));
           if (profil.ok && !profil.ok(a, b)) continue;
@@ -293,7 +293,7 @@
             if (profil.nb === 1 && (garde.b.get(b) || 0) >= 2 * paquets) continue;
             if ((garde.a.get(a) || 0) >= (profil.na === 1 ? 2 * paquets : 1)) continue;
             if (profil.zeros !== LIBRE && finitParZero(a, b) && garde.zeros >= paquets) continue;
-          } else if (essai < 2 * ESSAIS && profil.nb === 1) {
+          } else if (essai < 5 * ESSAIS && profil.nb === 1) {
             // Un profil étroit (sans retenue) : la règle s'assouplit d'un cran avant de céder.
             const paquets = Math.ceil(total / 10);
             if ((garde.b.get(b) || 0) >= 3 * paquets || (garde.a.get(a) || 0) >= 2 * paquets) continue;

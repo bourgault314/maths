@@ -617,8 +617,10 @@ verifier("le pied de l'espace élève ne renvoie plus sur le site", function () 
     egal(['infos.php'], $liens[1], 'un seul lien dans le pied, et il reste dans l’espace');
     // 08/11/2026 : une seule adresse du site permise, celle de passage de
     // « Se déconnecter » (départ invisible, pas un lien), écrite une seule fois.
-    egal(1, substr_count($r['texte'], 'https://mathsgo.re'),
-        'une seule adresse du site dans la page de l’espace élève');
+    // 26/12/2026 : et la porte des épreuves de soroban, dont la flèche ramène ici (?espace=1).
+    egal(1, substr_count($r['texte'], 'https://mathsgo.re/outils/calcul_mental/epreuves_soroban.html?espace=1'), 'la porte des épreuves');
+    egal(2, substr_count($r['texte'], 'https://mathsgo.re'),
+        'une seule autre adresse du site dans la page de l’espace élève');
     egal(1, substr_count($r['texte'], 'https://mathsgo.re/?sortie=1'),
         'et c’est l’adresse de passage de « Se déconnecter »');
 });
@@ -700,8 +702,8 @@ verifier("le manifeste connaît la page Infos", function () {
     // 171 depuis oublier.php (25/12/2026) : l'appli fait oublier l'élève à Mon espace.
     // 174 depuis Mon boulier (25/12/2026) : ses quatre fichiers prof/mon_boulier_*.js
     // et son image ; 176 avec les évaluations ; 179 avec les trois images de l'effet de SPLAT! (26/12/2026).
-    vrai((bool)preg_match('/^fichiers 182$/m', $manifeste),
-        "le serveur compte 182 fichiers avec Anzan × ÷ (sa copie du parcours et les deux bouliers marqués, 26/12/2026) ; 179 avec l'effet des portes (trois images de SPLAT!) ; 176 depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
+    vrai((bool)preg_match('/^fichiers 183$/m', $manifeste),
+        "le serveur compte 183 fichiers avec la porte des épreuves (son image, 26/12/2026) ; 182 avec Anzan × ÷ (sa copie du parcours et les deux bouliers marqués, 26/12/2026) ; 179 avec l'effet des portes (trois images de SPLAT!) ; 176 depuis Mon boulier ; 170 depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
     foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'lib/lancement.php', 'images/lancement/1206x2622.png', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
@@ -7630,7 +7632,12 @@ verifier("anzan-fois-suivi — « Le travail du jour » : une série finie, ou d
     $jour = '2026-12-26';
     vrai(seance_finie('anzan-fois', $avec([$jour, 'libre', 'fois', 2, 1, 0, 5, 5, 0, 1, 1]), $jour), 'finie, même tout faux');
     vrai(!seance_finie('anzan-fois', $avec([$jour, 'libre', 'fois', 2, 1, 0, 10, 9, 9, 1, 1]), $jour), 'pas finie');
-    vrai(seance_finie('anzan-fois', $avec([$jour, 'grade', 'fois', 0, 0, 1420, 60, 10, 4, 1, 1]), $jour), 'dix de la feuille');
+    vrai(seance_finie('anzan-fois', $avec([$jour, 'grade', 'fois', 0, 0, 1420, 60, 10, 5, 1, 1]), $jour), 'dix de la feuille, dont cinq justes');
+    vrai(!seance_finie('anzan-fois', $avec([$jour, 'grade', 'fois', 0, 0, 1420, 60, 12, 0, 1, 1]), $jour), 'douze « Passer » ne sont pas du travail');
+    // Relecture GPT du 26/12/2026 (I8) : une série de 20 va au bout, dans les deux applis.
+    egal([false, false, true], array_map(fn($n) => seance_finie('anzan-fois', $avec([$jour, 'libre', 'fois', 2, 1, 0, 20, $n, 9, 1, 1]), $jour), [10, 19, 20]), 'vingt calculs, × ÷');
+    egal([false, false, true], array_map(fn($n) => seance_finie('flash-anzan', $avec([$jour, 'flash', 'plus', 1, 1, 3, 10, 20, $n, 9, 1, 1]), $jour), [10, 19, 20]), 'vingt calculs, Anzan');
+    egal([60000, 60000], [limites_progression('anzan-fois')['octets'], limites_progression('flash-anzan')['octets']], 'de la marge pour 500 séances');
     vrai(!seance_finie('anzan-fois', $avec(['2026-12-25', 'libre', 'fois', 2, 1, 0, 5, 5, 5, 1, 1]), $jour), 'hier');
 });
 
@@ -11619,7 +11626,7 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 120 000
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     egal(['cles' => 4000, 'octets' => 120000], limites_progression('defi-calcul'), 'Défi calcul');
-    foreach (['defi-tables', 'coffres', 'flash-anzan', 'splat', 'automatismes', 'inconnue'] as $appli) {
+    foreach (['defi-tables', 'coffres', 'splat', 'automatismes', 'inconnue'] as $appli) {
         egal(['cles' => 2000, 'octets' => 40000], limites_progression($appli), $appli);
     }
     egal(170000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue : Mon boulier, avec « Le nombre du jour » (26/12/2026)');

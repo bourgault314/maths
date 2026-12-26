@@ -13,6 +13,12 @@
   const etat = {epreuve: "soroban", kyu: "10", type: "complete", feuilles: 1, corrige: true, numero: hasard(), page: 0};
   // Un lien peut ouvrir une feuille précise : ?epreuve=tete&kyu=6&feuille=fois&n=12345
   const adresse = new URLSearchParams(location.search);
+  // Venu de Mon espace : la flèche y ramène, jamais vers le site.
+  if (adresse.get("espace") === "1") {
+    const retour = document.getElementById("retour");
+    retour.href = "https://suivi.mathsgo.re/";
+    retour.setAttribute("aria-label", "Retour à mon espace");
+  }
   if (C.EPREUVES[adresse.get("epreuve")]) etat.epreuve = adresse.get("epreuve");
   if (C.kyuDe(adresse.get("kyu"))) etat.kyu = adresse.get("kyu");
   if (NOMS[adresse.get("feuille")]) etat.type = adresse.get("feuille");

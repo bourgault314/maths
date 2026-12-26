@@ -179,7 +179,7 @@ test("lot 4a : la page elle-même ne parle jamais au serveur ; seul le moteur du
     "le moteur du parcours et l'habillage du suivi, avec une version, après le moteur des calculs");
   assert.doesNotMatch(PAGE, /<script[^>]+src="https?:\/\//, "aucun script d'un autre domaine");
   assert.match(script, /function suiviActif\(\) \{\s*return Boolean\(SUIVI && SUIVI\.actif\(\)\);/);
-  assert.match(script, /function noterSeanceSuivi\(\) \{\s*if \(!suiviActif\(\)\) \{ noterSeanceVisiteur\(\); return; \}\s*if \(!seance\.resultats\.length\) return;\s*if \(!seance\.idSuivi\) seance\.idSuivi = PARCOURS\.idLibre\(SUIVI\.lire\(\), 0\);/,
+  assert.match(script, /function noterSeanceSuivi\(\) \{\s*if \(!suiviActif\(\)\) \{ noterSeanceVisiteur\(\); return true; \}\s*if \(!seance\.resultats\.length\) return true;[\s\S]{0,500}?if \(!seance\.idSuivi\) seance\.idSuivi = PARCOURS\.idLibre\(SUIVI\.lire\(\), 0\);/,
     "sans code, la case de l'appareil ; rien sans calcul fait ; une séance partie avant le billet reçoit son identifiant à sa première note");
   // Mon historique sans code (06/11/2026) : la case « sans code » de l'appareil,
   // jamais pour l'élève venu de son espace (billet en route ou refusé compris),
@@ -268,7 +268,7 @@ test("4e relecture Codex (24/10) : « Envoyé à ton professeur » seulement si 
   assert.match(html, /seance\.ordreSuivi = 0;/, "remis à zéro à chaque séance");
   assert.match(html, /ordre: seance\.ordreSuivi \|\| 0,\s*jour: seance\.jourSuivi \|\| "",/, "l'ordre et le jour gardés repartent avec chaque note");
   assert.match(html, /garderOrdre\(SUIVI\.client\.parcours\);/, "après chaque note sous un code");
-  assert.match(html, /function garderOrdre\(parcours\) \{\s*const ordre = PARCOURS\.ordreDeId\(parcours, seance\.idSuivi\);\s*if \(ordre\) \{\s*seance\.ordreSuivi = ordre;/);
+  assert.match(html, /function garderOrdre\(parcours\) \{\s*if \(seance\.ordreSuivi\) return;\s*const ordre = PARCOURS\.ordreDeId\(parcours, seance\.idSuivi\);\s*if \(ordre\) \{\s*seance\.ordreSuivi = ordre;/);
   assert.match(html, /if \(vue\) seance\.jourSuivi = vue\.jour;/, "et son jour de départ");
 });
 

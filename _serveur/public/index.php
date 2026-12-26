@@ -1343,7 +1343,7 @@ try {
   }
   function preparerEspace() {
     if (imagesPretes.length) return;
-    const noms = [...IMAGES, "boulier-plus", "boulier-fois", "jour-fait", "jour-vide", ...CEINTURES_3D.map(nom => `ceinture-${nom}`)];
+    const noms = [...IMAGES, "boulier-plus", "boulier-fois", "boulier-epreuves", "jour-fait", "jour-vide", ...CEINTURES_3D.map(nom => `ceinture-${nom}`)];
     Promise.all(noms.map(imagePrete)).then(() => {
       Object.values(JAUGES).flatMap(jauge => [jauge.avant, jauge]).filter(Boolean).forEach(({url, global}) => {
         if (window[global]) return;
@@ -2522,6 +2522,33 @@ try {
     return appli && typeof appli.ferme === "string" && appli.ferme.trim() ? appli.ferme.trim().slice(0, 120) : "";
   }
 
+  // Les épreuves de soroban à imprimer (26/12/2026, demande de Gwenaël) : une
+  // porte pour l'élève qui a Anzan ou Anzan × ÷. Ce n'est pas une appli suivie :
+  // ni billet, ni code, ni rien d'enregistré — une adresse, et « ?espace=1 » pour
+  // que la flèche de la page ramène ici.
+  function porteEpreuves() {
+    const li = document.createElement("li");
+    const porte = document.createElement("a");
+    porte.className = "porte";
+    porte.dataset.cle = "epreuves-soroban";
+    porte.href = "https://mathsgo.re/outils/calcul_mental/epreuves_soroban.html?espace=1";
+    const rond = document.createElement("span");
+    rond.className = "rond-porte";
+    rond.innerHTML = image("boulier-epreuves", "icone");
+    const textes = document.createElement("span");
+    textes.className = "porte-textes";
+    const nom = document.createElement("strong");
+    nom.className = "porte-nom";
+    nom.textContent = "Épreuves";
+    const ligne = document.createElement("span");
+    ligne.className = "porte-ligne";
+    ligne.textContent = "À imprimer";
+    textes.append(nom, ligne);
+    porte.append(rond, textes);
+    li.append(porte);
+    return li;
+  }
+
   function porteDe(appli, jauge, donnees, code, nCours, aFaire, attend) {
     const li = document.createElement("li");
     const fermee = phraseFermee(appli);
@@ -3017,11 +3044,14 @@ try {
     // longue) — fixe, quoi que disent les jauges.
     const rang = a => (a.cle === "cours" ? 0 : a.cle === "splat" ? 2 : 1);
     const portes = visibles.map((a, i) => [a, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(x => x[0]);
+    // Après le dernier Anzan que l'élève voit : ses épreuves à imprimer.
+    const dernierAnzan = portes.filter(a => ANZANS.includes(a.cle) && !phraseFermee(a)).pop();
     // La dernière rangée est centrée par la feuille de style, quel que soit
     // le nombre de portes.
     portes.forEach(appli => {
       const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle), attend);
       liste.append(li);
+      if (appli === dernierAnzan) liste.append(porteEpreuves());
     });
     reprendreImages(anciennes, liste);
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois
