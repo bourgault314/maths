@@ -60,7 +60,7 @@ test("une case seule : le « ? » qui vaut la réponse, avec son signe", () => {
 });
 
 test("le tableau de numération : les chiffres tapés s'écrivent un à un", () => {
-  const svg = AIDES.dessinerImage(dessin("D4-3", "4,3 + 0,8 = □").image);
+  const svg = AIDES.dessinerImage(dessin("D1-1", "7 + 1/10 = □").image);
   assert.equal((svg.match(/class="dc-tf-a-remplir" data-ordre="\d"/g) || []).length, 2);
 });
 

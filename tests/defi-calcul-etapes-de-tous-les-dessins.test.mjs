@@ -188,3 +188,39 @@ test("les racines des dessins : placées lettre par lettre, et toutes reconnues"
   }
   assert.ok(vus > 100, String(vus));
 });
+
+// 26/12/2026 : une trentaine d'étoiles montraient parfois le calcul corrigé
+// d'un coup (« 1/3 + □/3 = 1 », « 9𝑥 + 7 − 5𝑥 + 9 »…). Tout calcul tiré a
+// maintenant ses étapes, ou une manipulation. (Les questions sans calcul, comme
+// « Peut-on calculer… ? » en O6-1 : leur bulle seule.)
+test("aucun calcul ne montre son dessin fini d'un coup", () => {
+  const fixes = [];
+  for (const cle of CORE.carte().lignes.flatMap(l => l.cles)) for (let graine = 1; graine <= 4; graine += 1) {
+    for (const calcul of CORE.genererSerie(cle, {graine, genre: "entraine", total: 10, exclure: []})) {
+      if (CORE.manipulationDe(calcul)) continue;
+      // (Le dessin que « On fait ensemble » montre.)
+      const image = (CORE.dessinAEtapesDe(calcul) || {}).corrige || CORE.imageDe(calcul);
+      if (!image || ANIMATIONS.etapesDe(image)) continue;
+      if (CORE.autresFaconsDe(calcul).some(f => ANIMATIONS.faitUnGeste(CORE.imageDeFacon(calcul, f)))) continue;
+      if (cle !== "O6-1") fixes.push(`${cle} ${calcul.texte}`);
+    }
+  }
+  assert.deepEqual([...new Set(fixes)], []);
+});
+
+test("les étapes ajoutées le 26/12 : ce qu'on cherche ne se dit qu'à la fin", () => {
+  const phrases = image => ANIMATIONS.etapesDe(image).map(e => e.phrase);
+  const trouver = (cle, texte) => {
+    for (let graine = 1; graine < 200; graine += 1) {
+      const calcul = CORE.genererSerie(cle, {graine, genre: "entraine", total: 10, exclure: []}).find(c => texte.test(c.texte));
+      if (calcul) return CORE.imageDe(calcul);
+    }
+    return assert.fail(`${cle} ${texte}`);
+  };
+  assert.deepEqual(phrases(trouver("F8-2", /^1\/3 \+ □\/3 = 1$/)), ["J’ai 1/3. Je veux 1, c’est 3/3.", "De 1/3 à 3/3, il manque 2/3."]);
+  assert.deepEqual(phrases(trouver("D10-2", /^0,01 × □ = 1$/)), ["J’écris 0,01 et 1 dans le tableau.", "Le 1 monte de 2 rangs : × 100."]);
+  assert.deepEqual(phrases(trouver("X1-3", /^27 = □³$/)), ["Un cube de 27 petits cubes. Combien sur un côté ?", "3 × 3 × 3 = 27 : il y en a 3 sur un côté."]);
+  const [entier, , hausse] = phrases(trouver("P4-1", /^× 1,\d+\s: hausse/));
+  assert.equal(entier, "La barre entière, c’est 100 % : × 1.");
+  assert.match(hausse, /^De 100 % à 1\d\d % : une hausse de \d+ %\.$/);
+});

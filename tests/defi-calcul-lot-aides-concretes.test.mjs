@@ -20,7 +20,8 @@ test("les jetons, à côté du boulier : le bon départ, le bon nombre de gestes
     const avec = tirer(cle).map(c => [c, CORE.manipulationsDe(c).find(o => o.outil === "jetons")]).filter(([, o]) => o);
     assert.ok(avec.length > 3, `${cle} : ${avec.length}`);
     avec.forEach(([c, o]) => {
-      const change = o.pas.reduce((s, p) => s + p.chiffre * 10 ** p.rang, 0) * o.signe;
+      // (321 − 9 : − 10, puis + 1, chaque pas a son sens.)
+      const change = o.pas.reduce((s, p) => s + p.chiffre * 10 ** p.rang * (p.signe || o.signe), 0);
       assert.equal(o.depart + change, c.reponse, c.texte);
       assert.ok(o.colonnes.length >= 2 && !o.consigne.includes(` ${c.reponse} `), c.texte);
     });

@@ -200,7 +200,7 @@ test("le modèle redonne les comptes du barème (preuves/resultats.txt), calcul 
   assert.equal(combien([2, 1], PLUS(2), P.deuxUnAvec.ok), 360, "F18 : une retenue vers les dizaines");
   assert.equal(combien([2, 2], PLUS(2), P.aucune22.ok), 1980, "2 × 2 chiffres : sans retenue");
   assert.equal(combien([2, 2], PLUS(2), P.unites22.ok), 1260, "2 × 2 chiffres : retenue des unités");
-  assert.equal(combien([2, 2], PLUS(2), P.centaine22.ok), 2475, "2 × 2 chiffres : passage à la centaine");
+  assert.equal(combien([2, 2], PLUS(2), P.centaine22.ok), 2466, "2 × 2 chiffres : passage à la centaine (2 475 au barème, moins les 9 qui font 100 pile)");
   assert.equal(combien([2, 2], PLUS(2), P.double22.ok), 2025, "2 × 2 chiffres : double retenue");
   assert.equal(combien([2, 2], PLUS(2), P.cascade22.ok), 360, "2 × 2 chiffres : cascade");
   assert.equal(1980 + 1260 + 2475 + 2025 + 360, 90 * 90, "les cinq profils se partagent TOUS les couples de nombres de 2 chiffres");
@@ -469,7 +469,7 @@ const GARANTIES = {
   F20: {chaque: c => { const r = pose(c.termes).retenues; return r >= 1 && r <= 2 && c.total < 100; }},
   F21: {chaque: c => classe22(c) === "aucune"},
   F22: {chaque: c => classe22(c) === "unites" && c.total < 100},
-  F23: {chaque: c => classe22(c) === "centaine" && c.total >= 100},
+  F23: {chaque: c => classe22(c) === "centaine" && c.total > 100},
   F24: {chaque: c => classe22(c) === "double"},
   F25: {chaque: c => Boolean(classe22(c)), passage: cs => repartition(cs, classe22), attendu: {aucune: 2, unites: 2, centaine: 2, double: 2, cascade: 2}},
   // Du 9e au 3e kyu, chaque épreuve japonaise a sa marche avant elle (le même tirage, plus de temps) ; le 3e kyu en a deux.
@@ -503,7 +503,7 @@ const GARANTIES = {
   C11: {chaque: c => (moins(c) ? pose(c.termes).emprunts === 1 : classe22(c) === "unites" && c.total < 100),
     passage: cs => repartition(cs, c => (moins(c) ? "−" : "+")), attendu: {"+": 5, "−": 5}},
   // Le geste est celui d'UN nombre, le 2e ou le 3e ; l'autre entre sans retenue (relecture Codex).
-  C13: {chaque: c => moins(c) === 0 && c.total >= 100 && parNombre22(c).length === 1,
+  C13: {chaque: c => moins(c) === 0 && c.total > 100 && parNombre22(c).length === 1,
     passage: cs => repartition(cs, c => parNombre22(c)[0]),
     attendu: {centaine: 4, double: 3, cascade: 3}},
   C14: {chaque: c => moins(c) === 1 && placesMoins(c)[0] >= 2 && pose(c.termes).emprunts >= 1 && pose(c.termes).cascadesMoins === 0,

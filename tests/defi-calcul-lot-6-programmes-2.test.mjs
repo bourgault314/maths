@@ -177,8 +177,12 @@ test("additions et soustractions de décimaux : sans ou avec échange entre unit
   assert.ok(entier.some(c => Number.isInteger(c.donnees.a)) && entier.some(c => Number.isInteger(c.donnees.b)), "2,3 + 4 et 4 + 2,3");
   assert.ok(entier.some(c => c.reponse > 10), "en passant 10");
   entier.forEach(c => {
-    assert.equal(CORE.aideDe(c).outil, "numeration");
-    assert.equal(CORE.manipulationDe(c), null);
+    // (Lot « les aides dans l'ordre », 25/12/2026 : 9 + 4,4 passe la dizaine,
+    // le calcul en ligne au lieu du tableau, et les jetons avant.)
+    const passe = c.reponse >= 10;
+    assert.equal(CORE.aideDe(c).outil, passe ? "decimaux-en-ligne" : "numeration", c.texte);
+    const jetons = CORE.manipulationDe(c);
+    assert.equal(jetons && jetons.outil, "jetons", c.texte);
   });
   const deuxTrois = entier.find(c => espaces(c.texte) === "2,3 + 4 = □");
   assert.equal(espaces(CORE.diagnostiquer(deuxTrois, 2.7).texte), "2,7 : 4, ce sont des unités. Les unités avec les unités.");
@@ -248,8 +252,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261225-6/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261225-6/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261226-4/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261226-4/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

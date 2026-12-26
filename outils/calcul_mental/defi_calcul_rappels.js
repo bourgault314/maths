@@ -3163,7 +3163,7 @@ const dansLesDeuxTables = t => { const n = lu(t, "#/# + #/# = □/□", "#/# −
 const PAR_ONGLET = {
   "A1-3": [["Droite", t => { const n = lu(t, "# + □ = #", "□ + # = #") || (lu(t, "# = # + □", "# = □ + #") || []).slice().reverse(); return n.length && v(n[0]) < 10 && v(n[1]) > 10 ? `De ${n[0]} à 10, puis de 10 à ${n[1]}.` : null; }],
     ["Perles", t => { const n = lu(t, "# − □ = #"); return n && `J’ai ${n[0]} perles. J’enlève des perles jusqu’à ${n[1]}.`; }]],
-  "A2-1": [["Tableau", completerDix]],
+  "A2-1": [["En ligne", completerDix]],
   "A2-6": [["Jetons", () => "Touche la boîte pour la remplir. Combien de jetons as-tu posés ?"], ["Droite", t => { const n = lu(t, "# + □ = #"); return n && `De ${n[0]} à ${n[1]}, il manque combien ?`; }]],
   "A3-1": [["Perles Tableau", t => { const n = lu(t, "# + # = □"), [petit, grand] = n ? n.map(v).sort((x, y) => x - y) : []; return petit < 10 && grand % 10 === 0 ? `${grand}, c’est ${dizainesDe(grand / 10)}. ${petit}, c’est ${unites(petit)}.` : null; }]],
   "A3-2": [["Tableau", t => { const n = v((lu(t, "# − # = □", "# + # = □") || [0])[0]), u = n % 10; return n >= 100 ? `${n}, c’est ${dizainesDe((n - u) / 10)}${u ? ` et ${unites(u)}` : ""}.` : null; }]],
@@ -3183,7 +3183,7 @@ const PAR_ONGLET = {
   "D4-1": [["Jetons", t => { const r = unRang(t); return !r || r.passe ? null : r.plus ? `${r.k === 1 ? "Un" : r.k} ${r.noms[r.k > 1 ? 1 : 0]} de plus : ${r.k === 1 ? "un jeton" : `${r.k} jetons`} ${r.noms[2]}.` : `${r.k === 1 ? "Un" : r.k} ${r.noms[r.k > 1 ? 1 : 0]} de moins : j’enlève ${r.k === 1 ? "un jeton" : `${r.k} jetons`} ${r.noms[2]}.`; }]],
   "D4-2": [["Tableau", t => { const r = unRang(t); return r && !r.passe ? `${r.ecrit} : seul le chiffre des ${r.noms[1]} change.` : null; }]],
   "D4-3": [["Jetons", t => { const r = unRang(t); return r && r.plus && r.passe ? `Dix jetons ${r.noms[2]} font ${r.noms[3]} : j’échange.` : null; }],
-    ["Tableau", t => { const r = unRang(t); return r && r.plus && r.passe ? `10 ${r.noms[1]} font 1 ${r.noms[4]}.` : null; }]],
+    ["En ligne", t => { const r = unRang(t); return r && r.plus && r.passe ? `10 ${r.noms[1]} font 1 ${r.noms[4]}.` : null; }]],
   "D8-1": [["Barres", t => { const n = v((lu(t, "# ÷ 2 = □", "moitié de # = □", "2 × □ = #") || [0])[0]); return n % 2 !== 1 ? null : n === 1 ? "1, c’est 10 dixièmes : j’en prends la moitié." : `${n}, c’est ${n - 1} + 1. Et 1, c’est 10 dixièmes : je prends la moitié de chaque morceau.`; }]],
   "D2-4": [["Glisser Tableau", t => (/× □$/.test(t) && /,/.test(t) ? "De combien de rangs montent les chiffres ?" : "Les chiffres sont montés : je les redescends.")]],
   "D10-2": [["Tableau", t => {
