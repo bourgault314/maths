@@ -32964,6 +32964,8 @@
   // Une heure et une durée : j'avance, ou je recule, par l'heure pile.
   const HD_FIN = `${CASE}\u00a0h ${CASE}`;
   const hdDeuxCases = t => [mcK(f(Math.floor(t / 60)), 0), "\u00a0h\u00a0", mcK(String(t % 60).padStart(2, "0"), 1)];
+  // (Le dernier bond, ce sont les minutes de la réponse : il se cherche, le
+  // dessin ne l'écrit pas avant. Quand on recule, ce ne sont pas elles.)
   const hdArrivee = (niveau, forme, d, m, {enMinutes = false} = {}) => {
     const h = Math.floor(m / 60);
     const r = d + m;
@@ -32972,8 +32974,8 @@
     const [x, y] = [pile - apres, r - pile];
     const faux = [Math.floor(d / 60) + h, d % 60 + m % 60];
     return hdCalcul(niveau, forme, `${hdHeure(d)} + ${enMinutes ? hdMin(m) : hdDuree(m)} = ${HD_FIN}`, [Math.floor(r / 60), r % 60], {
-      blocs: [enMinutes && bL([`${m}\u00a0min = ${hdDuree(m)}`]), hdAxe([hdHeure(d), ...(h ? [hdHeure(apres)] : []), hdHeure(pile), hdDeuxCases(r)], hdBonds([...(h ? [[`${h}\u00a0h`, 60 * h]] : []), [hdMin(x), x], [hdMin(y), y]]))],
-      rappel: enMinutes ? `${m} min, c’est ${hdDuree(m)}.` : h ? "Les heures d’abord, puis je passe par l’heure pile." : `${m} min, c’est ${x} min et ${y} min.`, phrase: `${hdHeure(apres)} + ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} + ${y} min = ${hdHeure(r)}.`,
+      blocs: [enMinutes && bL([`${m}\u00a0min = ${hdDuree(m)}`]), hdAxe([hdHeure(d), ...(h ? [hdHeure(apres)] : []), hdHeure(pile), hdDeuxCases(r)], hdBonds([...(h ? [[`${h}\u00a0h`, 60 * h]] : []), [hdMin(x), x], [[mcK(f(y), 1), "\u00a0min"], y]]))],
+      rappel: enMinutes ? `${m} min, c’est ${hdDuree(m)}.` : h ? "Les heures d’abord, puis je passe par l’heure pile." : `Je vais d’abord à ${hdHeure(pile)} : ${x} min. Combien de minutes reste-t-il ?`, phrase: `${hdHeure(apres)} + ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} + ${y} min = ${hdHeure(r)}.`,
       etapes: [[`${hdHeure(apres)} + ${x} min = ? h`, Math.floor(r / 60)], [`${m % 60} − ${x} = ?`, r % 60]], noms: HD_HMIN,
       brut: faux, code: [9, d, m, enMinutes ? 1 : 0]
     });
