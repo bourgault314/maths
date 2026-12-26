@@ -10,8 +10,9 @@
 //     une sorte ratée attend ;
 //  2. le retour qui la fait monter en boîte 5 ou plus dit `tenu` ;
 //  3. la moitié de la séance (5 min sur 10, 7 min 30 sur 15) ;
-//  4. la page : la coche de la carte, la phrase du panneau, le bilan, la
-//     ligne de « Séance terminée », la pause et ses deux boutons.
+//  4. la page : un seul dessin pour toute étoile gagnée (26/12/2026), « Ton
+//     étoile tient ! » au panneau, au bilan et à « Séance terminée », la
+//     pause et ses deux boutons.
 
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -103,11 +104,10 @@ test("3. la moitié de la séance : 300 s sur 10 min, 450 s sur 15", () => {
   assert.equal(P.moitieDeSeancePassee(p, {aujourdhui: jour}), true);
 });
 
-test("4. la carte : la case se remplit, le fond (une semaine), le fond et la bordure (un mois) ; le panneau : « Elle a tenu : … »", () => {
+test("4. la carte : la même case jaune pour toute étoile gagnée, quel que soit le temps ; le panneau : « Ton étoile tient ! »", () => {
   const carte = corps("renderCarte");
   assert.ok(carte.includes('bouton.append(dessinEtoile(dessinDe(e)));'));
-  assert.ok(carte.includes('if (tenu) bouton.classList.add(...classesTenue(e.aTenu));'));
-  assert.ok(carte.includes('`gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", dans tes calculs du jour" : ""}`'));
+  assert.ok(carte.includes('`gagnée${revient ? ", dans tes calculs du jour" : ""}`'));
   // La flèche : toute étoile qui a au moins un calcul aujourd'hui ; la ligne
   // « 28 calculs du jour, sur 7 étoiles ».
   assert.ok(carte.includes('const revient = !MODE_PROF && e.etat === "gagnee" && duJour.etoiles.has(cleDe(e.module, e.niveau));'));
@@ -115,28 +115,28 @@ test("4. la carte : la case se remplit, le fond (une semaine), le fond et la bor
   assert.ok(corps("calculsDuJourParEtoile").includes("calculs += q.premier ? PARCOURS.SEUILS.retour.premierCalculs : 1;"));
   assert.ok(carte.includes('$("carte-reviennent").textContent = reviennent ? texteDuJour(duJour.calculs, reviennent) : "";'));
   assert.ok(!PAGE.includes("cocheTenue"), "plus de coche (planche T-3)");
-  // (24/12/2026, dessin C : plus de rayons ni d'étoile orange.)
-  assert.ok(!PAGE.includes("etoileTenue") && !PAGE.includes("#ff9d1c"), "plus de rayons");
-  assert.ok(PAGE.includes('const classesTenue = jours => ({mois: ["a-tenu", "mois"], semaine: ["a-tenu"]})[niveauTenu(jours)] || [];'));
-  assert.ok(corps("etoileEnCase").includes('petite.append(dessinEtoile("gagnee", taille));'), "la même étoile dorée partout");
-  assert.ok(corps("ouvrirPanneau").includes("etoileEnCase(30, e.aTenu)"));
-  assert.match(PAGE, /const niveauTenu = jours => \(jours >= 30 \? "mois" : jours >= 7 \? "semaine" : ""\);/);
-  assert.ok(CSS.includes("--case-gagnee: #e6e2d6; --case-semaine: #ffedb0; --case-mois: #ffdf85; --case-mois-bord: #b87f00;"), "les couleurs, au même endroit");
-  for (const c of [".ck-case.gagnee", ".ck-petite-case"]) {
-    assert.ok(CSS.includes(`${c}.a-tenu { border-color: var(--case-semaine); background: var(--case-semaine); }`), `${c} : le fond`);
-    assert.ok(CSS.includes(`${c}.a-tenu.mois { border-color: var(--case-mois-bord); background: var(--case-mois); }`), `${c} : le fond et la bordure`);
-  }
-  assert.ok(PAGE.includes('corps.unshift(phrasePanneau(fort, ` tu l’as retrouvée ${dureeTenue(e.aTenu, true)} après.`));'));
+  // (26/12/2026 : plus de rayons, ni de fond et de bordure par étapes.)
+  for (const vieux of ["etoileTenue", "#ff9d1c", "classesTenue", "niveauTenu", "dureeTenue"]) assert.ok(!PAGE.includes(vieux), `plus de ${vieux}`);
+  assert.ok(!CSS.includes(".a-tenu") && !CSS.includes("--case-"), "une seule case");
+  assert.ok(CSS.includes(".ck-case.gagnee { border-color: #b87f00; background: #ffdf85; }"), "la carte : jaune");
+  assert.match(CSS, /\n\.ck-petite-case \{[^}]*border: 2px solid #b87f00;[^}]*background: #ffdf85; \}/, "la même, en petit");
+  assert.ok(CSS.includes(".ck-case.partie { border-color: #b97f00; border-style: dashed; background: #fffdf5; }"), "l'étoile partie : en pointillés");
+  assert.ok(CSS.includes(".ck-petite-case.partie { border: 2px dashed #b97f00; background: #fffdf5; }"));
+  assert.ok(corps("etoileEnCase").includes("petite.append(dessinEtoile(etat, taille));"));
+  assert.ok(corps("ouvrirPanneau").includes("etoileEnCase(30, dessinDe(e))"), "gagnée ou partie, dans sa case");
+  assert.ok(corps("ouvrirPanneau").includes('fort.textContent = "Ton étoile tient\\u00a0!";'));
 });
 
 test("4 bis. le bilan et « Séance terminée »", () => {
   const bloc = corps("blocEtoilesDuJour");
-  assert.ok(bloc.includes('soude(`${tenues} ${tenues > 1 ? "ont" : "a"} tenu une semaine ou plus\\u00a0!`)'));
-  assert.ok(bloc.includes("duree.textContent = `A tenu ${dureeTenue(e.tenu)}`;"));
-  assert.ok(bloc.includes("ligne.append(etoileEnCase(22, e.tenu), nom, quand);"));
+  assert.ok(PAGE.includes('const texteTient = combien => (combien > 1 ? `${combien} étoiles tiennent\\u00a0!` : "Ton étoile tient\\u00a0!");'));
+  assert.ok(bloc.includes("const tiennent = gardees.filter(e => !e.rate).length;"), "une étoile dont un calcul est raté ne « tient » pas");
+  assert.ok(bloc.includes("joie.textContent = soude(texteTient(tiennent));"), "dit une fois, en haut");
+  assert.ok(!bloc.includes("A tenu"), "plus de durée sur les lignes");
+  assert.ok(bloc.includes("ligne.append(etoileEnCase(22), nom, quand);"));
   const fin = corps("renderFinDeSeance");
-  assert.ok(fin.includes('tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu"'));
-  assert.ok(fin.indexOf('"Mes calculs du jour"') < fin.indexOf("étoiles ont tenu"), "juste après Mes calculs du jour");
+  assert.ok(fin.includes('ligneDeFin(etoileEnCase(22), texteTient(tiennent), "", large)'));
+  assert.ok(fin.indexOf('"Mes calculs du jour"') < fin.indexOf("texteTient(tiennent)"), "juste après Mes calculs du jour");
   assert.ok(corps("noterRetour").includes("etoiles[cle] = m.rate || m.perdue ? 0 : m.tenu > 0 ? 2 : 1;"));
   assert.ok(corps("garderRetrouves").includes("tenues: r.tenues || 0"), "gardé dans l'onglet (rechargement)");
 });

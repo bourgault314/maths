@@ -11,7 +11,7 @@
 //   SORTIE=captures/ … : les captures.
 //
 //   le bilan     « Les amis de 10 » : « juste, mais lent : revient demain » ;
-//                « Doubles et presque-doubles » : « tient » ou « a tenu »,
+//                « Doubles et presque-doubles » : « revient dans … »,
 //                jamais « lent » — elle a monté ;
 //   le moteur    ce que la page a rangé : A1-6 reste en boîte 3 et revient
 //                demain, A1-7 monte en boîte 4.
@@ -135,7 +135,7 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
       assert.ok(pasLente, `la ligne des presque-doubles : ${JSON.stringify(lignes)}`);
       assert.match(lente, /Juste, mais lent : revient demain/);
       assert.doesNotMatch(pasLente, /lent/, "une des 22 : plus de règle de lenteur");
-      assert.match(pasLente, / Revient |A tenu/);
+      assert.match(pasLente, / Revient /);
       await tient(p, largeur, hauteur, "le bilan");
       // Ce que la page a rangé (le moteur de la page, sur le parcours sauvé).
       const rang = await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__ && window.__MATHSGO_DEFI_CALCUL_TEST__.parcours ? window.__MATHSGO_DEFI_CALCUL_TEST__.parcours() : null);

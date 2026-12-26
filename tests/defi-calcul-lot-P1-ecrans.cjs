@@ -419,14 +419,15 @@ async function cas(n, f) {
       assert.ok(ceinture.includes(`Ceinture blanche-jaune ! Tu as gagné les ${CP} étoiles.`), ceinture);
       assert.doesNotMatch(ceinture, /s’ouvre|fini/);
       const fin = await T(s.page, "finDeSeance");
-      assert.deepEqual(fin.retrouves, {justes: comptent - 1, total: comptent, tenues: comptent - 1});
+      // (`etoiles`, le détail par étoile, est venu depuis : la ligne « étoiles tiennent » le lit.)
+      assert.deepEqual([fin.retrouves.justes, fin.retrouves.total, fin.retrouves.tenues], [comptent - 1, comptent, comptent - 1]);
       assert.deepEqual(fin.ceintures, [1]);
       assert.equal(await texte(s.page, "#result-title"), "Séance terminée", await texte(s.page, "#result"));
       const lignes = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite > .ck-fin-ligne, #result-suite > .ck-fin-titre")].map(e => e.innerText.replace(/\s+/g, " ").trim()));
-      // (Planches E1 et T-1 : ce qui a été fait d'abord ; les étoiles qui ont tenu.)
+      // (Planches E1 et T-1 : ce qui a été fait d'abord ; les étoiles qui tiennent.)
       assert.match(espaces(lignes[0]), /^Aujourd’hui : \d+ calculs en \d+ minutes$/);
       assert.equal(espaces(lignes[1]), `✓ Mes calculs du jour ${comptent - 1} retrouvés sur ${comptent}`);
-      assert.equal(espaces(lignes[2]), `${comptent - 1} étoiles ont tenu Tu les as retrouvées une semaine après, ou plus.`);
+      assert.equal(espaces(lignes[2]), `${comptent - 1} étoiles tiennent !`);
       assert.equal(espaces(lignes[3]), `Ceinture blanche-jaune gagnée Les ${CP} étoiles.`);
       assert.match(espaces(lignes[4]), /^\d+ étoiles? gagnées?$/);
       await photo(s.page, `${f}-12-fin-de-seance`);
