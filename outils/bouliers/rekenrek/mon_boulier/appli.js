@@ -1298,8 +1298,10 @@
   function ecranGroupe() {
     // Une seule case en bleu : d'abord ce que le nombre du jour a montré à retravailler, sinon la prochaine.
     const suivante = activites().find((a) => J.aRetravailler(memoire.carteDuJour(etat.classe), etat.classe, etat.palier).includes(a)) ?? activites().find((a) => !finie(a));
-    const cartes = activites().map((a, i) => `<button class="carte${a === suivante ? " prochaine" : finie(a) ? " faite" : ""}" data-faire="activite" data-valeur="${a}"><span class="numero">${i + 1}</span>
-      ${coche(finie(a), T.termine)}${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
+    // Une fois l'activité finie, la coche prend la place du numéro ; les autres gardent le leur.
+    const pastille = (n, fait) => (fait ? `<span class="numero coche" role="img" aria-label="${T.termine}">${trait(COCHE, 30, 4.5)}</span>` : `<span class="numero">${n}</span>`);
+    const cartes = activites().map((a, i) => `<button class="carte${a === suivante ? " prochaine" : finie(a) ? " faite" : ""}" data-faire="activite" data-valeur="${a}">${pastille(i + 1, finie(a))}
+      ${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
     return `<main class="ecran"><div class="titre"><h1>${T.menus[etat.menu]}</h1>${boutonVoix("direGroupe")}</div><div class="cartes petites groupe">${cartes}</div></main>`;
   }
 
