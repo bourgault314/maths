@@ -14,8 +14,8 @@ const activites = (c, p) => M.groupes(p, c).flatMap((m) => M.activites(p, m, c))
 let instant = Date.UTC(2026, 11, 1);
 const passer = (e, fautes = 0) => ({ t: (instant += 60000), c: e.classe, p: e.palier, e: e.id, s: E.REGLE.valide, q: E.tirer(e).map((s, i) => E.ligne(s, i < fautes ? 0 : null)) });
 const toutes = (c, p) => activites(c, p).flatMap((a) => E.pour(c, p, a)).map((e) => passer(e));
-// Dix bonnes réponses du premier coup dans chaque activité.
-const entraine = (c, p) => activites(c, p).flatMap((a) => Array.from({ length: 10 }, () => ({ t: (instant += 1000), c, a, p, m: M.portes(c, a, p)[0], n: 1, e: [] })));
+// Dix bonnes réponses du premier coup dans chaque façon de jouer de chaque activité (la comptine à écouter n'en demande pas).
+const entraine = (c, p) => activites(c, p).flatMap((a) => M.portes(c, a, p).filter((m) => m !== "ecoute").flatMap((m) => Array.from({ length: 10 }, () => ({ t: (instant += 1000), c, a, p, m, n: 1, e: [] }))));
 
 test("un niveau est fini quand toutes ses évaluations sont réussies, pas avant", () => {
   for (const [c, p] of NIVEAUX.filter(([, palier]) => palier > 5)) {

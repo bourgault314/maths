@@ -58,7 +58,7 @@
       valide: "Évaluation réussie !", pasEncore: "Entraîne-toi encore un peu", sur: (n, t) => `${n} sur ${t}`, voirErreurs: "Voir mes erreurs", evaluations: "Évaluations", colonnesEvaluation: ["Date", "Activité", "Niveau", "Essai", "Note", "Ses erreurs"], reussies: "Évaluations réussies",
       verifier: "Vérifier", suivant: "Suivant",
       oui: "Oui !", encore: "Essaie encore", montre: "Regarde : c’est ", malPosee: "Le résultat est bon, mais regarde comme on la pose.", bravo: "Bravo !", bonnes: " bonnes réponses", compteFini: "Bravo ! Tu as compté jusqu’à ", jusquIci: "Tu as compté jusqu’à ",
-      effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", encore: "Encore", changer: "Changer d’activité",
+      effacer: "Effacer", bonnesReponses: "Bonnes réponses", continuer: "Continuer", encore: "Encore", plusTard: "Plus tard", termine: "Terminé", changer: "Changer d’activité",
       passer: "Passer à la suite", rester: "Rester ici", toutReussi: (n) => `Tu as réussi toutes les évaluations jusqu’à ${n}`, defiTables: "Défi tables",
       bilan: "Mon bilan", bilanVide: "Joue un peu, et reviens voir ici !", connus: "Je connais bien", revoirs: "À revoir", encours: "J’apprends",
       trouve: (n) => (n > 1 ? `Tu as trouvé ${n} nombres du premier coup !` : n === 1 ? "Tu as trouvé 1 nombre du premier coup !" : "Continue, tu vas y arriver !"),
@@ -112,7 +112,7 @@
       valide: "Test passed!", pasEncore: "Practise a little more", sur: (n, t) => `${n} out of ${t}`, voirErreurs: "See my mistakes", evaluations: "Tests", colonnesEvaluation: ["Date", "Activity", "Level", "Attempt", "Score", "Mistakes"], reussies: "Tests passed",
       verifier: "Check", suivant: "Next",
       oui: "Yes!", encore: "Try again", montre: "Look: it is ", malPosee: "The answer is right, but look how to set it out.", bravo: "Well done!", bonnes: " correct answers", compteFini: "Well done! You counted to ", jusquIci: "You counted to ",
-      effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", encore: "Again", changer: "Change activity",
+      effacer: "Delete", bonnesReponses: "Correct answers", continuer: "Keep going", encore: "Again", plusTard: "Later", termine: "Finished", changer: "Change activity",
       passer: "Move on", rester: "Stay here", toutReussi: (n) => `You passed all the tests up to ${n}`, defiTables: "Défi tables",
       bilan: "My progress", bilanVide: "Play a little, then come back here!", connus: "I know these well", revoirs: "To practise", encours: "I’m learning",
       trouve: (n) => (n > 1 ? `You got ${n} numbers right first time!` : n === 1 ? "You got 1 number right first time!" : "Keep going, you’ll get there!"),
@@ -378,7 +378,9 @@
   const evalue = () => etat.epreuve !== null && etat.epreuve.vue === null;
   const valide = (a) => E.activiteValide(memoire.evaluations(), etat.classe, etat.palier, a);
   const evaluations = () => E.pour(etat.classe, etat.palier, etat.activite);
-  const coche = (fait) => (fait ? `<i class="valide" role="img" aria-label="${T.valide}">${trait(COCHE, 26, 4.5)}</i>` : "");
+  const coche = (fait, nom = T.valide) => (fait ? `<i class="valide" role="img" aria-label="${nom}">${trait(COCHE, 26, 4.5)}</i>` : "");
+  // Un entraînement réussi : un simple trait vert. La pastille pleine est pour ce qui est fini : évaluation, activité, menu.
+  const petiteCoche = (fait) => (fait ? `<i class="entrainee" role="img" aria-label="${T.termine}">${trait(COCHE, 30, 4.5)}</i>` : "");
   const cacheBase = () => seulement(CONTINUER) && etat.porte.endsWith("-cache") && !fini();
   const parDix = () => seulement(COMPTER) && grand();
   const pousse = () => etat.defi?.etat === "cherche" || (enFacons() && !fini()) || (seulement(COMPTER) && M.somme(etat.rangees) < etat.palier) || (([CONSTRUIRE, CONTINUER, PROBLEMES, AJOUTER, ENLEVER, MOITIES, COLONNES, RETRAIT].includes(etat.activite) || (seulement(DIZAINES) && etat.porte === "nombre")) && !fini() && !deTete());
@@ -831,7 +833,11 @@
   // Réussie : la suite. Ratée : d'abord revoir ses erreurs, puis s'entraîner en commençant par elles.
   function boutonsResultat() {
     const voir = { nom: T.voirErreurs, faire: "erreurs" };
-    if (E.reussie(etat.epreuve.bilan)) return [{ nom: T.suivant, faire: "apresEvaluation", fleche: true }, ...(erreurs().length ? [voir] : [])];
+    if (E.reussie(etat.epreuve.bilan)) {
+      // Une autre évaluation suit : l'enfant peut souffler, l'activité reprendra là.
+      const suite = etat.epreuve.finitNiveau ? {} : C.apresEvaluation(memoire.reponses(), memoire.evaluations(), etat.epreuve.e);
+      return [{ nom: T.suivant, faire: "apresEvaluation", fleche: true }, ...(erreurs().length ? [voir] : []), ...(suite.evaluer && !suite.menu ? [{ nom: T.plusTard, faire: "maison" }] : [])];
+    }
     const entrainer = { nom: T.entrainer, faire: "revoirErreurs", fleche: true };
     return etat.epreuve.revue ? [entrainer, voir] : [voir, entrainer];
   }
@@ -1279,7 +1285,7 @@
 
   function ecranActivites() {
     const onglets = M.CLASSES[etat.classe].paliers.map((p) => `<button data-faire="palier" data-valeur="${p}" aria-pressed="${p === etat.palier}">${T.jusqua}${p}</button>`).join("");
-    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}">${coche(M.activites(etat.palier, m, etat.classe).every(finie))}<span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
+    const cartes = groupes().map((m) => `<button class="carte" data-faire="menu" data-valeur="${m}">${coche(M.activites(etat.palier, m, etat.classe).every(finie), T.termine)}<span class="image g-${m}">${DESSINS_GROUPES[m]}</span><b>${T.menus[m]}</b></button>`).join("");
     const jour = carteDuJour();
     // Proposée en premier, jamais imposée ; une fois faite, elle reste là, avec sa coche.
     const bandeau = jour ? `<button class="bandeau-jour${J.finie(jour) ? " faite" : ""}" data-faire="jour"><strong>${J.connu(jour) ? jour.nombre : "?"}</strong><b>${T.jour.nom}</b>${J.finie(jour) ? `<i class="fait-jour">${trait(COCHE, 26, 4.5)}</i>` : trait(FLECHE_SUITE, 40, 3.5)}</button>` : "";
@@ -1290,8 +1296,8 @@
   function ecranGroupe() {
     // Une seule case en bleu : d'abord ce que le nombre du jour a montré à retravailler, sinon la prochaine.
     const suivante = activites().find((a) => J.aRetravailler(memoire.carteDuJour(etat.classe), etat.classe, etat.palier).includes(a)) ?? activites().find((a) => !finie(a));
-    const cartes = activites().map((a, i) => `<button class="carte${a === suivante ? " prochaine" : finie(a) ? " faite" : ""}" data-faire="activite" data-valeur="${a}"><span class="numero"${finie(a) ? ` role="img" aria-label="${i + 1}, ${T.valide}"` : ""}>${i + 1}</span>
-      ${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
+    const cartes = activites().map((a, i) => `<button class="carte${a === suivante ? " prochaine" : finie(a) ? " faite" : ""}" data-faire="activite" data-valeur="${a}"><span class="numero">${i + 1}</span>
+      ${coche(finie(a), T.termine)}${dessin(a)}<b>${T.activites[a]}</b></button>`).join("");
     return `<main class="ecran"><div class="titre"><h1>${T.menus[etat.menu]}</h1>${boutonVoix("direGroupe")}</div><div class="cartes petites groupe">${cartes}</div></main>`;
   }
 
@@ -1328,6 +1334,9 @@
     const choix = etat.ecran === "evaluations";
     const montrees = choix ? evaluations().map((e) => e.portes[0]) : portes();
     const ouverte = !choix && evaluations().length > 0;
+    // Un liseré bleu sur l'étape où reprendre, comme le numéro bleu du menu.
+    const ici = finie(etat.activite) ? {} : C.entree(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite);
+    const reprise = (oui) => (oui ? " ici" : "");
     const cartes = montrees.map((p, i) => {
       let image, nom;
       if (etat.activite === FLASH) {
@@ -1353,10 +1362,10 @@
         const [titre, detail] = nomDePorte(p);
         nom = lier(titre) + (detail ? `<small>${detail}</small>` : "");
       }
-      if (!choix) return `<button class="carte" data-faire="porte" data-valeur="${p}">${image}<b>${nom}</b></button>`;
+      if (!choix) return `<button class="carte${reprise(ici.porte && (ici.porte === p || ici.porte === `${p}-tete`))}" data-faire="porte" data-valeur="${p}">${petiteCoche(C.entrainee(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, p))}${image}<b>${nom}</b></button>`;
       const e = evaluations()[i];
-      return `<button class="carte evaluation" data-faire="annoncer" data-valeur="${e.id}">${coche(E.valide(memoire.evaluations(), e))}${image}<b>${T.nomsEvaluation[e.id] ?? nom}</b></button>`;
-    }).join("") + (ouverte ? `<button class="carte evaluation" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image dessin">${grandeFeuille}</span><b>${T.evaluation}</b></button>` : "");
+      return `<button class="carte evaluation${reprise(ici.evaluer?.id === e.id)}" data-faire="annoncer" data-valeur="${e.id}">${coche(E.valide(memoire.evaluations(), e))}${image}<b>${T.nomsEvaluation[e.id] ?? nom}</b></button>`;
+    }).join("") + (ouverte ? `<button class="carte evaluation${reprise(ici.evaluer)}" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image dessin">${grandeFeuille}</span><b>${T.evaluation}</b></button>` : "");
     const nombreDeCartes = montrees.length + (ouverte ? 1 : 0);
     return `<main class="ecran"><div class="titre"><h1>${choix ? T.evaluationDe : etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${nombreDeCartes > 4 ? " petites portes" : nombreDeCartes > 3 ? " quatre" : ""}">${cartes}</div></main>`;
   }

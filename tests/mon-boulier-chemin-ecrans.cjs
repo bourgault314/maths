@@ -27,6 +27,7 @@ const PRISE = `  let decalage = 0; const vraie = Date.now; Date.now = () => vrai
         memoire.noterReponse(fautes && i > 4 && i % 2 ? { ...s, etat: "encore", essais: 1 } : { ...s, etat: "juste", essais: 0 }, contexte(), 99);
       }
       decalage += 1000;
+      if (enFacons()) while (M.aTrouver(etat.serie).length) etat.serie.trouvees.push(M.aTrouver(etat.serie)[0]);
       Object.assign(etat.serie, { etat: "juste", essais: 0, bonnes: 10 });
       memoire.noterReponse(etat.serie, contexte(), etat.serie.attendu);
       etat.flash = "";
@@ -55,6 +56,8 @@ async function parcourir(page, classe, palier, { ratee = "", encoreA = null, pho
   await page.locator(`main [data-faire="menu"][data-valeur="${attendues[0].menu}"]`).click();
   await page.locator(`main [data-faire="activite"][data-valeur="${attendues[0].activite}"]`).click();
   if (await page.locator('main [data-faire="porte"]').count()) await page.locator('main [data-faire="porte"]').first().click();
+  // Les coches des menus : autant que le chemin en a gagné.
+  const coches = async (quoi, nombre) => { assert.equal(await page.locator("main .carte :is(.valide, .entrainee)").count(), nombre, `${quoi} : les coches vertes`); await photo(quoi); };
   const chemin = [];
   const vus = new Set();
   let echec = false;
@@ -64,7 +67,11 @@ async function parcourir(page, classe, palier, { ratee = "", encoreA = null, pho
       const { ecran, menu, activite, porte, sansBoulier, fete, epreuve, serie } = jeu.etat;
       return { ecran, menu, activite, porte, sansBoulier, fete, serie: Boolean(serie), epreuve: epreuve && { id: epreuve.e.id, vue: epreuve.vue, faites: epreuve.faites.length } };
     });
-    if (e.ecran === "activites") return chemin;
+    if (e.ecran === "activites") {
+      await page.locator(`[data-faire="palier"][data-valeur="${palier}"]`).click();
+      await coches("menu-fini", M.groupes(palier, classe).length);
+      return chemin;
+    }
     if (e.ecran === "niveau") { await photo("niveau"); return chemin; }
     if (e.ecran === "jeu" && !e.fete && e.epreuve?.vue === null) {
       if (e.epreuve.faites === 0) chemin.push({ menu: e.menu, activite: e.activite, evaluation: e.epreuve.id });
@@ -74,6 +81,17 @@ async function parcourir(page, classe, palier, { ratee = "", encoreA = null, pho
       continue;
     }
     if (e.ecran === "jeu" && !e.fete && !e.epreuve && e.porte !== C.ECOUTE) {
+      // Au premier exercice des doigts : les dés ont leur coche, l'activité pas encore ; au suivant, l'activité l'a.
+      const visite = { doigts: ["portes", 1], oreille: ["groupe", 2] }[e.porte];
+      if (visite && e.menu === "compte" && !vus.has(visite[0]) && M.MENUS.compte.includes(M.MONTRER)) {
+        vus.add(visite[0]);
+        await page.locator('.haut [data-faire="retour"]').click();
+        assert.equal(await page.locator("main .carte.ici").count(), 1, "le liseré bleu : une seule étape où reprendre");
+        if (visite[0] === "groupe") await page.locator('.haut [data-faire="retour"]').click();
+        await coches(`coches-${visite[0]}`, visite[1]);
+        if (visite[0] === "groupe") await page.locator(`main [data-faire="activite"][data-valeur="${e.activite}"]`).click();
+        await page.locator(`main [data-faire="porte"][data-valeur="${e.porte}"]`).click();
+      }
       chemin.push({ menu: e.menu, activite: e.activite, porte: e.porte });
       const fautes = encoreA === `${e.activite} ${e.porte}` && !encore ? 4 : 0;
       await page.evaluate((n) => jeu.serie(n), fautes);
@@ -82,6 +100,19 @@ async function parcourir(page, classe, palier, { ratee = "", encoreA = null, pho
       const nom = `bravo-${e.activite}-${e.porte}`;
       if (!vus.has(nom)) { vus.add(nom); await photo(nom); }
     } else if (e.ecran === "jeu" && e.porte === C.ECOUTE && !e.fete) { chemin.push({ menu: e.menu, activite: e.activite, porte: e.porte }); await photo("ecoute"); }
+    // Entre deux évaluations, l'enfant s'arrête, revient par le menu, et retrouve celle qui l'attend.
+    if (e.ecran === "resultat" && !vus.has("pause") && await page.locator('main.resultat [data-faire="maison"]').count()) {
+      vus.add("pause");
+      await photo("entre-deux-evaluations");
+      await page.locator('main.resultat [data-faire="maison"]').click();
+      await page.locator(`main [data-faire="menu"][data-valeur="${e.menu}"]`).click();
+      await page.locator(`main [data-faire="activite"][data-valeur="${e.activite}"]`).click();
+      await photo("reprendre");
+      await page.locator('main .carte.ici[data-faire="evaluations"]').click();
+      await photo("reprendre-evaluations");
+      await page.locator("main .carte.ici").click();
+      continue;
+    }
     const orange = page.locator(e.ecran === "jeu" && !(await page.locator(".fete").count()) ? ".bas .action.suivant" : ".fete .principal, main.resultat .action.suivant").first();
     await orange.click({ timeout: 6000 });
   }

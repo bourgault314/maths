@@ -66,6 +66,12 @@ function verifier(classe, palier, { chemin, evaluations, journal }) {
     const etapes = chemin.filter((x) => x.activite === activite);
     const jouees = [...new Set(etapes.filter((x) => x.porte).map((x) => sorte(x.porte)))];
     for (const q of M.portes(classe, activite, palier)) assert.ok(jouees.includes(sorte(q)), `${ou}, activité ${activite} : « ${q} » est sautée`);
+    // Tous les entraînements d'abord, puis les évaluations ; pour les tables, chacune après la sienne.
+    if (activite !== M.TABLES) {
+      const premiere = etapes.findIndex((x) => x.evaluation);
+      const avant = premiere < 0 ? etapes : etapes.slice(0, premiere);
+      for (const q of C.entrainements({ classe, palier, activite })) assert.ok(avant.some((x) => x.porte === q), `${ou}, activité ${activite} : « ${q} » n'est pas entraînée avant la première évaluation`);
+    }
     // Une évaluation vient après l'entraînement qu'elle demande.
     for (const e of E.pour(classe, palier, activite)) {
       const rang = etapes.findIndex((x) => x.evaluation === e.id);
@@ -92,8 +98,29 @@ for (const [nom, enfant] of Object.entries(ENFANTS)) {
 
 test("grande section, doigts et dés : l'ordre voulu, avec et sans évaluation", () => {
   const doigts = (p) => jouer(0, p, ENFANTS["réussit tout"], generateur(5)).chemin.filter((x) => x.activite === M.MONTRER).map((x) => x.evaluation ? `évaluation ${x.evaluation}` : x.porte);
-  assert.deepEqual(doigts(10), ["de", "évaluation des", "doigts", "évaluation doigts"]);
-  assert.deepEqual(doigts(5), E.pour(0, 5, M.MONTRER).length ? ["de", "évaluation des", "doigts", "évaluation doigts"] : ["de", "doigts"]);
+  assert.deepEqual(doigts(10), ["de", "doigts", "évaluation des", "évaluation doigts"]);
+  assert.deepEqual(doigts(5), ["de", "doigts"]);
+});
+
+test("CE1, les tables : l'évaluation juste après chaque table", () => {
+  const { chemin } = jouer(2, 100, ENFANTS["réussit tout"], generateur(5));
+  const tables = chemin.filter((x) => x.activite === M.TABLES).map((x) => x.evaluation ?? x.porte);
+  assert.deepEqual(tables.slice(0, 6), ["table-2", "table-2-tete", "table-2", "table-5", "table-5-tete", "table-5"]);
+  assert.equal(tables.at(-1), "tables");
+});
+
+test("une évaluation n'est proposée que si son entraînement est réussi ; arrêtée, l'activité reprend au même endroit", () => {
+  let t = 0;
+  const serie = (m, justes) => Array.from({ length: 10 }, (_, i) => ({ t: (t += 1000), c: 0, a: M.MONTRER, p: 10, m, n: 1, e: i < justes ? [] : [2] }));
+  const [des, doigts] = E.pour(0, 10, M.MONTRER);
+  const passee = (e) => ({ t: (t += 1000), c: 0, p: 10, e: e.id, s: 8, q: E.tirer(e).map((s) => E.ligne(s, null)) });
+  const pret = [...serie("de", 10), ...serie("doigts", 8)];
+  assert.equal(C.apresBravo(pret, [], 0, 10, M.MONTRER, "doigts").evaluer.id, "des");
+  assert.deepEqual(C.apresBravo([...serie("de", 10), ...serie("doigts", 7)], [], 0, 10, M.MONTRER, "doigts"), { encore: true });
+  // Les dés réussis un jour, ratés depuis : l'entraînement d'abord.
+  assert.deepEqual(C.entree([...pret, ...serie("de", 5)], [], 0, 10, M.MONTRER), { porte: "de" });
+  // Arrêtée entre les deux évaluations : la seconde attend.
+  assert.equal(C.entree(pret, [passee(des)], 0, 10, M.MONTRER).evaluer.id, doigts.id);
 });
 
 test("un enfant qui a commencé ailleurs : le menu se finit d'abord, puis les autres", () => {
@@ -109,4 +136,21 @@ test("un enfant qui a commencé ailleurs : le menu se finit d'abord, puis les au
   const [des, doigts] = E.pour(0, 10, M.MONTRER);
   assert.deepEqual(C.apresEvaluation([], [reussie(doigts, 1)], doigts), { porte: "de" });
   assert.equal(C.apresEvaluation([], [reussie(doigts, 1), reussie(des, 2)], des).activite, M.CONSTRUIRE);
+});
+
+test("la coche : toutes les façons de jouer jusqu'à 5, toutes les évaluations ensuite", () => {
+  const dix = (a, m, p, combien = 10) => Array.from({ length: combien }, (_, i) => ({ t: 1000 * i, c: 0, a, p, m, n: 1, e: [] }));
+  const finie = (journal, p, a, evaluations = []) => C.finie(journal, evaluations, 0, p, a);
+  const [des, doigts] = [dix(M.MONTRER, "de", 5), dix(M.MONTRER, "doigts", 5)];
+  assert.equal(finie(des, 5, M.MONTRER), false, "les dés seuls ne suffisent pas");
+  assert.equal(finie([...des, ...doigts], 5, M.MONTRER), true);
+  assert.equal(C.entrainee(des, [], 0, 5, M.MONTRER, "de"), true);
+  assert.equal(C.entrainee(des, [], 0, 5, M.MONTRER, "doigts"), false);
+  assert.equal(finie([...dix(M.MONTRER, "de", 10), ...dix(M.MONTRER, "doigts", 10)], 10, M.MONTRER), false, "jusqu'à 10, il faut les évaluations");
+  // Leur règle ne change pas : dix réussites, ou aller au bout.
+  for (const p of [5, 10]) {
+    assert.equal(finie(dix(M.MANUSCRIT, "billes", p), p, M.MANUSCRIT), true);
+    assert.equal(finie(dix(M.TRACER, "seul", p, 9), p, M.TRACER), false);
+    assert.equal(finie(dix(M.COMPTER, "seul", p, 1), p, M.COMPTER), true);
+  }
 });

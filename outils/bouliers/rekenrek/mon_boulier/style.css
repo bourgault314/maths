@@ -49,6 +49,7 @@ svg { display: block; flex: none; }
 /* Dans un menu : la prochaine activité est en bleu, celles déjà faites en vert, les autres attendent. */
 .groupe .numero { background: #dbe7f1; color: var(--encre); }
 .groupe .faite .numero { background: var(--vert); color: #fff; }
+.groupe .carte.faite { background: #f3fbf5; box-shadow: 0 .6rem 0 #a9d9c4; }
 .groupe .prochaine .numero { background: #1673c9; color: #fff; }
 .image { width: 21rem; max-width: 100%; height: 17rem; border-radius: 2.6rem; background: var(--ciel); display: grid; place-items: center; align-content: center; gap: .8rem; font-weight: 700; font-size: 6.2rem; }
 .image.chiffre { font-size: 12rem; line-height: 1; }
@@ -138,6 +139,8 @@ svg { display: block; flex: none; }
 /* L'évaluation */
 .carte { position: relative; }
 .carte.evaluation { background: #f3fbf5; box-shadow: 0 .6rem 0 #a9d9c4; }
+.entrainee { position: absolute; right: 1.2rem; top: 1.2rem; z-index: 1; width: 4.2rem; height: 4.2rem; border-radius: 50%; border: .35rem solid var(--vert); background: #fff; color: var(--vert); display: grid; place-items: center; }
+.carte.ici { outline: .5rem solid #1673c9; }
 .carte.evaluation .image:not(.oreille) { background: #dff3e6; }
 .valide { position: absolute; right: 1.2rem; top: 1.2rem; z-index: 1; width: 4.8rem; height: 4.8rem; border-radius: 50%; background: var(--vert); color: #fff; display: grid; place-items: center; }
 .point.fait { background: var(--bleu); border-color: var(--bleu); }
@@ -442,6 +445,7 @@ button.point-ligne:active { background: #cfe2f1; }
 [data-forme="petite"] .un30 { font-size: 2.4rem; }
 [data-forme="petite"] .image > span > svg { max-width: 5rem; }
 [data-forme="petite"] .point { display: none; }
+[data-forme="petite"] .entrainee { right: .8rem; top: .8rem; width: 3.2rem; height: 3.2rem; }
 [data-forme="petite"] .valide { right: .8rem; top: .8rem; width: 3.6rem; height: 3.6rem; }
 [data-forme="petite"] .notes { max-width: 31rem; gap: .8rem; }
 [data-forme="petite"] .notes i { width: 5rem; height: 5rem; }
