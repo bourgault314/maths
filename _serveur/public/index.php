@@ -2534,7 +2534,9 @@ try {
     porte.href = "https://mathsgo.re/outils/calcul_mental/epreuves_soroban.html?espace=1";
     const rond = document.createElement("span");
     rond.className = "rond-porte";
-    rond.innerHTML = image("boulier-epreuves", "icone");
+    const dessin = noeudImage("boulier-epreuves", 480, 480);
+    dessin.className = "icone";
+    rond.append(dessin);
     const textes = document.createElement("span");
     textes.className = "porte-textes";
     const nom = document.createElement("strong");

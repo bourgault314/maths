@@ -117,7 +117,10 @@ test("le pied de l'espace ne propose qu'une chose, et elle reste dans l'espace",
   const passage = /^ *const SORTIE_PAR_LE_SITE = "https:\/\/mathsgo\.re\/\?sortie=1";\r?$/m;
   assert.equal(page.split("https://mathsgo.re/?sortie=1").length - 1, 1, "l'adresse de passage n'est écrite qu'une fois");
   // (24/12/2026 : et le droit de montrer les applis dans la même fenêtre, dans l'en-tête, pas un lien.)
-  assert.doesNotMatch(page.replace(passage, "").replace("$nonce = entetes_page(\"'self' https://mathsgo.re\", true);", ""), /https?:\/\/mathsgo\.re/,
+  // (26/12/2026 : et la porte des épreuves de soroban, une page dont la flèche ramène à l'espace.)
+  const epreuves = 'porte.href = "https://mathsgo.re/outils/calcul_mental/epreuves_soroban.html?espace=1";';
+  assert.equal(page.split(epreuves).length, 2);
+  assert.doesNotMatch(page.replace(epreuves, "").replace(passage, "").replace("$nonce = entetes_page(\"'self' https://mathsgo.re\", true);", ""), /https?:\/\/mathsgo\.re/,
     "plus aucune adresse du site dans la page de l'espace élève");
 });
 
