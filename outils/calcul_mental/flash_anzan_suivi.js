@@ -174,8 +174,27 @@
 
     // La case de cet onglet telle qu'elle est À CET INSTANT dans le stockage.
     function lire() {
-      try { return P.charger(stockageLocal(), client.codeSuivi); } catch (_) { return null; }
+      // Avec ce que la page a en mémoire : une mémoire pleine n'a peut-être pas
+      // tout rangé, et une case vide n'est pas un parcours vide (B1).
+      try { return P.fusionner(client.parcours, P.charger(stockageLocal(), client.codeSuivi)); } catch (_) { return null; }
     }
+
+    // Le professeur a changé le parcours (« Revenir à… ») pendant une séance (B3) :
+    // elle a commencé dans l'ancien, elle ne compte pas dans le nouveau. À appeler
+    // au départ (`depart`), puis avant chaque note. Tant que ce compte n'a jamais
+    // été lu au serveur, une autre époque n'est qu'une première lecture.
+    function parcoursChange(seance, depart) {
+      if (!client.suiviActif()) return false;
+      const code = client.codeSuivi;
+      const epoque = client.parcours.epoque;
+      const connu = client.sync.revision > 0;
+      if (depart || seance.epoqueCode !== code || !seance.epoqueConnue) {
+        Object.assign(seance, {epoque, epoqueCode: code, epoqueConnue: connu});
+        return false;
+      }
+      return seance.epoque !== epoque;
+    }
+    const AVIS_CHANGE = "Ton professeur vient de modifier ton parcours\u00a0: cette série ne compte pas. Tu peux recommencer.";
 
     // Le geste de l'appli : maj(moteur, case) rend la case nouvelle ; elle est
     // rangée, et sous un code marquée « à envoyer » puis envoyée (groupé, 700 ms).
@@ -464,6 +483,8 @@
       attente,
       lire,
       ecrire,
+      parcoursChange,
+      AVIS_CHANGE,
       lancer,
       pastilleHtml,
       majPastilles,

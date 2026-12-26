@@ -584,7 +584,7 @@ fusion, pas encore branché au serveur de suivi), la page `anzan_fois.js` et
 `anzan_fois.css`. Le barème et ses sources : `_sources/anzan-fois-bareme/PRECISIONS.md`.
 
 - Le numéro d'une étape (grade × 100 + 10, 20, 30…) ne change jamais ; une étape
-  ajoutée prend un numéro libre entre deux autres.
+  ne s'ajoute qu'à la fin d'un grade.
 - `?visite=1` ouvre tout et n'enregistre rien.
 - **Le suivi** (`anzan-fois` au catalogue du serveur) : `_serveur/public/prof/anzan_fois_parcours.js` est la
   copie octet pour octet de `anzan_fois_parcours.js`. L'habillage (la ligne « ● Suivi », la pastille, la garde) est

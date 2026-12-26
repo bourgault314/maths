@@ -422,6 +422,9 @@
     /* « ● Envoyé à ton professeur » sous le résumé de la séance (planche 3
        du 22/10/2026) ; orange quand rien n'est encore parti. */
     .envoi { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--teal); font-weight: 850; font-size: .82rem; }
+    .envoi[hidden] { display: none; }
+    #avis-parcours { display: flex; justify-content: center; margin: 2px 0 8px; text-align: center; }
+    #avis-parcours[hidden] { display: none; }
     .envoi::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #08aaa5; flex: 0 0 auto; }
     .envoi.hors-ligne { color: #8a4c0a; }
     .envoi.hors-ligne::before { background: #d9822b; }
@@ -1021,6 +1024,7 @@
                tous les autres. Elle suit l'écran affiché (réglages ou
                historique) : placerRepere(). -->
           <p id="suivi-repere" class="suivi-repere" hidden></p>
+          <p id="avis-parcours" class="envoi hors-ligne" role="status" hidden></p>
           <div class="modes onglets" role="group" aria-label="Mode">
             <button type="button" class="onglet" data-mode="flash" aria-pressed="true">⚡ Flash<small>un nombre à la fois</small></button>
             <button type="button" class="onglet" data-mode="colonne" aria-pressed="false">📝 Colonne<small>tous les nombres écrits</small></button>
@@ -1753,6 +1757,8 @@
         seance.idSuivi = suiviActif() ? PARCOURS.idLibre(SUIVI.lire(), 0) : 0;
         seance.ordreSuivi = 0; // donnés à la première note, gardés ensuite (voir noterSeanceSuivi)
         seance.jourSuivi = "";
+        if (SUIVI) SUIVI.parcoursChange(seance, true);
+        $("avis-parcours").hidden = true;
         $("ecran-reglages").hidden = true;
         $("ecran-historique").hidden = true;
         $("ecran-grades").hidden = true;
@@ -1966,6 +1972,7 @@
         $("zone-rep").hidden = false;
         $("vue-jeu").classList.add("avec-reponse");
         tailleColonne();
+        $("scene").scrollTop = 0; // la colonne d'avant avait pu défiler
         if (seance.reglages.limite) lancerChrono(seance.reglages.limite);
         // Le passage d'une étape chronométrée : un seul chrono pour les dix
         // calculs, lancé au premier (un entraînement n'en a pas).
@@ -2144,7 +2151,7 @@
         if (seance.debutCalcul) seance.duree += performance.now() - seance.debutCalcul;
         seance.debutCalcul = 0;
         seance.resultats.push({calcul, ecrit, juste, tempsEcoule: Boolean(tempsEcoule), passe: Boolean(passe), revus: seance.revus});
-        noterSeanceSuivi();
+        if (!noterSeanceSuivi()) return;
         if (seance.chrono) { window.cancelAnimationFrame(seance.chrono); seance.chrono = null; }
         if (tempsEcoule) {
           $("chrono").style.setProperty("--reste", "0");
@@ -2231,7 +2238,7 @@
           const examen = e && e.chrono && !e.feuille ? `. À l’examen\u00a0: ${CORE.texteChrono(Math.round(e.chrono * faits / e.calculs))}.` : "";
           $("fin-temps").textContent = `⏱ ${CORE.texteChrono(Math.max(1, Math.round(seance.duree / 1000)))} pour ${faits}\u00a0calcul${faits > 1 ? "s" : ""}${examen}`;
         }
-        noterSeanceSuivi();
+        if (!noterSeanceSuivi()) return;
         majEnvoi();
         const passage = seance.mode === "grade";
         $("vue-fin").classList.toggle("passage", passage);
@@ -2375,8 +2382,17 @@
       // la séance du visiteur est notée de la même façon dans la case « sans
       // code » de l'appareil (voir caseVisiteur) — jamais envoyée.
       function noterSeanceSuivi() {
-        if (!suiviActif()) { noterSeanceVisiteur(); return; }
-        if (!seance.resultats.length) return;
+        if (!suiviActif()) { noterSeanceVisiteur(); return true; }
+        if (!seance.resultats.length) return true;
+        // Le professeur a changé le parcours pendant la séance : elle s'arrête là.
+        SUIVI.lire();
+        if (SUIVI.parcoursChange(seance)) {
+          versReglages();
+          $("avis-parcours").textContent = SUIVI.AVIS_CHANGE;
+          $("avis-parcours").hidden = false;
+          ajusterEchelle();
+          return false;
+        }
         if (!seance.idSuivi) seance.idSuivi = PARCOURS.idLibre(SUIVI.lire(), 0);
         const justes = seance.resultats.filter(r => r.juste).length;
         SUIVI.client.noterUneSeance({
@@ -2391,8 +2407,10 @@
         // L'ordre que la séance a reçu : redonné à chaque note, pour qu'elle le
         // garde même si une fusion l'a fait sortir du parcours entre-temps.
         garderOrdre(SUIVI.client.parcours);
+        return true;
       }
       function garderOrdre(parcours) {
+        if (seance.ordreSuivi) return;
         const ordre = PARCOURS.ordreDeId(parcours, seance.idSuivi);
         if (ordre) {
           seance.ordreSuivi = ordre;
@@ -2557,7 +2575,7 @@
           milieu.append(mode, details);
           const score = document.createElement("span");
           score.className = "hist-score";
-          score.textContent = `${s.score}/${s.faits}`;
+          score.textContent = `${s.score}/${s.feuille ? s.calculs : s.faits}`;
           if (s.arretee) {
             const arretee = document.createElement("small");
             arretee.textContent = "arrêtée";
@@ -3594,7 +3612,7 @@
       // la taille du Flash est refaite au calcul suivant, jamais pendant
       // qu'un nombre s'affiche ; la colonne est recalculée tout de suite.
       function surRedimension() {
-        if (seance.phase === "reponse" && seance.mode === "colonne") tailleColonne();
+        if (seance.phase === "reponse" && !$("colonne").hidden) tailleColonne();
       }
       window.addEventListener("resize", () => { ajusterEchelle(); surRedimension(); });
       // Les polices arrivent après le premier dessin : on remesure.

@@ -221,6 +221,8 @@ const CATALOGUE_APPLIS = [
         'motifs' => ['/^[1-9]\d{0,3}$/'],
         // « Revenir à… » nomme une version par ce compte : les séances
         // (le serveur ne sait compter que des entrées).
+        // 500 séances pleines pèsent jusqu'à 40 238 octets (relecture GPT du 26/12/2026) : de la marge.
+        'octets_max' => 60000,
         'compteur' => 'seances',
         // Pas de réglage de classe : ouvert ou non, c'est tout (décision du
         // 22/10/2026 : pas de réglage personnalisé par élève dans une appli).
@@ -267,6 +269,8 @@ const CATALOGUE_APPLIS = [
         'cles' => ['version', 'epoque', 'reglages', 'rang', 'operation', 'fois', 'divise', 'a', 'b', 'calculs', 'limite', 'seances'],
         'mots' => ['fois', 'divise', 'libre', 'grade', 'entrainement'],
         'motifs' => ['/^[1-9]\d{0,3}$/'],
+        // 500 séances pleines pèsent jusqu'à 40 238 octets (relecture GPT du 26/12/2026) : de la marge.
+        'octets_max' => 60000,
         'compteur' => 'seances',
         'version_min' => 1,
         'version_sans_declaration' => 1,
@@ -1289,9 +1293,11 @@ function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes
         [$prevus, $faits] = $appli === 'anzan-fois' ? [6, 7] : [7, 8];
         foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
             if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[$prevus] ?? null) && is_int($seance[$faits] ?? null)
-                // La feuille des dan (30 colonnes en 4 min, 26/12/2026) ne se finit presque jamais : dix colonnes faites comptent,
-                // comme un passage ordinaire.
-                && $seance[$prevus] > 0 && $seance[$faits] >= min($seance[$prevus], 10)) return true;
+                // La feuille des dan (30 colonnes, 60 calculs) ne se finit presque jamais : dix de faits comptent, dont cinq
+                // justes (« Passer » compte comme fait). Toute autre série (20 au plus) va au bout.
+                && $seance[$prevus] > 0 && ($seance[$prevus] > 20
+                    ? $seance[$faits] >= 10 && is_int($seance[$faits + 1] ?? null) && $seance[$faits + 1] >= 5
+                    : $seance[$faits] >= $seance[$prevus])) return true;
         }
         return false;
     }

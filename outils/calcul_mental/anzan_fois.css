@@ -516,6 +516,8 @@ body.en-seance .suivi-repere { display: none; }
 .bandeau .suivi-pastille { background: #fff; }
 html.suivi-eleve.suivi-attente #ecran-reglages .onglets, html.suivi-eleve.suivi-attente #ecran-reglages .reglages-corps { visibility: hidden; }
 .envoi { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; color: var(--teal); font-weight: 850; font-size: .82rem; }
+.envoi[hidden] { display: none; }
+#avis-parcours { margin: 2px 0 8px; }
 .envoi::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #08aaa5; flex: 0 0 auto; }
 .envoi.hors-ligne { color: #8a4c0a; }
 .envoi.hors-ligne::before { background: #d9822b; }

@@ -18,9 +18,8 @@ multiplication lue à l'envers, elle tombe juste.
   dix 4 × 3. Même chose en division (diviseur et résultat). `FEUILLE` est
   exactement ce tableau.
 - **Seuils des dan** : 100 points sur 300 au 1er dan, puis 20 de plus par dan
-  jusqu'à 260 au 9e, et 290 au 10e, soit 20, 24, … 52 et 58 justes sur 60. Lus
-  sur https://www.kani-math.com/anzan-kentei/dan, qui cite la fédération ; pas
-  retrouvés sur le site officiel.
+  jusqu'à 260 au 9e, et 290 au 10e, soit 20, 24, … 52 et 58 justes sur 60. Table
+  officielle : https://www.shuzan.jp/kentei/dani/.
 
 ## Ce qui est à nous
 
@@ -38,8 +37,8 @@ multiplication lue à l'envers, elle tombe juste.
 ## Règles à tenir
 
 - Le **numéro** d'une étape ne change jamais (grade × 100 + 10, 20, 30…). Une
-  étape ajoutée entre deux autres prend un numéro entre les deux : personne ne
-  perd ce qu'il a réussi, et rien n'est à convertir.
+  étape ne s'ajoute qu'à la fin d'un grade : le numéro est calculé d'après la
+  place, en glisser une au milieu décalerait les suivantes.
 - Le texte d'une étape est vrai pour CHACUN de ses calculs
   (`tests/anzan-fois.test.mjs` réécrit les promesses et tire des milliers de
   séries).

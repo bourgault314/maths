@@ -2467,6 +2467,8 @@ try {
     }
     if (ANZANS.includes(cle)) {
       const jours = Number.isInteger(jauge.jours) && jauge.jours > 0 ? `${jauge.jours} jour${jauge.jours > 1 ? "s" : ""}` : "";
+      // × ÷ : les deux grades, s'il y en a deux (le boulier dit déjà les jours).
+      if (cle === "anzan-fois" && texteCourt(jauge.grade) && texteCourt(jauge.colonne)) return ecrire(`${texteCourt(jauge.grade)} · ${texteCourt(jauge.colonne)}`);
       const grade = texteCourt(jauge.grade) || texteCourt(jauge.colonne);
       return ecrire([grade, jours].filter(Boolean).join(" · "), "", jours ? " d’entraînement" : "");
     }

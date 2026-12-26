@@ -1,6 +1,7 @@
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
-D='/home/claude/maths/_serveur/public/images/menu/'
+import os
+D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../_serveur/public/images/menu/')
 def lire(n): return np.asarray(Image.open(D+n+'.webp').convert('RGBA')).astype(float)
 b=lire('boulier'); H,W=b.shape[:2]
 # le fond : le rond d'origine, le boulier et son ombre effacés (chaque ligne interpolée d'un bord à l'autre)
@@ -46,21 +47,27 @@ def composer(nom,haut,bas):
     out=fond*sh2[...,None]
     base=Image.fromarray(np.dstack([out,alpha]).clip(0,255).astype('uint8'),'RGBA')
     base=Image.alpha_composite(base,tf(Image.fromarray(sor,'RGBA'),E_,DX,DY,Image.BICUBIC))
-    for n,cy in ((haut,172),(bas,308)):
-        i=S[n]; t=112/max(i.size); i=i.resize((round(i.width*t),round(i.height*t)),Image.LANCZOS)
-        x=372-i.width//2; y=cy-i.height//2
+    for n,cy in (((haut,172),(bas,308)) if bas else ((haut,238),)):
+        i=S[n]; t=(112 if bas else 124)/max(i.size); i=i.resize((round(i.width*t),round(i.height*t)),Image.LANCZOS)
+        x=(372 if bas else 379)-i.width//2; y=cy-i.height//2
         omb=Image.new('RGBA',(W,H),(0,0,0,0)); omb.paste(Image.new('RGBA',i.size,(90,10,20,120)),(x+3,y+8),i.getchannel('A')); omb=omb.filter(ImageFilter.GaussianBlur(7))
         base=Image.alpha_composite(base,omb); cal=Image.new('RGBA',(W,H),(0,0,0,0)); cal.paste(i,(x,y)); base=Image.alpha_composite(base,cal)
     al=np.asarray(base).copy(); al[...,3]=alpha.astype('uint8'); base=Image.fromarray(al,'RGBA')
-    base.save(f'/home/claude/build/ico/{nom}.webp',quality=90,method=6); return base
-P=composer('boulier-plus','plus','moins'); F=composer('boulier-fois','fois','divise')
-pl=Image.new('RGB',(1700,560),'#eef6ff')
-for k,i in enumerate([Image.open(D+'boulier.webp').convert('RGBA'),P,F]): pl.paste(i,(10+k*490,10),i)
-x=1490
-for t in (64,40,28):
-    for k,i in enumerate([P,F]): j=i.resize((t,t),Image.LANCZOS); pl.paste(j,(x+k*80,20+(64-t)+ {64:0,40:90,28:160}[t]),j)
-# bandes par-dessus, même transformation
-j=P.copy()
-for n in ('c1','d2','u5'): j=Image.alpha_composite(j,tf(Image.open(D+f'boulier-{n}.webp').convert('RGBA'),E_,DX,DY,Image.BICUBIC))
-jj=j.resize((190,190),Image.LANCZOS); pl.paste(jj,(1490,320),jj)
-pl.save('/tmp/sh/ico2.png')
+    base.save(D+f'{nom}.webp',quality=90,method=6); return base
+# l'imprimante blanche des épreuves : une feuille qui entre, une qui sort
+def imprimante():
+    k=8; im=Image.new('RGBA',(134*k,134*k),(0,0,0,0)); d=ImageDraw.Draw(im)
+    R=lambda x0,y0,x1,y1,r,c: d.rounded_rectangle([v*k for v in (x0,y0,x1,y1)],radius=r*k,fill=c)
+    R(31,6,103,60,8,(238,240,246,255)); R(31,6,103,56,8,(255,255,255,255))
+    R(4,42,130,104,17,(214,218,228,255)); R(4,40,130,99,17,(250,251,253,255))
+    d.ellipse([v*k for v in (106,53,117,64)],fill=(8,168,159,255))
+    R(24,74,110,83,4.5,(120,132,152,255))
+    R(31,78,103,130,7,(222,226,234,255)); R(31,78,103,126,7,(255,255,255,255))
+    for y in (91,102,113): R(43,y,91 if y<113 else 74,y+5,2.5,(7,85,184,255))
+    return im.resize((536,536),Image.LANCZOS)
+S['imprimante']=imprimante()
+if __name__=='__main__':
+    import sys
+    # Les deux premières sont en ligne : on ne les refait que si on le demande.
+    if 'tout' in sys.argv: composer('boulier-plus','plus','moins'); composer('boulier-fois','fois','divise')
+    composer('boulier-epreuves','imprimante',None)

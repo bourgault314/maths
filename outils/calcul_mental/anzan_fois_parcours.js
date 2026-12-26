@@ -121,6 +121,9 @@
     if (!Array.isArray(brut) || brut.length !== CHAMPS.length) return null;
     const s = brut.slice();
     if (!dateOuNull(s[JOUR]) || !MODES.includes(s[MODE]) || !OPERATIONS.includes(s[OPERATION])) return null;
+    // La toute première version (quelques heures, le 26/12/2026) tirait jusqu'à
+    // 999 999 999 : ramené sous la borne du serveur, toujours au même nombre (I1).
+    if (estEntier(s[ID], ID_MAX + 1, 999999999)) s[ID] = 1 + (s[ID] - 1) % ID_MAX;
     if (!estEntier(s[ID], 1, ID_MAX) || !estEntier(s[ORDRE], 1, ORDRE_MAX)) return null;
     if (s[MODE] === "libre") {
       if (!estEntier(s[A], 1, CHIFFRES_MAX) || !estEntier(s[B], 1, CHIFFRES_MAX) || !LIMITES.includes(s[VALEUR]) || !CALCULS.includes(s[CALCULS_PREVUS])) return null;
@@ -142,23 +145,57 @@
   }
   const listes = p => Object.keys(p.seances).map(Number).sort((x, y) => x - y).map(n => p.seances[String(n)]);
 
+  // Deux appareils hors ligne ont pu tirer le même identifiant pour deux
+  // séances différentes (I3) : ce qu'elles SONT les distingue, et la seconde
+  // reçoit un autre identifiant, toujours le même quel que soit l'appareil.
+  const empreinteSeance = s => JSON.stringify(s.filter((_, i) => i !== FAITS && i !== SCORE && i !== ID && i !== ORDRE));
+  function autreId(texte) {
+    let h = 2166136261;
+    for (let i = 0; i < texte.length; i += 1) h = Math.imul(h ^ texte.charCodeAt(i), 16777619) >>> 0;
+    return 1 + h % ID_MAX;
+  }
+  function uneParSeance(seances) {
+    const parId = new Map();
+    seances.map(s => [s, empreinteSeance(s)]).sort((x, y) => (x[0][ID] - y[0][ID]) || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0)).forEach(([s, texte]) => {
+      let id = s[ID];
+      for (let saut = 0; parId.has(id) && parId.get(id).texte !== texte; saut += 1) id = autreId(`${s[ID]}:${saut}:${texte}`);
+      const deja = parId.get(id);
+      const garde = deja ? plusAvancee(deja.seance, s).slice() : s.slice();
+      garde[ID] = id;
+      parId.set(id, {texte, seance: garde});
+    });
+    return [...parId.values()].map(x => x.seance);
+  }
+  // Les 500 gardées : une séance reste si elle est récente par son ORDRE ou par
+  // son JOUR (I4). L'ordre seul jetait la séance du jour d'un appareil qui ne
+  // connaissait pas les autres ; le jour seul croirait une horloge fausse.
+  function lesPlusRecentes(triees) {
+    if (triees.length <= SEANCES_MAX) return triees;
+    const rang = new Map(triees.map((s, i) => [s, i]));
+    [...triees].sort((x, y) => (x[JOUR] < y[JOUR] ? -1 : x[JOUR] > y[JOUR] ? 1 : avant(x, y))).forEach((s, i) => { if (i > rang.get(s)) rang.set(s, i); });
+    const gardees = new Set([...triees].sort((x, y) => (rang.get(y) - rang.get(x)) || avant(y, x)).slice(0, SEANCES_MAX));
+    return triees.filter(s => gardees.has(s));
+  }
+
   // Range les séances : une par identifiant, dans l'ordre, les 500 dernières,
   // aux places 1, 2, 3… Les étapes réussies sont comptées AVANT cette borne.
   function ranger(p, seances) {
-    const parId = new Map();
-    seances.forEach(s => parId.set(s[ID], parId.has(s[ID]) ? plusAvancee(parId.get(s[ID]), s) : s));
-    const triees = [...parId.values()].sort(avant);
+    const triees = uneParSeance(seances).sort(avant);
     triees.forEach(s => {
       if (s[MODE] === "grade" && passageValable(etape(s[VALEUR]), s[FAITS], s[SCORE]) && s[VALEUR] > (p[s[OPERATION]] || 0)) p[s[OPERATION]] = s[VALEUR];
     });
     p.seances = {};
-    triees.slice(-SEANCES_MAX).forEach((s, i) => { p.seances[String(i + 1)] = s.slice(); });
+    lesPlusRecentes(triees).forEach((s, i) => { p.seances[String(i + 1)] = s.slice(); });
     return p;
   }
 
+  // Une copie dont la liste des séances est illisible ne vaut rien, son époque
+  // non plus : elle ne doit pas l'emporter sur une copie saine (I6). Sans la clé
+  // « seances », c'est la remise à zéro du serveur : valable.
+  const abime = brut => brut.seances !== undefined && (brut.seances === null || typeof brut.seances !== "object");
   function normaliser(brut) {
     const p = creer();
-    if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
+    if (!brut || typeof brut !== "object" || Array.isArray(brut) || abime(brut)) return p;
     p.epoque = entier(brut.epoque, 0, COMPTE_MAX, 0);
     p.reglages = normaliserReglages(brut.reglages);
     // La plus haute étape réussie, absente tant qu'il n'y en a pas.
@@ -204,13 +241,13 @@
   function noterSeance(parcours, seance, jour) {
     const p = normaliser(parcours);
     const seances = listes(p);
-    const deja = seances.find(s => s[ID] === seance.id);
+    const libre = seance.mode === "libre";
+    const deja = seances.find(s => s[ID] === seance.id && s[MODE] === seance.mode && s[OPERATION] === seance.operation && (libre || s[VALEUR] === seance.etape));
     let ordre = deja ? deja[ORDRE] : estEntier(seance.ordre, 1, ORDRE_MAX) ? seance.ordre : seances.reduce((m, s) => Math.max(m, s[ORDRE]), 0) + 1;
     if (ordre > ORDRE_MAX) {
       seances.sort(avant).forEach((s, i) => { s[ORDRE] = i + 1; });
       ordre = seances.length + 1;
     }
-    const libre = seance.mode === "libre";
     const r = seance.reglages || {};
     const e = libre ? null : etape(seance.etape);
     const neuve = normaliserSeance([
@@ -220,7 +257,7 @@
       seance.faits, seance.score, seance.id, ordre
     ]);
     if (!neuve) return p;
-    return ranger(p, seances.filter(s => s[ID] !== seance.id).concat([neuve]));
+    return ranger(p, seances.concat([neuve]));
   }
   // La place d'une séance (son jour, son ordre), ou null.
   function placeDeId(parcours, id) {
@@ -250,6 +287,7 @@
         etape: e ? e.numero : 0, grade: e ? e.grade : 0,
         calculs: s[CALCULS_PREVUS], faits: s[FAITS], score: s[SCORE],
         // Une feuille des dan ne se finit presque jamais : ce n'est pas « arrêtée ».
+        feuille: Boolean(e && e.feuille && s[MODE] === "grade"),
         arretee: s[FAITS] < s[CALCULS_PREVUS] && !(e && e.feuille && s[MODE] === "grade")
       };
       if (s[MODE] === "grade") vue.reussi = passageValable(e, s[FAITS], s[SCORE]);
@@ -260,10 +298,11 @@
   // Le compte : les calculs, les jours, le premier et le dernier jour.
   function resume(parcours) {
     const h = historique(parcours);
+    const jours = h.map(s => s.jour).sort();
     return {
       calculs: h.reduce((n, s) => n + s.faits, 0), justes: h.reduce((n, s) => n + s.score, 0),
       jours: new Set(h.map(s => s.jour)).size, seances: h.length,
-      premier: h.length ? h[h.length - 1].jour : null, dernier: h.length ? h[0].jour : null
+      premier: jours[0] || null, dernier: jours[jours.length - 1] || null
     };
   }
   function texteResume(r) {
@@ -598,8 +637,10 @@
       if (!stockage) return creer();
       const aCode = codeValide(normaliserCode(code || ""));
       if (aCode && !selPresent(stockage)) return creer();
-      const brut = stockage.getItem(cleStockage(code, stockage)) || (aCode ? null : stockage.getItem(CLE_STOCKAGE_PREMIERE));
-      return normaliser(JSON.parse(brut || "null"));
+      const lue = cle => { try { return JSON.parse(stockage.getItem(cle) || "null"); } catch (_) { return null; } };
+      const case_ = normaliser(lue(cleStockage(code, stockage)));
+      // La case de la première version : un onglet resté ouvert peut encore l'écrire.
+      return aCode ? case_ : fusionner(case_, lue(CLE_STOCKAGE_PREMIERE));
     } catch (_) {
       return creer();
     }
@@ -609,6 +650,8 @@
       if (!stockage) return null;
       const propre = normaliser(parcours);
       stockage.setItem(cleStockage(code, stockage), JSON.stringify(propre));
+      // Reprise par charger : elle n'a plus à rester (un effacement efface tout).
+      if (!codeValide(normaliserCode(code || ""))) stockage.removeItem(CLE_STOCKAGE_PREMIERE);
       return propre;
     } catch (_) {
       return null;
@@ -718,7 +761,10 @@
         const empreinte = cle.slice(CLE_SYNC.length + 1);
         if (!estEmpreinte(empreinte)) return;
         const sync = lireSyncBrut(stockage, cle);
-        if (!sync.maj || maintenant - sync.maj <= duree) return;
+        // Du travail jamais reçu par le professeur attend un an, pas trois mois
+        // (I2) ; un code qui ne marche plus n'attend plus rien.
+        const delai = sync.dirty && !sync.detache ? 4 * duree : duree;
+        if (!sync.maj || maintenant - sync.maj <= delai) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
         retirees += 1;
@@ -757,6 +803,7 @@
     detache: "Ton code ne marche plus · demande le nouveau à ton professeur",
     erreur: "Suivi par ton professeur · impossible d’envoyer ce travail",
     horsLigne: "Suivi par ton professeur · travail gardé ici, pas encore envoyé",
+    pasGarde: "Suivi par ton professeur · pas encore envoyé, laisse cette page ouverte",
     suivi: "Suivi par ton professeur",
     expire: "Ce lien a expiré, repasse par ton espace",
     injoignable: "Le serveur ne répond pas, repasse par ton espace",
@@ -810,6 +857,8 @@
       resoudrePret({actif: suiviActif(), lu: Boolean(lu)});
     }
     let suiviHorsLigne = false;
+    let caseRefusee = false; // l'appareil n'a pas pu ranger la case
+    let derniereRelance = 0;
     // Les marches du Flash, relecture Codex du 29/11/2026 : rien ne part au
     // serveur tant qu'une lecture n'a pas montré qu'il protège la version 2
     // (« version_min » dans sa réponse, lib/applis.php). Un serveur d'avant le
@@ -846,8 +895,14 @@
     // de la version 1, qu'un onglet resté sur l'ancien moteur a écrite (les
     // marches du Flash, relecture Codex du 29/11/2026). La page le reprend —
     // ce qui part au serveur et ce qu'elle rangera ensuite en tiennent compte.
+    // Relecture GPT du 26/12/2026 (B1, B2) : la case est relue et fusionnée au
+    // moment d'écrire — un autre onglet a pu y ranger une séance pendant qu'on
+    // attendait le serveur. Si l'appareil refuse d'écrire (mémoire pleine), la
+    // page garde tout en mémoire et `caseRefusee` le dit.
     function sauverCase() {
+      parcours = fusionner(parcours, charger(stockage(), codeSuivi));
       const range = sauver(stockage(), parcours, codeSuivi);
+      caseRefusee = !range;
       if (range) parcours = range;
     }
 
@@ -955,15 +1010,17 @@
       renvoiDemande = false;
       const code = codeSuivi;
       const base = sync.revision;
+      const paquet = paquetParcours(code, parcours, base);
+      const parti = JSON.stringify(pourServeur(parcours));
       appelSuivi("/api/parcours.php", {
         method: "POST",
         headers: {"Content-Type": "text/plain;charset=UTF-8"},
-        body: paquetParcours(code, parcours, base)
+        body: paquet
       }).then(reponse => {
         envoiEnVol = false;
         // Réponse tardive d'un élève qui n'est plus là : elle ne touche à rien.
         if (code !== codeSuivi) return;
-        traiterReponseEnvoi(reponse, base);
+        traiterReponseEnvoi(reponse, base, parti);
       });
     }
 
@@ -983,7 +1040,7 @@
     //  429  trop de demandes — on attend ce que le serveur demande (Retry-After) ;
     //  5xx/0  panne ou coupure — relances à 2 s, 10 s, 60 s, puis au retour du
     //       réseau et au prochain démarrage.
-    function traiterReponseEnvoi(reponse, base) {
+    function traiterReponseEnvoi(reponse, base, parti) {
       const donnees = reponse.donnees;
       if (reponse.statut === 200 && donnees && donnees.ok) {
         sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base + 1;
@@ -992,7 +1049,11 @@
         // dans les deux cas la case n'est pas à jour sur le serveur, « dirty »
         // reste levé, sinon une fermeture d'onglet avant les 700 ms perdrait la
         // dernière série (sendBeacon ne part que si dirty).
-        sync.dirty = renvoiDemande || envoiGroupe;
+        // Un autre onglet a pu ranger du travail entre-temps : la case en a alors
+        // plus que ce qui vient de partir, et cela repart aussi.
+        sauverCase();
+        const reste = parti !== undefined && JSON.stringify(pourServeur(parcours)) !== parti;
+        sync.dirty = renvoiDemande || envoiGroupe || reste;
         echecsSuccessifs = 0;
         fusionsSuccessives = 0;
         suiviHorsLigne = false;
@@ -1000,6 +1061,7 @@
         rendre.repere();
         if (suiviIdentite === null) chargerIdentite(codeSuivi);
         if (renvoiDemande) envoyerMaintenant();
+        else if (reste && !envoiGroupe) envoyerParcours();
         return;
       }
       if (reponse.statut === 409 && donnees && donnees.parcours !== undefined) {
@@ -1101,6 +1163,15 @@
     function reprendreLesEnvois() {
       if (envoiPossible() && sync.dirty) envoyerMaintenant();
     }
+    // Du travail attend encore (serveur en panne, ou pas encore à jour) : on
+    // réessaie au retour sur la page, puis toutes les cinq minutes (I7).
+    function relancerDeTempsEnTemps(retour) {
+      if (!sync.dirty || !envoiPossible() || envoiEnVol || lectureEnVol) return;
+      if (maintenant() - derniereRelance < (retour ? 10000 : 5 * 60 * 1000)) return;
+      derniereRelance = maintenant();
+      serveurAncien = false;
+      envoyerMaintenant();
+    }
 
     async function chargerIdentite(code) {
       const reponse = await lireIdentiteDuServeur(code);
@@ -1127,7 +1198,7 @@
       const classe = suiviIdentite && suiviIdentite.classe ? suiviIdentite.classe : "";
       if (sync.detache) return {etat: "detache", texte: TEXTES.detache, prenom, classe};
       if (erreurDefinitive) return {etat: "erreur", texte: TEXTES.erreur, prenom, classe};
-      if (suiviHorsLigne) return {etat: "hors-ligne", texte: TEXTES.horsLigne, prenom, classe};
+      if (suiviHorsLigne) return {etat: "hors-ligne", texte: caseRefusee ? TEXTES.pasGarde : TEXTES.horsLigne, prenom, classe};
       return {etat: "ok", texte: TEXTES.suivi + (prenom ? " · " + prenom : "") + (classe ? " · " + classe : ""), prenom, classe};
     }
 
@@ -1318,7 +1389,7 @@
         if (doc && typeof doc.addEventListener === "function") {
           doc.addEventListener("visibilitychange", () => {
             if (doc.visibilityState === "hidden") envoyerAvantDeFermer();
-            if (doc.visibilityState === "visible") verifierGarde();
+            if (doc.visibilityState === "visible") { verifierGarde(); relancerDeTempsEnTemps(true); }
           });
           // Lot « code en cases » : le clic et le clic du milieu aussi (un lien
       // s'ouvre parfois sans « pointerdown » ; repris de l'audit GPT).
@@ -1330,7 +1401,7 @@
             }, true);
           });
         }
-        if (fenetre && typeof fenetre.setInterval === "function") fenetre.setInterval(verifierGarde, 60000);
+        if (fenetre && typeof fenetre.setInterval === "function") fenetre.setInterval(() => { verifierGarde(); relancerDeTempsEnTemps(false); }, 60000);
       } catch (_) {}
       verifierGarde();
       rendre.garde();
@@ -1403,6 +1474,7 @@
           ecrireSync();
           if (sync.dirty) partir();
         } else if (!suiviHorsLigne) {
+          sauverCase();
           sync.revision = 0;
           ecrireSync();
           if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); partir(); }

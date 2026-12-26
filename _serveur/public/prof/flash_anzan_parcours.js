@@ -570,6 +570,38 @@
     return JSON.stringify(b) > JSON.stringify(a) ? b : a;
   }
 
+  // Deux appareils hors ligne ont pu tirer le même identifiant pour deux
+  // séances différentes (I3) : ce qu'elles SONT les distingue, et la seconde
+  // reçoit un autre identifiant, toujours le même quel que soit l'appareil.
+  const empreinteSeance = s => JSON.stringify(s.filter((_, i) => i !== I_FAITS && i !== I_SCORE && i !== I_ID && i !== I_ORDRE));
+  function autreId(texte) {
+    let h = 2166136261;
+    for (let i = 0; i < texte.length; i += 1) h = Math.imul(h ^ texte.charCodeAt(i), 16777619) >>> 0;
+    return 1 + h % ID_MAX;
+  }
+  function uneParSeance(seances) {
+    const parId = new Map();
+    seances.map(s => [s, empreinteSeance(s)]).sort((x, y) => (x[0][I_ID] - y[0][I_ID]) || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0)).forEach(([s, texte]) => {
+      let id = s[I_ID];
+      for (let saut = 0; parId.has(id) && parId.get(id).texte !== texte; saut += 1) id = autreId(`${s[I_ID]}:${saut}:${texte}`);
+      const deja = parId.get(id);
+      const garde = deja ? plusAvancee(deja.seance, s).slice() : s.slice();
+      garde[I_ID] = id;
+      parId.set(id, {texte, seance: garde});
+    });
+    return [...parId.values()].map(x => x.seance);
+  }
+  // Les 500 gardées : une séance reste si elle est récente par son ORDRE ou par
+  // son JOUR (I4). L'ordre seul jetait la séance du jour d'un appareil qui ne
+  // connaissait pas les autres ; le jour seul croirait une horloge fausse.
+  function lesPlusRecentes(triees) {
+    if (triees.length <= SEANCES_MAX) return triees;
+    const rang = new Map(triees.map((s, i) => [s, i]));
+    [...triees].sort((x, y) => (x[I_JOUR] < y[I_JOUR] ? -1 : x[I_JOUR] > y[I_JOUR] ? 1 : avant(x, y))).forEach((s, i) => { if (i > rang.get(s)) rang.set(s, i); });
+    const gardees = new Set([...triees].sort((x, y) => (rang.get(y) - rang.get(x)) || avant(y, x)).slice(0, SEANCES_MAX));
+    return triees.filter(s => gardees.has(s));
+  }
+
   // Range des séances (des listes propres) dans p : une seule par
   // identifiant (la plus avancée), dans l'ordre du temps, les SEANCES_MAX
   // plus récentes, aux places 1, 2, 3… Les numéros ne sont que des places :
@@ -577,12 +609,7 @@
   // appareils — rien à renvoyer au serveur quand rien n'a changé (3e
   // relecture Codex, 24/10/2026). Modifie p, le rend.
   function ranger(p, listes) {
-    const parId = new Map();
-    listes.forEach(s => {
-      const deja = parId.get(s[I_ID]);
-      parId.set(s[I_ID], deja ? plusAvancee(deja, s) : s);
-    });
-    const triees = [...parId.values()].sort(avant);
+    const triees = uneParSeance(listes).sort(avant);
     // La plus haute étape réussie de chaque mode : celle que p connaissait,
     // ou celle d'un passage réussi — comptée AVANT que la borne fasse sortir
     // les plus vieilles séances.
@@ -594,7 +621,7 @@
       if (etapeColonne(s[I_TEMPS])) { if (rang > colonne) colonne = rang; } else if (rang > flash) flash = rang;
     });
     p.seances = {};
-    triees.slice(Math.max(0, triees.length - SEANCES_MAX)).forEach((s, i) => { p.seances[String(i + 1)] = s.slice(); });
+    lesPlusRecentes(triees).forEach((s, i) => { p.seances[String(i + 1)] = s.slice(); });
     // Absent tant qu'aucune étape n'est réussie : le parcours d'une élève
     // qui ne passe pas de grade reste octet pour octet celui d'avant.
     if (flash) p.etapeFlash = flash; else delete p.etapeFlash;
@@ -648,7 +675,10 @@
 
   function normaliser(brut) {
     const p = creer();
-    if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
+    // Une copie dont la liste des séances est illisible ne vaut rien, son époque
+    // non plus (I6) ; sans la clé « seances », c'est une remise à zéro : valable.
+    if (!brut || typeof brut !== "object" || Array.isArray(brut)
+      || (brut.seances !== undefined && (brut.seances === null || typeof brut.seances !== "object"))) return p;
     // Versions 1 et 2 : la Colonne passe par RANGS_VERSION_2.
     // Version 1 : la plus haute étape réussie du Flash et les numéros des
     // séances d'étape passent par RANGS_VERSION_1 ; le résultat est de
@@ -812,7 +842,11 @@
       ordre: 1
     });
     if (!propre) return {parcours: p, numero: null};
-    const deja = numeroDeId(p, propre.id);
+    let deja = numeroDeId(p, propre.id);
+    // Le même identifiant, mais une autre séance (celle d'un autre appareil) :
+    // elle reste, ranger() donne un autre identifiant à l'une des deux.
+    const memes = ["mode", "operations", "chiffresMin", "chiffresMax", "nombres", "temps", "calculs"];
+    if (deja !== null && memes.some(c => p.seances[String(deja)][SEANCE_CHAMPS.indexOf(c)] !== propre[c])) deja = null;
     if (deja !== null) {
       propre.ordre = p.seances[String(deja)][I_ORDRE];
       propre.jour = p.seances[String(deja)][I_JOUR];
@@ -822,8 +856,7 @@
     } else {
       propre.ordre = ordreSuivant(p);
     }
-    const autres = listes(p).filter(l => l[I_ID] !== propre.id);
-    ranger(p, autres.concat([seanceEnListe(propre)]));
+    ranger(p, listes(p).concat([seanceEnListe(propre)]));
     return {parcours: p, numero: numeroDeId(p, propre.id)};
   }
 
@@ -859,7 +892,8 @@
       .map(n => {
         const s = normaliserSeance(p.seances[String(n)]);
         const vue = {numero: n, id: s.id, jour: s.jour, mode: s.mode, reglages: reglagesDeSeance(s),
-          calculs: s.calculs, faits: s.faits, score: s.score, arretee: s.faits < s.calculs};
+          calculs: s.calculs, faits: s.faits, score: s.score, feuille: s.mode === "grade" && Boolean(etape(s.temps).feuille),
+          arretee: s.faits < s.calculs && !(s.mode === "grade" && etape(s.temps).feuille)};
         if (estModeGrade(s.mode)) {
           vue.etape = s.temps;
           vue.grade = etape(s.temps).grade;
@@ -882,8 +916,8 @@
       justes,
       jours: Object.keys(jours).length,
       seances: liste.length,
-      premier: liste.length ? liste[liste.length - 1].jour : null,
-      dernier: liste.length ? liste[0].jour : null
+      premier: Object.keys(jours).sort()[0] || null,
+      dernier: Object.keys(jours).sort().pop() || null
     };
   }
 
@@ -1040,7 +1074,7 @@
     const seuil = seuilEtape(e.numero);
     let verdict;
     if (e.feuille && s.score >= seuil) verdict = "réussie";
-    else if (s.faits < e.calculs) verdict = plusieurs ? "arrêtée" : "arrêté";
+    else if (!e.feuille && s.faits < e.calculs) verdict = plusieurs ? "arrêtée" : "arrêté";
     else if (s.score >= seuil) verdict = plusieurs ? "réussie" : "réussi";
     else if (s.score >= seuil - 2) verdict = "presque";
     else verdict = "pas encore";
@@ -1571,7 +1605,10 @@
         const empreinte = cle.slice(CLE_SYNC.length + 1);
         if (!estEmpreinte(empreinte)) return;
         const sync = lireSyncBrut(stockage, cle);
-        if (!sync.maj || maintenant - sync.maj <= duree) return;
+        // Du travail jamais reçu par le professeur attend un an, pas trois mois
+        // (I2) ; un code qui ne marche plus n'attend plus rien.
+        const delai = sync.dirty && !sync.detache ? 4 * duree : duree;
+        if (!sync.maj || maintenant - sync.maj <= delai) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
         stockage.removeItem(CLE_STOCKAGE_VERSION_2 + ":" + empreinte);
@@ -1612,6 +1649,7 @@
     detache: "Ton code ne marche plus · demande le nouveau à ton professeur",
     erreur: "Suivi par ton professeur · impossible d’envoyer ce travail",
     horsLigne: "Suivi par ton professeur · travail gardé ici, pas encore envoyé",
+    pasGarde: "Suivi par ton professeur · pas encore envoyé, laisse cette page ouverte",
     suivi: "Suivi par ton professeur",
     expire: "Ce lien a expiré, repasse par ton espace",
     injoignable: "Le serveur ne répond pas, repasse par ton espace",
@@ -1665,6 +1703,8 @@
       resoudrePret({actif: suiviActif(), lu: Boolean(lu)});
     }
     let suiviHorsLigne = false;
+    let caseRefusee = false; // l'appareil n'a pas pu ranger la case
+    let derniereRelance = 0;
     // Les marches du Flash, relecture Codex du 29/11/2026 : rien ne part au
     // serveur tant qu'une lecture n'a pas montré qu'il protège la version 2
     // (« version_min » dans sa réponse, lib/applis.php). Un serveur d'avant le
@@ -1701,8 +1741,14 @@
     // de la version 1, qu'un onglet resté sur l'ancien moteur a écrite (les
     // marches du Flash, relecture Codex du 29/11/2026). La page le reprend —
     // ce qui part au serveur et ce qu'elle rangera ensuite en tiennent compte.
+    // Relecture GPT du 26/12/2026 (B1, B2) : la case est relue et fusionnée au
+    // moment d'écrire — un autre onglet a pu y ranger une séance pendant qu'on
+    // attendait le serveur. Si l'appareil refuse d'écrire (mémoire pleine), la
+    // page garde tout en mémoire et `caseRefusee` le dit.
     function sauverCase() {
+      parcours = fusionner(parcours, charger(stockage(), codeSuivi));
       const range = sauver(stockage(), parcours, codeSuivi);
+      caseRefusee = !range;
       if (range) parcours = range;
     }
 
@@ -1810,15 +1856,17 @@
       renvoiDemande = false;
       const code = codeSuivi;
       const base = sync.revision;
+      const paquet = paquetParcours(code, parcours, base);
+      const parti = JSON.stringify(pourServeur(parcours));
       appelSuivi("/api/parcours.php", {
         method: "POST",
         headers: {"Content-Type": "text/plain;charset=UTF-8"},
-        body: paquetParcours(code, parcours, base)
+        body: paquet
       }).then(reponse => {
         envoiEnVol = false;
         // Réponse tardive d'un élève qui n'est plus là : elle ne touche à rien.
         if (code !== codeSuivi) return;
-        traiterReponseEnvoi(reponse, base);
+        traiterReponseEnvoi(reponse, base, parti);
       });
     }
 
@@ -1838,7 +1886,7 @@
     //  429  trop de demandes — on attend ce que le serveur demande (Retry-After) ;
     //  5xx/0  panne ou coupure — relances à 2 s, 10 s, 60 s, puis au retour du
     //       réseau et au prochain démarrage.
-    function traiterReponseEnvoi(reponse, base) {
+    function traiterReponseEnvoi(reponse, base, parti) {
       const donnees = reponse.donnees;
       if (reponse.statut === 200 && donnees && donnees.ok) {
         sync.revision = Number.isInteger(donnees.revision) ? donnees.revision : base + 1;
@@ -1847,7 +1895,11 @@
         // dans les deux cas la case n'est pas à jour sur le serveur, « dirty »
         // reste levé, sinon une fermeture d'onglet avant les 700 ms perdrait la
         // dernière série (sendBeacon ne part que si dirty).
-        sync.dirty = renvoiDemande || envoiGroupe;
+        // Un autre onglet a pu ranger du travail entre-temps : la case en a alors
+        // plus que ce qui vient de partir, et cela repart aussi.
+        sauverCase();
+        const reste = parti !== undefined && JSON.stringify(pourServeur(parcours)) !== parti;
+        sync.dirty = renvoiDemande || envoiGroupe || reste;
         echecsSuccessifs = 0;
         fusionsSuccessives = 0;
         suiviHorsLigne = false;
@@ -1855,6 +1907,7 @@
         rendre.repere();
         if (suiviIdentite === null) chargerIdentite(codeSuivi);
         if (renvoiDemande) envoyerMaintenant();
+        else if (reste && !envoiGroupe) envoyerParcours();
         return;
       }
       if (reponse.statut === 409 && donnees && donnees.parcours !== undefined) {
@@ -1957,6 +2010,15 @@
     function reprendreLesEnvois() {
       if (envoiPossible() && sync.dirty) envoyerMaintenant();
     }
+    // Du travail attend encore (serveur en panne, ou pas encore à jour) : on
+    // réessaie au retour sur la page, puis toutes les cinq minutes (I7).
+    function relancerDeTempsEnTemps(retour) {
+      if (!sync.dirty || !envoiPossible() || envoiEnVol || lectureEnVol) return;
+      if (maintenant() - derniereRelance < (retour ? 10000 : 5 * 60 * 1000)) return;
+      derniereRelance = maintenant();
+      serveurAncien = false;
+      envoyerMaintenant();
+    }
 
     async function chargerIdentite(code) {
       const reponse = await lireIdentiteDuServeur(code);
@@ -1983,7 +2045,7 @@
       const classe = suiviIdentite && suiviIdentite.classe ? suiviIdentite.classe : "";
       if (sync.detache) return {etat: "detache", texte: TEXTES.detache, prenom, classe};
       if (erreurDefinitive) return {etat: "erreur", texte: TEXTES.erreur, prenom, classe};
-      if (suiviHorsLigne) return {etat: "hors-ligne", texte: TEXTES.horsLigne, prenom, classe};
+      if (suiviHorsLigne) return {etat: "hors-ligne", texte: caseRefusee ? TEXTES.pasGarde : TEXTES.horsLigne, prenom, classe};
       return {etat: "ok", texte: TEXTES.suivi + (prenom ? " · " + prenom : "") + (classe ? " · " + classe : ""), prenom, classe};
     }
 
@@ -2174,7 +2236,7 @@
         if (doc && typeof doc.addEventListener === "function") {
           doc.addEventListener("visibilitychange", () => {
             if (doc.visibilityState === "hidden") envoyerAvantDeFermer();
-            if (doc.visibilityState === "visible") verifierGarde();
+            if (doc.visibilityState === "visible") { verifierGarde(); relancerDeTempsEnTemps(true); }
           });
           // Lot « code en cases » : le clic et le clic du milieu aussi (un lien
       // s'ouvre parfois sans « pointerdown » ; repris de l'audit GPT).
@@ -2186,7 +2248,7 @@
             }, true);
           });
         }
-        if (fenetre && typeof fenetre.setInterval === "function") fenetre.setInterval(verifierGarde, 60000);
+        if (fenetre && typeof fenetre.setInterval === "function") fenetre.setInterval(() => { verifierGarde(); relancerDeTempsEnTemps(false); }, 60000);
       } catch (_) {}
       verifierGarde();
       rendre.garde();
@@ -2259,6 +2321,7 @@
           ecrireSync();
           if (sync.dirty) partir();
         } else if (!suiviHorsLigne) {
+          sauverCase();
           sync.revision = 0;
           ecrireSync();
           if (!estVide(parcours)) { sync.dirty = true; ecrireSync(); partir(); }

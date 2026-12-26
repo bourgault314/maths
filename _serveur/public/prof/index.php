@@ -10507,7 +10507,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         jour: jourAnzan(s.jour, aujourdhui),
         mode: grade ? grade.mode : libre(s).mode,
         reglages: grade ? grade.details : libre(s).reglages,
-        score: `${s.score}/${s.faits}`,
+        score: `${s.score}/${s.feuille ? s.calculs : s.faits}`,
         arretee: Boolean(s.arretee)
       };
     });
