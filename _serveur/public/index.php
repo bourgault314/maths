@@ -2066,7 +2066,8 @@ try {
 
   // Une pastille de monde : une petite boule à la couleur du monde dans le jeu
   // (outils/splat_univers.html, comme Ma classe) et son numéro. L'état se lit
-  // sans la couleur : pleine et brillante (fini), à moitié remplie (en cours),
+  // sans la couleur : pleine et brillante (fini), la moitié gauche remplie (en
+  // cours, comme dans Ma classe : de gauche à droite, Gwenaël, 26/12/2026),
   // vide (pas commencé), en pointillés gris (fermé).
   // Dessinée en SVG pour que le chiffre soit centré quelle que soit la police :
   // son pied est posé 0,35 em sous le centre, la moitié de la hauteur d'un
@@ -2092,7 +2093,7 @@ try {
     } else {
       dessin.append(elementSvg("circle", Object.assign({cx: "12", cy: "12", r: "10.7", fill: etat === "ferme" ? "none" : "#fff", stroke: etat === "ferme" ? "#5c6c82" : couleur, "stroke-width": "1.5"},
         etat === "ferme" ? {"stroke-dasharray": "3.2 2.4"} : {})));
-      if (etat === "cours") dessin.append(elementSvg("path", {d: "M1.3 12.6Q6.6 10.8 12 12.6T22.7 12.6A10.7 10.7 0 0 1 1.3 12.6Z", fill: couleur}));
+      if (etat === "cours") dessin.append(elementSvg("path", {d: "M12 1.3A10.7 10.7 0 0 0 12 22.7Z", fill: couleur}));
     }
     const chiffre = elementSvg("text", Object.assign({x: "12", y: "16.375", "text-anchor": "middle", "font-size": "12.5",
       "font-weight": "900", fill: etat === "fini" ? "#fff" : etat === "ferme" ? "#5c6c82" : couleur},
