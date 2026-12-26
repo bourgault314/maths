@@ -1,7 +1,7 @@
 (function initMathsGoFlashAnzanParcours(root, factory) {
   // Les marches du Flash, correctif de la relecture Codex (29/11/2026) : une
   // page d'AVANT les marches (l'adresse de ce fichier dit « ?v=AAAAMMJJ-n »
-  // plus ancien que 20261128) peut recevoir ce fichier-ci au lieu de l'ancien
+  // plus ancien que 20261226, les dan de la Colonne) peut recevoir ce fichier-ci au lieu de l'ancien
   // (le site sert le fichier du jour, quelle que soit l'adresse) et mélanger
   // deux grilles d'étapes — une étape réussie en 20 s comptée comme celle en
   // 15 s. Il refuse alors de se charger : la page ne marche pas, rien n'est
@@ -11,12 +11,12 @@
     try {
       const script = typeof document !== "undefined" && document.currentScript;
       const v = script && /[?&]v=(\d{8})-\d+(?:[&#]|$)/.exec(script.src || "");
-      return Boolean(v && v[1] < "20261128");
+      return Boolean(v && v[1] < "20261226");
     } catch (_) {
       return false;
     }
   })();
-  if (pageAncienne) throw new Error("Anzan : une page d'avant les marches du Flash — recharge la page.");
+  if (pageAncienne) throw new Error("Anzan : une page d'avant les dan de la Colonne — recharge la page.");
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MathsGoFlashAnzanParcours = api;
@@ -75,14 +75,14 @@
   //     se gagne en réussissant ses étapes, dans l'ordre. Un passage est une
   //     séance de mode « grade », un entraînement une séance de mode
   //     « entrainement » ; pour elles, le champ « temps » porte le NUMÉRO DE
-  //     L'ÉTAPE (101 … 179 en Flash, 201 … 226 en Colonne : ETAPES, recopiée
+  //     L'ÉTAPE (101 … 179 en Flash, 201 … 266 en Colonne : ETAPES, recopiée
   //     de flash_anzan_core.js) et les réglages sont exactement ceux de
   //     l'étape (opérations, chiffres de … à, nombre de nombres ; 10 calculs
-  //     pour un passage, 5 pour un entraînement) — sinon la séance est jetée.
+  //     pour un passage — 30 à la feuille japonaise des dan —, 5 pour un entraînement) — sinon la séance est jetée.
   //     Une étape est réussie au seuil de son mode (7 sur 10 en Flash, 8 en
   //     Colonne), les 10 calculs faits. À côté des séances, « etapeFlash » et
   //     « etapeColonne » gardent le RANG de la plus haute étape réussie (1 …
-  //     79, 1 … 26 ; absent : aucune) : les cadenas restent ouverts quand les
+  //     79, 1 … 66 ; absent : aucune) : les cadenas restent ouverts quand les
   //     vieilles séances sortent des 500 gardées. Ils ne font que monter : en
   //     fusion, le plus haut des deux.
   //     VERSION 2 : « LES MARCHES DU FLASH » (28/11/2026). 14 étapes ont été
@@ -112,6 +112,17 @@
   //     pas montré un serveur qui protège la version 2 (« version_min ») ;
   //     chacun des trois fichiers d'Anzan refuse de se charger dans une page
   //     d'avant les marches (cache mixte).
+  //     VERSION 3 : « LES DAN DE LA COLONNE » (26/12/2026). La Colonne passe de
+  //     26 à 66 étapes : les 10 dan à la suite, et quatre étapes glissées à la
+  //     FIN de quatre kyu (6e, 5e, 3e, 2e) — les rangs suivants bougent. Même
+  //     recette que la version 2 : un parcours de version 1 ou 2 est converti
+  //     à la lecture (RANGS_VERSION_2, la Colonne seulement ; le Flash n'a pas
+  //     bougé depuis la version 2). Un grade déjà gagné le reste : le rang de
+  //     sa dernière étape devient celui de sa NOUVELLE dernière étape. Ce
+  //     lot règle aussi le vieux moteur qui ramenait à 26 un rang plus grand :
+  //     il ne lit ni n'écrit plus rien (« version_min » 3). Une case locale
+  //     de plus (mathsgo-anzan-parcours_v3) ; les deux d'avant sont relues et
+  //     fusionnées, jamais retirées par charger ni sauver.
   //     L'ANCIENNE GRILLE (lots « grades » et « grades-colonne » du
   //     07/11/2026) portait dans « temps » un numéro de GRADE, 1 … 53, et
   //     gardait « gradeReussi » et « gradeColonne ». Aucun élève n'avait
@@ -154,8 +165,8 @@
   // (window, document, navigator, fetch, stockages, horloge) en paramètre —
   // c'est ainsi que les tests l'exécutent dans node avec un faux monde.
 
-  // 2 : les marches du Flash (28/11/2026) ; 1 : du lot 4a au barème révisé.
-  const VERSION = 2;
+  // 3 : les dan de la Colonne (26/12/2026) ; 2 : les marches du Flash (28/11/2026) ; 1 : du lot 4a au barème révisé.
+  const VERSION = 3;
   const APPLI = "flash-anzan";
   const SUIVI_URL = "https://suivi.mathsgo.re";
 
@@ -168,7 +179,10 @@
   // « mathsgo-anzan-<lettres, chiffres, tirets>:<empreinte> » sans case ni
   // état d'envoi de son nom — une case « …-v2:… » aurait été prise pour une
   // mémoire orpheline et effacée par une page d'avant restée en cache.
-  const CLE_STOCKAGE = "mathsgo-anzan-parcours_v2";
+  // La version 3 a la sienne ; celle de la version 2 est relue comme celle de
+  // la version 1.
+  const CLE_STOCKAGE = "mathsgo-anzan-parcours_v3";
+  const CLE_STOCKAGE_VERSION_2 = "mathsgo-anzan-parcours_v2";
   const CLE_STOCKAGE_VERSION_1 = "mathsgo-anzan-parcours";
   const CLE_SYNC = "mathsgo-anzan-sync";
   const CLE_SEL = "mathsgo-anzan-sel";
@@ -188,6 +202,7 @@
   const SONS = Object.freeze(["aucun", "bip"]);
   const CALCULS = Object.freeze([5, 10, 20]);
   const CHIFFRES = Object.freeze({min: 1, max: 5});
+  const CHIFFRES_ETAPE_MAX = 8;
   const NOMBRES = Object.freeze({min: 2, max: 30});
   const TEMPS = Object.freeze([...Array.from({length: 20}, (_, i) => i + 1), 25, 30, 35, 40, 45, 50]);
   const LIMITES = Object.freeze([0, 10, 15, 20, 30, 45, 60]);
@@ -200,10 +215,12 @@
   // — la page prof charge ce moteur seul ; tests/flash-anzan-parcours.test.mjs
   // vérifie qu'elles sont les mêmes. Une ligne par étape, dans l'ordre :
   // [grade, chiffresMin, chiffresMax, nombres, opérations]. Les grades : 1
-  // (20e kyu) … 40 (20e dan) en Flash ; 41 (10e kyu) … 50 (1er kyu) en
-  // Colonne (les dan de Colonne viendront avec leurs étapes).
+  // (20e kyu) … 40 (20e dan) en Flash ; 41 (10e kyu) … 50 (1er kyu),
+  // puis 51 (1er dan) … 60 (10e dan) en Colonne. Une 6e case : la feuille
+  // japonaise des dan — ses justes à atteindre, sur 30 colonnes.
   const NB_GRADES = 40;
-  const NB_GRADES_COLONNE = 10;
+  const NB_KYU_COLONNE = 10;
+  const NB_GRADES_COLONNE = 20;
   const PREMIER_COLONNE = NB_GRADES + 1;
   const DERNIER_GRADE = NB_GRADES + NB_GRADES_COLONNE;
   const ETAPE_FLASH = 100;
@@ -214,10 +231,12 @@
   const ENTRAINEMENT_CALCULS = Object.freeze([5]);
   const GRADE_REUSSI = 7;
   const SEUIL_COLONNE = 8;
+  const FEUILLE_COLONNES = 30;
   const P = "plus";
   const M = "plusmoins";
-  const lignesEtapes = (lignes, base) => Object.freeze(lignes.map(([grade, chiffresMin, chiffresMax, nombres, operations], i) =>
-    Object.freeze({numero: base + i + 1, grade, chiffresMin, chiffresMax, nombres, operations})));
+  const lignesEtapes = (lignes, base) => Object.freeze(lignes.map(([grade, chiffresMin, chiffresMax, nombres, operations, justes], i) =>
+    Object.freeze({numero: base + i + 1, grade, chiffresMin, chiffresMax, nombres, operations,
+      calculs: justes ? FEUILLE_COLONNES : GRADE_CALCULS, seuil: justes || (base === ETAPE_COLONNE ? SEUIL_COLONNE : GRADE_REUSSI), feuille: Boolean(justes)})));
   const ETAPES_FLASH = lignesEtapes([
     [1, 1, 1, 2, P], [1, 1, 1, 3, P], [2, 1, 1, 2, P], [2, 1, 1, 3, P], [3, 1, 1, 2, P], [3, 1, 1, 3, P],
     [4, 1, 1, 2, P], [4, 1, 1, 3, P], [5, 1, 1, 4, P], [5, 1, 1, 5, P], [6, 1, 1, 6, P], [6, 1, 1, 7, P],
@@ -236,10 +255,18 @@
   ], ETAPE_FLASH);
   const ETAPES_COLONNE = lignesEtapes([
     [41, 1, 1, 3, M], [41, 1, 1, 3, M], [42, 1, 1, 5, M], [42, 1, 1, 3, P], [43, 1, 1, 3, M], [43, 1, 1, 3, M],
-    [44, 1, 1, 5, M], [44, 1, 1, 7, M], [44, 1, 1, 7, M], [45, 2, 2, 2, M], [45, 2, 2, 2, M], [46, 2, 2, 3, P],
-    [46, 2, 2, 3, M], [47, 2, 2, 5, P], [47, 2, 2, 5, M], [47, 2, 2, 5, M], [48, 3, 3, 2, M], [48, 3, 3, 2, M],
-    [48, 3, 3, 3, M], [48, 3, 3, 5, P], [48, 3, 3, 5, M], [49, 3, 3, 7, P], [49, 3, 3, 7, M], [50, 3, 3, 10, P],
-    [50, 3, 3, 10, M], [50, 3, 3, 10, M]
+    [44, 1, 1, 5, M], [44, 1, 1, 7, M], [44, 1, 1, 7, M], [45, 2, 2, 2, M], [45, 2, 2, 2, M], [45, 1, 2, 5, P],
+    [46, 2, 2, 3, P], [46, 2, 2, 3, M], [46, 1, 2, 5, P], [47, 2, 2, 5, P], [47, 2, 2, 5, M], [47, 2, 2, 5, M],
+    [48, 3, 3, 2, M], [48, 3, 3, 2, M], [48, 3, 3, 3, M], [48, 3, 3, 5, P], [48, 3, 3, 5, M], [48, 3, 3, 5, M],
+    [49, 3, 3, 7, P], [49, 3, 3, 7, M], [49, 3, 3, 7, M], [50, 3, 3, 10, P], [50, 3, 3, 10, M], [50, 3, 3, 10, M],
+    [51, 3, 3, 10, M], [51, 3, 4, 10, M], [51, 4, 4, 10, M], [51, 4, 8, 10, M, 10], [52, 3, 3, 10, M],
+    [52, 4, 4, 10, M], [52, 4, 5, 10, M], [52, 5, 5, 10, M], [52, 4, 8, 10, M, 12], [53, 3, 3, 10, M],
+    [53, 5, 6, 10, M], [53, 4, 4, 10, M], [53, 6, 6, 10, M], [53, 4, 8, 10, M, 14], [54, 3, 3, 10, M],
+    [54, 4, 4, 10, M], [54, 6, 6, 10, M], [54, 4, 8, 10, M, 16], [55, 4, 4, 10, M], [55, 6, 6, 10, M],
+    [55, 4, 8, 10, M, 18], [56, 6, 7, 10, M], [56, 7, 7, 10, M], [56, 6, 6, 10, M], [56, 4, 8, 10, M, 20],
+    [57, 7, 8, 10, M], [57, 8, 8, 10, M], [57, 8, 8, 10, M], [57, 6, 6, 10, M], [57, 4, 8, 10, M, 22],
+    [58, 8, 8, 10, M], [58, 4, 8, 10, M, 24], [59, 8, 8, 10, M], [59, 4, 8, 10, M, 26], [60, 8, 8, 10, M],
+    [60, 4, 8, 10, M, 29]
   ], ETAPE_COLONNE);
   const NB_ETAPES_FLASH = ETAPES_FLASH.length;
   const NB_ETAPES_COLONNE = ETAPES_COLONNE.length;
@@ -256,6 +283,29 @@
     60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79
   ]);
   const NB_ETAPES_FLASH_VERSION_1 = RANGS_VERSION_1.length;
+  // La conversion d'un parcours de VERSION 2 (ou 1 : la Colonne y est la même)
+  // vers la version 3 : pour chaque ancien rang de la Colonne (1 … 26), le
+  // nouveau. Quatre étapes ont été ajoutées à la FIN d'un kyu (les anciens
+  // rangs 11, 13, 21 et 23 le finissaient) : qui avait gagné ce kyu le garde —
+  // son rang devient celui de l'étape ajoutée. NUMEROS_VERSION_2, lui, donne
+  // l'étape jouée telle quelle (une séance de l'ancienne étape 211 reste une
+  // séance de cette étape-là).
+  const NUMEROS_VERSION_2 = Object.freeze([
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 28, 29, 30
+  ]);
+  const RANGS_VERSION_2 = Object.freeze(NUMEROS_VERSION_2.map((rang, i) =>
+    (i + 1 < NUMEROS_VERSION_2.length ? NUMEROS_VERSION_2[i + 1] - 1 : rang)));
+  const NB_ETAPES_COLONNE_VERSION_2 = RANGS_VERSION_2.length;
+  function rangColonneDepuisVersion2(rang) {
+    return Number.isInteger(rang) && rang >= 1 && rang <= NB_ETAPES_COLONNE_VERSION_2 ? RANGS_VERSION_2[rang - 1] : 0;
+  }
+  // L'ancien numéro d'une étape de Colonne → le nouveau ; 227 et au-delà
+  // n'existaient pas : 0, la séance est ignorée. Le Flash ne bouge pas.
+  function numeroDepuisVersion2(numero) {
+    if (!Number.isInteger(numero) || numero <= ETAPE_COLONNE) return numero;
+    const rang = NUMEROS_VERSION_2[numero - ETAPE_COLONNE - 1];
+    return rang ? ETAPE_COLONNE + rang : 0;
+  }
   // L'ancien rang → le nouveau (0 → 0 ; hors de 1 … 65 : 0, rien).
   function rangDepuisVersion1(rang) {
     return Number.isInteger(rang) && rang >= 1 && rang <= NB_ETAPES_FLASH_VERSION_1 ? RANGS_VERSION_1[rang - 1] : 0;
@@ -281,7 +331,7 @@
     return numero > ETAPE_FLASH ? ETAPES_FLASH[numero - ETAPE_FLASH - 1] || null : null;
   }
   const etapeColonne = numero => Boolean(etape(numero)) && numero > ETAPE_COLONNE;
-  // Le rang d'une étape dans sa liste (1 … 79, 1 … 26), et l'inverse.
+  // Le rang d'une étape dans sa liste (1 … 79, 1 … 66), et l'inverse.
   const rangEtape = numero => (etape(numero) ? numero - (numero > ETAPE_COLONNE ? ETAPE_COLONNE : ETAPE_FLASH) : 0);
   const numeroEtape = (rang, colonne) => (colonne ? ETAPE_COLONNE : ETAPE_FLASH) + rang;
   // Les étapes d'un grade, dans l'ordre.
@@ -292,17 +342,20 @@
   function seuilGrade(n) {
     return estGradeColonne(n) ? SEUIL_COLONNE : GRADE_REUSSI;
   }
-  const seuilEtape = numero => (numero > ETAPE_COLONNE ? SEUIL_COLONNE : GRADE_REUSSI);
+  const seuilEtape = numero => { const e = etape(numero); return e ? e.seuil : GRADE_REUSSI; };
   // Un rang d'étape de la liste (Flash, ou Colonne).
   function rangValide(rang, colonne) {
     return Number.isInteger(rang) && rang >= 1 && rang <= (colonne ? NB_ETAPES_COLONNE : NB_ETAPES_FLASH);
   }
   const estModeGrade = mode => mode === "grade" || mode === "entrainement";
   // « 20e kyu », « 1er kyu », « 1er dan », « 20e dan » ; en Colonne, du 10e
-  // kyu (41) au 1er kyu (50) — les mots du noyau.
+  // kyu (41) au 1er kyu (50), du 1er dan (51) au 10e dan (60) — les mots du noyau.
   const ordinal = k => `${k}${k === 1 ? "er" : "e"}`;
   function nomGrade(n) {
-    if (estGradeColonne(n)) return `${ordinal(PREMIER_COLONNE + 10 - n)} kyu`;
+    if (estGradeColonne(n)) {
+      const k = n - NB_GRADES;
+      return k > NB_KYU_COLONNE ? `${ordinal(k - NB_KYU_COLONNE)} dan` : `${ordinal(NB_KYU_COLONNE + 1 - k)} kyu`;
+    }
     if (!gradeValide(n)) return "";
     return n <= 20 ? `${ordinal(21 - n)} kyu` : `${ordinal(n - 20)} dan`;
   }
@@ -429,9 +482,11 @@
     SEANCE_CHAMPS.forEach((champ, i) => { s[champ] = liste[i]; });
     s.jour = dateOuNull(s.jour);
     if (!s.jour || MODES_SEANCE.indexOf(s.mode) < 0 || OPERATIONS.indexOf(s.operations) < 0) return null;
-    s.chiffresMin = entier(s.chiffresMin, 0, CHIFFRES.max + 1, 0);
-    s.chiffresMax = entier(s.chiffresMax, 0, CHIFFRES.max + 1, 0);
-    if (s.chiffresMin < CHIFFRES.min || s.chiffresMax > CHIFFRES.max || s.chiffresMin > s.chiffresMax) return null;
+    // Les réglages libres vont jusqu'à 5 chiffres ; une étape, jusqu'à 8.
+    const chiffresPlafond = estModeGrade(s.mode) ? CHIFFRES_ETAPE_MAX : CHIFFRES.max;
+    s.chiffresMin = entier(s.chiffresMin, 0, chiffresPlafond + 1, 0);
+    s.chiffresMax = entier(s.chiffresMax, 0, chiffresPlafond + 1, 0);
+    if (s.chiffresMin < CHIFFRES.min || s.chiffresMax > chiffresPlafond || s.chiffresMin > s.chiffresMax) return null;
     s.nombres = entier(s.nombres, 0, NOMBRES.max + 1, 0);
     if (s.nombres < NOMBRES.min || s.nombres > NOMBRES.max) return null;
     s.temps = entier(s.temps, -1, COMPTE_MAX, -1);
@@ -441,11 +496,11 @@
       // l'ancienne grille (1 … 53) n'est pas une étape : la séance est
       // ignorée, sans erreur.
       const e = etape(s.temps);
-      const calculsDeLEtape = s.mode === "entrainement" ? ENTRAINEMENT_CALCULS : [GRADE_CALCULS];
+      const calculsDeLEtape = s.mode === "entrainement" ? ENTRAINEMENT_CALCULS : [e ? e.calculs : GRADE_CALCULS];
       if (!e || s.operations !== e.operations || s.chiffresMin !== e.chiffresMin || s.chiffresMax !== e.chiffresMax
         || s.nombres !== e.nombres || calculsDeLEtape.indexOf(s.calculs) < 0) return null;
     } else if ((s.mode === "flash" ? TEMPS : LIMITES).indexOf(s.temps) < 0) return null;
-    if (CALCULS.indexOf(s.calculs) < 0) return null;
+    if (!estModeGrade(s.mode) && CALCULS.indexOf(s.calculs) < 0) return null;
     s.faits = entier(s.faits, 0, s.calculs, 0);
     if (!s.faits) return null;
     s.score = entier(s.score, 0, s.faits, 0);
@@ -468,9 +523,14 @@
   }
 
   // Un PASSAGE réussi : 10 calculs faits, le seuil de l'étape atteint (7 en
-  // Flash, 8 en Colonne).
+  // Flash, 8 en Colonne). La feuille japonaise des dan se juge au score seul :
+  // au 1er dan, 10 colonnes justes suffisent, on n'a pas à finir les 30.
+  function passageValable(numero, faits, score) {
+    const e = etape(numero);
+    return Boolean(e) && score >= e.seuil && (e.feuille || faits >= e.calculs);
+  }
   function passageReussi(s) {
-    return s.mode === "grade" && s.faits >= GRADE_CALCULS && s.score >= seuilEtape(s.temps);
+    return s.mode === "grade" && passageValable(s.temps, s.faits, s.score);
   }
 
   const I_JOUR = SEANCE_CHAMPS.indexOf("jour");
@@ -529,7 +589,7 @@
     let flash = rangValide(p.etapeFlash, false) ? p.etapeFlash : 0;
     let colonne = rangValide(p.etapeColonne, true) ? p.etapeColonne : 0;
     triees.forEach(s => {
-      if (s[I_MODE] !== "grade" || s[I_FAITS] < GRADE_CALCULS || s[I_SCORE] < seuilEtape(s[I_TEMPS])) return;
+      if (s[I_MODE] !== "grade" || !passageValable(s[I_TEMPS], s[I_FAITS], s[I_SCORE])) return;
       const rang = rangEtape(s[I_TEMPS]);
       if (etapeColonne(s[I_TEMPS])) { if (rang > colonne) colonne = rang; } else if (rang > flash) flash = rang;
     });
@@ -557,12 +617,25 @@
   function estVersion1(brut) {
     return brut.version === 1;
   }
+  // Une version 2 (26/12/2026) : l'entier 2, que le moteur des marches du
+  // Flash a toujours écrit — même règle.
+  function estVersion2(brut) {
+    return brut.version === 2;
+  }
+
+  // Une séance de version 2, son numéro d'étape de Colonne converti.
+  function seanceDepuisVersion2(brut) {
+    return convertirNumero(brut, numeroDepuisVersion2);
+  }
 
   // Une séance de version 1 (liste ou objet), son numéro d'étape converti
   // (numeroDepuisVersion1) ; une séance de Flash ou de Colonne libre, ou
   // illisible, est rendue telle quelle : normaliserSeance la juge ensuite.
   function seanceDepuisVersion1(brut) {
-    const numero = valeur => numeroDepuisVersion1(typeof valeur === "string" && /^-?\d+$/.test(valeur) ? Number(valeur) : valeur);
+    return convertirNumero(brut, numeroDepuisVersion1);
+  }
+  function convertirNumero(brut, conversion) {
+    const numero = valeur => conversion(typeof valeur === "string" && /^-?\d+$/.test(valeur) ? Number(valeur) : valeur);
     if (Array.isArray(brut)) {
       if (!estModeGrade(brut[I_MODE])) return brut;
       const copie = brut.slice();
@@ -576,10 +649,12 @@
   function normaliser(brut) {
     const p = creer();
     if (!brut || typeof brut !== "object" || Array.isArray(brut)) return p;
+    // Versions 1 et 2 : la Colonne passe par RANGS_VERSION_2.
     // Version 1 : la plus haute étape réussie du Flash et les numéros des
     // séances d'étape passent par RANGS_VERSION_1 ; le résultat est de
-    // version 2 (creer), il ne sera plus jamais converti.
+    // version 3 (creer), il ne sera plus jamais converti.
     const ancienne = estVersion1(brut);
+    const avantV3 = ancienne || estVersion2(brut);
     p.epoque = entier(brut.epoque, 0, COMPTE_MAX, 0);
     p.reglages = normaliserReglages(brut.reglages);
     // « gradeReussi » et « gradeColonne » de l'ancienne grille ne sont pas
@@ -587,13 +662,15 @@
     const flashLu = entier(brut.etapeFlash, 0, ancienne ? NB_ETAPES_FLASH_VERSION_1 : NB_ETAPES_FLASH, 0);
     const flash = ancienne ? rangDepuisVersion1(flashLu) : flashLu;
     if (flash) p.etapeFlash = flash;
-    const colonne = entier(brut.etapeColonne, 0, NB_ETAPES_COLONNE, 0);
+    const colonneLue = entier(brut.etapeColonne, 0, avantV3 ? NB_ETAPES_COLONNE_VERSION_2 : NB_ETAPES_COLONNE, 0);
+    const colonne = avantV3 ? rangColonneDepuisVersion2(colonneLue) : colonneLue;
     if (colonne) p.etapeColonne = colonne;
     const seances = brut.seances && typeof brut.seances === "object" && !Array.isArray(brut.seances) ? brut.seances : {};
     const propres = [];
     Object.keys(seances).forEach(cle => {
       if (!/^[1-9]\d{0,3}$/.test(cle)) return;
-      const s = normaliserSeance(ancienne ? seanceDepuisVersion1(seances[cle]) : seances[cle]);
+      const enV2 = ancienne ? seanceDepuisVersion1(seances[cle]) : seances[cle];
+      const s = normaliserSeance(avantV3 ? seanceDepuisVersion2(enV2) : enV2);
       if (s) propres.push(seanceEnListe(s));
     });
     return ranger(p, propres);
@@ -925,7 +1002,7 @@
     const faites = etapeReussie(parcours, colonne);
     const meilleurs = {};
     historique(parcours).forEach(s => {
-      if (s.mode !== "grade" || s.faits < GRADE_CALCULS) return;
+      if (s.mode !== "grade" || (s.faits < s.calculs && !s.reussi)) return;
       if (!(s.etape in meilleurs) || s.score > meilleurs[s.etape]) meilleurs[s.etape] = s.score;
     });
     const premier = colonne ? PREMIER_COLONNE : 1;
@@ -962,7 +1039,8 @@
     if (s.mode === "entrainement") return {mode: `🎯 ${nom}`, details: plusieurs ? `Entraînement · étape ${rang} sur ${duGrade.length}` : "Entraînement au grade"};
     const seuil = seuilEtape(e.numero);
     let verdict;
-    if (s.faits < GRADE_CALCULS) verdict = plusieurs ? "arrêtée" : "arrêté";
+    if (e.feuille && s.score >= seuil) verdict = "réussie";
+    else if (s.faits < e.calculs) verdict = plusieurs ? "arrêtée" : "arrêté";
     else if (s.score >= seuil) verdict = plusieurs ? "réussie" : "réussi";
     else if (s.score >= seuil - 2) verdict = "presque";
     else verdict = "pas encore";
@@ -1302,6 +1380,15 @@
     }
   }
 
+  // Les cases d'avant (26/12/2026) : celle de la version 2, à laquelle celle de
+  // la version 1 est d'abord rattachée, comme le faisait la version 2. Null
+  // s'il n'y en a aucune.
+  function lireCasesAnciennes(stockage, code) {
+    const v2 = lireCase(stockage, cleStockage(code, stockage, CLE_STOCKAGE_VERSION_2), 2);
+    const v1 = lireCase(stockage, cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1), 1);
+    return rattacher(v2, v1);
+  }
+
   // La case de la version 1 rattachée à celle de la version 2. Une époque plus
   // HAUTE dans l'ancienne case n'a pas de sens (après le FTP, l'ancien moteur
   // ne lit plus rien du serveur : il n'apprend aucune restauration) — c'est
@@ -1330,7 +1417,7 @@
       if (!stockage) return creer();
       if (codeValide(normaliserCode(code || "")) && !selPresent(stockage)) return creer();
       const neuve = lireCase(stockage, cleStockage(code, stockage), VERSION);
-      const ancienne = lireCase(stockage, cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1), 1);
+      const ancienne = lireCasesAnciennes(stockage, code);
       return rattacher(neuve, ancienne) || creer();
     } catch (_) {
       return creer();
@@ -1349,7 +1436,7 @@
   function sauver(stockage, parcours, code) {
     try {
       if (!stockage) return null;
-      const ancienne = lireCase(stockage, cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1), 1);
+      const ancienne = lireCasesAnciennes(stockage, code);
       const aRanger = rattacher(normaliser(parcours), ancienne);
       stockage.setItem(cleStockage(code, stockage), JSON.stringify(aRanger));
       return aRanger;
@@ -1370,16 +1457,17 @@
     try {
       if (stockage) {
         const cle = cleStockage(code, stockage);
-        const cleAncienne = cleStockage(code, stockage, CLE_STOCKAGE_VERSION_1);
+        const clesAnciennes = [CLE_STOCKAGE_VERSION_2, CLE_STOCKAGE_VERSION_1].map(base => cleStockage(code, stockage, base));
         if (codeValide(normaliserCode(code || ""))) {
           stockage.removeItem(cle);
         } else {
           const neuve = lireCase(stockage, cle, VERSION);
-          const ancienne = lireCase(stockage, cleAncienne, 1);
-          const epoque = Math.max(neuve ? neuve.epoque : 0, ancienne ? ancienne.epoque : 0);
+          const ancienne = lireCase(stockage, clesAnciennes[0], 2);
+          const premiere = lireCase(stockage, clesAnciennes[1], 1);
+          const epoque = Math.max(neuve ? neuve.epoque : 0, ancienne ? ancienne.epoque : 0, premiere ? premiere.epoque : 0);
           stockage.setItem(cle, JSON.stringify(Object.assign(creer(), {epoque: Math.min(COMPTE_MAX, epoque + 1)})));
         }
-        stockage.removeItem(cleAncienne);
+        clesAnciennes.forEach(ancienneCle => stockage.removeItem(ancienneCle));
       }
       return true;
     } catch (_) {
@@ -1486,6 +1574,7 @@
         if (!sync.maj || maintenant - sync.maj <= duree) return;
         stockage.removeItem(cle);
         stockage.removeItem(CLE_STOCKAGE + ":" + empreinte);
+        stockage.removeItem(CLE_STOCKAGE_VERSION_2 + ":" + empreinte);
         stockage.removeItem(CLE_STOCKAGE_VERSION_1 + ":" + empreinte);
         retirees += 1;
       });
@@ -2237,6 +2326,13 @@
     NB_ETAPES_FLASH_VERSION_1,
     rangDepuisVersion1,
     numeroDepuisVersion1,
+    RANGS_VERSION_2,
+    NUMEROS_VERSION_2,
+    NB_ETAPES_COLONNE_VERSION_2,
+    rangColonneDepuisVersion2,
+    numeroDepuisVersion2,
+    NB_KYU_COLONNE,
+    FEUILLE_COLONNES,
     etapeReussie,
     etapeATenter,
     texteEnCours,
@@ -2262,6 +2358,7 @@
     APPLI,
     SUIVI_URL,
     CLE_STOCKAGE,
+    CLE_STOCKAGE_VERSION_2,
     CLE_STOCKAGE_VERSION_1,
     CLE_SYNC,
     CLE_SEL,

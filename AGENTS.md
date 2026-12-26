@@ -479,8 +479,8 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
 - Un grade se gagne en réussissant ses **étapes**, dans l'ordre : 10 calculs
   par étape, 7 justes au Flash, 8 en Colonne. 79 étapes au Flash (40 grades,
   numéros 101 … 179 depuis « les marches du Flash » du 28/11/2026 ; 65 avant),
-  26 en Colonne (10 kyu, numéros 201 … 226 ; les dan de Colonne, grades
-  51 … 60, viendront après : étapes 227 et suivantes). Du 10e kyu au 20e dan,
+  66 en Colonne (10 kyu puis 10 dan, grades 41 … 60, numéros 201 … 266 depuis
+  « les dan de la Colonne » du 26/12/2026 ; 26 avant). Du 10e kyu au 20e dan,
   la dernière étape d'un grade du Flash est toujours l'épreuve japonaise.
 - La grille est dans `flash_anzan_core.js` (`LIGNES_FLASH`, `LIGNES_COLONNE`) ;
   `flash_anzan_parcours.js` en recopie le format (grade, chiffres, nombres,
@@ -491,7 +491,7 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
   d'étape au milieu d'une liste (tous les rangs gardés se décaleraient) : une
   étape nouvelle s'ajoute à la fin, ou le lot dit comment les rangs migrent.
   **Des élèves ont des grades depuis le 23/11/2026** : un test garde
-  l'empreinte des 105 étapes en ligne (numéro, grade, rang, seuil, format) ;
+  l'empreinte des 145 étapes en ligne (numéro, grade, rang, seuil, format) ;
   la changer, c'est d'abord écrire et tester la conversion des rangs.
   Un rang plus grand que la liste est ramené à sa dernière étape, jamais à 0.
 - **Les marches du Flash (28/11/2026) ont inséré 14 étapes : le parcours est
@@ -513,11 +513,31 @@ relectures Codex) ; toute nouvelle appli qui garde une liste le suit.
   y est ramenée), jamais retirée par eux ; `effacer` la retire et laisse, pour
   le visiteur, une case vide d'une époque plus haute. Chacun des trois fichiers
   refuse de se charger dans une page dont l'adresse dit un `?v=` d'avant
-  20261128 (cache mixte). Une prochaine insertion au milieu fera de même : une
-  version 3, une table depuis la version 2, une clé locale de plus, et les trois
-  bornes du serveur montées ensemble.
+  20261128 (cache mixte).
+- **Les dan de la Colonne (26/12/2026) : le parcours est en VERSION 3.** Même
+  recette. Quatre étapes se sont ajoutées à la FIN de quatre kyu (6e, 5e, 3e,
+  2e) et ont décalé les suivantes : `NUMEROS_VERSION_2` donne le nouveau numéro
+  d'une étape jouée, `RANGS_VERSION_2` le nouveau rang d'un élève — un kyu déjà
+  gagné le reste, son rang passe à la nouvelle dernière étape. Le Flash n'a pas
+  bougé. Clé locale `mathsgo-anzan-parcours_v3` (celles des versions 1 et 2
+  relues et fusionnées), `?v=` d'avant 20261226 refusé, `version_min` et
+  `version_max` à 3. Preuves : `tests/flash-anzan-version-3.test.mjs`. Une
+  prochaine insertion au milieu fera de même : une version 4, une table depuis
+  la version 3, une clé locale de plus, un `?v=` minimal, et les bornes du
+  serveur montées ensemble.
+- **La feuille japonaise des dan** (`feuille: true`) est la dernière étape de
+  chaque dan de la Colonne : 30 colonnes de 10 nombres (10 à 4 chiffres, 10 à 6,
+  10 à 8, dans cet ordre) en 4 minutes. Elle se juge au score seul
+  (`FEUILLE_JUSTES`, 10 au 1er dan … 29 au 10e), même si le chrono l'arrête :
+  passer par `passageValable` et `verdictGrade(…, numero)`, jamais par
+  « faits ≥ 10 ». Un passage n'a donc plus toujours 10 calculs : `etape.calculs`.
+- **« Nombres très rapides »** : avant un Flash à plus de trois nombres par
+  seconde (`CORE.tropRapide` ; grades du 9e au 20e dan et vitesse libre de
+  0,3 s ou moins), la page prévient du risque d'épilepsie. Une fois par
+  visite, rien n'est enregistré. Tout nouveau départ de série passe par
+  `commencer`.
 - Une séance d'étape porte son numéro dans le champ « temps » ; un passage a
-  10 calculs, « M'entraîner » 5 (la moitié du plan, corrigé après chaque
+  10 calculs (30 à la feuille des dan), « M'entraîner » 5 (la moitié du plan, corrigé après chaque
   calcul, jamais de chrono). Tout autre numéro ne se lit pas : l'ancienne
   grille (1 … 53, clés `gradeReussi` et `gradeColonne`) est ignorée sans erreur.
 - **Le tirage** : chaque étape a un plan de profils (`PROFILS`). Un profil tire

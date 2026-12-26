@@ -9,7 +9,7 @@
 (function initFlashAnzanCore(root, factory) {
   // Les marches du Flash, correctif de la relecture Codex (29/11/2026) : une
   // page d'AVANT les marches (l'adresse de ce fichier dit « ?v=AAAAMMJJ-n »
-  // plus ancien que 20261128) peut recevoir ce fichier-ci au lieu de l'ancien
+  // plus ancien que 20261226, les dan de la Colonne) peut recevoir ce fichier-ci au lieu de l'ancien
   // (le site sert le fichier du jour, quelle que soit l'adresse) et mélanger
   // deux grilles d'étapes — une étape réussie en 20 s comptée comme celle en
   // 15 s. Il refuse alors de se charger : la page ne marche pas, rien n'est
@@ -19,12 +19,12 @@
     try {
       const script = typeof document !== "undefined" && document.currentScript;
       const v = script && /[?&]v=(\d{8})-\d+(?:[&#]|$)/.exec(script.src || "");
-      return Boolean(v && v[1] < "20261128");
+      return Boolean(v && v[1] < "20261226");
     } catch (_) {
       return false;
     }
   })();
-  if (pageAncienne) throw new Error("Anzan : une page d'avant les marches du Flash — recharge la page.");
+  if (pageAncienne) throw new Error("Anzan : une page d'avant les dan de la Colonne — recharge la page.");
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MATHSGO_FLASH_ANZAN_CORE = api;
@@ -461,13 +461,15 @@
   // ---------------------------------------------------------------------
   // Les grades gardent leurs noms et leurs cartes : en Flash, 20 kyu puis
   // 20 dan (numéros 1 = 20e kyu … 40 = 20e dan) ; en Colonne, 10 kyu
-  // (numéros 41 = 10e kyu … 50 = 1er kyu ; les 10 dan, 51 … 60, viendront
-  // au lot 2 : nombres de 4 à 8 chiffres, finale de 30 colonnes).
-  // Un grade se gagne en réussissant ses ÉTAPES, dans l'ordre (1 à 5 par
+  // puis 10 dan (numéros 41 = 10e kyu … 50 = 1er kyu, 51 = 1er dan … 60 =
+  // 10e dan, depuis le 26/12/2026).
+  // Un grade se gagne en réussissant ses ÉTAPES, dans l'ordre (1 à 6 par
   // grade). Une étape = 10 calculs ; réussie à 7 sur 10 en Flash (la règle
   // japonaise), 8 sur 10 en Colonne ; « presque » à deux réponses du seuil.
+  // Une exception : la dernière étape d'un dan de Colonne est LA FEUILLE
+  // japonaise des dan (30 colonnes en 4 min), réussie au score du dan.
   // Une étape porte un NUMÉRO : 101 … 179 en Flash (101 … 165 avant les
-  // marches du 28/11/2026), 201 … 226 en Colonne —
+  // marches du 28/11/2026), 201 … 266 en Colonne (201 … 226 avant le 26/12/2026) —
   // hors des numéros de l'ancienne grille (1 … 53), dont les séances sont
   // ainsi ignorées sans erreur (aucun élève n'avait commencé, décision du
   // 22/11/2026). C'est ce numéro qu'une séance de grade garde.
@@ -492,7 +494,8 @@
   // En Colonne avec soustractions : le premier nombre est toujours ajouté,
   // le total en cours ne passe jamais sous zéro, le résultat vaut au moins 1.
   const NB_GRADES = 40;
-  const NB_GRADES_COLONNE = 10;
+  const NB_KYU_COLONNE = 10;
+  const NB_GRADES_COLONNE = 20;
   const PREMIER_COLONNE = NB_GRADES + 1;
   const DERNIER_GRADE = NB_GRADES + NB_GRADES_COLONNE;
   const GRADE_CALCULS = 10;
@@ -502,6 +505,13 @@
   const GRADE_REUSSI = 7;
   const GRADE_PRESQUE = 5;
   const SEUIL_COLONNE = 8;
+  // La feuille japonaise des dan (暗算 段位, みとり暗算, shuzan.jp) : 30 colonnes
+  // de 10 nombres — 10 à 4 chiffres, 10 à 6, 10 à 8 — en 4 minutes. Le dan
+  // dépend des bonnes réponses : 10 points chacune, 100 points au 1er dan, 120
+  // au 2e … 290 au 10e. FEUILLE_JUSTES[d − 1] : ce qu'il en faut au d-ième dan.
+  const FEUILLE_COLONNES = 30;
+  const FEUILLE_CHRONO = 240;
+  const FEUILLE_JUSTES = Object.freeze([10, 12, 14, 16, 18, 20, 22, 24, 26, 29]);
   const ETAPE_FLASH = 100;
   const ETAPE_COLONNE = 200;
   // Les quatre groupes de l'écran des grades (le premier numéro de chacun).
@@ -511,10 +521,16 @@
     Object.freeze({nom: "Avancé", debut: 21}),
     Object.freeze({nom: "Expert", debut: 31})
   ]);
+  const GROUPES_COLONNE = Object.freeze([
+    Object.freeze({nom: "Les kyu", debut: PREMIER_COLONNE}),
+    Object.freeze({nom: "Les dan", debut: PREMIER_COLONNE + NB_KYU_COLONNE})
+  ]);
   const gradeValide = n => Number.isInteger(n) && n >= 1 && n <= NB_GRADES;
   const estGradeColonne = n => Number.isInteger(n) && n >= PREMIER_COLONNE && n <= DERNIER_GRADE;
+  const DERNIER_KYU_COLONNE = NB_GRADES + NB_KYU_COLONNE;
+  const estDanColonne = n => estGradeColonne(n) && n > DERNIER_KYU_COLONNE;
   const gradeExiste = n => gradeValide(n) || estGradeColonne(n);
-  // Le dernier grade de la même liste (40 pour le Flash, 50 pour la Colonne).
+  // Le dernier grade de la même liste (40 pour le Flash, 60 pour la Colonne).
   const dernierDeSaListe = n => (estGradeColonne(n) ? DERNIER_GRADE : NB_GRADES);
 
   const fois = (valeur, k) => Array.from({length: k}, () => valeur);
@@ -539,6 +555,12 @@
   // est ajouté ou enlevé, au moins un enlevé ; signes : la liste des suites
   // de signes permises), et ce que le calcul doit vérifier (ok). Un profil
   // « places » borne les rangs des nombres enlevés (comptés à partir de 0).
+  // `desordre` : les largeurs sont mélangées à chaque calcul (le nombre de 2
+  // chiffres n'est pas toujours à la même place).
+  // Les colonnes des dan : `largeurs` données ; `s` : 4 nombres enlevés, jamais
+  // le 1er, le 2e ni le dernier (comme « s10 »).
+  const alterne = (grand, petit) => Array.from({length: 10}, (_, i) => (i % 2 ? petit : grand));
+  const dansColonne = largeurs => [Object.freeze({l: largeurs, hasard: true}), Object.freeze({l: largeurs, moins: 4, places: [2, 8], hasard: true})];
   const libre = (largeurs, mini, maxi) => Object.freeze({l: largeurs, ok: a => entre(a.retenues, mini, maxi), hasard: true});
   const PROFILS = Object.freeze({
     // ---- un chiffre, additions ----
@@ -610,6 +632,12 @@
     // jamais le 1er, le 2e ni le dernier. Tirées comme tous les profils
     // (relecture Codex du 22/11/2026 : l'ancien tirage de « s10 » retouchait
     // certains nombres et pouvait rendre une colonne sans soustraction).
+    // 26/12/2026 : les colonnes des 6e et 5e kyu mêlent un et deux chiffres
+    // (« 1〜2桁 5口 6字 », puis « 8字 ») : quatre nombres d'un chiffre et un de
+    // deux, puis deux et trois. Au 6e kyu, le total reste sous 100 : dépasser
+    // 100 s'apprend au 5e.
+    m6: {l: [2, 1, 1, 1, 1], desordre: true, ok: a => a.total < 100},
+    m8: {l: [2, 2, 2, 1, 1], desordre: true, hasard: true},
     d5: {l: fois(2, 5), hasard: true},
     t5: {l: fois(3, 5), hasard: true},
     t7: {l: fois(3, 7), hasard: true},
@@ -645,6 +673,21 @@
   const plan22 = [[P.aucune22, 2], [P.unites22, 2], [P.centaine22, 2], [P.double22, 2], [P.cascade22, 2]];
   const plan33 = [[P.dizaines33, 2], [P.centaines33, 2], [P.millier33, 2], [P.double33, 2], [P.cascade33, 2]];
   const planFeuille = [[P.t10, 6], [P.s10, 4]];
+  // Les dan : 6 colonnes d'additions et 4 avec 4 nombres enlevés, à la largeur
+  // dite (la même proportion qu'à la feuille japonaise du 1er kyu).
+  const planDan = largeurs => dansColonne(largeurs).map((profil, i) => [profil, i ? 4 : 6]);
+  const N4 = planDan(fois(4, 10));
+  const N5 = planDan(fois(5, 10));
+  const N6 = planDan(fois(6, 10));
+  const N7 = planDan(fois(7, 10));
+  const N8 = planDan(fois(8, 10));
+  const N43 = planDan(alterne(4, 3));
+  const N54 = planDan(alterne(5, 4));
+  const N65 = planDan(alterne(6, 5));
+  const N76 = planDan(alterne(7, 6));
+  const N87 = planDan(alterne(8, 7));
+  const FEUILLE = "feuille";
+  const PLAN_FEUILLE_DAN = Object.freeze([N4, N6, N8]);
   // Le Flash : [grade, plan (ou « dix »), temps de TOUTE la série en dixièmes
   // de seconde, épreuve japonaise ?, exemple, ce que l'étape travaille,
   // la 2e ligne de la fiche quand il n'y a pas d'exemple]. Du 10e kyu au
@@ -719,8 +762,10 @@
     [44, tous(P.cMele7), 180, false, null, "des retenues en + et en −", ["3", "nombres à enlever, avec des retenues"]],
     [45, [[P.aucune22, 5], [P.cSansEmprunt22, 5]], 0, false, "68 − 25", "sans retenue, en + ou en −"],
     [45, [[P.unites22, 5], [P.cEmprunt22, 5]], 0, false, "31 − 14", "une retenue, en + ou en −"],
+    [45, tous(P.m6), 0, JAPONAIS, null, "1 nombre de 2 chiffres, 4 d’un chiffre", ["1", "nombre de 2 chiffres, les 4 autres d’un chiffre"]],
     [46, [[P.cCentaine222, 4], [P.cDouble222, 3], [P.cCascade222, 3]], 0, false, "64 + 52 + 31", "on dépasse 100"],
     [46, [[P.cEmpruntCentaine, 4], [P.cEmpruntDizaine, 6]], 0, false, "64 + 52 − 38", "une soustraction avec retenue"],
+    [46, tous(P.m8), 0, JAPONAIS, null, "3 nombres de 2 chiffres, 2 d’un chiffre", ["3", "nombres de 2 chiffres, les 2 autres d’un chiffre"]],
     [47, tous(P.d5), 0, JAPONAIS],
     [47, tous(P.cLibre25), 0, false, null, "2 nombres à enlever", ["2", "nombres à enlever, jamais le premier"]],
     [47, tous(P.cLibre25), 180, false, null, "2 nombres à enlever", ["2", "nombres à enlever, jamais le premier"]],
@@ -729,12 +774,31 @@
     [48, tous(P.cLibre33), 0, false, null, "1 nombre à enlever", ["1", "nombre à enlever, le 2e ou le 3e"]],
     [48, tous(P.t5), 0, JAPONAIS],
     [48, tous(P.cLibre35), 0, false, null, "2 nombres à enlever", ["2", "nombres à enlever, jamais le premier"]],
+    [48, tous(P.cLibre35), 240, false, null, "2 nombres à enlever", ["2", "nombres à enlever, jamais le premier"]],
     [49, tous(P.t7), 0, JAPONAIS],
     [49, tous(P.cLibre37), 0, false, null, "3 nombres à enlever", ["3", "nombres à enlever, jamais le premier"]],
+    [49, tous(P.cLibre37), 240, false, null, "3 nombres à enlever", ["3", "nombres à enlever, jamais le premier"]],
     [50, tous(P.t10), 0],
     [50, planFeuille, 0, JAPONAIS, null, "4 colonnes en + et −", ["4", "nombres à enlever dans 4 calculs sur 10"]],
     [50, planFeuille, 240, false, null, "4 colonnes en + et −", ["4", "nombres à enlever dans 4 calculs sur 10"]]
-  ];
+  ].concat([
+    // Les dan (26/12/2026) : les 26 marches du barème révisé (C27 … C52),
+    // rangées par vitesse — les chiffres à poser par seconde ne dépassent
+    // jamais ce que demande la feuille du même dan (à une marche près) — et,
+    // au bout de chaque dan, la feuille japonaise à son score.
+    [51, planFeuille, 195], [51, N43, 240], [51, N4, 240], [51, FEUILLE],
+    [52, planFeuille, 160], [52, N4, 195], [52, N54, 240], [52, N5, 240], [52, FEUILLE],
+    [53, planFeuille, 135], [53, N65, 240], [53, N4, 160], [53, N6, 240], [53, FEUILLE],
+    [54, planFeuille, 120], [54, N4, 135], [54, N6, 195], [54, FEUILLE],
+    [55, N4, 120], [55, N6, 160], [55, FEUILLE],
+    [56, N76, 240], [56, N7, 240], [56, N6, 135], [56, FEUILLE],
+    [57, N87, 240], [57, N8, 240], [57, N8, 195], [57, N6, 120], [57, FEUILLE],
+    [58, N8, 160], [58, FEUILLE],
+    [59, N8, 135], [59, FEUILLE],
+    [60, N8, 120], [60, FEUILLE]
+  ].map(([grade, plan, duree]) => (plan === FEUILLE
+    ? [grade, plan, FEUILLE_CHRONO, JAPONAIS, null, "30 colonnes de 4, 6 et 8 chiffres"]
+    : [grade, plan, duree, false, null, "4 colonnes en + et −", ["4", "nombres à enlever dans 4 calculs sur 10"]])));
   function construireEtapes(lignes, base, colonne) {
     const parGrade = {};
     lignes.forEach(ligne => { parGrade[ligne[0]] = (parGrade[ligne[0]] || 0) + 1; });
@@ -747,8 +811,9 @@
     return lignes.map((ligne, i) => {
       const [grade, plan, duree, japonais, exemple, travail, repere] = ligne;
       rangs[grade] = (rangs[grade] || 0) + 1;
-      const dix = typeof plan === "string" ? plan : null;
-      const profils = dix ? Object.freeze([]) : figer(plan);
+      const feuille = plan === FEUILLE;
+      const dix = typeof plan === "string" && !feuille ? plan : null;
+      const profils = dix ? Object.freeze([]) : (feuille ? Object.freeze([].concat(...PLAN_FEUILLE_DAN.map(figer))) : figer(plan));
       const largeurs = dix ? [1, 1] : profils[0][0].l;
       const toutesLargeurs = dix ? [1, 1] : profils.reduce((toutes, [profil]) => toutes.concat(profil.l), []);
       const avecMoins = profils.some(([profil]) => Boolean(profil.moins || profil.signes));
@@ -766,7 +831,10 @@
         operations: avecMoins ? "plusmoins" : "plus",
         dixiemes: colonne ? 0 : duree,
         chrono: colonne ? duree : 0,
-        seuil: colonne ? SEUIL_COLONNE : GRADE_REUSSI,
+        // Les calculs d'un passage, et ce qu'il faut de justes.
+        calculs: feuille ? FEUILLE_COLONNES : GRADE_CALCULS,
+        seuil: feuille ? FEUILLE_JUSTES[grade - PREMIER_COLONNE - NB_KYU_COLONNE] : (colonne ? SEUIL_COLONNE : GRADE_REUSSI),
+        feuille,
         dix,
         plan: profils,
         hasard: !dix && profils.every(([profil]) => Boolean(profil.hasard)),
@@ -793,20 +861,21 @@
   function etapesDuGrade(n) {
     return (estGradeColonne(n) ? ETAPES_COLONNE : ETAPES_FLASH).filter(e => e.grade === n);
   }
-  // Le RANG d'une étape dans sa liste (1 … 79 en Flash, 1 … 26 en Colonne) :
+  // Le RANG d'une étape dans sa liste (1 … 79 en Flash, 1 … 66 en Colonne) :
   // c'est lui que le parcours garde (« etapeFlash », « etapeColonne »).
   const rangEtape = numero => (etape(numero) ? numero - (numero > ETAPE_COLONNE ? ETAPE_COLONNE : ETAPE_FLASH) : 0);
   const numeroEtape = (rang, colonne) => (colonne ? ETAPE_COLONNE : ETAPE_FLASH) + rang;
-  // Le nombre de bonnes réponses sur 10 pour réussir une étape du grade n.
+  // Le nombre de bonnes réponses sur 10 pour réussir une étape du grade n
+  // (la feuille des dan a le sien : etape(numero).seuil).
   function seuilGrade(n) {
     return estGradeColonne(n) ? SEUIL_COLONNE : GRADE_REUSSI;
   }
 
   // « 20e kyu », « 1er kyu », « 1er dan », « 20e dan » ; en Colonne, du
-  // 10e kyu (41) au 1er kyu (50).
+  // 10e kyu (41) au 1er kyu (50), puis du 1er dan (51) au 10e dan (60).
   const ordinal = k => `${k}${k === 1 ? "er" : "e"}`;
   function nomGrade(n) {
-    if (estGradeColonne(n)) return `${ordinal(PREMIER_COLONNE + 10 - n)} kyu`;
+    if (estGradeColonne(n)) return estDanColonne(n) ? `${ordinal(n - DERNIER_KYU_COLONNE)} dan` : `${ordinal(DERNIER_KYU_COLONNE + 1 - n)} kyu`;
     if (!gradeValide(n)) return "";
     return n <= 20 ? `${ordinal(21 - n)} kyu` : `${ordinal(n - 20)} dan`;
   }
@@ -821,7 +890,8 @@
     return "二十";
   }
   function nomJaponais(n) {
-    if (estGradeColonne(n)) return `${kanjiNombre(PREMIER_COLONNE + 10 - n)}級`;
+    if (estGradeColonne(n) && !estDanColonne(n)) return `${kanjiNombre(DERNIER_KYU_COLONNE + 1 - n)}級`;
+    if (estDanColonne(n)) return n === DERNIER_KYU_COLONNE + 1 ? "初段" : `${kanjiNombre(n - DERNIER_KYU_COLONNE)}段`;
     if (!gradeValide(n)) return "";
     if (n <= 20) return `${kanjiNombre(21 - n)}級`;
     const d = n - 20;
@@ -834,7 +904,7 @@
   // `son` est celui des réglages du Flash. En Colonne, `chrono` est le temps
   // des 10 calculs ensemble, en secondes (0 : libre) — jamais un temps par
   // calcul. `calculs` : 5 pour « 🎯 M'entraîner » ; tout autre nombre donne
-  // 10, ceux d'un passage.
+  // ceux d'un passage (10 ; 30 pour la feuille des dan).
   function reglagesEtape(numero, son, calculs) {
     const e = etape(numero);
     if (!e) return null;
@@ -843,19 +913,26 @@
       chiffresMin: e.chiffresMin,
       chiffresMax: e.chiffresMax,
       nombres: e.nombres,
-      calculs: ENTRAINEMENT_CALCULS.includes(calculs) ? calculs : GRADE_CALCULS,
+      calculs: ENTRAINEMENT_CALCULS.includes(calculs) ? calculs : e.calculs,
       grade: e.grade,
       etape: e.numero
     };
-    if (e.colonne) return Object.assign(r, {colonne: true, limite: 0, chrono: e.chrono});
+    if (e.colonne) return Object.assign(r, {colonne: true, limite: 0, chrono: e.chrono}, e.feuille ? {feuille: true} : {});
     return Object.assign(r, {tempsMs: e.dixiemes * 100 / e.nombres, son: SONS.includes(son) ? son : "bip"});
   }
 
   // Le verdict d'un passage : « reussi » (le seuil ou plus), « presque » (à
   // deux réponses du seuil), « pasencore » ; « arrete » s'il manque des
   // calculs. `n` (facultatif) : le grade, pour son seuil (7 en Flash, 8 en
-  // Colonne).
-  function verdictGrade(faits, score, n) {
+  // Colonne). `numero` (facultatif) : l'étape — la feuille des dan a son seuil,
+  // et l'atteindre suffit : au 1er dan, 10 colonnes justes sur 30.
+  function verdictGrade(faits, score, n, numero) {
+    const e = etape(numero);
+    if (e && e.feuille) {
+      if (score >= e.seuil) return "reussi";
+      if (faits < e.calculs) return "arrete";
+      return score >= e.seuil - 2 ? "presque" : "pasencore";
+    }
     const seuil = n === undefined ? GRADE_REUSSI : seuilGrade(n);
     if (faits < GRADE_CALCULS) return "arrete";
     if (score >= seuil) return "reussi";
@@ -903,9 +980,10 @@
     for (let essai = 0; essai < ESSAIS_MAX; essai += 1) {
       const signes = signesDuProfil(profil, rng);
       if (!signes) continue;
+      const largeurs = profil.desordre ? melanger(profil.l.slice(), rng) : profil.l;
       const termes = [];
       for (let i = 0; i < profil.l.length; i += 1) {
-        const valeur = nombreDeChiffres(rng, profil.l[i]);
+        const valeur = nombreDeChiffres(rng, largeurs[i]);
         if (i > 0 && valeur === termes[i - 1].valeur) break; // jamais deux fois le même nombre de suite
         termes.push({signe: signes[i], valeur});
       }
@@ -951,7 +1029,17 @@
   // ou la MOITIÉ du plan pour « 🎯 M'entraîner » en 5 calculs (la moitié de
   // chaque profil ; quand un profil compte un nombre impair de calculs, les
   // demis qui restent sont tirés au hasard : 5 + 5 donne 3 + 2 ou 2 + 3).
+  // La feuille des dan garde l'ordre japonais (4 chiffres, puis 6, puis 8), les
+  // colonnes à soustractions mêlées dans chaque dizaine ; ses 5 calculs
+  // d'entraînement vont où se joue le score du dan.
+  function profilsDeLaFeuille(e, calculs, rng) {
+    const blocs = PLAN_FEUILLE_DAN.map(plan => melanger([].concat(...plan.map(([profil, combien]) => fois(profil, combien))), rng));
+    if (calculs !== 5) return [].concat(...blocs);
+    const parts = e.seuil <= 12 ? [4, 1, 0] : (e.seuil <= 20 ? [2, 3, 0] : [1, 2, 2]);
+    return [].concat(...blocs.map((bloc, i) => bloc.slice(0, parts[i])));
+  }
   function profilsDuPassage(e, calculs, rng) {
+    if (e.feuille) return profilsDeLaFeuille(e, calculs, rng);
     const liste = [];
     if (calculs !== 5) e.plan.forEach(([profil, combien]) => { for (let i = 0; i < combien; i += 1) liste.push(profil); });
     else {
@@ -973,7 +1061,7 @@
   // 20e kyu, étape 2, 14 des 23 calculs possibles valent 9 : avant cette
   // règle, répondre « 9 » dix fois suffisait dans un passage sur trois
   // (mesuré le 23/11/2026). Aux autres étapes elle ne joue presque jamais.
-  const plafondDuTotal = (e, combien) => Math.ceil(combien * (e.seuil - 1) / GRADE_CALCULS);
+  const plafondDuTotal = (e, combien) => Math.ceil(combien * (e.seuil - 1) / e.calculs);
   // Le profil d'où vient chaque calcul d'un passage : remplacerCalcul en a
   // besoin pour retirer un calcul DU MÊME GENRE. Hors du calcul lui-même,
   // pour que rien ne change dans ce que la page lit ou enregistre.
@@ -985,7 +1073,7 @@
   function tirerEtape(numero, rng, calculs) {
     const e = etape(numero);
     if (!e) return [];
-    const combien = calculs === 5 ? 5 : GRADE_CALCULS;
+    const combien = calculs === 5 ? 5 : e.calculs;
     const plafond = plafondDuTotal(e, combien);
     const totaux = new Map();
     const compter = calcul => totaux.set(calcul.total, (totaux.get(calcul.total) || 0) + 1);
@@ -1092,6 +1180,16 @@
   // minuteries, qui dérivent) : le nombre i apparaît à i × T et disparaît un
   // peu avant (i + 1) × T. La coupure blanche (12 % de T, au moins 50 ms)
   // laisse voir deux nombres identiques qui se suivent.
+  // Plus de trois nombres par seconde (26/12/2026) : à cette vitesse, un écran
+  // qui clignote peut gêner une personne photosensible. La page prévient avant.
+  // C'est le cas dès 0,3 s par nombre : du 9e dan (son épreuve) au 20e, et du
+  // Flash libre réglé à 0,3 s ou moins.
+  const CLIGNOTE_MS = 1000 / 3;
+  function tropRapide(reglages) {
+    if (!reglages || reglages.colonne) return false;
+    const ms = tempsParNombreMs(reglages);
+    return ms > 0 && ms < CLIGNOTE_MS;
+  }
   function coupure(tempsMs) {
     return Math.max(50, Math.round(tempsMs * 0.12));
   }
@@ -1147,7 +1245,10 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
   // « 10 nombres d'un chiffre », « 2 chiffres + 1 chiffre ».
+  // « 10 nombres de 3 et 4 chiffres » : des largeurs mêlées (dès 5 nombres).
   function texteFormat(e) {
+    if (e.feuille) return "30 colonnes de 4, 6 et 8 chiffres";
+    if (e.nombres >= 5 && e.chiffresMin !== e.chiffresMax) return `${e.nombres} nombres de ${e.chiffresMin} et ${e.chiffresMax} chiffres`;
     if (e.largeurs.every(l => l === e.largeurs[0])) return `${e.nombres} nombres ${texteLargeur(e.largeurs[0])}`;
     return e.largeurs.map(l => insecable(`${l} chiffre${l > 1 ? "s" : ""}`)).join(" + ");
   }
@@ -1171,12 +1272,22 @@
     42: `Nombres d’un chiffre${POINT}sans retenue, puis avec`,
     43: `3 nombres d’un chiffre${POINT}+ et −, avec retenues`,
     44: "5 puis 7 nombres d’un chiffre, + et −",
-    45: `2 nombres de 2 chiffres${POINT}+ ou −, sans retenue puis avec`,
-    46: `3 nombres de 2 chiffres${POINT}on dépasse 100`,
+    45: "2 puis 5 nombres de 1 ou 2 chiffres",
+    46: `3 puis 5 nombres${POINT}on dépasse 100`,
     47: `5 nombres de 2 chiffres${POINT}+, puis + et −`,
     48: "2, 3 puis 5 nombres de 3 chiffres",
     49: `7 nombres de 3 chiffres${POINT}+, puis + et −`,
-    50: `10 nombres de 3 chiffres${POINT}+, puis + et −`
+    50: `10 nombres de 3 chiffres${POINT}+, puis + et −`,
+    51: "10 nombres de 3 puis 4 chiffres",
+    52: "10 nombres de 3, 4 puis 5 chiffres",
+    53: "10 nombres de 3 à 6 chiffres",
+    54: `10 nombres de 3, 4 et 6 chiffres${POINT}plus vite`,
+    55: `10 nombres de 4 et 6 chiffres${POINT}plus vite`,
+    56: "10 nombres de 6 et 7 chiffres",
+    57: "10 nombres de 6 à 8 chiffres",
+    58: "10 nombres de 8 chiffres",
+    59: `10 nombres de 8 chiffres${POINT}plus vite`,
+    60: `10 nombres de 8 chiffres${POINT}encore plus vite`
   });
   // « 8 puis 10 », « 2, 3 puis 4 ».
   const puis = liste => (liste.length > 1 ? `${liste.slice(0, -1).join(", ")} puis ${liste[liste.length - 1]}` : String(liste[0]));
@@ -1205,7 +1316,9 @@
     const e = etape(numero);
     if (!e) return "";
     let texte;
-    if (e.exemple) texte = `${e.travail}, comme ${insecable(e.exemple)}`;
+    if (e.feuille) return sansChrono ? "5 colonnes de la feuille japonaise" : `la feuille japonaise${POINT}30 colonnes en ${texteChrono(e.chrono)}, ${e.seuil} justes`;
+    if (e.grade > DERNIER_KYU_COLONNE) texte = texteFormat(e);
+    else if (e.exemple) texte = `${e.travail}, comme ${insecable(e.exemple)}`;
     else if (e.travail) texte = e.travail;
     else if (e.colonne) texte = texteFormat(e);
     else texte = `${e.nombres} nombres en ${secondes(e.dixiemes / 10)}`;
@@ -1219,6 +1332,8 @@
     const e = etape(numero);
     if (!e) return "";
     if (e.exemple) return `comme ${insecable(e.exemple)}`;
+    if (e.feuille) return `la feuille japonaise, 30\u00a0colonnes`;
+    if (e.grade > DERNIER_KYU_COLONNE) return `10 calculs à ${e.chiffresMin === e.chiffresMax ? e.chiffresMin : `${e.chiffresMin} et ${e.chiffresMax}`} chiffres en\u00a0${texteChrono(e.chrono)}`;
     if (e.chrono) return `10 calculs en\u00a0${texteChrono(e.chrono)}`;
     return texteEtape(numero);
   }
@@ -1231,10 +1346,16 @@
   function reglesEtape(numero) {
     const e = etape(numero);
     if (!e) return [];
+    if (e.feuille) return [
+      [String(e.calculs), "colonnes de 10 nombres à ajouter ou à enlever"],
+      [insecable("4, 6, 8"), "chiffres : 10 colonnes de chaque, dans cet ordre"],
+      [texteChrono(e.chrono), "pour toute la feuille"],
+      [`${e.seuil}/${e.calculs}`, "bonnes réponses pour réussir : le score japonais"]
+    ];
     const faire = e.operations === "plusmoins" ? "à ajouter ou à enlever" : "à additionner";
     const quoi = e.largeurs.every(l => l === e.largeurs[0])
       ? `nombres ${texteLargeur(e.largeurs[0])} ${faire}`
-      : `nombres ${faire} : ${texteFormat(e)}`;
+      : (e.nombres >= 5 ? `nombres de ${e.chiffresMin} et ${e.chiffresMax} chiffres ${faire}` : `nombres ${faire} : ${texteFormat(e)}`);
     let repere;
     if (e.repere) repere = [insecable(e.repere[0]), e.repere[1]];
     else if (e.exemple) repere = [insecable(e.exemple), `par exemple : ${e.travail}`];
@@ -1310,6 +1431,7 @@
     tirerSeance,
     remplacerCalcul,
     coupure,
+    tropRapide,
     etatAuTemps,
     secondes,
     tempsEnSecondes,
@@ -1351,6 +1473,10 @@
     SEUIL_COLONNE,
     GROUPES_GRADES,
     NB_GRADES_COLONNE,
+    NB_KYU_COLONNE,
+    GROUPES_COLONNE,
+    estDanColonne,
+    FEUILLE_JUSTES,
     PREMIER_COLONNE,
     DERNIER_GRADE,
     estGradeColonne,

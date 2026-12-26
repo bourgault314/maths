@@ -780,9 +780,9 @@ test("serveur : version_min 5 (Défi tables), 6 (Défi calcul), 2 (SPLAT!) et 4 
   assert.match(calcul, /'version_min' => 29,/, "Défi calcul : une page de version 18 n'aurait pas la carte du collège (lot 5e-A) ; une page de version 16 jouerait les étoiles d'avant le lot V2 (lot V2 ; une page de version 15 effacerait `w`, lot « deux appareils » ; lot « la 6e complète » : 15 ; lot P1 : 14, lot K1b : 13, lot K1 : 12)");
   ["journal", ...D.JOURNAL].forEach(cle => assert.match(calcul, new RegExp(`'cles' => \\[[\\s\\S]*'${cle}'[\\s\\S]*\\],`), `Défi calcul : ${cle}`));
   assert.match(bloc("splat", "soley"), /'version_min' => 2,/);
-  // Anzan : version 2 depuis les marches du Flash (28/11/2026) — une page de version 1 lirait les nouveaux rangs avec les anciens numéros.
+  // Anzan : version 3 depuis les dan de la Colonne (26/12/2026) — une page de version 1 lirait les nouveaux rangs avec les anciens numéros.
   const anzan = bloc("flash-anzan", "defi-calcul");
-  assert.match(anzan, /'version_min' => 2,\s*'version_sans_declaration' => 1,\s*'version_max' => 2,/);
+  assert.match(anzan, /'version_min' => 3,\s*'version_sans_declaration' => 1,\s*'version_max' => 3,/);
   assert.equal((applis.match(/'version_min' =>/g) || []).length, 8, "Défi calcul, Défi tables, Coffres, Anzan, SPLAT!, Défi conversions (lot 5, 06/12/2026), Solèy (étape 3, 18/12/2026), Mon boulier (25/12/2026)");
   ["jours", "journal", "depuis", ...S.JOURNAL].forEach(cle => assert.ok(S.CLES_SERVEUR.includes(cle), `SPLAT! : ${cle}`));
   ["jours", "journal", "depuis", ...C.JOURNAL].forEach(cle => assert.ok(C.CLES_SERVEUR.includes(cle), `Coffres : ${cle}`));

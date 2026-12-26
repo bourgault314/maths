@@ -212,7 +212,7 @@ const CATALOGUE_APPLIS = [
             'operations', 'chiffresMin', 'chiffresMax', 'nombres', 'temps', 'limite', 'calculs', 'son', 'seances', 'etapeFlash', 'etapeColonne'],
         // « grade » et « entrainement » : les séances des grades. Barème
         // révisé (22/11/2026) : « etapeFlash » et « etapeColonne » gardent le
-        // rang de la plus haute étape réussie (1 … 79, 1 … 26 — les bornes
+        // rang de la plus haute étape réussie (1 … 79, 1 … 66 — les bornes
         // sont celles du moteur, NB_ETAPES_FLASH et NB_ETAPES_COLONNE ; le
         // serveur borne tout entier à 1 000 000). « gradeReussi » et
         // « gradeColonne » de l'ancienne grille ne sont plus acceptés : une
@@ -239,9 +239,13 @@ const CATALOGUE_APPLIS = [
         // converti. Au-delà de 2 : refusé (« version_max »), le moteur ne
         // saurait pas le lire. SI UN JOUR ON REVIENT EN ARRIÈRE sur le moteur,
         // il faut aussi revenir en arrière ici.
-        'version_min' => 2,
+        // Les dan de la Colonne (26/12/2026) : version 3, même recette. Quatre
+        // étapes glissées dans les kyu de la Colonne et 36 pour ses dan : le
+        // moteur de la version 3 convertit les lignes de version 1 et 2 ; une
+        // page de version 2 ne lit plus et n'écrit plus.
+        'version_min' => 3,
         'version_sans_declaration' => 1,
-        'version_max' => 2,
+        'version_max' => 3,
     ],
     // Les entrées qui suivent, SPLAT! excepté, ne sont PAS ouvertes : l'appli
     // ne sait pas encore parler au serveur (« disponible » à false, « url » à
@@ -1245,7 +1249,9 @@ function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes
     if ($appli === 'flash-anzan') {
         foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
             if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[7] ?? null) && is_int($seance[8] ?? null)
-                && $seance[7] > 0 && $seance[8] >= $seance[7]) return true;
+                // La feuille des dan (30 colonnes en 4 min, 26/12/2026) ne se finit presque jamais : dix colonnes faites comptent,
+                // comme un passage ordinaire.
+                && $seance[7] > 0 && $seance[8] >= min($seance[7], 10)) return true;
         }
         return false;
     }
