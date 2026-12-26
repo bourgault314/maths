@@ -399,7 +399,7 @@ seulement (`'reglages_de_classe' => ['ouverture']` dans le catalogue :
 longueurs des listes du moteur sont déclarées (`longueurs`).
 Pour toute autre appli, ces deux clés absentes ne changent rien.
 
-**Le travail du jour** (24/12/2026) : dans Ma classe › Réglages, le professeur
+**Le travail du jour** (24/12/2026 ; en haut de Ma classe › Applis depuis le 26/12/2026) : le professeur
 coche ce que ses élèves doivent finir chaque jour, parmi les applis marquées
 `'seance_du_jour' => true` au catalogue (Défi tables, Défi calcul, Défi
 conversions, Anzan, SPLAT!, Solèy, Mon boulier), et dit quand Solèy s'ouvre (`ouverture` 7 : quand

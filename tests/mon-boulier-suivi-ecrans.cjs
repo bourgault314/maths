@@ -361,7 +361,7 @@ async function professeur(nav, s, format, vp) {
   return { format, tableau, fiche };
 }
 
-// Ma classe › Réglages : Mon boulier se coche dans « Le travail du jour » ; Noé a le point orange, jusqu'à dix bonnes réponses.
+// Ma classe › Applis : Mon boulier se coche dans « Le travail du jour » ; Noé a le point orange, jusqu'à dix bonnes réponses.
 async function travailDuJour(nav, s) {
   for (const [format, vp] of [FORMATS[0], FORMATS[2]]) {
     const ctx = await monde(nav, s, vp);
@@ -369,14 +369,15 @@ async function travailDuJour(nav, s) {
     const page = await ctx.newPage();
     await page.goto(`${ESPACE}prof/index.php`);
     await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
-    await page.evaluate(() => document.getElementById("onglet-reglages").click());
+    await page.evaluate(() => document.getElementById("onglet-applis").click());
+    await page.click("#jour-tete");
     const boite = page.locator('#jour-choix input[value="mon-boulier"]');
     await boite.waitFor();
     assert.match(await page.locator("#jour-choix").innerText(), /Mon boulier\s*Le nombre du jour, ou 10.réussites du premier coup/);
     await boite.check();
     await page.click("#jour-enregistrer");
     await page.waitForFunction(() => !document.getElementById("message-jour").hidden);
-    assert.ok(await deborde(page) <= 0, `${format} : les réglages ne débordent pas`);
+    assert.ok(await deborde(page) <= 0, `${format} : la carte ne déborde pas`);
     await page.locator("#bloc-jour").scrollIntoViewIfNeeded();
     await photo(page, `${format}-10-travail-du-jour`);
     const eleve = await ctx.newPage();

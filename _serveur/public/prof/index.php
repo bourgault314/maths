@@ -249,7 +249,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   /* « Séries et évaluations » : sa page (rien d'autre de Défi calcul, sauf
      « … est fermé » et les messages). */
-  #vue-appli:not(.vue-series) > #dc-eval, #vue-appli.vue-series > :not(#appli-fermee):not(#message-appli):not(#series-vide):not(#dc-eval) { display: none !important; }
+  #vue-appli:not(.vue-series) > #dc-eval, #vue-appli.vue-series > :not(#appli-fermee):not(#message-appli):not(#series-vide):not(#vers-eval-tables):not(#dc-eval), #vue-appli:not(.vue-series) > #vers-eval-tables { display: none !important; }
   .vue-series > details.dc-eval > summary { display: none; }
   .vers-series { margin-bottom: 16px; }
   .menu-classes ul { margin: 0; padding: 0; list-style: none; }
@@ -477,7 +477,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      classe, Supprimer la classe. Serveur pro, lot 5b : les activités l'ont
      quittée (chaque appli se règle dans son onglet). */
   .reglages { max-width: 780px; }
-  .reglages > .note-regler { margin: 0 0 18px; }
   .reglages .sous { margin: -4px 0 10px; }
   .legende-partage { margin: 0 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; line-height: 1.45; }
   .legende-partage li + li { margin-top: 4px; }
@@ -486,7 +485,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .ligne-nom input { flex: 1 1 160px; max-width: 260px; }
   .carte.danger-zone { border-left: 5px solid var(--rouge); }
   /* Lot B2 « Ta liste dans Ma classe » (planches B2-1 et B2-2, mots choisis
-     par Gwenaël) : la carte « Aujourd'hui, dans Mon espace », en tête. */
+     par Gwenaël) : la carte « Aujourd'hui, dans Mon espace ». Repliée en
+     haut de la page « Applis » depuis le 26/12/2026. */
+  .carte-jour { margin: 0 0 16px; scroll-margin-top: 80px; }
+  .carte-jour > summary { display: flex; align-items: center; gap: 14px; min-height: var(--cible); list-style: none; cursor: pointer; }
+  .carte-jour > summary::-webkit-details-marker { display: none; }
+  .carte-jour > summary .mots { flex: 1 1 auto; min-width: 0; }
+  .carte-jour > summary strong { display: block; color: var(--blue-dark); line-height: 1.3; }
+  .carte-jour > summary small { display: block; color: var(--muted); font-size: var(--texte-secondaire); line-height: 1.35; }
+  .carte-jour > summary .changer { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 2px solid var(--line); border-radius: 10px; color: var(--blue-dark); font-weight: 700; }
+  .carte-jour > summary .changer::before { content: "Changer"; }
+  .carte-jour[open] > summary .changer::before { content: "Replier"; }
+  .carte-jour[open] > summary { margin-bottom: 14px; }
   .carte-jour .jour-intro { margin: 0 0 10px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
   .jour-choix { margin: 0; padding: 0; list-style: none; }
   .jour-choix li + li { border-top: 1px solid var(--line); }
@@ -2454,6 +2464,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          réglage de toujours, avec ses choix élève par élève. -->
     <div id="vue-applis" hidden>
       <p class="message" id="message-applis" hidden></p>
+      <!-- « Le travail du jour » (24/12/2026, choix de Gwenaël ; des Réglages
+           à la page « Applis », en haut, le 26/12/2026) : les séances à finir
+           chaque jour (le point « À faire » dans l’espace des élèves) et quand
+           Solèy s’ouvre. Repliée, la carte dit ce qui est enregistré ;
+           « Changer » la déplie. Rien n'est envoyé avant « Enregistrer » ;
+           propriétaire seulement. Dessinée par poserJourClasse (textContent). -->
+      <details class="carte carte-jour" id="bloc-jour" hidden>
+        <summary id="jour-tete"><span class="mots"><strong>Le travail du jour</strong><small id="jour-resume"></small></span><span class="changer" aria-hidden="true"></span></summary>
+        <p class="jour-intro">Coche ce que tes élèves doivent finir chaque jour. Dans leur espace, un point orange le montre sur l’appli.</p>
+        <ul class="jour-choix" id="jour-choix"></ul>
+        <fieldset class="jour-soley" id="jour-soley" hidden></fieldset>
+        <p class="jour-apercu" id="jour-apercu"></p>
+        <div class="actions">
+          <button type="button" id="jour-enregistrer">Enregistrer</button>
+        </div>
+        <p class="message" id="message-jour" hidden></p>
+      </details>
       <ul class="liste-applis" id="liste-applis"></ul>
     </div>
 
@@ -2690,6 +2717,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          (#vue-appli.vue-series ne montre qu'elle, ouverte). Dans l'onglet de
          Défi calcul, à sa place d'avant, un bouton y mène. -->
     <button type="button" class="secondaire vers-series" id="vers-series" hidden>Séries et évaluations ›</button>
+    <!-- 26/12/2026 (choix de Gwenaël) : les évaluations de Défi tables sont
+         dans la page de Défi tables ; ce bouton y mène. -->
+    <button type="button" class="secondaire vers-series" id="vers-eval-tables" hidden>Évaluations de Défi tables ›</button>
     <p class="message info" id="series-vide" hidden>Il n’y a pas encore d’élève : ajoute-les d’abord dans « Élèves ».</p>
     <details class="carte dc-eval" id="dc-eval" hidden>
       <summary class="dc-tete"><strong>📝 Séries et évaluations</strong><span class="sous">projeter au tableau, imprimer, donner à travailler, évaluer · avec les prénoms : à ne pas projeter</span></summary>
@@ -2956,29 +2986,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          classes.supprimer). Avant, ces blocs étaient en bas de chaque onglet,
          sous le tableau. -->
     <div class="reglages" id="vue-reglages" hidden>
-      <!-- Serveur pro, lot 5b : les activités ont quitté les Réglages — chaque
-           appli se règle dans son onglet (« Régler … »). -->
-      <p class="sous note-regler">Pour ouvrir, fermer ou régler une appli : « Applis », dans le menu.</p>
-
-      <!-- « Le travail du jour » (24/12/2026, choix de Gwenaël) : les séances
-           à finir chaque jour (le point « À faire » dans l’espace des élèves)
-           et quand Solèy s’ouvre. Rien n'est envoyé avant
-           « Enregistrer » ; propriétaire seulement, comme le reste des
-           Réglages. Dessinée par poserJourClasse (textContent). -->
-      <div id="bloc-jour">
-        <h2>Le travail du jour</h2>
-        <div class="carte carte-jour">
-          <p class="jour-intro">Coche ce que tes élèves doivent finir chaque jour. Dans leur espace, un point orange le montre sur l’appli.</p>
-          <ul class="jour-choix" id="jour-choix"></ul>
-          <fieldset class="jour-soley" id="jour-soley" hidden></fieldset>
-          <p class="jour-apercu" id="jour-apercu"></p>
-          <div class="actions">
-            <button type="button" id="jour-enregistrer">Enregistrer</button>
-          </div>
-          <p class="message" id="message-jour" hidden></p>
-        </div>
-      </div>
-
       <!-- Partage : trois lignes, avec les mots des boutons (« Voir seulement »,
            « Voir et modifier »). La question posée avant de passer un collègue
            en écriture dit le reste (texteConfirmationPartage). -->
@@ -3737,7 +3744,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "soley-boite-corps", "soley-boite-compte", "soley-mesures-corps",
     // Lot B2, correctif (Codex, point 5) : la carte du jour de Mon espace
     // (ses listes, son aperçu, son texte automatique).
-    "jour-choix", "jour-soley", "jour-apercu",
+    "jour-choix", "jour-soley", "jour-apercu", "jour-resume",
     "corps", "corps-eleves", "fiche-corps", "fiche-titre", "bandelettes-liste",
     "bandelettes-titre", "liste-profs", "liste-partages", "fragiles-liste",
     "fragiles-sous", "titre-classe", "resume-classe", "objectif-compte", "objectif-lignes",
@@ -4950,7 +4957,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function viderCarteJour() {
     jourBrouillon = null;
     viderControle();
-    ["jour-choix", "jour-soley", "jour-apercu"].forEach(id => { $(id).textContent = ""; });
+    ["jour-choix", "jour-soley", "jour-apercu", "jour-resume"].forEach(id => { $(id).textContent = ""; });
     messager("message-jour", "", "");
   }
 
@@ -4960,14 +4967,22 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function rafraichirApresVerrou() {
     if (!classe) return;
     if (vue === "appli") poserQuiVoit();
-    if (vue === "applis") dessinerApplis();
-    if (vue === "reglages") dessinerJourClasse();
+    if (vue === "applis") { dessinerApplis(); dessinerJourClasse(); }
+  }
+
+  // La carte repliée : ce qui est ENREGISTRÉ, jamais le brouillon.
+  function resumeDuJour() {
+    const portes = portesDuJour();
+    const noms = jourDeLaClasse().filter(cle => portes.includes(cle)).map(nomPourLEleve);
+    return [noms.length ? noms.join(", ") : "Rien de coché"]
+      .concat(parLaClasse("soley") ? [`Solèy ${texteOuvertureSoley(ouvertureDeLaClasse())}`] : []).join(" · ");
   }
 
   function dessinerJourClasse() {
     const b = jourBrouillon;
     if (!b || !classe || b.classeId !== classe.id) return;
     const portes = portesDuJour();
+    $("jour-resume").textContent = resumeDuJour();
     b.liste = portes.filter(cle => b.liste.includes(cle));
     const choix = $("jour-choix");
     choix.textContent = "";
@@ -5064,6 +5079,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     };
     reglageEnCours = true;
     dessinerJourClasse();
+    dessinerApplis();   // sur la même page : leurs boutons attendent aussi
     messager("message-jour", "Enregistrement…", "info");
     try {
       let reponse = null;
@@ -5873,7 +5889,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Solèy : QUAND le jeu s'ouvre aux élèves de la classe. Rangé dans
   // classes.reglages.soley.ouverture (lib/applis.php, soley_fermeture : c'est
   // le SERVEUR qui applique la règle — tuile fermée, pas de billet, pas
-  // d'écriture). Réglé dans « Le travail du jour » (onglet Réglages) depuis le
+  // d'écriture). Réglé dans « Le travail du jour » (page « Applis ») depuis le
   // 24/12/2026 : 0 à tout moment (rien d'écrit), 7 quand les séances cochées
   // sont finies, 2 fermé. Les anciennes valeurs (1, 3 à 6) gardent leur règle
   // jusqu'au prochain enregistrement (jourPropose).
@@ -6145,7 +6161,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "defi-tables" || CEINTURES_REGLEES[cle] || cle === "soley" || listes.length) corps.append(el("h3", "", "Pour la classe"));
     // Solèy : l'ouverture se règle avec « Le travail du jour ».
     if (cle === "soley") {
-      corps.append(el("p", "aide", `Solèy ${texteOuvertureSoley(ouvertureDeLaClasse())}. Pour changer : « Réglages », « Le travail du jour ».`));
+      corps.append(el("p", "aide", `Solèy ${texteOuvertureSoley(ouvertureDeLaClasse())}. Cela se choisit avec « Le travail du jour ».`));
+      if (parLaClasse("soley")) {
+        const aller = el("button", "secondaire", "Changer quand Solèy s’ouvre");
+        aller.type = "button";
+        aller.addEventListener("click", allerAuTravailDuJour);
+        corps.append(aller);
+      }
       return;
     }
     if (cle === "defi-tables") {
@@ -13458,6 +13480,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // « La classe », « Élèves », « Réglages »), leurs prénoms partent tout
     // de suite, sans attendre le dessin suivant.
     if (calcul) $("vers-series").hidden = !applisAMontrer().includes("defi-calcul");
+    // Comme la carte où il mène (evalVisible) : pas en lecture seule, et
+    // seulement si la classe a Défi tables.
+    $("vers-eval-tables").hidden = droitClasse === "lecture" || !eleves.length || !((classe && classe.applis) || []).includes("defi-tables");
     if (!conv || vue !== "appli") {
       if (typeof viderZonesConv === "function") viderZonesConv();
       else ["cv-haut", "cv-grille-carte"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
@@ -13540,7 +13565,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("vue-reglages").hidden = vue !== "reglages";
     // Lot B2 : la carte suit la classe relue (un autre onglet, une appli
     // fermée) ; le brouillon reste tant que la liste rangée n'a pas changé.
-    if (vue === "reglages" && classe) poserJourClasse(false);
+    $("bloc-jour").hidden = droitClasse !== "proprietaire";
+    if (vue === "applis" && classe && droitClasse === "proprietaire") poserJourClasse(false);
     $("onglet-eleves").setAttribute("aria-pressed", String(vue === "eleves"));
     $("onglet-reglages").setAttribute("aria-pressed", String(vue === "reglages"));
     garderPopEleves();
@@ -13559,6 +13585,24 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     messager("message-applis", "", "");
     poserAppli();
     resumeHorsAppli();
+  }
+
+  // Depuis « Régler Solèy » : la fenêtre se ferme (sans enregistrer), et la
+  // carte du travail du jour s'ouvre en haut de la page « Applis ».
+  function allerAuTravailDuJour() {
+    if (!classe || droitClasse !== "proprietaire" || reglageEnCours) return;
+    $("regler").close();
+    ouvrirApplis();
+    $("bloc-jour").open = true;
+    $("bloc-jour").scrollIntoView({block: "start"});
+    $("jour-tete").focus({preventScroll: true});
+  }
+
+  // De « Séries et évaluations » aux évaluations de Défi tables, dans sa page.
+  async function allerAuxEvaluationsDeTables() {
+    messager(zoneAppli(), "", "");
+    await afficherAppli("defi-tables", {vue: "appli", pageSeries: false});
+    if (evalVisible()) $("bloc-evaluations").scrollIntoView({block: "center"});
   }
 
   // (Ses droits sont ceux d'avant : un collègue « voir seulement » y a
@@ -13584,9 +13628,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("nom-classe").value = classe.libelle;
     messager("message-nom", "", "");
     messager("message-supprimer", "", "");
-    // Correctif (Codex, point 6) : rouvrir les Réglages de la même classe
-    // garde le brouillon tant que la liste rangée n'a pas changé.
-    poserJourClasse(false);
     poserAppli();
     resumeHorsAppli();
   }
@@ -19725,6 +19766,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   $("onglet-applis").addEventListener("click", ouvrirApplis);
   $("onglet-series").addEventListener("click", ouvrirSeries);
   $("vers-series").addEventListener("click", ouvrirSeries);
+  $("vers-eval-tables").addEventListener("click", allerAuxEvaluationsDeTables);
   // La liste des élèves d'une barre de « Où en est la classe » se ferme d'un
   // clic ailleurs, d'Échap, ou quand la page défile.
   // Lot S4b : un clic DANS la fiche ne la ferme pas (on revient à la liste
