@@ -58,7 +58,7 @@ async function parcourir(page, classe, palier, { ratee = "", encoreA = null, pho
   await page.locator(`main [data-faire="activite"][data-valeur="${attendues[0].activite}"]`).click();
   if (await page.locator('main [data-faire="porte"]').count()) await page.locator('main [data-faire="porte"]').first().click();
   // Les coches des menus : autant que le chemin en a gagné.
-  const coches = async (quoi, nombre) => { assert.equal(await page.locator("main .carte :is(.valide, .entrainee)").count(), nombre, `${quoi} : les coches vertes`); await photo(quoi); };
+  const coches = async (quoi, nombre) => { assert.equal(await page.locator("main .carte :is(.valide, .entrainee, .numero.coche)").count(), nombre, `${quoi} : les coches vertes`); await photo(quoi); };
   const chemin = [];
   const vus = new Set();
   let echec = false;
