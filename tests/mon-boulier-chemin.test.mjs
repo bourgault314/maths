@@ -154,3 +154,12 @@ test("la coche : toutes les façons de jouer jusqu'à 5, toutes les évaluations
     assert.equal(finie(dix(M.COMPTER, "seul", p, 1), p, M.COMPTER), true);
   }
 });
+
+test("« Changer d'activité » : la suivante du même menu, puis le menu suivant, sans revenir sur ce qui est fini", () => {
+  const finies = (...activites) => activites.flatMap((a) => E.pour(0, 10, a)).map((e, i) => ({ t: 1000 * i, c: 0, p: 10, e: e.id, s: 8, q: E.tirer(e).map((s) => E.ligne(s, null)) }));
+  const autre = (a, evaluations = []) => C.autreActivite([], evaluations, 0, 10, a);
+  assert.deepEqual(autre(M.MONTRER), { menu: "compte", activite: M.CONSTRUIRE });
+  assert.deepEqual(autre(M.MONTRER, finies(M.CONSTRUIRE)), { menu: "compte", activite: M.CONTINUER });
+  assert.deepEqual(autre(M.RANG), { menu: "ecrit", activite: M.LIRE });
+  assert.deepEqual(autre(M.PROBLEMES), { menu: "compte", activite: M.COMPTER });
+});

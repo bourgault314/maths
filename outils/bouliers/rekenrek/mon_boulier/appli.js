@@ -191,9 +191,10 @@
     calcule: grandCadre('<path d="M17 10v24M5 22h24" stroke="#d63a3a" stroke-width="6.5"/><path d="M38 26h22" stroke="#0b5c8f" stroke-width="6.5"/>'),
   };
   // L'évaluation : une feuille cochée, la même partout.
+  // La feuille à remplir, sans vert ni coche : elle ne doit pas avoir l'air déjà réussie. Les coches viennent après.
+  const A_FAIRE = '<rect x="7" y="7" width="30" height="37" rx="4" fill="#fff"/><path d="M16 4h12v7H16z" fill="#f9c23c"/><path d="M14 19h16M14 26h10M14 33h6"/><path d="M24 38l2-6 13-13 4 4-13 13z" fill="#f9c23c"/>';
   const FEUILLE = '<rect x="9" y="7" width="30" height="37" rx="4" fill="#fff"/><path d="M18 4h12v7H18z" fill="#f9c23c"/><path d="M15 20l3 3 5-6M15 33l3 3 5-6" stroke="#0a8f8a" stroke-width="3.4"/><path d="M28 21h6M28 34h6"/>';
-  const grandeFeuille = `<svg style="width:14rem;height:14rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FEUILLE}</svg>`;
-  const petiteFeuille = `<svg style="width:5rem;height:5rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FEUILLE}</svg>`;
+  const feuille = (taille, contenu = A_FAIRE) => `<svg style="width:${taille}rem;height:${taille}rem" viewBox="0 0 48 48" fill="none" stroke="#16304f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${contenu}</svg>`;
   const MAISON = '<path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-5h4v5"/>';
 
   const racine = document.getElementById("appli");
@@ -514,12 +515,13 @@
     return sans === "cache" ? [nom, T.cache] : [nom];
   }
   const nomDit = (p) => { const [nom, sans] = nomDePorte(p); return sans ? `${nom}, ${sans.toLowerCase()}` : nom; };
+  const nomDesEvaluations = () => (evaluations().length > 1 ? T.evaluations : T.evaluation);
   const nomEvaluation = (e) => T.nomsEvaluation[e.id] ?? nomDit(e.portes[0]);
   function lecturePortes() {
     const choix = etat.ecran === "evaluations";
-    if (seulement(FLASH)) return [T.vitesse, ...portes().map((p, i) => [T.vitesses[i], cible("porte", p)]), ...(evaluations().length ? [[T.evaluation, cible("evaluations")]] : [])];
+    if (seulement(FLASH)) return [T.vitesse, ...portes().map((p, i) => [T.vitesses[i], cible("porte", p)]), ...(evaluations().length ? [[nomDesEvaluations(), cible("evaluations")]] : [])];
     if (choix) return [T.evaluationDe, ...evaluations().map((e) => [nomEvaluation(e), cible("annoncer", e.id)])];
-    return [T.comment, ...portes().map((p) => [nomDit(p), cible("porte", p)]), ...(evaluations().length ? [[T.evaluation, cible("evaluations")]] : [])];
+    return [T.comment, ...portes().map((p) => [nomDit(p), cible("porte", p)]), ...(evaluations().length ? [[nomDesEvaluations(), cible("evaluations")]] : [])];
   }
   const lectureFete = () => { const { nom, faire } = grosBouton(); return [[nom, cible(faire)]]; };
 
@@ -793,7 +795,7 @@
     const reste = questions.length - faites.length;
     const [titre, regle] = faites.length ? [T.moitieFaite(reste), ""] : [T.activites[e.activite] + (evaluations().length > 1 ? ` : ${nomEvaluation(e)}` : ""), `<p>${T.enUnEssai(questions.length)}. ${T.ilFaut(E.REGLE.valide)}.</p>`];
     return `<main class="ecran resultat annonce"><div class="titre"><h1>${titre}</h1>${boutonVoix("direAnnonce")}</div>
-      <span class="image">${grandeFeuille}</span><div class="notes">${questions.map((_, i) => `<i class="${i < faites.length ? "fait" : ""}"></i>`).join("")}</div>${regle}
+      <span class="image">${feuille(14)}</span><div class="notes">${questions.map((_, i) => `<i class="${i < faites.length ? "fait" : ""}"></i>`).join("")}</div>${regle}
       <div class="choix"><button class="action suivant" data-faire="poserQuestion">${faites.length ? T.continuer : T.commencer}${trait(FLECHE_SUITE, 30, 3.5)}</button></div></main>`;
   }
   function poserQuestion() {
@@ -1243,7 +1245,7 @@
     const retour = !accueil && !(etat.ecran === "bilan" && maison);
     // Avant le choix de la classe, il n'y a plus d'écran : la flèche rend l'élève suivi à Mon espace.
     const espace = accueil && memoire.deMonEspace() ? `<a class="rond" href="${memoire.adresseEspace()}" aria-label="${T.espace}">${trait(FLECHE_RETOUR)}</a>` : "";
-    const titre = accueil ? T.appli : ["activites", "niveau"].includes(etat.ecran) ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : etat.epreuve || etat.ecran === "evaluations" ? T.evaluation : etat.jour ? T.jour.nom : T.activites[etat.activite];
+    const titre = accueil ? T.appli : ["activites", "niveau"].includes(etat.ecran) ? T.classes[etat.classe] : etat.ecran === "groupe" ? T.menus[etat.menu] : etat.ecran === "evaluations" ? T.evaluations : etat.ecran === "bilan" ? T.bilan : etat.ecran === "detail" ? T.detail : etat.epreuve || etat.ecran === "evaluations" ? T.evaluation : etat.jour ? T.jour.nom : T.activites[etat.activite];
     let milieu = "";
     if (etat.ecran === "jeu" && etat.epreuve) {
       const { faites, questions, vue } = etat.epreuve;
@@ -1364,8 +1366,8 @@
       }
       if (!choix) return `<button class="carte${reprise(ici.porte && (ici.porte === p || ici.porte === `${p}-tete`))}" data-faire="porte" data-valeur="${p}">${petiteCoche(C.entrainee(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, p))}${image}<b>${nom}</b></button>`;
       const e = evaluations()[i];
-      return `<button class="carte evaluation${reprise(ici.evaluer?.id === e.id)}" data-faire="annoncer" data-valeur="${e.id}">${coche(E.valide(memoire.evaluations(), e))}${image}<b>${T.nomsEvaluation[e.id] ?? nom}</b></button>`;
-    }).join("") + (ouverte ? `<button class="carte evaluation${reprise(ici.evaluer)}" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image dessin">${grandeFeuille}</span><b>${T.evaluation}</b></button>` : "");
+      return `<button class="carte evaluation${E.valide(memoire.evaluations(), e) ? " reussie" : ""}${reprise(ici.evaluer?.id === e.id)}" data-faire="annoncer" data-valeur="${e.id}">${coche(E.valide(memoire.evaluations(), e))}${image}<b>${T.nomsEvaluation[e.id] ?? nom}</b></button>`;
+    }).join("") + (ouverte ? `<button class="carte evaluation${valide(etat.activite) ? " reussie" : ""}${reprise(ici.evaluer)}" data-faire="evaluations">${coche(valide(etat.activite))}<span class="image dessin">${feuille(14, valide(etat.activite) ? FEUILLE : A_FAIRE)}</span><b>${nomDesEvaluations()}</b></button>` : "");
     const nombreDeCartes = montrees.length + (ouverte ? 1 : 0);
     return `<main class="ecran"><div class="titre"><h1>${choix ? T.evaluationDe : etat.activite === FLASH ? T.vitesse : T.comment}</h1>${boutonVoix("direPortes")}</div><div class="cartes${nombreDeCartes > 4 ? " petites portes" : nombreDeCartes > 3 ? " quatre" : ""}">${cartes}</div></main>`;
   }
@@ -1732,24 +1734,29 @@
 
   const versOu = () => C.apresBravo(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite, contexte().m);
 
+  // « Changer d'activité » : la suivante du menu, puis le menu suivant. Celle qu'on laisse garde le point bleu.
+  const autreActivite = () => C.autreActivite(memoire.reponses(), memoire.evaluations(), etat.classe, etat.palier, etat.activite);
+
   // Le gros bouton de la fin dit où il mène : l'évaluation, la façon de jouer d'après, l'activité d'après. S'il y a
   // eu trop d'erreurs, c'est « Encore ».
   function grosBouton() {
     const { encore, evaluer, menu, activite, porte, niveau } = versOu();
     if (encore) return { nom: T.encore, faire: "continuer" };
     if (niveau) return { nom: T.passer, faire: "versSuite", fini: true };
-    if (menu) return { nom: T.activites[activite], image: `<span class="vignette">${dessin(activite)}</span>`, faire: "versSuite", fini: true };
-    if (evaluer) return { nom: T.evaluation, image: petiteFeuille, faire: "versSuite" };
+    if (menu) return { activite, nom: T.activites[activite], image: `<span class="vignette">${dessin(activite)}</span>`, faire: "versSuite", fini: true };
+    if (evaluer) return { nom: nomDesEvaluations(), image: feuille(5), faire: "versSuite" };
     return { nom: seulement(FLASH) ? T.vitesses[portes().indexOf(porte)] : porte === `${etat.porte}-tete` ? T.tete : nomDit(porte), faire: "versSuite" };
   }
 
-  // Dix bonnes réponses : la suite en gros ; l'enfant peut toujours refaire, ou choisir une autre activité dans le menu.
+  // Dix bonnes réponses : la suite en gros ; l'enfant peut toujours refaire, ou passer à une autre activité.
   // L'activité terminée, sa coche verte se montre ici aussi.
   function fete() {
     const gros = grosBouton();
     const boules = Array.from({ length: 10 }, (_, i) => `<i class="${i < 5 ? "r" : ""}"></i>`).join("");
     const phrase = seulement(COMPTER) ? T.jusquIci + etat.palier : etat.serie.bonnes + T.bonnes;
-    const changer = `<button class="action clair" data-faire="changer">${trait(GRILLE, 34, 2.6)}${T.changer}</button>`;
+    // Quand le bouton orange mène déjà à cette autre activité, un seul bouton suffit.
+    const autre = autreActivite();
+    const changer = gros.activite !== undefined && gros.activite === autre?.activite ? "" : `<button class="action clair" data-faire="changer">${autre ? dessin(autre.activite) : trait(GRILLE, 34, 2.6)}${T.changer}</button>`;
     const encore = gros.faire === "continuer" ? "" : `<button class="action clair" data-faire="continuer">${T.encore}</button>`;
     return `<div class="fete" role="dialog" aria-modal="true" aria-label="${T.bravo}"><div class="carton">
       <div class="titre">${gros.fini ? `<span class="grande-coche" aria-hidden="true">${trait(COCHE, 62, 4.5)}</span>` : ""}<h1>${T.bravo}</h1>${boutonVoix("direFete")}</div><div class="boules">${boules}</div><p>${phrase}</p>
@@ -1893,7 +1900,13 @@
     direAnnonce: () => dire(...lectureAnnonce()),
     direResultat: () => dire(...lectureResultat()),
     continuer: () => { if (seulement(COMPTER)) { preparer(); direSeul(consigne()); } else questionSuivante(); },
-    changer: () => { etat.sansBoulier = false; aller("groupe"); direSeul(...lectureGroupe()); },
+    changer: () => {
+      const autre = autreActivite();
+      etat.sansBoulier = false;
+      if (!autre) { aller("activites"); return; }
+      etat.menu = autre.menu;
+      ouvrir(autre.activite);
+    },
     maison: () => aller("activites"),
     jour: () => ouvrirJour(),
     autreCarte,

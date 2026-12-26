@@ -115,6 +115,13 @@
     return { niveau: true };
   }
 
+  // Une autre activité, sans finir celle-ci : plus loin dans le menu, puis dans les menus d'après, puis depuis le début.
+  function autreActivite(journal, evaluations, classe, palier, activite) {
+    const toutes = M.groupes(palier, classe).flatMap((menu) => M.activites(palier, menu, classe).map((a) => ({ menu, activite: a })));
+    const rang = toutes.findIndex((x) => x.activite === activite);
+    return [...toutes.slice(rang + 1), ...toutes.slice(0, rang)].find((x) => !finie(journal, evaluations, classe, palier, x.activite)) ?? null;
+  }
+
   // Au bravo : { encore }, { evaluer }, { porte }, { menu, activite, porte ou evaluer }, ou { niveau } quand tout est fini.
   function apresBravo(journal, evaluations, classe, palier, activite, m) {
     const ici = { classe, palier, activite };
@@ -130,7 +137,7 @@
     return etape ?? activiteSuivante(journal, evaluations, classe, palier, activite);
   }
 
-  const api = { finie, entrainee, entrainements, entree, activiteSuivante, apresBravo, apresEvaluation, ECOUTE };
+  const api = { finie, entrainee, entrainements, entree, activiteSuivante, autreActivite, apresBravo, apresEvaluation, ECOUTE };
   if (typeof module === "object" && module.exports) module.exports = api;
   else global.MonBoulierChemin = api;
 })(typeof globalThis === "object" ? globalThis : this);

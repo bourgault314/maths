@@ -99,6 +99,19 @@ async function parcourir(page, classe, palier, { ratee = "", encoreA = null, pho
       await page.locator(".fete .principal").waitFor();
       if (fautes) { encore = true; assert.equal(await page.locator(".fete .principal").getAttribute("data-faire"), "continuer", "trop d'erreurs : « Encore »"); await photo("encore"); }
       const nom = `bravo-${e.activite}-${e.porte}`;
+      // « Changer d'activité » après les dés : « Je construis », et le point bleu reste sur « Doigts et dés ».
+      if (e.activite === M.MONTRER && e.porte === "de" && !fautes && !vus.has("changer")) {
+        vus.add("changer");
+        await page.locator('.fete [data-faire="changer"]').click();
+        assert.equal(await page.evaluate(() => jeu.etat.activite), M.CONSTRUIRE);
+        await photo("changer");
+        await page.locator('.haut [data-faire="retour"]').click();
+        assert.equal(await page.locator("main .prochaine").getAttribute("data-valeur"), String(M.MONTRER), "le point bleu reste sur l'activité laissée en cours");
+        await photo("changer-menu");
+        await page.locator(`main [data-faire="activite"][data-valeur="${M.MONTRER}"]`).click();
+        await page.locator('main .carte.ici[data-faire="porte"]').click();
+        continue;
+      }
       if (!vus.has(nom)) { vus.add(nom); await photo(nom); }
     } else if (e.ecran === "jeu" && e.porte === C.ECOUTE && !e.fete) { chemin.push({ menu: e.menu, activite: e.activite, porte: e.porte }); await photo("ecoute"); }
     // Entre deux évaluations, l'enfant s'arrête, revient par le menu, et retrouve celle qui l'attend.
