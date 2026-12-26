@@ -419,7 +419,8 @@ async function cas(n, f) {
       assert.ok(ceinture.includes(`Ceinture blanche-jaune ! Tu as gagné les ${CP} étoiles.`), ceinture);
       assert.doesNotMatch(ceinture, /s’ouvre|fini/);
       const fin = await T(s.page, "finDeSeance");
-      assert.deepEqual(fin.retrouves, {justes: comptent - 1, total: comptent, tenues: comptent - 1});
+      // (`etoiles`, le détail par étoile, est venu depuis : la ligne « étoiles tiennent » le lit.)
+      assert.deepEqual([fin.retrouves.justes, fin.retrouves.total, fin.retrouves.tenues], [comptent - 1, comptent, comptent - 1]);
       assert.deepEqual(fin.ceintures, [1]);
       assert.equal(await texte(s.page, "#result-title"), "Séance terminée", await texte(s.page, "#result"));
       const lignes = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite > .ck-fin-ligne, #result-suite > .ck-fin-titre")].map(e => e.innerText.replace(/\s+/g, " ").trim()));
