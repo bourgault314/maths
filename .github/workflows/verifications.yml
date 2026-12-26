@@ -13,7 +13,9 @@
 #   - « serveur (MySQL) »   : les mêmes tests sur un vrai MySQL 8, comme en
 #                             production (le limiteur et les verrous y prennent
 #                             un autre chemin que sur SQLite).
-# Les tests serveur tournent sur PHP 8.2, la version de la production.
+# Les tests serveur tournent sur PHP 8.4, la version à régler chez OVH (PHP 8.2
+# n'est plus corrigé après le 31/12/2026). Le pas à pas est dans
+# _serveur/EXPLOITATION.md, « Changer la version de PHP chez OVH ».
 #
 # Les deux coches « serveur » ne sont réclamées que si la pull request touche au
 # serveur (voir le job « changements » ci-dessous). Sur une pull request qui ne
@@ -320,10 +322,10 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Installer PHP 8.2 (version de la production)
+      - name: Installer PHP 8.4 (la version à régler chez OVH)
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
-          php-version: "8.2"
+          php-version: "8.4"
           # openssl : la sauvegarde chiffrée du lot 12 (sauvegarde.php) en dépend.
           extensions: curl, mbstring, ctype, pdo_sqlite, pdo_mysql, openssl
           coverage: none
@@ -393,10 +395,10 @@ jobs:
       - name: Récupérer le dépôt
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Installer PHP 8.2 (version de la production)
+      - name: Installer PHP 8.4 (la version à régler chez OVH)
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
-          php-version: "8.2"
+          php-version: "8.4"
           # openssl : la sauvegarde chiffrée du lot 12 (sauvegarde.php) en dépend.
           extensions: curl, mbstring, ctype, pdo_sqlite, pdo_mysql, openssl
           coverage: none
