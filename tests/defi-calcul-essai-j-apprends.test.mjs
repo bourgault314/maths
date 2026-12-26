@@ -59,6 +59,16 @@ test("« On fait ensemble » : rien n'est compté ; deux de suite, l'aide d'avan
   assert.equal(sans.ici, 0, "un type sans aucune aide");
 });
 
+test("la phrase du type : celle de l'exemple pour lui seul, celle du calcul pour les autres", () => {
+  const [parts] = T.typesDe("N1-6"), carre = T.typesDe("X1-3")[2], avecNombres = T.typesDe("R3-1")[0];
+  assert.equal(T.phraseDe(parts, null), parts.phrase);
+  assert.equal(T.phraseDe(parts, {texte: "3/6 □ 3/4"}), "Autant de parts, mais les quarts sont plus grands que les sixièmes.");
+  assert.match(T.phraseDe(carre, {texte: "5 × 3² + 4 = □"}), /puis l’addition\.$/);
+  assert.match(T.phraseDe(carre, {texte: "2 × 4² − 9 = □"}), /puis la soustraction\.$/);
+  assert.equal(T.phraseDe(avecNombres, {texte: "5 − (−2) = □"}, {texte: "3 − (−4) = □"}), "");
+  assert.equal(T.phraseDe(avecNombres, {texte: "3 − (−4) = □"}, {texte: "3 − (−4) = □"}), avecNombres.phrase);
+});
+
 test("faux avec une aide : une place de moins ; deux de suite à la première, l'aide d'avant", () => {
   const e = T.commencer({aides: 2, cas: ["a"]});
   [true, true, true].forEach(juste => T.repondre(e, {juste}));

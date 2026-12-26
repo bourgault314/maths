@@ -9012,7 +9012,7 @@
         const retour = () => {
           if (changementsDEleve !== lecture.eleve || epoqueDuParcours() !== lecture.epoque) { versAccueil(); return; }
           japEcran = null; state.serie = serie; state.running = true; show("play");
-          if (enCours) { TYPES.fairEnsemble(serie.points, aideProche(serie, q.calcul)); poserUnAutre(serie, q); } else reposerQuestion(serie);
+          if (enCours) poserUnAutre(serie, q, TYPES.fairEnsemble(serie.points, aideProche(serie, q.calcul))); else reposerQuestion(serie);
         };
         retourDeLExemple = retour;
         montrerExemple(serie.module, serie.niveau, serie.type, enCours ? "Un autre calcul" : "Revenir au calcul", retour, "On te montre", enCours);
@@ -9021,9 +9021,10 @@
       // Un autre calcul à la place de celui qu'on vient de lui montrer, dans le
       // même onglet. (S'il n'y en a pas d'autre, un fait par cœur seul dans son
       // cas : le même revient, et compte comme aidé.)
-      function poserUnAutre(serie, q) {
-        const suivant = nouveauCalcul(serie, q.casCle);
-        serie.questions[serie.index] = Object.assign(suivant, {reprise: q.reprise}, suivant.calcul.texte === q.calcul.texte ? {aideVue: true} : {});
+      // (`recule` : revenu à l'aide d'avant, il en repart comme d'habitude.)
+      function poserUnAutre(serie, q, recule) {
+        const suivant = nouveauCalcul(serie, q.casCle, q.calcul);
+        serie.questions[serie.index] = Object.assign(suivant, {reprise: q.reprise && !recule}, suivant.calcul.texte === q.calcul.texte ? {aideVue: true} : {});
         renderQuestion();
         ajusterEchelle();
       }
@@ -9034,7 +9035,7 @@
         const exemple = calculDExemple(cle, type);
         const calcul = enCours || exemple;
         // (La phrase écrite pour l'exemple, avec ses nombres, ne va qu'à lui.)
-        const phraseDuType = type.phrase && !(enCours && /\d/.test(type.phrase) && enCours.texte !== (exemple || {}).texte) ? type.phrase.split("𝑥").join((enCours && enCours.lettre) || "𝑥") : "";
+        const phraseDuType = TYPES.phraseDe(type, enCours, exemple).split("𝑥").join((enCours && enCours.lettre) || "𝑥");
         if (!calcul) { action(); return; }
         const zone = document.createElement("div");
         zone.className = "jap-exemple";
@@ -9557,7 +9558,8 @@
       }
       // Un nouveau calcul pour l'onglet en cours : jamais un déjà posé tant
       // qu'il en reste, et que l'aide sait dessiner.
-      function nouveauCalcul(serie, dernier = null) {
+      // `montre` : le calcul qu'on vient de lui montrer, pas deux fois de suite.
+      function nouveauCalcul(serie, dernier = null, montre = null) {
         const etat = serie.points;
         const seul = TYPES.estSeul(etat);
         const bonsDe = c => serie.reserve[c].filter(x => seul || aideDansOnglet(serie, x, etat.ici));
@@ -9565,7 +9567,7 @@
         // (Un cas que cette aide ne dessine pas : le suivant qu'elle dessine.)
         if (!bonsDe(cas).length) cas = [...etat.cas.slice(etat.cas.indexOf(cas)), ...etat.cas].find(c => bonsDe(c).length);
         // (La bande construite depuis 0 : quatre à sept cases à remplir.)
-        const aConstruire = x => { const e = CORE.bandeDepuisZero(x); return Boolean(e) && e.etapes.length >= 5 && e.etapes.length <= 8 && aideDansOnglet(serie, x, etat.ici).outil === "bande"; };
+        const aConstruire = x => { const e = CORE.bandeDepuisZero(x); return Boolean(e) && !(montre && x.texte === montre.texte) && e.etapes.length >= 5 && e.etapes.length <= 8 && aideDansOnglet(serie, x, etat.ici).outil === "bande"; };
         const enBande = seul || etat.places[etat.ici] > 0 ? null : etat.cas.find(c => bonsDe(c).some(aConstruire));
         if (enBande) cas = enBande;
         const bons = enBande ? bonsDe(cas).filter(aConstruire) : bonsDe(cas);
@@ -9638,11 +9640,11 @@
           avancerOnglets(serie);
           return;
         }
+        etat.ensemble = 0;
         if (onglet === etat.ici) return;
         const aide = aEuUneAide(serie, q) || onglet < etat.aides;
         etat.ici = onglet;
         etat.deSuite = 0;
-        etat.ensemble = 0;
         serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {casCle: q.casCle, aideVue: aide, reprise: q.reprise && onglet < etat.aides,
           pasEncore: onglet < etat.aides ? (q.reprise ? q.pasEncore : phraseDAide(q.calcul, null, aideDansOnglet(serie, q.calcul, onglet))) : ""});
         renderQuestion();
@@ -12214,6 +12216,7 @@
         if (refus) { direVraiMais(refus); return true; }
         const valeur = CORE.lireReponse(state.answer);
         if (valeur === null) { showAnswerError(); return true; }
+        if (state.serie.points) state.serie.points.ensemble = 0; // une étape jugée est une réponse
         const juste = geste ? false : CORE.estJuste(etapes[question.etape], valeur, state.answer);
         // Lot C4a (ex-C5, point 4 ; choix du 21/11) : à la première case, le
         // résultat tapé tout de suite est juste — la case du milieu reste
@@ -12328,6 +12331,7 @@
         const morceaux = CORE.morceauxCases(state.answer, 2).slice(0, 2);
         if (morceaux[0] !== "") { question.etape = 1; return false; }
         if (morceaux[1] === "") { state.partie = PARTIES[1]; showAnswerError(); return true; }
+        if (state.serie.points) state.serie.points.ensemble = 0;
         const valeur = CORE.lireReponse(morceaux[1]);
         const juste = valeur !== null && CORE.memeNombre(valeur, exposant.exposant);
         if (!juste && question.essaisEtape < 1) {
@@ -12419,6 +12423,8 @@
       }
       function revoirToutLaLecon() {
         const serie = state.serie;
+        // (Pendant « On fait ensemble », sa série attend : le cours y ramène.)
+        if (japEcran && japEcran.nom === "montre" && japEcran.revenir) { ouvrirCours({revenir: japEcran.revenir}); return; }
         if (japEcran || (serie && serie.points)) { ouvrirCours(); return; }
         if (!serie || !serie.module) return;
         lancerApprends(serie.module, serie.niveau, state.origine, {lecon: true});
@@ -14684,6 +14690,8 @@
         else if (event.key === "Backspace" && !manip) effacer(false);
         else if ((event.key === "Delete" || event.key === "Escape") && !manip) effacer(true);
         else if (event.key === "Enter") {
+          // (Entrée sur « On fait ensemble » : le bouton, pas Valider.)
+          if (cible === $("ensemble")) return;
           // Entrée gardée enfoncée ne fait pas défiler les corrections.
           if (!event.repeat) next(false);
         }
