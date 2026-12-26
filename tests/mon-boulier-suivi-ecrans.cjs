@@ -361,6 +361,56 @@ async function professeur(nav, s, format, vp) {
   return { format, tableau, fiche };
 }
 
+// Ma classe › Réglages : Mon boulier se coche dans « Le travail du jour » ; Noé a le point orange, jusqu'à dix bonnes réponses.
+async function travailDuJour(nav, s) {
+  for (const [format, vp] of [FORMATS[0], FORMATS[2]]) {
+    const ctx = await monde(nav, s, vp);
+    await ctx.addInitScript((j) => { if (location.pathname.startsWith("/prof")) sessionStorage.setItem("mathsgo-suivi-jeton", j); }, await s.connexion());
+    const page = await ctx.newPage();
+    await page.goto(`${ESPACE}prof/index.php`);
+    await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 3, null, { timeout: 30000 });
+    await page.evaluate(() => document.getElementById("onglet-reglages").click());
+    const boite = page.locator('#jour-choix input[value="mon-boulier"]');
+    await boite.waitFor();
+    assert.match(await page.locator("#jour-choix").innerText(), /Mon boulier\s*Le nombre du jour, ou 10.bonnes réponses/);
+    await boite.check();
+    await page.click("#jour-enregistrer");
+    await page.waitForFunction(() => !document.getElementById("message-jour").hidden);
+    assert.ok(await deborde(page) <= 0, `${format} : les réglages ne débordent pas`);
+    await page.locator("#bloc-jour").scrollIntoViewIfNeeded();
+    await photo(page, `${format}-10-travail-du-jour`);
+    const eleve = await ctx.newPage();
+    const points = async () => { await eleve.locator("#applis li", { hasText: "Mon boulier" }).waitFor(); await eleve.waitForTimeout(1200); return eleve.locator("#applis li", { hasText: "Mon boulier" }).locator(".point-a-faire").count(); };
+    if (format === "telephone") {
+      await eleve.goto(ESPACE);
+      await eleve.locator("#code").pressSequentially(s.codes[1]);
+      if (await eleve.locator("#ecran-espace").isHidden()) await eleve.click("#valider");
+      assert.equal(await points(), 1, "Noé : à faire");
+      await photo(eleve, `${format}-11-a-faire`);
+      await eleve.locator("#applis li", { hasText: "Mon boulier" }).locator("a, button").first().click();
+      await eleve.waitForSelector("#suivi-repere:not([hidden]) .repere-prenom");
+      await eleve.evaluate(() => {
+        const vrai = Date.now;
+        for (let i = 0; i < 10; i += 1) {
+          Date.now = () => vrai() + 1000 * i; // une réponse par seconde
+          const serie = MonBoulier.nouvelleSerie(10, Math.random, { activite: MonBoulier.LIRE, porte: "chiffres" });
+          const juste = serie.attendu;
+          MonBoulier.repondre(serie, juste);
+          MonBoulierMemoire.noterReponse(serie, { c: 0, a: serie.activite, m: serie.porte }, juste);
+        }
+        Date.now = vrai;
+      });
+      await eleve.waitForTimeout(2000);
+      await eleve.locator(".haut a.rond").click();
+      await eleve.waitForURL(`${ESPACE}**`);
+      assert.equal(await points(), 0, "Noé : dix bonnes réponses, fini");
+      await photo(eleve, `${format}-12-fini`);
+    }
+    assert.deepEqual(ctx.erreurs, []);
+    await ctx.close();
+  }
+}
+
 (async () => {
   if (cp.spawnSync("php", ["-v"]).status !== 0) { console.log("Mon boulier et le suivi : PHP absent, la recette n'est pas jouée ici."); return; }
   const s = await demarrer();
@@ -369,6 +419,7 @@ async function professeur(nav, s, format, vp) {
     await sansCode(nav, s);
     // PROF=1 : la partie professeur seule.
     if (!process.env.PROF) for (const [format, vp] of FORMATS) console.log(JSON.stringify(await eleve(nav, s, format, vp)));
+    await travailDuJour(nav, s);
     for (const [format, vp] of [FORMATS[0], FORMATS[2]]) console.log(JSON.stringify(await professeur(nav, s, format, vp), null, 1));
   } finally {
     await nav.close();
