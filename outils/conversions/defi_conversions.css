@@ -1774,12 +1774,9 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .ce-cases { display: flex; flex-wrap: wrap; gap: .375rem; }
 .ce-case { width: 2.875rem; height: 2.875rem; display: grid; place-items: center; padding: 0; border-radius: .75rem; cursor: pointer; background: #fff; border: .125rem solid #c9dbe7; }
 .ce-case .ce-etoile { display: block; width: 1.875rem; height: auto; }
-/* L'étoile garde sa couleur, c'est sa case qui se remplit (24/12/2026, comme
-   Défi calcul) : gagnée, tenue une semaine, tenue un mois. La petite case du
-   panneau et de Mes boîtes a les mêmes couleurs. */
-.ce-case.gagnee, .ce-casier { background: #fff; border-color: #e6e2d6; }
-.ce-case.semaine, .ce-casier.semaine { background: #ffedb0; border-color: #ffedb0; }
-.ce-case.mois, .ce-casier.mois { background: #ffdf85; border-color: #b87f00; }
+/* Toute étoile gagnée a la même case jaune (27/12/2026, comme Défi calcul),
+   sur la carte, dans le panneau et dans Mes boîtes. */
+.ce-case.gagnee, .ce-casier { background: #ffdf85; border-color: #b87f00; }
 .ce-casier { flex: 0 0 auto; width: 1.875rem; height: 1.875rem; display: grid; place-items: center; border-width: .125rem; border-style: solid; border-radius: .5rem; }
 .ce-casier.grand { width: 2.75rem; height: 2.75rem; border-radius: .75rem; }
 .ce-case.aGagner { border-color: var(--blue); }

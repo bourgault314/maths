@@ -7,11 +7,12 @@ const lire = f => fs.readFileSync(new URL(`../outils/conversions/${f}`, import.m
 const html = lire("defi_conversions.html");
 const css = lire("defi_conversions.css");
 
-test("l'étoile garde sa couleur, sa case se remplit : les teintes de Défi calcul", () => {
-  assert.match(css, /\.ce-case\.gagnee, \.ce-casier \{ background: #fff; border-color: #e6e2d6; \}/);
-  assert.match(css, /\.ce-case\.semaine, \.ce-casier\.semaine \{ background: #ffedb0; border-color: #ffedb0; \}/);
-  assert.match(css, /\.ce-case\.mois, \.ce-casier\.mois \{ background: #ffdf85; border-color: #b87f00; \}/);
-  assert.match(html, /const niveauDeBoite = boite => \(boite >= 7 \? "mois" : boite >= 5 \? "semaine" : ""\);/);
+test("toute étoile gagnée a la même case jaune, celle de Défi calcul", () => {
+  assert.match(css, /\.ce-case\.gagnee, \.ce-casier \{ background: #ffdf85; border-color: #b87f00; \}/);
+  assert.match(css, /\.ce-case\.partie \{ border-color: #b97f00; border-style: dashed; background: #fffdf5; \}/);
+  assert.doesNotMatch(css, /\.ce-cas(e|ier)\.(semaine|mois)/);
+  assert.doesNotMatch(html, /niveauDeBoite|DUREE_TENUE|Elle a tenu/);
+  assert.match(html, /boiteTenue\(code\) >= BOITE_QUI_TIENT/);
 });
 
 test("« J'arrête » dans les trois séries : Je tente, Je m'entraîne, les conversions du jour", () => {

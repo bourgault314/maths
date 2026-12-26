@@ -1207,8 +1207,8 @@ async function scenarioContour(navigateur, base, taille) {
   await contexte.close();
 }
 
-// Le haut et la carte (24/12/2026, comme Défi calcul) : la case de l'étoile
-// qui a tenu, la ligne du panneau, la classe sous les ceintures, plus de
+// Le haut et la carte (24/12/2026, comme Défi calcul) : la même case pour
+// toute étoile gagnée (27/12/2026), « Ton étoile tient ! » au panneau, la classe sous les ceintures, plus de
 // compte par ligne ; balayer d'une ceinture à l'autre ; le voile sur tout.
 async function scenarioCarteBalayee(navigateur, base, taille) {
   const ou = `${taille.nom} la carte`;
@@ -1228,15 +1228,14 @@ async function scenarioCarteBalayee(navigateur, base, taille) {
   await page.waitForTimeout(450);
   const fond = code => page.locator(`.ce-case[data-code="${code}"]`).evaluate(e => getComputedStyle(e).backgroundColor);
   assert.deepEqual([await fond(jaunes[0]), await fond(jaunes[1]), await fond(jaunes[2]), await fond(jaunes[3])],
-    ["rgb(255, 255, 255)", "rgb(255, 237, 176)", "rgb(255, 237, 176)", "rgb(255, 223, 133)"], `${ou} : la case se remplit`);
+    Array(4).fill("rgb(255, 223, 133)"), `${ou} : la même case pour toute étoile gagnée`);
   assert.deepEqual(await page.locator(".ce-onglet .classe").allTextContents(), ["CE1-2", "CM1", "CM2", "6e", "5e", "4e-3e"], `${ou} : la classe sous chaque ceinture`);
   assert.equal(await page.locator(".ce-ligne small").count(), 0, `${ou} : plus de compte par ligne`);
   await tientEntier(page, ou);
-  for (const [i, duree] of [[0, null], [1, "une semaine"], [2, "deux semaines"], [3, "un mois"]]) {
+  for (const [i, tient] of [[0, false], [1, true], [2, true], [3, true]]) {
     await page.locator(`.ce-case[data-code="${jaunes[i]}"]`).click();
     const tenu = await page.locator("#voile .tenu").allTextContents();
-    assert.equal(tenu.length, duree ? 1 : 0, `${ou} : « Elle a tenu » en boîte ${4 + i}`);
-    if (duree) assert.ok(tenu[0].includes(`retrouvée ${duree} après`), tenu[0]);
+    assert.deepEqual(tenu, tient ? ["Ton étoile tient\u00a0!"] : [], `${ou} : « Ton étoile tient ! » en boîte ${4 + i}`);
     const v = await page.locator("#voile").boundingBox();
     assert.deepEqual([v.x, v.y, v.width, v.height], [0, 0, taille.largeur, taille.hauteur], `${ou} : le voile couvre toute la page`);
     if (i === 3) await capture(page, taille, "90-etoile-tenue");
