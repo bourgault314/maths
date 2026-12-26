@@ -1002,14 +1002,14 @@ test("un billet qui tarde (relecture Codex, 23/10) : jamais les réglages de l'a
   // Six secondes : la page part sans attendre — avec les valeurs de départ, PAS les 12 nombres de l'appareil.
   p.avancer(6000);
   await p.souffler();
-  assert.equal(p.$("val-nombres").textContent, "10", "les valeurs de départ, pas celles de l'appareil");
+  assert.equal(p.$("val-nombres").textContent, "5", "les valeurs de départ, pas celles de l'appareil");
   // Un réglage changé pendant l'attente ne s'écrit nulle part sur l'appareil.
   p.$("ecran-reglages").querySelector("[data-pas=nombres][data-sens='1']").click();
-  assert.equal(p.$("val-nombres").textContent, "11");
+  assert.equal(p.$("val-nombres").textContent, "6");
   assert.equal(JSON.parse(p.stockage.get("mathsgo-flash-anzan-v1")).flash.nombres, 12, "l'appareil n'a pas bougé");
   assert.ok(![...p.stockage.keys()].some(k => k.startsWith("mathsgo-anzan-")), "et aucune case de suivi sans code connu");
-  // Elle part (11 nombres, 0,8 s, 10 calculs : les valeurs de départ), le billet arrive pendant le décompte.
-  const regl = {operations: "plus", chiffresMin: 2, chiffresMax: 3, nombres: 11, temps: 8, calculs: 10, son: "bip"};
+  // Elle part (6 nombres, 1,5 s, 10 calculs : les valeurs de départ, un nombre de plus), le billet arrive pendant le décompte.
+  const regl = {operations: "plus", chiffresMin: 1, chiffresMax: 1, nombres: 6, temps: 15, calculs: 10, son: "bip"};
   const attendus = calculsAttendus("flash", regl);
   p.$("partir").click();
   p.avancer(1000);
@@ -1017,7 +1017,7 @@ test("un billet qui tarde (relecture Codex, 23/10) : jamais les réglages de l'a
   await p.souffler(12);
   assert.match(p.$("suivi-pastille-slot").innerHTML, /Rania/, "le billet échangé : Rania est là, la séance continue");
   assert.equal(p.$("suivi-repere").hidden, false, "le bloc est posé (caché par le style en séance)");
-  assert.equal(p.$("val-nombres").textContent, "11", "la mémoire n'est pas relue en pleine séance");
+  assert.equal(p.$("val-nombres").textContent, "6", "la mémoire n'est pas relue en pleine séance");
   p.avancer(3 * 800 + regl.nombres * regl.temps * 100 + 100 - 1000);
   p.taper(attendus[0].total);
   p.$("valider").click();
@@ -1027,7 +1027,7 @@ test("un billet qui tarde (relecture Codex, 23/10) : jamais les réglages de l'a
   assert.ok(envoye, "la séance partie avant le billet est notée dès son premier calcul validé");
   const id = envoye.parcours.seances["1"][10];
   assert.ok(Number.isInteger(id) && id >= 1, "elle a reçu son identifiant à ce moment-là");
-  assert.deepEqual(envoye.parcours.seances, {"1": [PARCOURS.jourLocal(Date.now()), "flash", "plus", 2, 3, 11, 8, 10, 1, 1, id, 1]});
+  assert.deepEqual(envoye.parcours.seances, {"1": [PARCOURS.jourLocal(Date.now()), "flash", "plus", 1, 1, 6, 15, 10, 1, 1, id, 1]});
   assert.equal(envoye.parcours.reglages.flash.nombres, 7, "les réglages du compte n'ont pas été touchés par ceux de l'attente");
   // Un 2e calcul validé, puis la flèche AUSSITÔT : sa note est en route, « Envoyé » attend qu'elle soit confirmée.
   p.$("suivant").click();
