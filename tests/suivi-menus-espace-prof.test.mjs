@@ -39,6 +39,10 @@ test("« Séries et évaluations » : sa page, vidée en la quittant ; un bouton
   assert.match(fonction("ouvrirSeries"), /afficherAppli\("defi-calcul", \{vue: "appli", pageSeries: true\}\);/);
   assert.match(fonction("allerAAppli"), /afficherAppli\(cle, \{vue: "appli", pageSeries: false\}\);/);
   for (const nom of ["ouvrirApplis", "ouvrirEleves", "ouvrirLaClasse", "ouvrirReglages"]) assert.match(fonction(nom), /pageSeries = false;/, nom);
+  // 26/12/2026 : de cette page, un bouton mène aux évaluations de Défi tables.
+  assert.match(page, /id="vers-eval-tables" hidden>Évaluations de Défi tables ›<\/button>/);
+  assert.match(fonction("allerAuxEvaluationsDeTables"), /await afficherAppli\("defi-tables", \{vue: "appli", pageSeries: false\}\);/);
+  assert.match(fonction("poserAppli"), /\$\("vers-eval-tables"\)\.hidden = droitClasse === "lecture" \|\| !eleves\.length/);
   assert.match(fonction("poserVue"), /if \(\$\("dc-eval"\)\.open !== surSeries\(\)\) \$\("dc-eval"\)\.open = surSeries\(\);/);
   assert.match(page, /<button type="button" class="secondaire vers-series" id="vers-series" hidden>Séries et évaluations ›<\/button>/);
 });
