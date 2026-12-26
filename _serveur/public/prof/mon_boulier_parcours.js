@@ -316,7 +316,7 @@
   function noterCarte(parcours, classe, garde, instant, cle = null) {
     const lu = lire(parcours);
     const avant = lu.jours[classe];
-    const seconde = secondeDuJour(instant);
+    const seconde = numeroDuJour(instant) > garde.j ? 86399 : secondeDuJour(instant); // une carte finie après minuit reste celle de la veille
     const carte = [garde.j, garde.o, seconde, PALIERS.indexOf(garde.p) * 101 + garde.n, ...garde.g.map((g) => CASES_DU_JOUR.indexOf(g)), ...garde.e.map((e) => ETATS_DU_JOUR.indexOf(e))];
     if (!avant || !dansBornes(carte, BORNES_CARTE)) return normaliser(parcours);
     const boites = new Map(avant.boites.map((r) => [r[0], r]));

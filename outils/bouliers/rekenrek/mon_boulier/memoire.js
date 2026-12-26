@@ -39,6 +39,7 @@
   const quiJoue = () => (suivie() ? "suivie" : inconnue() ? "inconnue" : "appareil");
   const surAppareil = (cle, texte) => inconnue() || ecrire(cle, texte);
   let joueur = "";
+  let courante = null; // la ligne de la question en cours, voir retrouverCourante
 
   let journal = [];
   let evaluations = [];
@@ -47,6 +48,7 @@
     try { const lues = JSON.parse(lire(CARTES)); return lues && typeof lues === "object" ? lues : {}; } catch { return {}; } // une mémoire abîmée ne casse rien
   }
   function reprendre() {
+    if (joueur && joueur !== quiJoue()) courante = null; // la question en cours était à quelqu'un d'autre
     joueur = quiJoue();
     const parcours = suivie() ? suivi.lire() : null;
     const gardee = (cle) => (inconnue() ? null : lire(cle));
@@ -62,7 +64,6 @@
   }
   // La ligne de la question en cours. Des réponses venues du serveur peuvent refaire le journal pendant que l'enfant
   // cherche : la ligne revient alors à la fin, où core.js note l'essai suivant.
-  let courante = null;
   function retrouverCourante(serie) {
     if (serie.essais === 0 || !courante || journal.at(-1) === courante) return;
     const seconde = (l) => Math.floor(l.t / 1000);
@@ -80,8 +81,8 @@
 
   window.MonBoulierMemoire = {
     voir: () => voir,
-    reglages: () => M.relire(lire(cleReglages())),
-    garderReglages: (reglages) => { const cle = cleReglages(); if (cle) ecrire(cle, JSON.stringify(reglages)); },
+    reglages: () => M.relire(inconnue() ? null : lire(cleReglages())),
+    garderReglages: (reglages) => { const cle = cleReglages(); if (cle) surAppareil(cle, JSON.stringify(reglages)); },
     reponses: () => journal,
     noterReponse(serie, contexte, valeur) { retrouverCourante(serie); M.noter(journal, serie, contexte, valeur, Date.now()); garderDerniere(); },
     noterAide(serie, contexte) { retrouverCourante(serie); M.noterAide(journal, serie, contexte, Date.now()); garderDerniere(); },
