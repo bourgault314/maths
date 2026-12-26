@@ -313,6 +313,9 @@ button.point-ligne:active { background: #cfe2f1; }
 .bleu .boules i:not(.r) { border-color: #1b5488; background: radial-gradient(circle at 32% 28%, #8fc6f5, #2f7fc4 55%, #1b5488); }
 .choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem; }
 .action.clair svg { width: 5rem !important; height: 5rem !important; }
+/* L'activité d'après, dessinée sur son bouton : une vignette blanche, pour que les billes rouges se voient sur l'orange. */
+.principal .vignette { display: grid; place-items: center; width: 6.4rem; height: 6.4rem; margin: .4rem 0; border-radius: 1.6rem; background: #fff; }
+.principal .vignette svg { width: 5.4rem; height: 5.4rem; }
 .action.clair { background: var(--ciel); color: var(--encre); }
 
 /* Le bilan */

@@ -1738,7 +1738,7 @@
     const { encore, evaluer, menu, activite, porte, niveau } = versOu();
     if (encore) return { nom: T.encore, faire: "continuer" };
     if (niveau) return { nom: T.passer, faire: "versSuite", fini: true };
-    if (menu) return { nom: T.activites[activite], image: dessin(activite), faire: "versSuite", fini: true };
+    if (menu) return { nom: T.activites[activite], image: `<span class="vignette">${dessin(activite)}</span>`, faire: "versSuite", fini: true };
     if (evaluer) return { nom: T.evaluation, image: petiteFeuille, faire: "versSuite" };
     return { nom: seulement(FLASH) ? T.vitesses[portes().indexOf(porte)] : porte === `${etat.porte}-tete` ? T.tete : nomDit(porte), faire: "versSuite" };
   }

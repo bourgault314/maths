@@ -16,7 +16,8 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 
 // Dans la page : de quoi répondre sans toucher chaque bille. Une seconde passe entre deux réponses.
 const AVANT = "  let suivie = false;\n  memoire.demarrer(";
-const PRISE = `  let decalage = 0; const vraie = Date.now; Date.now = () => vraie() + decalage;
+const PRISE = `  const minuteur = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...x) => minuteur(f, ms === 1300 ? 50 : ms, ...x); // le bravo n'attend pas
+  let decalage = 0; const vraie = Date.now; Date.now = () => vraie() + decalage;
   window.jeu = {
     etat,
     serie(fautes) {
@@ -154,6 +155,8 @@ if (require.main === module) (async () => {
     const chemin = await parcourir(page, classe, palier, { ...options, photo: async (quoi) => {
       const boite = await page.evaluate(() => { const c = document.querySelector(".carton"); if (!c) return null; const r = c.getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom]; });
       if (boite) assert.ok(boite.every((x) => x >= 0), `${nom}, ${quoi} : le bravo tient dans l'écran (${boite})`);
+      const sortis = await page.evaluate(() => [...document.querySelectorAll(".carton .action")].filter((b) => { const r = b.getBoundingClientRect(); return [...b.querySelectorAll("svg")].some((x) => { const s = x.getBoundingClientRect(); return s.left < r.left || s.right > r.right || s.top < r.top || s.bottom > r.bottom; }); }).map((b) => b.innerText));
+      assert.deepEqual(sortis, [], `${nom}, ${quoi} : les dessins restent dans leur bouton`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nom}, ${quoi} : rien ne déborde`);
       if (SORTIE) await page.screenshot({ path: path.join(SORTIE, `${nom}-${quoi}.png`) });
     } });
