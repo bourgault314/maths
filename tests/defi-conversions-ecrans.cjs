@@ -1435,6 +1435,38 @@ async function scenarioRepriseATablette(navigateur, base, taille) {
   await contexte.close();
 }
 
+// Le bilan des conversions du jour parle comme Défi calcul (27/12/2026) :
+// « N étoiles tiennent ! », les justes du premier coup ; une étoile juste à
+// la deuxième chance est gardée sans « tenir » ; aucune : le titre d'avant.
+async function scenarioBilan(navigateur, base, taille) {
+  for (const [nom, codes, rates, titre, compte] of [
+    ["trois", ["C1", "E1", "D1"], [], "3 étoiles tiennent !", "3 étoiles gardées sur 3"],
+    ["une", ["C1"], [], "Ton étoile tient !", "1 étoile gardée sur 1"],
+    ["une-perdue", ["C1", "E1", "D1"], ["perdue"], "2 étoiles tiennent !", "2 étoiles gardées sur 3"],
+    ["deuxieme-chance", ["C1", "E1", "D1"], ["chance"], "2 étoiles tiennent !", "3 étoiles gardées sur 3"],
+    ["aucune", ["C1"], ["perdue"], "Mes conversions du jour", "0 étoile gardée sur 1"]
+  ]) {
+    const ou = `${taille.nom} bilan, ${nom}`;
+    const p = codes.reduce((q, c, i) => P.gagner(q, c, P.ajouterJours(JOUR, i ? -1 : -2), {parTente: true}).parcours, P.creer());
+    const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
+    await page.locator("#carte-continuer").click();
+    await page.waitForTimeout(60);
+    for (const sorte of rates) {
+      await repondre(page, false);
+      await bouton(page, "Réessayer");
+      if (sorte === "perdue") { await jeNeSaisPas(page); await bouton(page, "Suivant"); } else await repondre(page);
+      await page.waitForTimeout(1100);
+    }
+    for (let k = 0; k < 15 && !(await page.locator(".titre-fin").count()); k += 1) { await repondre(page); await page.waitForTimeout(100); }
+    await capture(page, taille, `95-bilan-${nom}`);
+    const lu = (await page.locator(".titre-fin").innerText()).replace(/[\u00a0\u202f]/g, " ").split(/\n+/);
+    assert.deepEqual(lu, [titre, compte], ou);
+    await tientEntier(page, ou);
+    assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+    await contexte.close();
+  }
+}
+
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
@@ -1460,6 +1492,7 @@ async function scenarioRepriseATablette(navigateur, base, taille) {
       await scenarioJArrete(navigateur, base, taille);
       await scenarioJArreteAilleurs(navigateur, base, taille);
       await scenarioRepriseATablette(navigateur, base, taille);
+      await scenarioBilan(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);
     }
   } catch (e) {

@@ -561,6 +561,9 @@
       return boites.length ? boites[Math.ceil(boites.length * .75) - 1] : e[P.E.boite];
     }
     const BOITE_QUI_TIENT = 5;
+    // Les mêmes mots que Défi calcul (27/12/2026) : le panneau, et le bilan
+    // des conversions du jour.
+    const texteTient = combien => (combien > 1 ? `${combien} étoiles tiennent${NB}!` : `Ton étoile tient${NB}!`);
     // L'étoile gagnée dans sa petite case (le panneau, Mes boîtes).
     function etoileEnCase(taille, classe = "") {
       const c = el("span", `ce-casier ${classe}`.trim());
@@ -965,7 +968,7 @@
       } else if (x.etat === "gagnee") {
         if (boiteTenue(code) >= BOITE_QUI_TIENT) {
           const p = el("p", "ce-phrase tenu");
-          p.append(el("b", "", `Ton étoile tient${NB}!`));
+          p.append(el("b", "", texteTient(1)));
           boite.appendChild(p);
         }
         boite.appendChild(el("p", "ce-phrase", T(`Étoile gagnée. Elle revient ${dansCombien(x.echeance)} dans tes conversions du jour.`)));
@@ -4164,7 +4167,8 @@
       parEtoile.forEach(l => {
         const x = P.etatsDeLaLigne(etat.parcours, [l.code])[0];
         if (x.etat !== "gagnee") { l.suite = "à regagner"; return; }
-        if (l.faits ? l.juste : l.issue === "juste") l.suite = T(`revient ${dansCombien(x.echeance)}`);
+        l.tient = l.faits ? l.juste : l.issue === "juste";
+        if (l.tient) l.suite = T(`revient ${dansCombien(x.echeance)}`);
       });
       // (Retour de Code, 06/12 : le titre compte toutes les lignes ; une
       // étoile par cœur est toujours gardée.)
@@ -4172,8 +4176,10 @@
       const perdues = parEtoile.filter(l => !l.faits && !l.juste).length;
       bilan = parEtoile;
       const gardees = lesEtoiles.length - perdues;
-      const toutSu = bilan.every(b => b.juste);
-      const t = el("div", "titre-fin", restent ? "Tu t'arrêtes là." : toutSu ? `Toutes tes étoiles sont là${NB}!` : "Mes conversions du jour");
+      // (Une étoile juste à la deuxième chance est gardée, mais elle revient
+      // demain : elle ne « tient » pas encore, comme dans Défi calcul.)
+      const tiennent = parEtoile.filter(l => l.tient).length;
+      const t = el("div", "titre-fin", restent ? "Tu t'arrêtes là." : tiennent ? texteTient(tiennent) : "Mes conversions du jour");
       if (lesEtoiles.length) t.appendChild(el("small", "", T(`${gardees} ${motEtoiles(gardees)} ${gardees > 1 ? "gardées" : "gardée"} sur ${lesEtoiles.length}${pasFaites(restent)}`)));
       const defile = el("div", "ecran-defile");
       defile.appendChild(listeBilan(bilan));
