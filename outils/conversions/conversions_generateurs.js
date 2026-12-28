@@ -3127,8 +3127,30 @@
     });
     return p;
   }
+  // (27/12/2026 : la bonne réponse était TOUJOURS celle du milieu — 10 fois
+  // moins, la bonne, 10 fois plus. Comme pour les calculs, elle est
+  // maintenant la plus petite, celle du milieu ou la plus grande ; l'exemple
+  // de On te montre, degré 0, garde les trois choix écrits.)
+  const ECHELLES_R7 = {longueur: [["km", 1000000n], ["m", 1000n], ["cm", 10n], ["mm", 1n]], masse: [["t", 1000000n], ["kg", 1000n], ["g", 1n]], contenance: [["L", 1000n], ["cL", 10n], ["mL", 1n]]};
+  function ecrireR7(v, g) {
+    // (Dans la plus grande unité où la mesure est entière.)
+    const [u, f] = ECHELLES_R7[g].find(([, k]) => v >= k && v % k === 0n) || ECHELLES_R7[g][ECHELLES_R7[g].length - 1];
+    return `${ecrire((v / f) * MILLE)} ${u}`;
+  }
+  const PETITE_R7 = {longueur: "mm", masse: "g", contenance: "mL"};
+  function choixR7(degre, rng, reponse, trois) {
+    if (degre === 0) return trois;
+    const [, n, u] = reponse.replace(/[\u00a0\u202f]/g, " ").match(/^([\d ]+) (\S+)$/);
+    const g = grandeurDe(u);
+    const v = convertir(milli(n.replace(/ /g, "")), u, PETITE_R7[g]) / MILLE;
+    const place = Math.floor(rng() * 3);
+    if (place === 1) return trois;
+    if (place === 0) return [reponse, trois[2], ecrireR7(v * 100n, g)];
+    return v % 100n === 0n ? [ecrireR7(v / 100n, g), trois[0], reponse] : trois;
+  }
   function questionReporte(degre, rng, i) {
-    const [phrase, nom, rep, mesure, n, quarts, reponse, trois, ligne] = REPORTES[i];
+    const [phrase, nom, rep, mesure, n, quarts, reponse, troisEcrits, ligne] = REPORTES[i];
+    const trois = choixR7(degre, rng, reponse, troisEcrits);
     const choix = melanger(rng, trois).map(c => CARTE.typo(c));
     const bon = choix.indexOf(CARTE.typo(reponse));
     const [un, plusieurs, note] = NOMS_REPORTE[rep];
@@ -3146,7 +3168,8 @@
     });
   }
   function questionFoisR7(degre, rng, i) {
-    const [phrase, rep, n, reponse, trois, ligne] = FOIS_R7[i];
+    const [phrase, rep, n, reponse, troisEcrits, ligne] = FOIS_R7[i];
+    const trois = choixR7(degre, rng, reponse, troisEcrits);
     const choix = melanger(rng, trois).map(c => CARTE.typo(c));
     const bon = choix.indexOf(CARTE.typo(reponse));
     const r = rep ? CARTE.repere(rep) : null;
@@ -3464,11 +3487,30 @@
     ["Un sac de pop-corn est plus gros qu'un paquet de sucre.", "Lequel est le plus lourd ?", ["le sac de pop-corn", "le paquet de sucre"], 1,
       ["Le paquet de sucre : 1 kg.", "Le sac de pop-corn : environ 100 g."], "masse", 2],
     ["Un vase est plus haut qu'un saladier.", "Lequel contient le plus ?", ["le vase", "le saladier"], 1,
-      ["Le saladier : environ 3 L.", "Le vase : environ 1 L."], "contenance", 2]
+      ["Le saladier : environ 3 L.", "Le vase : environ 1 L."], "contenance", 2],
+    // (27/12/2026 : la bonne réponse était TOUJOURS le moins gros, le moins
+    // haut ; il suffisait de répondre à l'envers. Des cas où le plus gros
+    // est bien le plus lourd, le plus haut celui qui contient le plus.)
+    ["Une pastèque est plus grosse qu'une mangue.", "Laquelle est la plus lourde ?", ["la pastèque", "la mangue"], 0,
+      ["La pastèque : environ 5 kg.", "La mangue : environ 400 g."], "masse", 2],
+    ["Un pack d'eau est plus gros qu'un paquet de riz.", "Lequel est le plus lourd ?", ["le pack d'eau", "le paquet de riz"], 0,
+      ["Le pack d'eau : environ 9 kg.", "Le paquet de riz : 1 kg."], "masse", 2],
+    ["Un sac de ciment est plus gros qu'un dictionnaire.", "Lequel est le plus lourd ?", ["le sac de ciment", "le dictionnaire"], 0,
+      ["Le sac de ciment : environ 25 kg.", "Le dictionnaire : environ 2 kg."], "masse", 3],
+    ["Une grande bouteille d'eau est plus haute qu'une brique de lait.", "Laquelle contient le plus ?", ["la bouteille", "la brique de lait"], 0,
+      ["La grande bouteille : 1,5 L.", "La brique de lait : 1 L."], "contenance", 2],
+    ["Un seau est plus haut qu'une casserole.", "Lequel contient le plus ?", ["le seau", "la casserole"], 0,
+      ["Le seau : environ 10 L.", "La casserole : environ 2 L."], "contenance", 2],
+    ["Une carafe est plus haute qu'un verre.", "Lequel contient le plus ?", ["la carafe", "le verre"], 0,
+      ["La carafe : environ 1 L.", "Le verre : environ 20 cL."], "contenance", 3]
   ];
-  const PIEGE_RAISON = {masse: "Plus gros ne veut pas dire plus lourd.", contenance: "Plus haut ne veut pas dire contenir plus."};
+  // (27/12/2026 : l'aide ne penche plus d'aucun côté, le plus gros est
+  // parfois le plus lourd.)
+  const PIEGE_OUTIL = {masse: "Je cherche la masse de chacun, pas sa taille.", contenance: "Je cherche la contenance, pas la hauteur."};
+  const PIEGE_IMAGE = {masse: "Le plus gros n'est pas toujours le plus lourd.", contenance: "Le plus haut ne contient pas toujours le plus."};
   // (Lot B3-1c : le pourquoi sur une ligne ; la règle reste dans l'outil.)
   const PIEGE_POURQUOI = {masse: "Plus gros, mais plus léger.", contenance: "Plus haut, mais plus étroit."};
+  const PIEGE_POURQUOI_0 = {masse: "Plus petit, et plus léger.", contenance: "Plus bas, et contient moins."};
   function questionPiegeR9(degre, rng, i) {
     const [phrase, question, objets, b, lignesC, g] = PIEGES_R9[i];
     const ordre = melanger(rng, [0, 1]);
@@ -3478,10 +3520,10 @@
     return q({
       code: "R9", degre, forme: "qcm", texte: CARTE.typo(`${phrase} ${question}`),
       morceaux: {enonce, phrase: CARTE.typo(question), sorte: "mots"},
-      choix, bon, reponse: choix[bon], reponseTexte: choix[bon], pourquoi: {[1 - bon]: PIEGE_POURQUOI[g]},
+      choix, bon, reponse: choix[bon], reponseTexte: choix[bon], pourquoi: {[1 - bon]: (b === 1 ? PIEGE_POURQUOI : PIEGE_POURQUOI_0)[g]},
       unite: null, resume: CARTE.typo(`${question.replace(/ \?$/, "")} : ${choix[bon]}.`), outil: "reperes-unites", grandeur: g,
-      unites: g === "masse" ? ["g", "kg"] : ["cL", "L"], noteOutil: PIEGE_RAISON[g],
-      image: [PIEGE_RAISON[g]],
+      unites: g === "masse" ? ["g", "kg"] : ["cL", "L"], noteOutil: PIEGE_OUTIL[g],
+      image: [PIEGE_IMAGE[g]],
       correction: lignesC.map(t => CARTE.typo(t)),
       donnees: {type: "piege", situation: i, grandeur: g},
       cle: `R9:p:${i}`

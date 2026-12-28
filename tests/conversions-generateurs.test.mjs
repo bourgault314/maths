@@ -2347,6 +2347,10 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
   const vus = {R7: {}, R8: {}, R9: {}};
   // (La bonne réponse d'un calcul à toutes les places : elle était toujours au milieu.)
   const placesCalcul = new Set();
+  // (27/12/2026 : les deux autres sortes de R7 aussi, et R9, « le plus gros »
+  // et « le plus petit » : la bonne réponse se devinait à chaque fois.)
+  const placesEstimer = [0, 0, 0];
+  const pieges = {petit: 0, gros: 0};
   const exemples = {R7: ["R7:r:0", "R7:f:0", "R7:c:212+298+496m"], R9: ["R9:pa:0", "R9:pa:1", "R9:p:0"]};
   // R9 : la grandeur et le périmètre ou l'aire, d'après les mots de la phrase.
   const grandeurDe = t => (/carreaux|surface|recouvre|place prend|couvrent|couvrir/.test(t) ? "aire" : /règle|longueur|grillage|ruban|toise|distance/.test(t) ? "longueur"
@@ -2457,7 +2461,7 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
             assert.equal(d.type, "piege", ou);
             const m = sp(q.texte).match(/est plus (?:gros|grosse|haut|haute) qu'(?:un|une) ([^ .]+)/);
             assert.ok(m, ou);
-            assert.equal(sp(q.choix[q.bon]).split(" ")[1], m[1], `${ou} : la bonne réponse n'est pas le plus petit objet`);
+            pieges[sp(q.choix[q.bon]).split(" ").includes(m[1]) ? "petit" : "gros"] += 1;
           }
         }
       });
@@ -2466,6 +2470,16 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
   ["estimer:reporte", "estimer:fois", "estimer-calcul"].forEach(k => assert.ok(vus.R7[k] > 100, `R7 : ${k} ${vus.R7[k] || 0}`));
   ["ranger-aires"].forEach(k => assert.ok(vus.R8[k] > 100, `R8 : ${k} ${vus.R8[k] || 0}`));
   ["grandeur5", "perim-aire", "piege"].forEach(k => assert.ok(vus.R9[k] > 100, `R9 : ${k} ${vus.R9[k] || 0}`));
+  assert.ok(pieges.petit > 50 && pieges.gros > 50, `R9 : le piège, ${pieges.petit} fois le petit objet, ${pieges.gros} fois le gros`);
+  for (let g = 1; g <= 80; g += 1) {
+    G.tente("R7", {graine: g}).filter(q => q.donnees.type === "estimer").forEach(q => {
+      const v = q.choix.map(c => { const [, n, u] = sp(c).match(/^([\d ]+(?:,\d+)?) (\S+)$/); return versUnite(lire(n.replace(/ /g, "")), u, {longueur: "mm", masse: "g", contenance: "mL"}[q.grandeur]); });
+      assert.equal(new Set(v.map(String)).size, 3, `R7 : ${q.texte} : ${q.choix}`);
+      placesEstimer[v.filter(x => x < v[q.bon]).length] += 1;
+    });
+  }
+  const totalEstimer = placesEstimer.reduce((a, b) => a + b);
+  placesEstimer.forEach((n, k) => assert.ok(n / totalEstimer > 0.15 && n / totalEstimer < 0.6, `R7 : place ${k}, ${n} sur ${totalEstimer}`));
   assert.deepEqual([...placesCalcul].sort(), [0, 1, 2], "R7 : la bonne réponse d'un calcul pas à toutes les places");
   // Les cinq opérations de R7 : sommes, différences, produits, partages.
   const ops = new Set();
