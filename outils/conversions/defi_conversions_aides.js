@@ -493,7 +493,7 @@
     const compact = Boolean(zoneDe && !zoneDe.classList.contains("montre"));
     const reste = r ? G.milli(String(aide.reste)) : 0n;
     const facteurDe = i => (r && i === n - 1 ? reste : 1000n) * BigInt(aide.facteur);
-    const petiteT = i => `${G.ecrire(facteurDe(i))}${NB}${p}`;
+    const petiteT = i => `${aide.muet ? "…" : G.ecrire(facteurDe(i))}${NB}${p}`;
     const grandeT = i => (r && i === n - 1 ? `${G.ecrire(reste)}${NB}${g}` : `1${NB}${g}`);
     const BLEU_F = "#0755b8";
     const ENC = "#143451";
@@ -515,7 +515,7 @@
     const etat = Array(n).fill(mode !== "montre" || Boolean(aide.regrouper));
     const boite = el("div", "barres objets-fait fait-longueur");
     const dessin = svg("svg", {class: "metre fait", role: "img",
-      "aria-label": carte().typo(`${aide.n > 1 ? `${aide.n} fois ` : ""}1 ${g}, ${G.ecrire(BigInt(aide.facteur) * 1000n)} ${p}`)});
+      "aria-label": carte().typo(`${aide.n > 1 ? `${aide.n} fois ` : ""}1 ${g}, ${aide.muet ? "…" : G.ecrire(BigInt(aide.facteur) * 1000n)} ${p}`)});
     const somme = el("div", "somme");
     boite.appendChild(dessin);
     if (!seul && mode === "montre") boite.appendChild(somme);
@@ -660,14 +660,16 @@
     const seul = n === 1;
     const g = aide.grande;
     const p = aide.petite;
-    const sorte = dessousDuFait(g, p);
+    // (`muet` : sans son nombre, la tonne n'aurait plus que la voiture. Dix
+    // sacs de 100 kg à compter, comme les dix terrains du kilomètre.)
+    const sorte = aide.muet && g === "t" && p === "kg" ? "sacs" : dessousDuFait(g, p);
     const W = 360;
     const ecart = seul ? 0 : 8;
     const w = seul ? W - 20 : (W - 20 - ecart * (n - 1)) / n;
     const x0 = 10;
     const reste = r ? G.milli(String(aide.reste)) : 0n;
     const facteurDe = i => (r && i === n - 1 ? reste : 1000n) * BigInt(aide.facteur);
-    const petiteT = i => `${G.ecrire(facteurDe(i))}${NB}${p}`;
+    const petiteT = i => `${aide.muet ? "…" : G.ecrire(facteurDe(i))}${NB}${p}`;
     const grandeT = i => (r && i === n - 1 ? `${G.ecrire(reste)}${NB}${g}` : `1${NB}${g}`);
     // Les hauteurs : le repère, son nom, ce qu'il contient, le nombre.
     // (Retour de Code du 07/12 : dans « À toi », sous la relation et
@@ -689,7 +691,7 @@
     // 1 dm », C7 et son énoncé : le repère plus petit, l'aide tient entière
     // au petit iPhone.)
     const hIcone = cote ? 92 : seul ? (g === "km" ? 0 : compact ? 60 : aide.petit ? 70 : 96) : Math.min(compact ? 60 : aide.petit ? 44 : 78, w * 0.95);
-    const hDessous = seul ? {regle: compact ? 36 : 74, mains: 74, doigts: 74, mm: compact ? 48 : 70, terrains: 118, gobelets: 52, nombre: 0}[sorte] : (sorte === "gobelets" ? 34 : sorte === "regle" || sorte === "mains" || sorte === "doigts" ? 22 : 0);
+    const hDessous = seul ? {regle: compact ? 36 : 74, mains: 74, doigts: 74, mm: compact ? 48 : 70, terrains: 118, gobelets: 52, sacs: 84, nombre: 0}[sorte] : (sorte === "gobelets" ? 34 : sorte === "regle" || sorte === "mains" || sorte === "doigts" ? 22 : 0);
     const yNom = hIcone + 18;
     const yDessous = cote ? Math.max(8, (yNom - hDessous - 20) / 2) : yNom + 10;
     const yNombre = yDessous + hDessous + 20;
@@ -700,7 +702,7 @@
     const etat = Array(n).fill(mode !== "montre" || Boolean(aide.regrouper));
     const boite = el("div", "barres objets-fait");
     const dessin = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "metre fait", role: "img",
-      "aria-label": carte().typo(`${aide.n > 1 ? `${aide.n} fois ` : ""}1 ${g} : ${LEGENDES_FAIT[g] || ""}, ${G.ecrire(BigInt(aide.facteur) * 1000n)} ${p}`)});
+      "aria-label": carte().typo(`${aide.n > 1 ? `${aide.n} fois ` : ""}1 ${g} : ${LEGENDES_FAIT[g] || ""}, ${aide.muet ? "…" : G.ecrire(BigInt(aide.facteur) * 1000n)} ${p}`)});
     const somme = el("div", "somme");
     boite.appendChild(dessin);
     if (!seul && mode === "montre") boite.appendChild(somme);
@@ -747,13 +749,23 @@
       } else if (sorte === "gobelets") {
         const k = Math.round(10 * partiel);
         if (seul) {
-          const wi1 = Math.min(30, wi / 10.5);
+          // (29/12/2026 : le dixième gobelet était coupé hors de la leçon.)
+          const wi1 = Math.min(30, (wi - 4 * 9) / 10);
           const xa = x + (wi - wi1 * 10 - 4 * 9) / 2;
           for (let j = 0; j < 10; j += 1) gr.appendChild(image("c8", xa + j * (wi1 + 4), y, wi1, 46));
         } else {
           const par = 5;
           const wi1 = Math.min(13, (wi - 4) / par);
           for (let j = 0; j < k; j += 1) gr.appendChild(image("c8", x + (wi - par * wi1) / 2 + (j % par) * wi1, y + Math.floor(j / par) * 17, wi1 - 1, 16));
+        }
+      } else if (sorte === "sacs") {
+        const ws = wi / 5;
+        for (let j = 0; j < 10; j += 1) {
+          const xs = x + (j % 5) * ws + 2;
+          const ys = y + (j < 5 ? 0 : 43);
+          gr.appendChild(svg("path", {d: `M${(xs + 6).toFixed(1)} ${ys + 7} q${((ws - 16) / 2).toFixed(1)} 5 ${(ws - 16).toFixed(1)} 0 q8 15 2 31 h-${(ws - 12).toFixed(1)} q-6 -16 2 -31z`, fill: "#ead6ab", stroke: "#8a6420", "stroke-width": 1.5, "stroke-linejoin": "round"}));
+          gr.appendChild(svg("path", {d: `M${(xs + 6).toFixed(1)} ${ys + 7} l-2 -5 q${((ws - 12) / 2).toFixed(1)} 5 ${(ws - 12).toFixed(1)} 0 l-2 5`, fill: "#ead6ab", stroke: "#8a6420", "stroke-width": 1.5, "stroke-linejoin": "round"}));
+          gr.appendChild(txt(x + (j % 5) * ws + ws / 2, ys + 28, `100${NB}kg`, {taille: 10.5, couleur: "#5a3f0c", poids: 800}));
         }
       } else if (sorte === "terrains" && seul) {
         // Le sentier : deux lacets, 10 terrains de foot de 100 m.

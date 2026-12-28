@@ -1070,9 +1070,11 @@
       "m-mm": "milli veut dire millième : 1 mm est le millième de 1 m.",
       "dm-cm": "1 dm est le dixième de 1 m ; 1 cm en est le centième.",
       "cm-mm": "Sur la règle, 1 cm est partagé en petits traits de 1 mm.",
-      "km-m": "kilo veut dire mille : 1 kilomètre = mille mètres.",
-      "kg-g": "kilo veut dire mille : 1 kilogramme = mille grammes.",
-      "t-kg": "Une tonne, c'est la masse d'une voiture : mille kilogrammes.",
+      // (29/12/2026 : l'aide écrivait la réponse, « 1 kilomètre = mille
+      // mètres ». Elle donne maintenant un petit calcul à faire : 10 fois 100.)
+      "km-m": "1 km, c'est 10 terrains de foot de 100 m, bout à bout.",
+      "kg-g": "1 kg, c'est 10 poids de 100 g.",
+      "t-kg": "1 t, c'est 10 sacs de 100 kg.",
       "L-dL": "déci veut dire dixième : 1 dL est le dixième de 1 L.",
       "L-cL": "centi veut dire centième : 1 cL est le centième de 1 L."
     };
@@ -1091,10 +1093,13 @@
   // les repères : le grand pas et la règle de 1 m, la main, le petit doigt,
   // le sentier, la brique et ses 10 gobelets ; la balance et le verre doseur
   // restent.)
-  function objetP1(g, p, haut = false) {
+  function objetP1(g, p, haut = false, muet = false) {
     if (g === "kg" && p === "g") return {type: "balance", nombre: 10};
     if (g === "L" && p !== "dL") return {type: "verre", grande: "L", petite: p, facteur: Number(facteur(g, p))};
-    return Object.assign({type: "objets", n: 1, grande: g, petite: p, facteur: Number(facteur(g, p))}, haut ? {regrouper: true} : {});
+    // (`muet`, 29/12/2026 : le nombre écrit en bleu sous le dessin, « 100 cm »,
+    // était la réponse de P1. L'élève le lit sur la règle ou le compte. C1 et
+    // C2 le gardent : la relation y est donnée, elle n'est pas la réponse.)
+    return Object.assign({type: "objets", n: 1, grande: g, petite: p, facteur: Number(facteur(g, p))}, muet ? {muet: true} : {}, haut ? {regrouper: true} : {});
   }
   function questionFois(degre, g, p) {
     const f = facteur(g, p);
@@ -1107,7 +1112,7 @@
       // ligne, sous le glisse-unité, comme pour « 1 m = … cm ».)
       choix, bon, reponse: choix[bon], reponseTexte: CARTE.typo(`${choix[bon]} 1 ${p}`), unite: null,
       resume: CARTE.typo(`1 ${g} = ${choix[bon]} 1 ${p}`),
-      relation: relationTexte(g, p), outil: "objet", objet: objetP1(g, p), glisse: glisse(MILLE, g, p), outilSansRelation: true,
+      relation: relationTexte(g, p), outil: "objet", objet: objetP1(g, p, false, true), glisse: glisse(MILLE, g, p), outilSansRelation: true,
       image: [sensDuPrefixe(g, p)],
       correction: [relationTexte(g, p), CARTE.typo(`Il faut ${choix[bon]} 1 ${p} pour faire 1 ${g}.`)],
       grandeur: grandeurDe(g), relationCle: `${g}-${p}`,
@@ -1193,7 +1198,7 @@
       return questionConversion("P1", degre, ecrit, valeur, de, vers, {
         // L'outil ne recopie pas la relation au-dessus du glisse-unité :
         // dans cette étape, elle EST la réponse (audit du 12/11).
-        relation: relationTexte(g, p), outil: "objet", objet: objetP1(g, p, sens !== "bas"), glisse: glisse(valeur, de, vers), outilSansRelation: true,
+        relation: relationTexte(g, p), outil: "objet", objet: objetP1(g, p, sens !== "bas", true), glisse: glisse(valeur, de, vers), outilSansRelation: true,
         image: [sensDuPrefixe(g, p)],
         correction: sens === "bas" ? [relationTexte(g, p)] : [relationTexte(g, p), `donc ${mes(valeur, de)} = ${mes(MILLE, g)}`],
         grandeur: grandeurDe(g), relationCle: `${g}-${p}`,
