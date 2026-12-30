@@ -1240,34 +1240,33 @@ function soley_seances_attendues(int $ouverture, array $duJour): array
 // La règle, sans base : null = ouvert ; sinon la phrase pour l'élève.
 // $attendues : soley_seances_attendues ; $restent : celles qui ne sont pas
 // finies aujourd'hui (seances_qui_restent). Rien à attendre : ouvert.
-// $minutes (30/12/2026, un élève avait fini ses « calculs du jour » et croyait
-// sa séance finie) : les minutes qui manquent, par appli (minutes_qui_restent).
-// La phrase les dit ; au-delà de trois séances, elle serait trop longue pour
-// l'icône : seulement les noms.
-function soley_fermeture_pour(int $ouverture, array $attendues, array $restent, array $minutes = []): ?string
+function soley_fermeture_pour(int $ouverture, array $attendues, array $restent): ?string
 {
     if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
     if ($restent === []) return null;
     if ($ouverture === SOLEY_APRES_UNE) return count($restent) < count($attendues) ? null : SOLEY_PHRASE_UNE;
-    $minutes = count($restent) > 3 ? [] : array_filter(array_intersect_key($minutes, array_flip($restent)));
-    $de = fn($cle) => (in_array($cle, ['flash-anzan', 'anzan-fois'], true) ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'];
-    if ($minutes !== []) {
-        // « 7 minutes de Défi calcul et ta séance de Défi tables » : le temps d'abord.
-        $morceaux = [];
-        foreach ($restent as $cle) {
-            if (isset($minutes[$cle])) $morceaux[] = $minutes[$cle] . "\u{00A0}minute" . ($minutes[$cle] > 1 ? 's' : '') . ' ' . $de($cle);
-        }
-        foreach ($restent as $cle) {
-            if (!isset($minutes[$cle])) $morceaux[] = (in_array($cle, ['splat', 'flash-anzan', 'anzan-fois'], true) ? 'ta série ' : 'ta séance ') . $de($cle);
-        }
-        if (count($morceaux) === 1) return "Encore $morceaux[0], et Solèy s’ouvre.";
-        $dernier = array_pop($morceaux);
-        return 'Solèy s’ouvre après ' . implode(', ', $morceaux) . " et $dernier.";
-    }
-    $noms = array_map($de, array_values($restent));
+    $noms = array_map(fn($cle) => (in_array($cle, ['flash-anzan', 'anzan-fois'], true) ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
     $dernier = array_pop($noms);
     $seances = $noms === [] ? (in_array($dernier, ['de SPLAT!', 'd’Anzan + −', 'd’Anzan × ÷'], true) ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
     return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
+}
+
+// Ce que l'élève lit SOUS l'icône de Solèy fermé (30/12/2026, Gwenaël : le plus
+// court possible, l'icône dit déjà « Solèy »). La phrase entière, plus haut,
+// reste pour les refus (billet, écriture). $restent : appli => minutes qui
+// manquent, null si elle ne se compte pas en minutes
+// (seances_et_minutes_qui_restent). À trois applis ou plus, le compte des
+// points orange : chacune porte le sien (elles sont cochées pour la journée).
+function soley_fermeture_courte(int $ouverture, array $restent): string
+{
+    if ($ouverture === SOLEY_MANUEL_FERME) return 'Fermé pour l’instant';
+    // Un nom d'appli ne se coupe pas en fin de ligne.
+    $noms = array_map(fn($cle) => str_replace(' ', "\u{00A0}", CATALOGUE_APPLIS[$cle]['nom']), array_keys($restent));
+    if ($ouverture === SOLEY_APRES_UNE) return 'Après ' . implode(' ou ', $noms);
+    if (count($restent) > 2) return 'Après les ' . count($restent) . "\u{00A0}points\u{00A0}orange";
+    $minutes = reset($restent);
+    if (count($restent) === 1 && $minutes !== null) return "Encore $minutes\u{00A0}min de $noms[0]";
+    return 'Après ' . implode(' et ', $noms);
 }
 
 // ------------------------------------------------- « Le travail du jour »
@@ -1496,13 +1495,15 @@ function soley_refuse_a_l_eleve(PDO $pdo, int $eleveId, string $jour): ?string
 // laisse l'appli enregistrer (choix prudent de l'étape 3 : la fermeture ne
 // vient QUE du réglage du professeur).
 // $classe : la ligne lue (sa colonne « reglages » porte la liste du jour).
-function soley_fermeture(PDO $pdo, int $eleveId, array $classe, array $acces, string $jour): ?string
+// $courte : la version à écrire sous l'icône (soley_fermeture_courte).
+function soley_fermeture(PDO $pdo, int $eleveId, array $classe, array $acces, string $jour, bool $courte = false): ?string
 {
     if (!in_array('soley', $acces['applis'] ?? [], true)) return null;
     $ouverture = soley_ouverture($acces);
     $attendues = soley_seances_attendues($ouverture, seances_du_jour_de_l_eleve($classe, $acces));
     $restent = seances_et_minutes_qui_restent($pdo, $eleveId, $attendues, $jour, $acces['reglages'] ?? []);
-    return soley_fermeture_pour($ouverture, $attendues, array_keys($restent), $restent);
+    $phrase = soley_fermeture_pour($ouverture, $attendues, array_keys($restent));
+    return $phrase !== null && $courte ? soley_fermeture_courte($ouverture, $restent) : $phrase;
 }
 
 // Même question, l'élève lu depuis la base par son identifiant (étape 3,
