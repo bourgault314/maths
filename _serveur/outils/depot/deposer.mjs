@@ -11,6 +11,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { sha256, lireManifeste, cheminsALire, planifier, A_LA_MAIN } from './regles.mjs';
 import { Sftp } from './sftp.mjs';
@@ -50,13 +51,31 @@ export function verifierContenus(m, chemins) {
   });
 }
 
+// Les machines de GitHub sont loin d'OVH : Node ne laisse que 250 ms à une
+// connexion pour s'établir, et il en faut déjà 160. On lui laisse 5 s.
+setDefaultAutoSelectFamilyAttemptTimeout(5000);
+
+// Une page web, demandée jusqu'à trois fois si la connexion ne passe pas (une
+// réponse, même mauvaise, est rendue telle quelle). Rend { status, ok, corps }.
+async function demander(url, options = {}) {
+  for (let essai = 1; ; essai++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(20000), ...options });
+      return { status: r.status, ok: r.ok, corps: await r.text() };
+    } catch (e) {
+      if (essai === 3) throw new Error(`pas de réponse de ${new URL(url).host} (${e.cause?.code || e.cause?.message || e.message})`);
+      await new Promise((f) => setTimeout(f, Number(env.DEPOT_ATTENTE ?? 4000)));
+    }
+  }
+}
+
 async function github(chemin, envoi) {
-  const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/${chemin}`, {
+  const r = await demander(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/${chemin}`, {
     ...(envoi && { method: 'POST', body: JSON.stringify(envoi) }),
     headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json' },
   });
   if (!r.ok) throw new Error(`GitHub a répondu ${r.status} pour ${chemin}`);
-  return r.json();
+  return JSON.parse(r.corps);
 }
 
 // La marque posée sur le commit déposé : « pending » avant le premier envoi,
@@ -199,7 +218,7 @@ export async function essayer(sftp, adresse) {
   try {
     // Une deuxième fois, par-dessus : c'est ce que fait un vrai dépôt.
     sftp.ecrire([[nom, mot]]);
-    vu = await (await fetch(`${adresse}/${nom}`, { signal: AbortSignal.timeout(20000) })).text();
+    vu = (await demander(`${adresse}/${nom}`)).corps;
   } finally { sftp.retirer([nom]); }
   if (vu !== mot.toString()) throw new Error('le petit fichier est arrivé, mais le site ne le montre pas');
   if (sftp.lire([nom]).get(nom)) throw new Error('le petit fichier n\'a pas pu être enlevé');
