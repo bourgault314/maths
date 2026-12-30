@@ -1,0 +1,21 @@
+// « Calcul guidé » : la méthode est écrite ligne par ligne, l'élève remplit les cases au fur et à mesure.
+// Les lignes viennent de la correction de la question : « 45 + 35 = 80, puis 180 − 80 = 100 ».
+// La dernière ligne garde un « ? » : la réponse s'écrit dans la case de la question.
+(function (root) {
+  "use strict";
+  const A = root.AUTO, S = root.SCENES, NUM = /\d[\d\u202f]*(?:,\d+)?/g, val = t => Number(t.replace(/\u202f/g, "").replace(",", "."));
+  // travaille sur le texte seulement, jamais dans une balise
+  const surTexte = (h, f) => h.replace(/(<[^>]*>)|([^<]+)/g, (m, b, t) => b || f(t));
+  const nu = A.nu, aOp = t => /[+−×÷²³]|"rac"/.test(t) && !/^\s*𝑓\(/.test(nu(t)) && /\d/.test(nu(t.replace(/<sup>.*?<\/sup>/g, "")));
+  function lignes(q) {
+    const c = String(q.correction).replace(/&nbsp;/g, "\u00a0").replace(/="/g, "\uE001\""), morceaux = c.split(/,\s(?:puis|donc|et)\s|\.\s(?:Puis\s)?|\s;\s|\.$/).map(x => x.trim()).filter(Boolean);
+    const L = []; for (const m of morceaux) { const p = m.split(/\s*=\s*/); if (p.length < 2) return null; const k = p.findIndex(aOp); if (k < 0 || k === p.length - 1) return null; L.push({ p, k }); }
+    const out = []; L.forEach(({ p, k }, n) => { const der = n === L.length - 1; let h = p.slice(0, k + 1).join(" = "), v = []; const rendre = t => t.replace(/\uE001/g, "="); for (let i = k + 1; i < p.length; i += 1) { if (der && i === p.length - 1) { const w0 = h, w = v.slice(); if (i > k + 1) { if (!v.length) { const d = h.lastIndexOf(" = ") + 3, B = [...h.slice(d).replace(/<[^>]*>/g, z => " ".repeat(z.length)).matchAll(NUM)].filter(z => z[0][0] !== "−"), z = B[/²/.test(h) ? 0 : B.length - 1]; if (z) { v.push(val(z[0])); h = h.slice(0, d + z.index) + "\uE000" + h.slice(d + z.index + z[0].length); } } out.push({ h: rendre(h), v }); } out.dernier = rendre(w0.replace(/\uE000/g, () => A.nb(w.shift()))) + " = <b>?</b>"; return; } const deja = aOp(p[i]) && i < p.length - 1 ? (nu(p.slice(0, i).join(" ")).match(NUM) || []) : []; let debut = !/[+−×÷]/.test(nu(p[i]).trim().slice(1)); h += " = " + surTexte(p[i], t => t.replace(debut || /^\s*−/.test(nu(p[i])) ? /−?\d[\d\u202f]*(?:,\d+)?/g : NUM, (x, k) => { if (x[0] === "−" && k > 0) { v.push(val(x.slice(1))); return "−\uE000"; } if (deja.includes(x)) return x; v.push(x[0] === "−" ? -val(x.slice(1)) : val(x)); return "\uE000"; })); } if (!v.length) { out.rate = 1; return; } out.push({ h: rendre(h), v }); });
+    // « 3 × 8 + 1 × 10 = 34 » : une ligne par calcul
+    if (!out.rate && S.ops) for (let i = out.length - 1; i >= 0; i -= 1) { const m = nu(out[i].h).replace(/\u00a0/g, " ").match(/^([^:=]*: )?([\d ,\u202f+−×]+) = \uE000$/); if (m && /×/.test(m[2]) && /[+−]/.test(m[2])) { const d = out[i].v[0], o = S.ops(m[2]).map((t, k, l) => { const w = []; return { h: (k === l.length - 1 ? t.replace("?", `{${d}}`) : t).replace(/\{(-?[\d.]+)\}/g, (z, x) => { w.push(+x); return "\uE000"; }), v: w }; }); if (o.length < 7) out.splice(i, 1, ...o); } }
+    return out.rate || !out.length || !out.dernier || out.some(l => l.v.length > 4) ? null : out;
+  }
+  S.lignes = lignes;
+  const T = "PRO01d/0 PRO01d/1 GRA08b/0 GRA11c/0 GRA09a/1 LIT01b/0 PRO03a/0 PRO03b/0 PRO03c/0 PRO03c/1 PRO07a/1 STA10b/0 PRB02c/0 GRA12c/0 GEO06a/0 GEO06a/1 GEO06a/2 GEO06b/0 GEO06c/1 ESP04c/0 ALG00a/0 LIT12a/0 LIT19b/0 FON03c/0 STA02a/0 STA02a/1 STA04a/0 STA04a/1 STA04b/0 STA05a/0 STA05a/1 STA05b/0 STA05b/1 GRA16b/0 GRA13a/0 GRA13c/0 GRA14b/0 GRA14c/0 GEO12b/0 GEO13a/0 GEO13b/0 GEO13d/0 GEO16a/1 ALG01c/0 FON04b/0 GRA15b/0 TRA05e/0 ALG04c/0 GEO07f/0 STA07a/1 PRO12a/0 PRO12a/1 LIT20a/1".split(" ");
+  T.filter(k => { const [id, i] = k.split("/"), e = A.parId(id); return e && e.sortes[+i]; }).forEach(k => S.aide(k, q => { if (!q.cases) return null; const l = lignes(q); if (!l) return null; const n = q.aides.length, x = q.aides[n - 1]; /* une dernière aide qui n'est qu'une ligne de calcul laisse la place */ if (n > 1 && x && !/^(Le partage|Remplacer|Étape par étape)$/.test(A.nu(x.nom)) && !x.geste && !x.vues && !/<svg|<table/.test(x.d || "")) q.aides.pop(); return { nom: "Calcul guidé", geste: "etapes", lignes: [...l], dernier: l.dernier, t: l.length > 1 ? "Remplis chaque ligne, une par une." : "Remplis d’abord cette ligne." }; }, { place: 99 }));
+})(typeof globalThis !== "undefined" ? globalThis : this);
