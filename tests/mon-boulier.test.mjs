@@ -415,7 +415,7 @@ test("rouvrir une activité continue le même paquet", () => {
 
 test("j'écris : le bon chiffre passe, un autre se lit, le miroir et le gribouillis ne comptent pas d'erreur", async () => {
   await import("../outils/bouliers/rekenrek/mon_boulier/ecriture.js");
-  const { lire } = globalThis.MonBoulierEcriture;
+  const { lire, deviner } = globalThis.MonBoulierEcriture;
   const arc = (cx, cy, rx, ry, a, b) => Array.from({ length: 25 }, (_, i) => { const t = ((a + ((b - a) * i) / 24) * Math.PI) / 180; return [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]; });
   const zero = [arc(50, 70, 30, 52, -90, 270)];
   const un = [[[26, 48], [54, 16], [54, 124]]];
@@ -431,6 +431,11 @@ test("j'écris : le bon chiffre passe, un autre se lit, le miroir et le gribouil
   assert.equal(lire(envers(trois), 3), "envers");
   assert.equal(lire(envers(sept), 7), "envers");
   assert.equal(lire([[[10, 10], [90, 130]], [[90, 10], [10, 130]], [[50, 5], [50, 135]], [[5, 70], [95, 70]]], 4), null);
+  // Un 3 mal formé alors qu'on attend 7 : pas sûr, donc pas d'erreur, mais on devine 3 et l'enfant recompte.
+  const bancal = Array.from({ length: 40 }, (_, i) => trois.map((t) => t.map(([x, y]) => [x + ((y - 70) * i) / 20, y])));
+  const doutes = bancal.filter((t) => lire(t, 7) === null).map((t) => deviner(t, 7));
+  assert.ok(doutes.includes(3), "un autre chiffre à peu près lu se devine");
+  assert.equal(deviner([[[50, 50]]], 7), null);
   // Un point posé par mégarde n'est pas un 1, et ne compte pas d'erreur.
   for (const point of [[[50, 50]], [[50, 50], [53, 58], [51, 61]]]) for (let c = 0; c < 10; c += 1) assert.equal(lire([point], c), null);
   assert.equal(lire([[[50, 40], [50, 66], [50, 90]]], 1), 1);
