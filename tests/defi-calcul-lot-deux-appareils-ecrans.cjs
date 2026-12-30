@@ -105,7 +105,7 @@ async function toucherEtoile(p, cle) {
 // « Je tente », deux calculs faux : le bilan « Pas encore. ».
 async function rater(p, cle) {
   await toucherEtoile(p, cle);
-  await p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => b.textContent.trim() === "Je tente").click());
+  await p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => /^Je tente/.test(b.textContent.trim())).click());
   await pause(p, 1500);
   for (let i = 0; i < 12 && !(await p.evaluate(() => !document.getElementById("result").hidden)); i += 1) await taper(p, false);
   await pause(p, 800);

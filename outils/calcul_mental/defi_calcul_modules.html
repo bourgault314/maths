@@ -110,7 +110,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261230-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261230-2">
   <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261230-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
@@ -6446,6 +6446,44 @@
         return calcul ? calcul.texte : "";
       }
 
+      // Une étoile à plusieurs types : un calcul de chaque type, tous visibles
+      // (30/12/2026, choix de Gwenaël). Ce sont ceux de la liste de
+      // « J'apprends », sauf quand la leçon commence par un calcul allégé (une
+      // case au lieu de trois) : là, un vrai calcul de l'étoile.
+      const EXEMPLES_DU_PANNEAU = new Map();
+      function exemplesDesTypes(cle) {
+        const types = TYPES.typesDe(cle);
+        if (types.length < 2 || CORE.estProblemes(cle)) return [];
+        if (!EXEMPLES_DU_PANNEAU.has(cle)) EXEMPLES_DU_PANNEAU.set(cle, types.map(type => {
+          const montre = calculDExemple(cle, type);
+          if (type.exemple) return montre;
+          const cases = c => (c.texte.match(/□/g) || []).length;
+          const vrais = CORE.casDApprendre(cle, {graine: 1}).filter(c => TYPES.estDuType(type, c.axes)).flatMap(c => c.calculs).map(CORE.avecLeX);
+          return !vrais.length || (montre && vrais.some(c => cases(c) === cases(montre))) ? montre : vrais[0];
+        }).filter(Boolean));
+        return EXEMPLES_DU_PANNEAU.get(cle);
+      }
+      function boiteDesExemples(calculs) {
+        const boite = document.createElement("div");
+        boite.className = "ck-exemple plusieurs";
+        calculs.forEach(calcul => {
+          const ligne = document.createElement("span");
+          AIDES.ecrireTexte(ligne, exempleEcrit(calcul), {insecable});
+          boite.append(ligne);
+        });
+        return boite;
+      }
+      // Deux par ligne s'ils tiennent, sinon un par ligne ; un long rapetisse.
+      function rangerLesExemples(boite) {
+        const lignes = [...boite.children];
+        const style = getComputedStyle(boite);
+        const large = boite.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const trop = place => lignes.some(l => l.offsetWidth > place);
+        boite.classList.toggle("en-colonne", trop((large - 14) / 2));
+        for (let taille = parseFloat(style.fontSize); taille > 14 && trop(large); taille -= 1) boite.style.fontSize = `${taille - 1}px`;
+        if (trop(large)) { boite.style.fontSize = ""; boite.classList.add("a-la-ligne"); lignes.forEach(couperApres); }
+      }
+
       function phrasePanneau(...morceaux) {
         const p = document.createElement("p");
         p.className = "ck-phrase";
@@ -6473,6 +6511,57 @@
         });
         return choix;
       }
+      // La page de l'étoile (30/12/2026, planche validée par Gwenaël) : « Je
+      // tente » et « J'apprends » l'un sous l'autre, leur texte dans le bouton ;
+      // « Je m'entraîne » et « À retenir » dessous, en plus petit.
+      const DESSINS_DES_BOUTONS = {
+        apprends: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.6 1 1.2 1 2.1h5c0-.9.3-1.5 1-2.1A6 6 0 0 0 12 3z",
+        encore: "M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"
+      };
+      function dessinDuBouton(nom, taille) {
+        if (nom === "tente") return dessinEtoile("gagnee", taille);
+        const svg = document.createElementNS(SVG, "svg");
+        [["viewBox", "0 0 24 24"], ["width", taille], ["height", taille], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2"],
+          ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]].forEach(([k, v]) => svg.setAttribute(k, String(v)));
+        const trait = document.createElementNS(SVG, "path");
+        trait.setAttribute("d", DESSINS_DES_BOUTONS[nom]);
+        svg.append(trait);
+        return svg;
+      }
+      function grandsBoutons(boutons) {
+        const choix = document.createElement("div");
+        choix.className = "ck-grands";
+        boutons.forEach(([texte, petit, classe, action, dessin]) => {
+          const bouton = document.createElement("button");
+          bouton.type = "button";
+          bouton.className = classe;
+          const mots = document.createElement("span");
+          const nom = document.createElement("b");
+          nom.textContent = soude(texte);
+          const dit = document.createElement("small");
+          dit.textContent = petit;
+          mots.append(nom, " ", dit);
+          bouton.append(dessinDuBouton(dessin, dessin === "tente" ? 34 : 30), mots);
+          bouton.addEventListener("click", action);
+          choix.append(bouton);
+        });
+        return choix;
+      }
+      // (« Sans risque pour ton étoile. » : dit au lecteur d'écran.)
+      function boutonEncore(action) {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.setAttribute("aria-label", `Je m’entraîne. ${BOUTON_ENCORE}`);
+        bouton.append(dessinDuBouton("encore", 21), soude("Je m’entraîne"));
+        bouton.addEventListener("click", action);
+        return bouton;
+      }
+      function petitsBoutons(...boutons) {
+        const rangee = document.createElement("div");
+        rangee.className = `ck-petits n${boutons.length}`;
+        rangee.append(...boutons);
+        return rangee;
+      }
       // Lot correctif du 29/11 (choix de Gwenaël) : la série s'arrête au 5e
       // juste ou au 2e faux — « jusqu'à » 6 calculs.
       // (Les espaces insécables : la ligne ne se coupe qu'au « · ».)
@@ -6487,7 +6576,7 @@
       };
       // (Lot « parcours d'une étoile » : J'apprends passe par chaque cas ; il ne
       // donne plus l'étoile.)
-      const BOUTON_APPRENDS = "On te montre, puis tu essaies chaque cas.";
+      const BOUTON_APPRENDS = "On te montre, puis tu essaies.";
       // Le bouton « J'apprends » d'une étoile : [texte, petit texte, action].
       // (Lot « J'apprends des tables », 07/12/2026 : les bases des tables
       // aussi — avant, le leur ouvrait Défi tables dans un autre onglet, sans
@@ -6507,8 +6596,10 @@
         const titre = $("panneau-titre");
         titre.replaceChildren(!MODE_PROF && ["gagnee", "perdue"].includes(dessinDe(e)) ? etoileEnCase(30, dessinDe(e)) : dessinEtoile(e.etat, 38), ecrireAvecFractions(document.createElement("span"), nomCompetence(id, n)));
         const corps = [];
+        const plusieurs = exemplesDesTypes(cleDe(id, n));
         const exemple = exempleDe(id, n);
-        if (exemple) {
+        if (plusieurs.length > 1) corps.push(boiteDesExemples(plusieurs));
+        else if (exemple) {
           const boite = document.createElement("div");
           boite.className = "ck-exemple";
           ecrireEnonce(boite, exemple);
@@ -6530,8 +6621,11 @@
         const apprends = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerApprends(id, n, "seance", {depart: etatEtoile(id, n).reprise || 0})); };
         const encore = () => { fermerPanneau(false); lancerDepuisCarte(() => lancerSerie(id, n, "rattrape", "seance")); };
         const [texteApprends, petitApprends, actionApprends] = apprendsDe(id, n, apprends);
+        const lesDeux = () => grandsBoutons([["Je tente", boutonTente(id, n), "primary", tente, "tente"], [texteApprends, petitApprends, "secondary", actionApprends, "apprends"]]);
+        const petits = [];
         if (MODE_PROF) {
-          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends], ["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
+          corps.push(lesDeux());
+          petits.push(boutonEncore(encore));
         } else if (e.etat === "fermee") {
           const fort = document.createElement("b");
           fort.textContent = "Fermée.";
@@ -6549,7 +6643,7 @@
             fort.textContent = "Ton étoile tient\u00a0!";
             corps.unshift(phrasePanneau(fort));
           }
-          corps.push(choixPanneau([["Je m’entraîne", BOUTON_ENCORE, "secondary", encore]]));
+          petits.push(boutonEncore(encore));
         } else if (s.obligatoire && !dansEvaluation) {
           // Le premier paquet de Mes calculs du jour d'abord (planche K0-1).
           corps.push(phrasePanneau(texteAvant(s.obligatoire), " ", soude("Ensuite, tu reviens ici.")));
@@ -6569,13 +6663,13 @@
             corps.push(phrasePanneau("Tu l’avais gagnée. ", fort));
           }
           // Lot correctif du 29/11 (choix de Gwenaël du 28/11) : « Je tente »
-          // et « J'apprends » toujours côte à côte, sans limite d'essais.
+          // et « J'apprends » toujours là, sans limite d'essais.
           // Après un « Je tente » raté (lot P1, planche P1-3 A), « Plus
           // facile », avec le nom de l'étoile, sur une rangée à part dessous,
           // quand il existe ; il ouvre son panneau.
           // (17/12/2026 : le bouton s’appelle « Revoir », choix du jour :
           // il mène à l’étoile qui prépare celle-ci, table DESSOUS du noyau.)
-          corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends]]));
+          corps.push(lesDeux());
           const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;
           if (facile) {
             const rangee = choixPanneau([["Revoir", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);
@@ -6585,7 +6679,8 @@
         }
         // Le cours, à portée de main : avant de commencer, pour réviser, et
         // surtout l'étoile gagnée, qui n'a plus « J'apprends ».
-        if (MODE_PROF || e.etat === "gagnee" || (e.etat !== "fermee" && (!s.obligatoire || dansEvaluation))) corps.push(lienRetenirDuPanneau(id, n));
+        if (MODE_PROF || e.etat === "gagnee" || (e.etat !== "fermee" && (!s.obligatoire || dansEvaluation))) petits.push(lienRetenirDuPanneau(id, n));
+        if (petits.length) corps.push(petitsBoutons(...petits));
         // Le mode d'essai : gagner l'étoile sans jouer (pour voir ses
         // retours les jours suivants).
         if (essaiActif && e.etat !== "gagnee" && e.etat !== "fermee") {
@@ -6598,6 +6693,7 @@
         $("carte-voile").hidden = false;
         $("carte-panneau").hidden = false;
         document.body.classList.add("panneau-ouvert");
+        if (plusieurs.length > 1) rangerLesExemples($("panneau-corps").querySelector(".ck-exemple"));
         $("panneau-fermer").focus?.({preventScroll: true});
       }
       // L'étoile revient aujourd'hui : son échéance est passée ou tombe ce jour.
@@ -7829,7 +7925,32 @@
         $("question-card").classList.remove("correction-sur-pave", "correction-serree");
         $("answer-feedback").style.removeProperty("--correction-y");
         $("answer-feedback").style.removeProperty("--correction-l");
+        $("answer-feedback").style.fontSize = "";
       }
+      // « Ta réponse : 3. » dans une bulle rose, « Bonne réponse : 4. » en blanc
+      // sur vert. (Les points restent pour le lecteur d'écran.)
+      function separerLesReponses(bulle) {
+        const noeuds = [...bulle.childNodes];
+        const coupe = noeuds.findIndex(e => e.nodeType === 3 && /\. Bonne réponse/.test(e.data));
+        if (coupe < 0) return;
+        const suite = noeuds[coupe].splitText(noeuds[coupe].data.search(/\. Bonne réponse/) + 2);
+        const tout = [...bulle.childNodes], debut = tout.indexOf(suite);
+        const morceau = (classe, contenu) => {
+          const m = document.createElement("span");
+          m.className = classe;
+          m.append(...contenu);
+          const dernier = m.lastChild;
+          const point = document.createElement("span");
+          point.className = "sr-only";
+          point.textContent = ". ";
+          if (dernier.nodeType === 3) dernier.data = dernier.data.replace(/\.\s*$/, "");
+          m.append(point);
+          return m;
+        };
+        bulle.replaceChildren(morceau("ta-reponse", tout.slice(0, debut)), morceau("bonne-reponse", tout.slice(debut)));
+        bulle.classList.add("deux-reponses");
+      }
+
       function poserCorrectionSurPave() {
         retirerCorrectionSurPave();
         const couche = telephoneCouche();
@@ -7845,6 +7966,15 @@
         const calcul = $("expression").getBoundingClientRect();
         const tient = () => { const b = bulle.getBoundingClientRect(); return b.bottom <= haut + 0.5 && b.top >= calcul.bottom - 0.5; };
         if (tient()) return;
+        // (Les deux bulles côte à côte : elles se serrent un peu avant de se
+        // poser sur le clavier.)
+        if (bulle.classList.contains("deux-reponses")) {
+          for (const taille of [".97em", ".93em", ".89em"]) {
+            bulle.style.fontSize = taille;
+            if (tient()) return;
+          }
+          bulle.style.fontSize = "";
+        }
         // (Une réponse choisie parmi des boutons, 23/12 : la bonne et la sienne
         // restent à voir. La phrase sur deux lignes se serre d'abord.)
         if (pave.classList.contains("est-choix")) {
@@ -8879,6 +9009,21 @@
         b.addEventListener("click", action);
         return b;
       }
+      // Les traits d'« On fait ensemble » : un par étape, sous le titre. Ils
+      // disent où l'on en est (30/12/2026, planche validée par Gwenaël).
+      function poserMarches(combien) {
+        const marches = document.createElement("span");
+        marches.className = "jap-marches";
+        marches.setAttribute("role", "img");
+        for (let i = 0; i < combien; i += 1) marches.append(document.createElement("i"));
+        $("jap-tete").append(marches);
+        return rang => {
+          marches.setAttribute("aria-label", `Étape ${rang + 1} sur ${combien}`);
+          [...marches.children].forEach((trait, i) => { trait.className = i < rang ? "fait" : i === rang ? "ici" : ""; });
+        };
+      }
+      // « Revenir » (ou « Revoir ») à gauche, la suite à droite, plus large.
+      const boutonsCoteACote = () => $("jap").querySelector(".jap-bas").classList.add("cote-a-cote");
       let boulierMontre = null; // le boulier d'« On te montre », qui joue seul
       function montrerJap(ecran, titre, contenu, boutons, livre = true) {
         if (boulierMontre) { boulierMontre.detruire(); boulierMontre = null; }
@@ -9008,7 +9153,7 @@
         return sinon;
       }
       const exempleEcrit = calcul => (!calcul ? "" : CORE.moLire(calcul.texte) ? phrasesDeLEnonce(calcul.texte).slice(0, -1).join(" ") || phrasesDeLEnonce(calcul.texte)[0]
-        : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛])?\s*[=≈]\s*□$/u, ""));
+        : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛](\s*=\s*□ ou [𝑥𝑎𝑦𝑛])?)?\s*[=≈]\s*□$/u, ""));
       const phraseFinie = t => (/[.!?…]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
       const reponseDans = (dit, ligne) => [...ligne.querySelectorAll(".expected-answer")].some(r => r.textContent.trim() && (` ${dit} `.match(/[\d,\u202f]+/g) || []).includes(r.textContent.trim()));
       // Pendant les calculs d'un type, « On fait ensemble » anime LE CALCUL EN
@@ -9202,6 +9347,7 @@
           }}));
         };
         montrerJap({nom: "montre", module: id, niveau: n, revenir: retourDeLExemple}, "On fait ensemble", zone, [revoir, suite]);
+        boutonsCoteACote();
         jouer();
         const ecrit = ligne.firstChild;
         const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
@@ -9240,6 +9386,8 @@
         const droite = japBouton("Suivant", "primary", () => (film.rang() === etapes.length - 1 ? action() : film.suivant()));
         // (Le dessin avance pas à pas : c’est « On fait ensemble ».)
         montrerJap({nom: "montre", module: id, niveau: n, revenir: retourDeLExemple}, etapes.length > 1 ? "On fait ensemble" : titre, zone, [gauche, droite]);
+        boutonsCoteACote();
+        const montrerRang = etapes.length > 1 ? poserMarches(etapes.length) : () => {};
         const reponses = [...ligne.querySelectorAll(".expected-answer")];
         film = ANIMATIONS.monter({
           lieu: dessin, phrases, etapes,
@@ -9247,6 +9395,7 @@
           ecrire: (element, texte) => AIDES.ecrireTexte(element, lier(texte)),
           surEtape: ({rang, fini, vus, attente, aToucher}) => {
             clearTimeout(minuterie);
+            montrerRang(rang);
             // (À la fin, toute la réponse : les deux cases d'une fraction.)
             const ecrire = () => reponses.forEach((r, i) => r.classList.toggle("a-venir", i >= vus && !fini));
             if (attente) minuterie = setTimeout(ecrire, attente); else ecrire();
@@ -13123,6 +13272,8 @@
             // (Lot 6 : des fractions, écrites comme sur le cahier.)
             if (saisieFraction() || CORE.problemeLu(question.calcul.texte)) AIDES.ecrireTexte(feedback, phrase);
             else feedback.textContent = phrase;
+            // (30/12/2026, planche validée : la sienne en rose, la bonne en vert.)
+            if (!passe && !CORE.problemeLu(question.calcul.texte)) separerLesReponses(feedback);
             // (Nouveau « J'apprends » : il se trompe avec l'aide, sans erreur
             // reconnue — la phrase de méthode, à sa place déjà gardée.)
             const methode = $("methode");
