@@ -65,11 +65,11 @@
   }
 
   const PETIT = 25; // la case fait 100 sur 140
+  const minuscule = (traits) => [0, 1].every((k) => { const v = traits.flat().map((p) => p[k]); return Math.max(...v) - Math.min(...v) < PETIT; });
   // Rend le chiffre lu ; « envers » si c'est le bon, écrit en miroir ; null quand on n'est pas sûr.
   function lire(traits, attendu) {
     // Un simple point, un doigt à peine posé : agrandi, il ressemblerait à un 1. Ce n'est pas encore un chiffre.
-    const etendue = (k) => Math.max(...traits.flat().map((p) => p[k])) - Math.min(...traits.flat().map((p) => p[k]));
-    if (Math.max(etendue(0), etendue(1)) < PETIT) return null;
+    if (minuscule(traits)) return null;
     const p = chances(traits);
     const lu = p.indexOf(Math.max(...p));
     if (lu === attendu || p[attendu] > 0.3) return attendu;
@@ -78,5 +78,13 @@
     return lu < 10 && p[lu] > 0.9 && p[attendu] < 0.03 ? lu : null;
   }
 
-  global.MonBoulierEcriture = { chances, lire };
+  // Quand « lire » n'est pas sûr : l'autre chiffre que l'enfant a sans doute écrit, ou null si rien ne se dégage.
+  function deviner(traits, attendu) {
+    if (minuscule(traits)) return null;
+    const p = chances(traits);
+    const lu = p.indexOf(Math.max(...p));
+    return lu < 10 && lu !== attendu && p[lu] > 0.5 ? lu : null;
+  }
+
+  global.MonBoulierEcriture = { chances, lire, deviner };
 })(typeof window === "undefined" ? globalThis : window);
