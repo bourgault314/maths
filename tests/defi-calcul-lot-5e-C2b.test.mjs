@@ -30,7 +30,7 @@ const ETOILES = {
   // le facteur à droite, une sorte de « Développer ».)
   "L2-1": {sortes: ["a𝑥 ± b𝑥", "le 1 caché", "deux familles", "un décimal"], ecritures: ["r-plus", "r-moins", "r-un", "r-deux", "r-deux-d"], groupes: {"r-un-d": "r-un", "r-un-m": "r-un"}},
   "L2-2": {sortes: ["le 1 caché : k(𝑥 ± b)", "k(a𝑥 + b)", "k(a𝑥 − b)", "le facteur à droite"], ecritures: ["d-un-plus", "d-plus", "d-droite", "d-moins"], groupes: {"d-un-moins": "d-un-plus", "d-un-droite": "d-un-plus"}},
-  "L2-3": {sortes: ["les cases dans la parenthèse", "une différence", "le facteur à trouver"], ecritures: ["f-plus", "f-moins", "f-facteur"], groupes: {}}
+  "L2-3": {sortes: ["les cases dans la parenthèse", "une différence", "le facteur à trouver", "le facteur et la parenthèse"], ecritures: ["f-plus", "f-moins", "f-facteur", "f-seul"], groupes: {}}
 };
 const CLES = Object.keys(ETOILES);
 const espaces = t => String(t).replace(/[  ]/g, " ");
@@ -40,6 +40,9 @@ const reponseLue = c => (c.ecrite || String(c.reponse));
 const lus = t => (t.match(/\d+(?:,\d+)?/g) || []).map(x => Number(x.replace(",", ".")));
 const nombresEnonce = c => lus(espaces(c.texte).split(" = ")[0]).concat(lus(espaces(c.texte).split(" = ")[1]));
 const tenter = (cle, g, essai = 0) => CORE.genererTentative(cle, {graine: g, essai, base: g * 7 + 3});
+// (Lot « les cas du brevet », 30/12/2026, choix de Gwenaël : « 5𝑥 + 5 = 5(𝑥 + □) »,
+// « 12𝑥 + 4 = 4(3𝑥 + □) » — un 1 dans la parenthèse de L2-3.)
+const unDedans = c => /^f-/.test(c.forme) && (c.l2.a === 1 || c.l2.b === 1);
 const lireFichier = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 // Un calcul d'une écriture, pris dans les tirages.
 function trouver(cle, forme, filtre = () => true) {
@@ -117,7 +120,7 @@ test("bancs de tirage : toutes les sortes et toutes les écritures tombent, pas 
   });
 });
 
-test("rien ne se recopie : aucune case ne vaut un nombre de l'énoncé — sauf le 1 caché de « Développer » (k × 𝑥 = k𝑥), un calcul au plus par « Je tente »", () => {
+test("rien ne se recopie : aucune case ne vaut un nombre de l'énoncé — sauf le 1 caché de « Développer » (k × 𝑥 = k𝑥), un calcul au plus par « Je tente » ; et le 1 dans la parenthèse de « Factoriser »", () => {
   CLES.forEach(cle => { for (let g = 1; g <= TIRAGES; g += 1) {
     const t = tenter(cle, g);
     let caches = 0;
@@ -127,6 +130,7 @@ test("rien ne se recopie : aucune case ne vaut un nombre de l'énoncé — sauf 
       if (unCache) { caches += 1; assert.equal(c.attendus[0], c.l2.k, c.texte); }
       reponses(c).forEach((r, i) => {
         if (unCache && i === 0) return;
+        if (unDedans(c)) { assert.ok(r >= 1, c.texte); return; }
         assert.ok(!nombres.includes(r), `${c.texte} → ${r} se recopie`);
         assert.ok(r >= 2, `${c.texte} → ${r}`);
       });
@@ -136,7 +140,7 @@ test("rien ne se recopie : aucune case ne vaut un nombre de l'énoncé — sauf 
   } });
 });
 
-test("les règles de la carte : k jamais 1, le facteur positif ; jamais « 𝑥 + 𝑥 » ; jamais « 4𝑥 + 4 = 4(𝑥 + □) » ; le facteur donné n'est jamais une réponse ; factorisé jusqu'au bout", () => {
+test("les règles de la carte : k jamais 1, le facteur positif ; jamais « 𝑥 + 𝑥 » ; le facteur donné n'est jamais une réponse ; factorisé jusqu'au bout", () => {
   const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
   for (let g = 1; g <= 100; g += 1) {
     tenter("L2-1", g).forEach(c => assert.ok(!/(^| )𝑥 \+ 𝑥 =/.test(espaces(c.texte)), c.texte));
@@ -146,7 +150,7 @@ test("les règles de la carte : k jamais 1, le facteur positif ; jamais « 𝑥 
     });
     tenter("L2-3", g).forEach(c => {
       const {k, a, b} = c.l2;
-      assert.ok(k >= 2 && a >= 2 && b >= 2, c.texte);
+      assert.ok(k >= 2 && a >= 1 && b >= 1, c.texte);
       assert.ok(a !== k && b !== k, `${c.texte} : le facteur donné n'est pas une réponse`);
       assert.equal(pgcd(a, b), 1, `${c.texte} : factorisé jusqu'au bout`);
     });

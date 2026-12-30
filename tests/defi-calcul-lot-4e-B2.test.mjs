@@ -39,8 +39,8 @@ const LETTRE = ["L1-3", "E1-2", "E1-3", "L2-4", "L2-5"];
 const ETOILES = [...POURCENTAGES, ...LETTRE];
 const NOMS = ["5 %, 15 %, 40 %… d’un nombre", "Trouver le pourcentage", "Hausse, baisse : coefficient multiplicateur", "Augmenter d’un pourcentage", "Diminuer d’un pourcentage", "Quatrième proportionnelle",
   "Remplacer la lettre par un nombre négatif", "Équations : 3𝑥 + 5 = 20", "Équations : 𝑥 des deux côtés", "Multiplier : 4𝑥 × 3𝑥", "Développer avec un signe −"];
-const LONGUEURS = {"P3-1": 8, "P3-2": 6, "P4-1": 8, "P4-2": 8, "P4-3": 8, "P3-3": 6, "L1-3": 6, "E1-2": 8, "E1-3": 6, "L2-4": 7, "L2-5": 8} /* (lot « les étoiles qui manquent » : −(𝑥 − 3) dans L2-5) */;
-const RARES = {"L2-4": "𝑥 × a𝑥", "L2-5": "−k(𝑥 ± b)"};
+const LONGUEURS = {"P3-1": 9, "P3-2": 7, "P4-1": 8, "P4-2": 8, "P4-3": 8, "P3-3": 6, "L1-3": 6, "E1-2": 8, "E1-3": 6, "L2-4": 7, "L2-5": 8} /* (lot « les étoiles qui manquent » : −(𝑥 − 3) dans L2-5) */;
+const RARES = {"P3-1": CORE.sortesTentative("P3-1").find(s => s.rare).nom, "P3-2": CORE.sortesTentative("P3-2").find(s => s.rare).nom /* (lot « les cas du brevet » : avec 1 %, sur 100) */, "L2-4": "𝑥 × a𝑥", "L2-5": "−k(𝑥 ± b)"};
 const AVEC_SIGNE = ["L1-3", "E1-2", "L2-5"];
 const DEJA = new Map();
 const tenter = (cle, g) => {
@@ -131,13 +131,13 @@ test("le calcul raté s'enregistre : « augmenté », « diminué », « Hausse 
 
 // ------------------------------------------------------------- la règle 32
 
-test("règle 32 : 8, 6, 8, 8, 8, 6, 6, 8, 6, 7, 7 calculs ; deux sortes rares, une fois ; quatre sortes au plus", () => {
+test("règle 32 : 9, 7, 8, 8, 8, 6, 6, 8, 6, 7, 7 calculs ; quatre sortes rares, une fois ; quatre sortes au plus", () => {
   const carte = CORE.carte();
   ETOILES.forEach(cle => {
     assert.ok(CORE.REGLE_32[cle], cle);
     assert.equal(CORE.tailleTentative(cle), LONGUEURS[cle], cle);
     assert.deepEqual(CORE.sortesTentative(cle).filter(g => g.rare && g.nom !== "−(a𝑥 ± b)" /* (lot « les étoiles qui manquent » : L2-5) */).map(g => g.nom), RARES[cle] ? [RARES[cle]] : [], cle);
-    assert.ok(CORE.sortesTentative(cle).length <= (cle === "L2-5" ? 5 : 4), `${cle} : quatre sortes au plus`);
+    assert.ok(CORE.sortesTentative(cle).length <= (["L2-5", "P3-1"].includes(cle) ? 5 : 4), `${cle} : quatre sortes au plus`);
     const [id, n] = cle.split("-");
     assert.equal(carte.modules.find(m => m.id === id).tentes[Number(n) - 1], LONGUEURS[cle], `${cle} : la carte`);
   });
@@ -301,7 +301,8 @@ test("les aides : l'outil de la planche, ce qui est cherché en « ? », la corr
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     const f = fiche(c.module);
     const aide = f.aide(c);
-    if (OUTILS[cle]) assert.equal(aide.outil, OUTILS[cle], `${cle} : ${espaces(c.texte)}`);
+    // (Lot « les cas du brevet » : la barre de 1 % ; la fraction sur 100.)
+    if (OUTILS[cle]) assert.equal(aide.outil, {"co-un": "barre-cent", "ch-cent": "fractions-fleches"}[c.forme] || OUTILS[cle], `${cle} : ${espaces(c.texte)}`);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
     assert.ok(/[>\s ][?□][<\s ]|[?□]𝑥|data-cherche/.test(svg), `${espaces(c.texte)} : ce qui est cherché`); // (lot « des cases, plus de ? » : ou une case vide)

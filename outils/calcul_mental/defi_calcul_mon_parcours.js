@@ -6141,7 +6141,7 @@
   // pleines. Quatre écritures neuves se gardent avec les mots qui y sont
   // déjà ; elles se relisent telles que l'élève les a vues.
   const ECRITURES_DU_BREVET = Object.freeze([
-    [/ ?[ \u00a0]; nombre de solutions([ \u00a0]): □$/, "\u00a0; total : □", /^E1-5$/, /[ \u00a0]; total : □$/, "\u00a0; nombre de solutions\u00a0: □"],
+    [/ ?[ \u00a0]; nombre de solutions([ \u00a0]): □$/, "\u00a0; total : □", /^E1-5$/, /[ \u00a0]; total : □$/, "\u00a0; nombre de solutions : □"],
     [/^Le triple de (\S+) = □$/u, "Le double de $1 plus $1 = □", /^L5-1$/, /^Le double de (\S+) plus \1 = □$/u, "Le triple de $1 = □"],
     [/^Le nombre qui suit (\S+) = □$/u, "$1 plus 1 = □", /^L5-1$/, /^(\S+) plus 1 = □$/u, "Le nombre qui suit $1 = □"],
     [/^Le nombre qui précède (\S+) = □$/u, "la différence de $1 et 1 = □", /^L5-1$/, /^la différence de (\S+) et 1 = □$/u, "Le nombre qui précède $1 = □"]]);

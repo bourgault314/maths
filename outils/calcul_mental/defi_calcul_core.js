@@ -26013,7 +26013,7 @@
       : [bL([eq]), bL([c === 0 ? "0 × 0 = 0 : seulement 0 a ce carré." : "2 × 2 = 4 et (−2) × (−2) = 4."], "gris"), ...(c < 0 ? [bL(["Un carré n’est jamais négatif."])] : [])];
     blocs.push(bL([mT("Nombre de solutions : "), mC(String(n), 0, {ensuite: true})], "bleu"));
     return t3bCalcul("E1", 5, "eq-combien", `${eq} ; nombre de solutions : ${CASE}`, n, {c, eq, image: t3bPile(blocs), etapes: [], consigne: eq,
-      phrase: fr(c > 0 ? `Regarde : √${c} et −√${c} ont le même carré, ${c}. Deux solutions.` : c === 0 ? "Regarde : seul 0 a pour carré 0. Une solution." : `Regarde : un carré n’est jamais négatif. Aucune solution.`)}, {modele: c > 0 ? "deux solutions" : "une ou aucune", rare: 0});
+      phrase: fr(c > 0 ? `Regarde : √${c} et −√${c} ont le même carré, ${c}. Nombre de solutions : 2.` : c === 0 ? "Regarde : seul 0 a pour carré 0. Nombre de solutions : 1." : `Regarde : un carré n’est jamais négatif. Nombre de solutions : 0.`)}, {modele: c > 0 ? "deux solutions" : "une ou aucune", rare: 0});
   }
   function eqVivier() {
     const v = {"eq-carre": [], "eq-etape": [], "eq-coef": [], "eq-combien": []};
@@ -26038,8 +26038,8 @@
     // (Lot « les cas du brevet », 30/12/2026 : 𝑥² = 169 ; et combien de
     // solutions — 𝑥² = 7, 𝑥² = 0, 𝑥² = −4.)
     v["eq-carre"].push(eqCalcul("eq-carre", 13));
-    [5, 6, 7, 10, 11, 13, 14, 15, 17, 19, 21, 23, 30].forEach(c => v["eq-combien"].push(eqCombien(c)));
-    [0, -1, -4, -5, -9, -16, -25].forEach(c => v["eq-combien"].push(eqCombien(c)));
+    [5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 30, 32, 35, 40, 45, 50].forEach(c => v["eq-combien"].push(eqCombien(c)));
+    [0, -1, -3, -4, -5, -6, -7, -8, -9, -10, -12, -15, -16, -20, -25, -30, -36, -49, -64, -81, -100].forEach(c => v["eq-combien"].push(eqCombien(c)));
     // (« 𝑥² = n² » n'a que onze calculs : ils restent tous.)
     return t3bVivier(v);
   }
@@ -31696,10 +31696,10 @@
   // qui suit, le nombre qui précède.
   function lxMots(L, quoi, paire) {
     const base = TRIGO_DE_CASE.indexOf(`${L}/2`);
-    const T = {triple: ["Le triple de", lxCode(L, "3"), "3 × 5 = 15", "le triple, c’est 3 fois"], moitie: ["La moitié de", base, "5 ÷ 2 = 2,5", "la moitié, c’est ÷ 2 :"], suit: ["Le nombre qui suit", base + 1, "5 + 1 = 6", "le nombre qui suit, c’est 1 de plus :"], precede: ["Le nombre qui précède", base + 2, "5 − 1 = 4", "le nombre qui précède, c’est 1 de moins :"]}[quoi];
+    const T = {triple: ["Le triple de", lxCode(L, "3"), "3 × 5 = 15", "le triple, c’est 3 fois"], moitie: ["La moitié de", base, "5 ÷ 2 = 2,5", "la moitié, c’est ÷ 2"], suit: ["Le nombre qui suit", base + 1, "5 + 1 = 6", "le nombre qui suit, c’est 1 de plus"], precede: ["Le nombre qui précède", base + 2, "5 − 1 = 4", "le nombre qui précède, c’est 1 de moins"]}[quoi];
     const ecrit = `${T[0]} ${L}`, lu = trigoLu(T[1]);
     const blocs = [...(quoi === "triple" ? [mcTuiles(L, [3], true)] : []), bL([mT(`Avec ${L} = 5 : ${T[2]}.`)], "controle-moyen"), bL([mT(`${ecrit} = `), mcK(quoi === "moitie" ? `${L} ÷ 2` : lu, 0)], "bleu")];
-    return mcCalcul("L5", 1, "lx-mots", `${ecrit} = ${CASE}`, T[1], {lettre: L, image: t3bPile(blocs), avec: T[2], phrase: fr(`Regarde : ${T[3]} ${lu}.`), etapes: [], consigne: `Avec ${L} = 5 : ${T[2]}`},
+    return mcCalcul("L5", 1, "lx-mots", `${ecrit} = ${CASE}`, T[1], {lettre: L, image: t3bPile(blocs), avec: T[2], phrase: fr(`Regarde : ${T[3]}. ${ecrit} = ${lu}.`), etapes: [], consigne: `Avec ${L} = 5 : ${T[2]}`},
       {modele: quoi === "triple" ? "le double" : "une opération", rare: 0, paire}, {choix: Object.freeze([lxCode(L, "2"), lxCode(L, "3"), lxCode(L, "c"), base, base + 1, base + 2])});
   }
   function lxVivier() {
@@ -44686,6 +44686,8 @@
       const entree = args.map(a => (typeof a === "string" || estSimple(a) ? remettreEnX(a, trouvee) : a));
       // (`exclure`, les textes de la série : aussi tels qu'écrits — « 𝑛 × 𝑛 » de L5-1.)
       if (fonction.name === "ecrisTire" && args[1] && args[1].exclure) entree[1] = Object.assign({}, entree[1], {exclure: [...args[1].exclure, ...entree[1].exclure]});
+      // (L'exemple de L5-1 : « Le double de 𝑎 » déjà vu n'écarte pas « Le double de 𝑥 ».)
+      if (fonction.name === "exempleAvant" && args[0] && args[0].module === "L5" && args[0].niveau === 1 && args[1] && args[1].exclure) entree[1] = Object.assign({}, entree[1], {exclure: args[1].exclure});
       const sortie = fonction.apply(this, entree);
       if (tire && fonction.name === "ecrisTire") {
         // (Les étapes et les dessins de J'écris prennent la lettre de leur calcul.)

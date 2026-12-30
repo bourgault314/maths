@@ -104,6 +104,8 @@ test("lot 7d : les bornes (rapport de Codex du 14/11)", () => {
     // (Lot 3e-A : 9⁵ ÷ 9⁵ = 9^□, le cas rare de « Multiplier et diviser des puissances ».)
     if (`${m.id}-${n.n}` === "X7-3") { assert.ok(CORE.genererSerie("X7-3", {graine: 4}).every(c => c.reponse !== 0 || c.forme === "q-zero"), "X7-3"); return; }
     if (`${m.id}-${n.n}` === "R2-1") { assert.ok(CORE.genererSerie("R2-1", {graine: 4}).every(c => c.reponse !== 0 || c.forme === "r-opposes"), "R2-1"); return; }
+    // (Lot « les cas du brevet » : « 𝑥² = −4 ; nombre de solutions : 0 ».)
+    if (`${m.id}-${n.n}` === "E1-5") { assert.ok(CORE.genererSerie("E1-5", {graine: 4}).every(c => c.reponse !== 0 || c.forme === "eq-combien"), "E1-5"); return; }
     // (Lot « la seconde » : +25 % puis −20 % → 0 %, la sorte « on revient au départ » de « Deux évolutions ».)
     if (`${m.id}-${n.n}` === "P6-1") { assert.ok(CORE.genererSerie("P6-1", {graine: 4}).every(c => c.reponse !== 0 || c.forme === "evo-zero"), "P6-1"); return; }
     // (Lot « la seconde complète » : det(u⃗, v⃗) = 0, la sorte « un déterminant nul » de « Vecteurs : somme, × k, déterminant ».)
