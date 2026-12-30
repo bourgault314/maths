@@ -148,12 +148,14 @@ test('l\'essai n\'annonce pas un succès si le site tombe pendant ce temps', asy
   const { essayer } = await import('../_serveur/outils/depot/deposer.mjs');
   const disque = new Map();
   let panne = false;
+  let coupures = 2;
   const sftp = {
     lire: (l) => new Map(l.map((c) => [c, disque.get(c) ?? null])),
     ecrire(f) { for (const [c, b] of f) disque.set(c, Buffer.from(b)); },
     retirer(l) { for (const c of l) disque.delete(c); },
   };
   const site = createServer((q, r) => {
+    if (q.url === '/essai-depot.txt' && coupures-- > 0) return q.socket.destroy(); // vu le 30/12 : une connexion qui ne passe pas
     const f = disque.get(q.url.slice(1));
     r.statusCode = f ? 200 : ['/config.php', '/VERSION'].includes(q.url) ? 403 : panne ? 500 : 200;
     r.end(f || 'ok');
@@ -165,6 +167,9 @@ test('l\'essai n\'annonce pas un succès si le site tombe pendant ce temps', asy
     assert.equal(disque.size, 0);
     panne = true;
     await assert.rejects(essayer(sftp, adresse), /répond mal/);
+    assert.equal(disque.size, 0);
+    coupures = 9;
+    await assert.rejects(essayer(sftp, adresse), /pas de réponse de 127\.0\.0\.1/);
     assert.equal(disque.size, 0);
   } finally { site.close(); }
 });
