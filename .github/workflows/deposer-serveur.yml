@@ -75,7 +75,7 @@ jobs:
           SIGNE: ${{ needs.preparer.outputs.signe }}
           GH_TOKEN: ${{ github.token }}
           DEPOT_HOTE: ftp.cluster121.hosting.ovh.net
-          DEPOT_RACINE: www/suivi
+          DEPOT_RACINE: suivi
           DEPOT_SITE: https://suivi.mathsgo.re
           DEPOT_UTILISATEUR: ${{ secrets.OVH_UTILISATEUR }}
           DEPOT_SECRET: ${{ secrets.OVH_MOT_DE_PASSE }}
