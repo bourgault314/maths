@@ -39345,7 +39345,7 @@
     // vivier garde sa variété.)
     // (Six pour « Sommes jusqu'à 7 », « jusqu'à 9 » : chaque fait a sa somme
     // et ses trous sous la main, aucun ne manque à la fin.)
-    for (let tour = 0; tour < 60 && (tour < (SOMMES_ET_TROUS.has(cleNiveau) ? 6 : misAPart.length ? 3 : 2) || manque()); tour += 1) {
+    for (let tour = 0; tour < 60 && (tour < (SOMMES_ET_TROUS.has(cleNiveau) || cleNiveau === "L5-1" /* 𝑎 × 𝑎, 𝑛 × 𝑛 ou 𝑦 × 𝑦 : toujours un de tiré, sans reprendre le 𝑥 × 𝑥 de la leçon */ ? 6 : misAPart.length ? 3 : 2) || manque()); tour += 1) {
       trouve.niveau.composer(rng, 40, []).forEach(calcul => {
         if (textes.has(calcul.texte)) return;
         textes.add(calcul.texte);
