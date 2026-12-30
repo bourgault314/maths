@@ -117,9 +117,10 @@ test('si le site répond mal après l\'envoi, les anciens fichiers reviennent', 
 
 test('seule la marque posée par GitHub pour cette pull request compte', async () => {
   const { estMarque } = await import('../_serveur/outils/depot/deposer.mjs');
-  const m = { context: 'serveur-ovh/depot', description: 'Déposé par la pull request 12', creator: { login: 'github-actions[bot]' } };
+  const m = { context: 'serveur-ovh/depot', description: 'Pull request 12 : dépôt commencé', creator: { login: 'github-actions[bot]' } };
   assert.equal(estMarque(m, '12'), true);
   assert.equal(estMarque(m, '1'), false);
+  assert.equal(estMarque({ ...m, description: 'Pull request 12 : en ligne' }, '12'), true);
   assert.equal(estMarque({ ...m, creator: { login: 'quelqu-un' } }, '12'), false);
 });
 
@@ -133,4 +134,37 @@ test('le mot de passe n\'est donné qu\'au travail qui attend l\'accord, et le p
   assert.match(w, /cancel-in-progress: false/);
   assert.match(w, /on:\n  workflow_dispatch:/);
   assert.ok(!/pull_request|push:|schedule/.test(w.split('\non:')[1].split('\npermissions')[0]));
+});
+
+test('la marque se cherche sur tous les commits de la branche, et « success » vient après le dépôt', async () => {
+  const code = lire('_serveur/outils/depot/deposer.mjs');
+  assert.match(code, /rev-list', `\$\{base\}\.\.\$\{sha\}`\)/); // tous les commits, pas seulement ceux qui touchent VERSION
+  const pose = [...code.matchAll(/marquer\(etat\.tete\.sha, env\.NUMERO, '(\w+)'/g)].map((x) => x[1]);
+  assert.deepEqual(pose, ['pending', 'failure', 'success', 'failure']);
+});
+
+test('l\'essai n\'annonce pas un succès si le site tombe pendant ce temps', async () => {
+  process.env.DEPOT_ATTENTE = '1';
+  const { essayer } = await import('../_serveur/outils/depot/deposer.mjs');
+  const disque = new Map();
+  let panne = false;
+  const sftp = {
+    lire: (l) => new Map(l.map((c) => [c, disque.get(c) ?? null])),
+    ecrire(f) { for (const [c, b] of f) disque.set(c, Buffer.from(b)); },
+    retirer(l) { for (const c of l) disque.delete(c); },
+  };
+  const site = createServer((q, r) => {
+    const f = disque.get(q.url.slice(1));
+    r.statusCode = f ? 200 : ['/config.php', '/VERSION'].includes(q.url) ? 403 : panne ? 500 : 200;
+    r.end(f || 'ok');
+  });
+  await new Promise((f) => site.listen(0, '127.0.0.1', f));
+  const adresse = `http://127.0.0.1:${site.address().port}`;
+  try {
+    await essayer(sftp, adresse);
+    assert.equal(disque.size, 0);
+    panne = true;
+    await assert.rejects(essayer(sftp, adresse), /répond mal/);
+    assert.equal(disque.size, 0);
+  } finally { site.close(); }
 });

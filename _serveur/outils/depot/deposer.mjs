@@ -59,10 +59,13 @@ async function github(chemin, envoi) {
   return r.json();
 }
 
-// La marque posée sur un commit au moment où son dépôt commence.
+// La marque posée sur le commit déposé : « pending » avant le premier envoi,
+// puis « success » ou « failure ». Quel que soit son état, elle dit que ce lot
+// a pu se trouver en ligne à cause de cette pull request.
 const CONTEXTE = 'serveur-ovh/depot';
-const phrase = (numero) => `Déposé par la pull request ${numero}`;
-export const estMarque = (m, numero) => m.context === CONTEXTE && m.description === phrase(numero)
+const phrase = (numero, dit) => `Pull request ${numero} : ${dit}`;
+const marquer = (sha, numero, state, dit) => github(`statuses/${sha}`, { state, context: CONTEXTE, description: phrase(numero, dit) });
+export const estMarque = (m, numero) => m.context === CONTEXTE && String(m.description).startsWith(phrase(numero, ''))
   && m.creator?.login === 'github-actions[bot]';
 
 // Rend { main, tete, connus } après tous les contrôles qui ne demandent pas le serveur.
@@ -87,7 +90,7 @@ async function controler(action, numero) {
   // un commit dans son historique ne suffit pas : il peut venir de la branche
   // d'une autre appli.
   const connus = [main, tete];
-  for (const s of texte('rev-list', `${base}..${sha}`, '--', `${PUBLIC}/VERSION`).split('\n').filter(Boolean)) {
+  for (const s of texte('rev-list', `${base}..${sha}`).split('\n').filter(Boolean)) {
     const marques = await github(`commits/${s}/statuses?per_page=100`);
     if (!marques.some((m) => estMarque(m, numero))) continue;
     const m = manifesteDe(s);
@@ -200,6 +203,8 @@ export async function essayer(sftp, adresse) {
   } finally { sftp.retirer([nom]); }
   if (vu !== mot.toString()) throw new Error('le petit fichier est arrivé, mais le site ne le montre pas');
   if (sftp.lire([nom]).get(nom)) throw new Error('le petit fichier n\'a pas pu être enlevé');
+  const defauts = await verifierSite(adresse);
+  if (defauts.length) throw new Error(`après l'essai, le site répond mal (${defauts.join(' ; ')})`);
 }
 
 async function principal(etape) {
@@ -233,13 +238,23 @@ async function principal(etape) {
       dire('Essai réussi : le petit fichier est arrivé, le site l\'a montré, puis il a été enlevé.');
       return;
     }
-    const { plan, fait } = await appliquer(sftp, etat, env.DEPOT_SITE, {
-      ecrire: action !== 'lire',
-      siteEnPanne: action === 'revenir',
-      avantBascule: action === 'deposer'
-        ? () => github(`statuses/${etat.tete.sha}`, { state: 'success', context: CONTEXTE, description: phrase(env.NUMERO) })
-        : undefined,
-    });
+    let marque = false;
+    let resultat;
+    try {
+      resultat = await appliquer(sftp, etat, env.DEPOT_SITE, {
+        ecrire: action !== 'lire',
+        siteEnPanne: action === 'revenir',
+        avantBascule: action === 'deposer'
+          ? async () => { await marquer(etat.tete.sha, env.NUMERO, 'pending', 'dépôt commencé'); marque = true; }
+          : undefined,
+      });
+    } catch (e) {
+      if (marque) await marquer(etat.tete.sha, env.NUMERO, 'failure', 'dépôt raté, voir le journal').catch(() => dire('(La marque « raté » n\'a pas pu être posée sur le commit.)'));
+      throw e;
+    }
+    const { plan, fait } = resultat;
+    if (action === 'deposer') await marquer(etat.tete.sha, env.NUMERO, 'success', 'en ligne').catch(() => dire('(Le dépôt est fait, mais sa marque n\'a pas pu être posée sur le commit.)'));
+    if (action === 'revenir') await marquer(etat.tete.sha, env.NUMERO, 'failure', 'retiré, main est en ligne').catch(() => dire('(Le dépôt est fait, mais sa marque n\'a pas pu être posée sur le commit.)'));
     dire(fait
       ? `Fait : ${plan.envoyer.length} fichier(s) envoyé(s), ${plan.retirer.length} enlevé(s), serveur relu et site vérifié. Lot en ligne : « ${etat.cible.lot} ».`
       : `Le serveur porte exactement « ${etat.cible.lot} » (${etat.cible.fichiers.size} fichiers). Rien n'a été écrit.`);
