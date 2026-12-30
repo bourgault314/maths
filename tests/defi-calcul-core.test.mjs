@@ -1269,9 +1269,10 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
     const sortes = CORE.sortesDe(`${fiche.id}-${niveau.n}`);
     // (Lot 3e-A : « Multiplier et diviser des puissances », quatre sortes et
     // son cas rare, « le résultat 0 », une sorte à part — cinq.)
+    // (Lot « les cas du brevet » : P3-1, « avec 1 % » est une sorte à part.)
     // (Lot « heures et durées » : les deux étoiles par cœur n'ont que leurs faits, en deux sortes : une durée, dans une durée.)
     if (["H1-1", "H1-8"].includes(`${fiche.id}-${niveau.n}`)) { assert.equal(sortes.length, 2); return; }
-    assert.ok(sortes.length >= 2 && sortes.length <= (["X7-3", "E1-4", "N2-2", "X1-3", "L2-5"].includes(`${fiche.id}-${niveau.n}`) ? 5 : 4), `${fiche.id}-${niveau.n} : ${sortes.length} sortes`);
+    assert.ok(sortes.length >= 2 && sortes.length <= (["X7-3", "E1-4", "N2-2", "X1-3", "L2-5", "P3-1"].includes(`${fiche.id}-${niveau.n}`) ? 5 : 4), `${fiche.id}-${niveau.n} : ${sortes.length} sortes`);
     assert.ok(sortes.every(sorte => sorte.nom), `${fiche.id}-${niveau.n} : chaque sorte a un nom`);
   });
   // (Lot 3e-A : plus aucun module réservé — le contrôle « un module pas construit n’a pas de test » est retiré.)
@@ -1300,7 +1301,8 @@ test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile
       vivier.forEach(c => assert.ok(!niveau.apprends.textes.includes(c.texte), `${cle} : ${c.texte} est un calcul de J'apprends`));
       const tete = serie.slice(0, serie.fenetre);
       // (9, ou moins quand le plus dur du niveau est atteint avant : on y reste.)
-      assert.ok((serie.fenetre >= 5 || serie.fenetre === serie.length) && serie.fenetre <= 9, `${cle} : ${serie.fenetre} calculs du plus facile au plus dur`);
+      // (Lot « les cas du brevet » : C2-4 a sept écritures — 4 calculs de la leçon, puis un de chacune des six autres.)
+      assert.ok((serie.fenetre >= 5 || serie.fenetre === serie.length) && serie.fenetre <= (cle === "C2-4" ? 10 : 9), `${cle} : ${serie.fenetre} calculs du plus facile au plus dur`);
       if (serie.fenetre < 9) {
         const formesTete = new Set(tete.map(c => c.forme));
         formesTete.forEach(forme => {

@@ -6137,6 +6137,16 @@
     .replace(/^à la (centaine|dizaine)/, "À la $1").replace(/^au dixième/, "Au dixième").replace(/^commun(?= de )/, "Le plus grand diviseur commun");
   // (Les espaces d'une factorisation gardée serrée.)
   const espacer = (texte, etoile) => (etoile === "L2-9" && !/[ \u00a0]/.test(texte) ? texte.replace(/([^(=+−×])([+−×=])/gu, "$1 $2 ").replace(/([^(\s])□/gu, "$1 □") : texte);
+  // Lot « les cas du brevet » (30/12/2026) : les deux tables sont presque
+  // pleines. Quatre écritures neuves se gardent avec les mots qui y sont
+  // déjà ; elles se relisent telles que l'élève les a vues.
+  const ECRITURES_DU_BREVET = Object.freeze([
+    [/ ?[ \u00a0]; nombre de solutions([ \u00a0]): □$/, "\u00a0; total : □", /^E1-5$/, /[ \u00a0]; total : □$/, "\u00a0; nombre de solutions\u00a0: □"],
+    [/^Le triple de (\S+) = □$/u, "Le double de $1 plus $1 = □", /^L5-1$/, /^Le double de (\S+) plus \1 = □$/u, "Le triple de $1 = □"],
+    [/^Le nombre qui suit (\S+) = □$/u, "$1 plus 1 = □", /^L5-1$/, /^(\S+) plus 1 = □$/u, "Le nombre qui suit $1 = □"],
+    [/^Le nombre qui précède (\S+) = □$/u, "la différence de $1 et 1 = □", /^L5-1$/, /^la différence de (\S+) et 1 = □$/u, "Le nombre qui précède $1 = □"]]);
+  const enCourt = texte => ECRITURES_DU_BREVET.reduce((t, [long, court]) => t.replace(long, court), texte);
+  const enLong = (texte, etoile) => ECRITURES_DU_BREVET.reduce((t, [, , ou, court, long]) => (ou.test(etoile) ? t.replace(court, long) : t), texte);
   const LETTRE = /[A-Za-zÀ-ÖØ-öø-ÿœŒ’']/;
 
   // Un petit problème (« Choisir l'opération ») : son énoncé est trop long
@@ -6265,7 +6275,7 @@
     const jour = dateOuNull(aujourdhui);
     if (!jour) return null;
     if (!Number.isInteger(minute) || minute < 0 || minute > MINUTE_MAX) return null;
-    texte = pourJournal(texte);
+    texte = enCourt(pourJournal(texte));
     // (Lot « la seconde » : une formule, « U = R × I ; U = 12, I = 3 ; R =
     // □ », est souvent trop longue — elle se garde sans la formule, « U =
     // 12, I = 3 ; R = □ ».)
@@ -6432,8 +6442,11 @@
     }
     // (Lot « les étoiles qui manquent » : « 𝑥 + 𝑥 = □ » — le code, 6 et
     // plus, se lit 𝑥, 2𝑥, 3𝑥, 4𝑥, 𝑥², 𝑥³, comme CORE.trigoLu.)
-    if (/^(?=[^=]*[𝑥𝑎𝑦𝑛])(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " ")) && /^\d+$/.test(reponse)) {
+    if (/^(?=[^=]*[𝑥𝑎𝑦𝑛])(?:(?:L[ea] (?:double|carré|triple|moitié) de|Le nombre qui (?:suit|précède)) [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " ")) && /^\d+$/.test(reponse)) {
       const n = Number(reponse) - 6;
+      // (Lot « les cas du brevet » : après « + » et « − », la moitié, le
+      // suivant, le précédent.)
+      if (n >= 26) { const q = ["𝑥", "𝑎", "𝑦", "𝑛"][Math.floor((n - 26) / 3)]; return q ? [`${q}/2`, `${q} + 1`, `${q} − 1`][(n - 26) % 3] : reponse; }
       const l = ["𝑥", "𝑎", "𝑦", "𝑛"][Math.floor(n / 6)];
       return n >= 0 && l ? [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`][n % 6] : reponse;
     }
@@ -6460,7 +6473,8 @@
   }
   function ratesDe(brut) {
     return rangeesDe(brut).reverse().map(r => {
-      const garde = duJournal(ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee))), `${CODES[Math.floor(r[RATES.etoile] / 100)]}-${r[RATES.etoile] % 100}`);
+      const etoileLue = `${CODES[Math.floor(r[RATES.etoile] / 100)]}-${r[RATES.etoile] % 100}`;
+      const garde = enLong(duJournal(ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee))), etoileLue), etoileLue);
       const texte = /^P\d+;/.test(garde) ? duNoyau("problemeEntier", garde) || "" : /^H\d+;/.test(garde) ? duNoyau("dureeEntiere", garde) || "" : espacer(garde, `${CODES[Math.floor(r[RATES.etoile] / 100)]}-${r[RATES.etoile] % 100}`);
       return {
         module: CODES[Math.floor(r[RATES.etoile] / 100)],
@@ -7354,7 +7368,7 @@
     resumeSuivi,
     mesurer,
     // Lot V3 : les calculs ratés.
-    MORCEAUX, MORCEAUX_2, ECHAPPE,
+    MORCEAUX, MORCEAUX_2, ECHAPPE, enCourt,
     RATES,
     ACTIVITES,
     enMorceaux,

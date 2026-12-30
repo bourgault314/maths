@@ -708,10 +708,13 @@ function etoilesQuiManquent(c) {
   const cases = valeursDesCases(c).map(v => Q.of(v));
   let m;
   if (c.module === "L5" && c.niveau === 1) {
-    const code = Number(c.reponse) - 6, lettre = LETTRES_L5[Math.floor(code / 6)];
+    // (Lot « les cas du brevet » : 24 codes, un signe, puis trois cartes de
+    // plus par lettre : la moitié, le suivant, le précédent.)
+    const code = Number(c.reponse) - 6, neuf = code >= 26, lettre = LETTRES_L5[neuf ? Math.floor((code - 26) / 3) : Math.floor(code / 6)];
     if (code < 0 || !lettre || !brut.includes(lettre)) return {ok: false, detail: `la carte ${c.reponse}`};
-    const s = ascii(brut.split(lettre).join("𝑥")).replace(/^Le double de x/, "2*x").replace(/^Le carré de x/, "x^2");
-    const carte = ["x", "2*x", "3*x", "4*x", "x^2", "x^3"][code % 6];
+    const s = ascii(brut.split(lettre).join("𝑥")).replace(/^Le double de x/, "2*x").replace(/^Le carré de x/, "x^2")
+      .replace(/^Le triple de x/, "3*x").replace(/^La moitié de x/, "x/2").replace(/^Le nombre qui suit x/, "x+1").replace(/^Le nombre qui précède x/, "x-1");
+    const carte = neuf ? ["x/2", "x+1", "x-1"][(code - 26) % 3] : ["x", "2*x", "3*x", "4*x", "x^2", "x^3"][code % 6];
     if (!(m = s.match(/^(.*) = □$/))) return {ok: false, detail: "écriture non lue"};
     return {ok: [2, 3, 5, 7].every(x => evaluer(m[1], Q.of(x)).eq(evaluer(carte, Q.of(x)))), detail: carte};
   }
@@ -877,6 +880,11 @@ function verifier(c) {
     const [x1, x2] = cases.map(v => Q.of(v));
     const ok = cases.length === 2 && !x1.eq(x2) && [x1, x2].every(xv => evaluer(g, xv).eq(evaluer(d, xv)));
     return {ok, detail: `x = ${x1} ou x = ${x2}`};
+  }
+  // (Lot « les cas du brevet » : « x² = −4 ; nombre de solutions : □ ».)
+  if ((m = s.match(/^x\^\(?2\)? = \(?(-?\d+)\)? ; nombre de solutions : □$/))) {
+    const n = Number(m[1]) > 0 ? 2 : Number(m[1]) === 0 ? 1 : 0;
+    return {ok: cases.length === 1 && Number(cases[0]) === n, detail: `${n} solution(s)`};
   }
   // Une équation : « 4x = 7 ; x = □/□ ».
   if ((m = s.match(/^(.*) ; x = (.*)$/))) {

@@ -287,7 +287,7 @@
     "X4-2": {phrase: "× 10ⁿ : chaque chiffre glisse de n rangs vers la gauche.", lignes: ["3,2 × 10³ = 3 200", "1 200 = 1,2 × 10³"]},
     "X3-1": {phrase: "√81, c’est le nombre positif qui, multiplié par lui-même, donne 81.", lignes: ["√81 = 9 car 9 × 9 = 81", petit("Ce n’est pas la moitié.")]},
     "X3-2": {phrase: "Je cherche les deux carrés qui se suivent autour du nombre.", lignes: ["25 < 30 < 36", "5 < √30 < 6"]},
-    "P3-1": {phrase: "10 %, c’est diviser par 10 ; 5 %, la moitié de 10 %.", lignes: ["15 % de 30 = 3 + 1,5 = 4,5"]},
+    "P3-1": {phrase: "10 %, c’est diviser par 10 ; 5 %, la moitié de 10 %.", lignes: ["15 % de 30 = 3 + 1,5 = 4,5", petit("Avec 1 % : 1 % de 300 = 3."), "12 % de 300 = 12 × 3 = 36"]},
     "P3-2": {phrase: "Je compte combien de cases de 10 % il faut.", lignes: []},
     "P4-1": {phrase: "Une hausse, je l’ajoute à 100 % ; une baisse, je l’enlève.", lignes: ["100 % + 15 % = 115 % → × 1,15", "× 1,3 = 130 % → hausse de 30 %"]},
     "P4-2": {phrase: "J’ajoute le pourcentage, ou je multiplie d’un coup.", lignes: ["60 × 1,25 = 75"]},
@@ -334,7 +334,7 @@
     // (dessinSeul : la ligne sous le dessin redit la phrase, le cours la laisse.)
     "E4-3": {phrase: "Je divise par un nombre négatif : le sens change.", dessinSeul: true, lignes: [petit("Par un nombre positif, il ne change pas :"), "5𝑥 ⩾ 35 : 𝑥 ⩾ 7"]},
     "E1-6": {phrase: "Un produit est nul quand un de ses facteurs est nul.", lignes: ["(𝑥 + 5)(𝑥 − 2) = 0 : 𝑥 = −5 ou 𝑥 = 2"]},
-    "E1-5": {phrase: "Deux nombres ont le même carré : 𝑥² = a donne 𝑥 = √a ou 𝑥 = −√a.", lignes: ["𝑥² = 49 : 𝑥 = 7 ou 𝑥 = −7", petit("Pourquoi deux ? Je factorise :"), "𝑥² − 49 = (𝑥 − 7)(𝑥 + 7) = 0"]},
+    "E1-5": {phrase: "Deux nombres ont le même carré : 𝑥² = a donne 𝑥 = √a ou 𝑥 = −√a.", lignes: ["𝑥² = 49 : 𝑥 = 7 ou 𝑥 = −7", "𝑥² = −4 : aucune solution", petit("Pourquoi deux ? Je factorise :"), "𝑥² − 49 = (𝑥 − 7)(𝑥 + 7) = 0"]},
     "L1-4": {phrase: "Je remplace 𝑥 par le nombre, entre parenthèses.", lignes: ["(−3)² − (−3) = 9 + 3 = 12", "(−2)³ = (−2) × (−2) × (−2) = −8"]},
     "L2-9": {phrase: "Je cherche le facteur commun : le tableau à l’envers.", lignes: [petit("Un − devant une parenthèse change le signe de chaque terme."), "−(3𝑥 + 8) = −3𝑥 − 8"]},
     "L2-7": {phrase: "Un produit dans chaque case, puis les 𝑥 ensemble.", lignes: ["(𝑥 + 2)(𝑥 + 5) = 𝑥² + 7𝑥 + 10", "(𝑥 − 6)(𝑥 + 2) = 𝑥² − 4𝑥 − 12"]},

@@ -2805,6 +2805,11 @@ const AJUSTER = {
   "E4-3": (t, p) => { const m = t.match(/^(−?)(\d+)[𝑥𝑎𝑦𝑛]/u); return m ? `Je divise par ${m[1]}${m[2]}, un nombre ${m[1] ? "négatif : le sens change" : "positif : le sens ne change pas"}.` : p; },
   "L5-1": (t, p) => { const l = (/[𝑥𝑎𝑦𝑛]/u.exec(t) || ["𝑥"])[0];
     if (/double/.test(t)) return "Le double, c’est 2 fois.";
+    // (Lot « les cas du brevet », 30/12/2026.)
+    if (/triple/.test(t)) return "Le triple, c’est 3 fois.";
+    if (/moitié/.test(t)) return "La moitié, c’est divisé par 2.";
+    if (/suit/.test(t)) return "Le nombre qui suit, c’est 1 de plus.";
+    if (/précède/.test(t)) return "Le nombre qui précède, c’est 1 de moins.";
     if (/carré/.test(t)) return "Le carré, c’est le nombre multiplié par lui-même.";
     if (/^\d ×|× \d/.test(t)) return `${t.includes("1 ×") ? 1 : 2} fois ${l}.`;
     if (t.includes("×")) return `Je compte les facteurs ${l}.`;
@@ -2838,7 +2843,8 @@ const AJUSTER = {
   "C2-1": (t, p) => /[×÷]/.test(t) ? "Que des × et des ÷ : je calcule de gauche à droite." : p,
   "C2-2": t => `Le × passe avant le ${/ − /.test(t) ? "−" : "+"} : d’abord le produit.`,
   "C2-3": t => `Le ÷ passe avant le ${/ − /.test(t) ? "−" : "+"} : d’abord la division.`,
-  "C2-4": t => `D’abord la parenthèse, puis le ${t.includes("÷") ? "÷" : "×"}.`,
+  "C2-4": t => { const reste = / ([+−]) \d+ = |^\d+ ([+−]) \d+ ×/.exec(t.replace(/\([^)]*\)/g, "()"));
+    return `D’abord la parenthèse, puis le ${t.includes("÷") ? "÷" : "×"}${reste ? `, puis le ${reste[1] || reste[2]}` : ""}.`; },
   "C3-1": (t, p) => /[×÷]/.test(t) ? "Je calcule d’abord le côté complet." : /^□ −/.test(t) ? "Je cherche le tout." : p,
   "C3-2": (t, p) => t.includes("+") ? sommeEgale(t) : p,
   "C3-3": (t, p) => t.includes("+") ? sommeEgale(t) : p,
@@ -3254,8 +3260,8 @@ const PAR_ONGLET = {
   }]],
   "P1-4": [["Carré", t => { let n = lu(t, "#/# = □ %"); if (n) return `100 petits carrés, c’est 100 %. J’en colorie ${n[0] !== "1" ? H.qt(v(n[0]), v(n[1])) : n[1] === "2" ? "la moitié" : `un ${H.fs(v(n[1]))}`}.`; n = lu(t, "# % = #/□"); return n && `100 petits carrés, c’est 100 %. J’en colorie ${n[0]}.`; }]],
   "P2-2": [["Barre", t => { const n = lu(t, "# % de # = □"); return n && `1 %, c’est 1 part quand je partage en 100.${n[0] === "1" ? "" : ` J’en prends ${n[0]}.`}`; }]],
-  "P3-1": [["Barre", t => { const n = lu(t, "# % de # = □"), p = n && v(n[0]); return !p || [25, 50, 75].includes(p) ? null : p % 10 === 0 ? `Combien de fois 10 % pour faire ${p} % ?` : p % 10 === 5 && p > 10 ? `${p} %, c’est ${p - 5} % et encore 5 %.` : null; }]],
-  "P3-2": [["Barre", t => { const n = lu(t, "# = □ % de #", "# = □/100 × #"), p = n && arr(100 * v(n[0]) / v(n[1])); return !p || [25, 50, 75].includes(p) ? null : p % 10 === 0 ? `Combien de fois 10 % pour arriver à ${n[0]} ?` : p % 10 === 5 && p > 10 ? `Combien de fois 10 % sans dépasser ${n[0]} ? Et le reste ?` : null; }]],
+  "P3-1": [["Barre", t => { const n = lu(t, "# % de # = □"), p = n && v(n[0]); return !p || [25, 50, 75].includes(p) ? null : p % 5 ? `D’abord 1 % de ${n[1]}. Puis j’en prends ${p}.` : p % 10 === 0 ? `Combien de fois 10 % pour faire ${p} % ?` : p % 10 === 5 && p > 10 ? `${p} %, c’est ${p - 5} % et encore 5 %.` : null; }]],
+  "P3-2": [["Flèches", t => { const n = lu(t, "# = □ % de #"); return n && `J’écris ${n[0]}/${n[1]}. Je cherche la même fraction sur 100.`; }], ["Barre", t => { const n = lu(t, "# = □ % de #", "# = □/100 × #"), p = n && arr(100 * v(n[0]) / v(n[1])); return !p || [25, 50, 75].includes(p) ? null : p % 10 === 0 ? `Combien de fois 10 % pour arriver à ${n[0]} ?` : p % 10 === 5 && p > 10 ? `Combien de fois 10 % sans dépasser ${n[0]} ? Et le reste ?` : null; }]],
   "P3-3": [["Flèches", t => { const n = lu(t, "#/# = #/□", "#/# = □/#"); return n && H.pgcd(v(n[0]), v(n[1])) > 1 ? `Je simplifie d’abord ${n[0]}/${n[1]}.` : null; }]],
   "P4-1": [["Barre", t => { let n = lu(t, "Hausse de # % : × □"); if (n) return `Je garde les 100 % du départ, et j’ajoute ${n[0]} %.`; n = lu(t, "Baisse de # % : × □"); if (n) return `Des 100 % du départ, j’enlève ${n[0]} %.`; n = lu(t, "× # : hausse de □ %", "× # : baisse de □ %"); return n && `× ${n[0]}, c’est ${fmt(v(n[0]) * 100)} %. Au départ, c’était 100 %.`; }]],
   "P7-1": [["Droites", t => {

@@ -241,7 +241,10 @@ test("deuxième relecture Codex — faire repasser nomme le passage ; le verrou 
     const a = attendu(c);
     assert.ok(typeof a === "string" && a.length > 0 && a.length <= 40, `${x.cle} : « ${a} »`);
     if (/□\/□/.test(c.texte) && !c.cases) { fractions += 1; assert.match(a, /\//, `${x.cle} : ${c.texte} → « ${a} » garde sa fraction`); }
-    assert.doesNotMatch(a, /,\d{5,}/, `${x.cle} : pas de valeur arrondie (« ${a} »)`);
+    // (« 3,1 × 10⁻⁵ = 0,000031 » : l'écriture exacte, pas un arrondi — trois
+    // chiffres utiles au plus. Existait déjà avant le lot « cas du brevet ».)
+    if (/× 10⁻[⁴⁵] = □$/.test(c.texte.replace(/\s/g, " "))) assert.match(a, /^0,0*[1-9]\d{0,2}$/, `${x.cle} : ${c.texte} → « ${a} »`);
+    else assert.doesNotMatch(a, /,\d{5,}/, `${x.cle} : pas de valeur arrondie (« ${a} »)`);
   }
   assert.ok(fractions > 20, `${fractions} réponses en fraction vues`);
   assert.match(PAGE, /const restees = reponsesResteesEvaluation\(passage\.id\);/);
