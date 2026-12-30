@@ -3660,8 +3660,8 @@
         // progression que cette page ne sait pas lire ; elle n'y touche pas.)
         if (verifierPageAncienne()) { renderCarte(); renderRepere(); return; }
         arreterActivite();
-        PARCOURS.effacer(storage(), "");
         try { storage().removeItem(CLE_DERNIERE_ETOILE); } catch (_) { /* rien à retirer */ }
+        PARCOURS.effacer(storage(), "");
         parcours = caseSansCode();
         state.seance = null;
         // (Lot V2b : tout recommence — la carte repart de la première ceinture.)
@@ -7014,8 +7014,8 @@
       // l'écran attend un instant, le résultat non.
       function rangerTentative(serie) {
         if (serie.suivi || serie.perimee || (!MODE_PROF && pagePlusAncienne())) return;
-        verserTempsActif();
         const etoile = etoileDuDepart(serie.module, serie.niveau);
+        verserTempsActif();
         serie.suivi = compterTentative(serie);
         if (!serie.suivi.refuse) parcours = serie.suivi.parcours;
         if (serie.suivi.reussi) noterDerniereEtoile(etoile);
