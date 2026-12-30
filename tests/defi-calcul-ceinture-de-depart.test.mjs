@@ -149,9 +149,10 @@ test("le serveur : un choix de 1 à 11, le CP d'abord ; l'élève l'emporte sur 
   assert.equal(lu.faux, 5);
 });
 
-test("la page de l'élève donne le départ partout où « Continuer » se décide ; le visiteur sans code n'est pas touché", () => {
+test("la page de l'élève donne le départ partout où « Continuer » se décide ; le visiteur sans code part de sa dernière étoile gagnée (30/12)", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /const departRegle = \(\) => reglagesSeance\(\)\.depart \|\| 1;/);
+  assert.match(page, /const departRegle = \(\) => \(visiteurSansCode\(\) \? departDuVisiteur\(\) : reglagesSeance\(\)\.depart \|\| 1\);/);
+  assert.match(page, /const visiteurSansCode = \(\) => !MODE_PROF && !codeSuivi && !essaiActif;/);
   assert.match(page, /const optionsCarte = .*depart: departRegle\(\)/);
   assert.match(page, /const optionsDeBilan = .*depart: departRegle\(\)/);
   assert.match(page, /terminerCalculsDuJour\(.*depart: departRegle\(\)/);

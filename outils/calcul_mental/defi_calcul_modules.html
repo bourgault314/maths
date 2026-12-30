@@ -741,7 +741,52 @@
       const palierRegle = () => reglagesSeance().palier;
       // Lot « ceinture de départ » : d'où partent « Commencer » et
       // « Continuer » (le professeur le règle ; sans réglage, le CP).
-      const departRegle = () => reglagesSeance().depart || 1;
+      // Sans code (décision de Gwenaël du 19/12/2026, lot « Continuer sans
+      // code ») : la ceinture de la dernière étoile gagnée ; finie, le CP — la
+      // plus petite étoile qui reste. L'élève à code : rien ne change.
+      const visiteurSansCode = () => !MODE_PROF && !codeSuivi && !essaiActif;
+      const departRegle = () => (visiteurSansCode() ? departDuVisiteur() : reglagesSeance().depart || 1);
+      // La dernière étoile gagnée sans code, {cle, jour} : le parcours ne garde
+      // que le JOUR d'un gain, pas l'ordre dans la journée. Sans cette note, ou
+      // si un gain plus récent existe, le jour du parcours décide (le même
+      // jour : la plus haute ceinture). Une étoile qui n'est plus dans le
+      // parcours (historique effacé) ne compte pas.
+      const CLE_DERNIERE_ETOILE = "mathsgo-defi-calcul-derniere-etoile-v1";
+      function departDuVisiteur() {
+        const gagnees = new Map();
+        const restent = new Set();
+        CARTE.modules.forEach(m => m.paliers.forEach((etage, i) => {
+          const ligne = parcours.modules[m.id];
+          if (ligne && ligne.d[i]) gagnees.set(cleDe(m.id, i + 1), {etage, jour: ligne.d[i]});
+          if (!ligne || !ligne.b[i]) restent.add(etage);
+        }));
+        let derniere = null;
+        gagnees.forEach(e => {
+          if (!derniere || e.jour > derniere.jour || (e.jour === derniere.jour && e.etage > derniere.etage)) derniere = e;
+        });
+        if (!derniere) return 1;
+        try {
+          const note = JSON.parse(storage().getItem(CLE_DERNIERE_ETOILE));
+          if (note && gagnees.has(note.cle) && note.jour >= derniere.jour) derniere = gagnees.get(note.cle);
+        } catch (_) { /* pas de note lisible : le jour du parcours décide */ }
+        return restent.has(derniere.etage) ? derniere.etage : 1;
+      }
+      // Avant de ranger un « Je tente » : gagner l'étoile « plus facile » où
+      // « Continuer » l'a envoyé après un raté, ou regagner une étoile perdue,
+      // ne le change pas de ceinture (la note garde l'étoile d'avant).
+      function etoileDuDepart(module, niveau) {
+        if (!visiteurSansCode()) return null;
+        const cle = cleDe(module, niveau);
+        const ligne = parcours.modules[module];
+        const suite = PARCOURS.continuer(parcours, CARTE, Object.assign(optionsSeance(), {sansPaquet: true}));
+        const detour = suite.raison === "plusFacile" && cleDe(suite.module, suite.niveau) === cle;
+        if (!detour && !(ligne && ligne.d[niveau - 1])) return cle;
+        try { return JSON.parse(storage().getItem(CLE_DERNIERE_ETOILE)).cle || null; } catch (_) { return null; }
+      }
+      function noterDerniereEtoile(cle) {
+        if (!cle) return;
+        try { storage().setItem(CLE_DERNIERE_ETOILE, JSON.stringify({cle, jour: jourCourant()})); } catch (_) { /* stockage plein ou refusé */ }
+      }
       // Le code et le jour de la dernière lecture des réglages au serveur (lot
       // « finir la séance »).
       let reglagesLus = "";
@@ -797,7 +842,7 @@
       }
       // Les options de la séance pour le moteur : le jour, et les réglages.
       function optionsSeance(aujourdhui = jourCourant()) {
-        return Object.assign({aujourdhui}, reglagesSeance());
+        return Object.assign({aujourdhui}, reglagesSeance(), {depart: departRegle()});
       }
       // Correctif K1 : la SOURCE de cet onglet (un nombre tiré une fois,
       // gardé dans l'onglet) — ce que la séance ouverte a fait est gardé par
@@ -3615,6 +3660,7 @@
         // progression que cette page ne sait pas lire ; elle n'y touche pas.)
         if (verifierPageAncienne()) { renderCarte(); renderRepere(); return; }
         arreterActivite();
+        try { storage().removeItem(CLE_DERNIERE_ETOILE); } catch (_) { /* rien à retirer */ }
         PARCOURS.effacer(storage(), "");
         parcours = caseSansCode();
         state.seance = null;
@@ -6968,9 +7014,11 @@
       // l'écran attend un instant, le résultat non.
       function rangerTentative(serie) {
         if (serie.suivi || serie.perimee || (!MODE_PROF && pagePlusAncienne())) return;
+        const etoile = etoileDuDepart(serie.module, serie.niveau);
         verserTempsActif();
         serie.suivi = compterTentative(serie);
         if (!serie.suivi.refuse) parcours = serie.suivi.parcours;
+        if (serie.suivi.reussi) noterDerniereEtoile(etoile);
         if (serie.suivi.refuse !== "fermee" || MODE_PROF) noterTypesDeTentative(serie);
         sauverParcours();
       }

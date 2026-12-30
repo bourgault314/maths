@@ -33,7 +33,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   // (Lot 4e-A1 : en mode professeur, le plus haut étage — la 4e cachée ; sans code, le défaut.)
   assert.match(page, /function reglagesSeance\(\) \{\s*if \(MODE_PROF\) return Object\.assign\(\{\}, PARCOURS\.reglagesParDefaut\(\), \{palier: PARCOURS\.SEUILS\.seance\.etagesMax\}\);\s*if \(!codeSuivi\) return PARCOURS\.reglagesParDefaut\(\);\s*return reglagesDeLEleve;/,
     "10 minutes ; tout en mode professeur, le défaut sans code");
-  assert.match(page, /function optionsSeance\(aujourdhui = jourCourant\(\)\) \{\s*return Object\.assign\(\{aujourdhui\}, reglagesSeance\(\)\);/);
+  assert.match(page, /function optionsSeance\(aujourdhui = jourCourant\(\)\) \{\s*return Object\.assign\(\{aujourdhui\}, reglagesSeance\(\), \{depart: departRegle\(\)\}\);/);
   // Le palier aussi là où la séance avance (les étapes jouées). (Lot K1 :
   // « Mon module » et `competenceCourante` sont partis.)
   // (Correctif K1, 26/11 : avec la source de l'onglet, pour le temps réuni de deux appareils.)
