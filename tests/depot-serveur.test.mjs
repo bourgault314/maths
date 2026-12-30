@@ -82,7 +82,7 @@ test('si le site répond mal après l\'envoi, les anciens fichiers reviennent', 
   disque.set('VERSION', Buffer.from(ancien.texte));
   const sftp = {
     lire: (l) => new Map(l.map((c) => [c, disque.get(c) ?? null])),
-    ecrire(f, avant) { avant?.(); for (const [c, b] of f) disque.set(c, Buffer.from(b)); },
+    ecrire(f, { retirer = [], avantBascule } = {}) { avantBascule?.(); for (const c of retirer) disque.delete(c); for (const [c, b] of f) disque.set(c, Buffer.from(b)); },
     retirer(l) { for (const c of l) disque.delete(c); },
   };
   let casse = true;
@@ -99,11 +99,28 @@ test('si le site répond mal après l\'envoi, les anciens fichiers reviennent', 
     await assert.rejects(appliquer(sftp, { cible: vrai, connus: [ancien, vrai] }, adresse), /anciens fichiers ont été remis/);
     assert.equal(disque.get('index.php').toString(), 'ancien');
     assert.equal(disque.get('VERSION').toString(), ancien.texte);
+    // Le site est en panne et les fichiers sont les bons : jamais « Fait ».
+    disque.set('index.php', Buffer.from('autre'));
+    const autre = { ...vrai, texte: vrai.texte, fichiers: new Map(vrai.fichiers).set('index.php', sha256('autre')) };
+    disque.set('VERSION', Buffer.from(vrai.texte));
+    await assert.rejects(appliquer(sftp, { cible: autre, connus: [autre] }, adresse), /répond mal/);
+    // « revenir » répare un site en panne ; « deposer » refuse d'y toucher.
+    await assert.rejects(appliquer(sftp, { cible: ancien, connus: [ancien, autre] }, adresse), /Rien n'a été touché/);
     casse = false;
+    disque.set('index.php', Buffer.from('ancien'));
+    disque.set('VERSION', Buffer.from(ancien.texte));
     const r = await appliquer(sftp, { cible: vrai, connus: [ancien, vrai] }, adresse);
     assert.deepEqual([r.fait, r.plan.envoyer], [true, ['index.php']]);
     assert.equal(disque.get('VERSION').toString(), vrai.texte);
   } finally { process.chdir(ou); site.close(); }
+});
+
+test('seule la marque posée par GitHub pour cette pull request compte', async () => {
+  const { estMarque } = await import('../_serveur/outils/depot/deposer.mjs');
+  const m = { context: 'serveur-ovh/depot', description: 'Déposé par la pull request 12', creator: { login: 'github-actions[bot]' } };
+  assert.equal(estMarque(m, '12'), true);
+  assert.equal(estMarque(m, '1'), false);
+  assert.equal(estMarque({ ...m, creator: { login: 'quelqu-un' } }, '12'), false);
 });
 
 test('le mot de passe n\'est donné qu\'au travail qui attend l\'accord, et le programme vient de main', () => {

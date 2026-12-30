@@ -40,7 +40,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: { contents: read, pull-requests: read, checks: read }
+    permissions: { contents: read, pull-requests: read, checks: read, statuses: read }
     outputs:
       signe: ${{ steps.plan.outputs.signe }}
     steps:
@@ -59,10 +59,11 @@ jobs:
     needs: preparer
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     # L'accord de Gwenaël se donne ici ; le mot de passe n'existe qu'après.
     environment: serveur-ovh
-    permissions: { contents: read, pull-requests: read, checks: read }
+    # statuses : la marque « déposé par la pull request N » sur le commit envoyé.
+    permissions: { contents: read, pull-requests: read, checks: read, statuses: write }
     steps:
       - name: Récupérer main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -29,7 +29,7 @@ export class Sftp {
   // Une suite de commandes, une connexion. S'arrête à la première erreur, sauf
   // pour les lignes qui commencent par « - ».
   jouer(commandes) {
-    if (!commandes.length) return;
+    if (!commandes.length) return '';
     const r = spawnSync('sftp', [
       '-oLogLevel=ERROR', '-P', String(this.port),
       '-oBatchMode=no', '-oNumberOfPasswordPrompts=1',
@@ -40,7 +40,7 @@ export class Sftp {
     ], {
       input: commandes.join('\n') + '\n',
       encoding: 'utf8',
-      timeout: 10 * 60 * 1000,
+      timeout: 5 * 60 * 1000,
       env: {
         PATH: process.env.PATH, HOME: this.dossier, DISPLAY: 'depot:0',
         SSH_ASKPASS: this.demande, SSH_ASKPASS_REQUIRE: 'force', DEPOT_MOT_DE_PASSE: this.motDePasse,
@@ -51,20 +51,50 @@ export class Sftp {
       const dit = (r.stderr || '').trim().split('\n').slice(-3).join(' / ');
       throw new Error(`SFTP a échoué (code ${r.status}) : ${dit}`);
     }
+    return r.stdout;
   }
 
-  // chemin -> contenu (Buffer), ou null si le fichier n'existe pas.
+  // Les noms présents dans des dossiers qui existent : dossier -> Set de noms.
+  // Un dossier illisible est une erreur, jamais un dossier vide.
+  lister(dossiers) {
+    const dit = this.jouer(dossiers.map((d) => `ls -1a ${this.distant(d)}`));
+    const blocs = dit.split(/^sftp> .*$/m).slice(1);
+    if (blocs.length < dossiers.length) throw new Error('liste d\'un dossier illisible');
+    return new Map(dossiers.map((d, i) => {
+      const noms = new Set(blocs[i].split('\n').map((l) => posix.basename(l.trim())).filter(Boolean));
+      if (!noms.has('..')) throw new Error(`liste du dossier « ${d} » incomplète`);
+      return [d, noms];
+    }));
+  }
+
+  // Un fichier qu'on n'a pas pu lire est-il vraiment absent ? On regarde les
+  // noms, dossier par dossier. S'il est là, c'est une panne de lecture : arrêt.
+  confirmerAbsents(chemins) {
+    let encore = chemins.map((c) => ({ c, morceaux: c.split('/') }));
+    for (let n = 0; encore.length; n++) {
+      const parent = (e) => e.morceaux.slice(0, n).join('/') || '.';
+      const listes = this.lister([...new Set(encore.map(parent))]);
+      encore = encore.filter((e) => listes.get(parent(e)).has(e.morceaux[n]));
+      const la = encore.find((e) => n === e.morceaux.length - 1);
+      if (la) throw new Error(`${la.c} existe en ligne mais n'a pas pu être lu`);
+    }
+  }
+
+  // chemin -> contenu (Buffer), ou null si le fichier n'existe pas (confirmé).
   lire(chemins) {
     const locaux = chemins.map((c) => [c, this.local()]);
     this.jouer(locaux.map(([c, l]) => `-get ${this.distant(c)} "${l}"`));
-    return new Map(locaux.map(([c, l]) => [c, existsSync(l) ? readFileSync(l) : null]));
+    const lus = new Map(locaux.map(([c, l]) => [c, existsSync(l) ? readFileSync(l) : null]));
+    this.confirmerAbsents(chemins.filter((c) => !lus.get(c)));
+    return lus;
   }
 
   // `fichiers` : [chemin, contenu]. Tout monte d'abord sous un nom provisoire
   // en « .tmp » (refusé par .htaccess), puis est relu ; ensuite seulement, les
   // noms changent, dans l'ordre donné : un fichier en ligne n'est jamais à
-  // moitié écrit.
-  ecrire(fichiers, verifier) {
+  // moitié écrit. Les fichiers à `retirer` partent juste avant le dernier
+  // changement de nom, celui de VERSION : VERSION n'annonce un lot que complet.
+  ecrire(fichiers, { retirer = [], avantBascule } = {}) {
     const provisoire = (c) => posix.join(posix.dirname(c), `.depot-${posix.basename(c)}.tmp`);
     const dossiers = new Set();
     for (const [c] of fichiers) {
@@ -77,18 +107,20 @@ export class Sftp {
       writeFileSync(l, contenu, { mode: 0o644 });
       monter.push(`put "${l}" ${this.distant(provisoire(c))}`, `chmod 644 ${this.distant(provisoire(c))}`);
     }
-    const nettoyer = () => { try { this.jouer(fichiers.map(([c]) => `-rm ${this.distant(provisoire(c))}`)); } catch { /* au mieux */ } };
     try {
       this.jouer(monter);
       const relus = this.lire(fichiers.map(([c]) => provisoire(c)));
       for (const [c, contenu] of fichiers) {
         if (!relus.get(provisoire(c))?.equals(Buffer.from(contenu))) throw new Error(`${c} est mal arrivé`);
       }
-      verifier?.();
-    } catch (e) { nettoyer(); throw e; }
-    try {
-      this.jouer(fichiers.map(([c]) => `rename ${this.distant(provisoire(c))} ${this.distant(c)}`));
-    } catch (e) { e.enCours = true; nettoyer(); throw e; }
+      avantBascule?.();
+      const bascule = fichiers.map(([c]) => `rename ${this.distant(provisoire(c))} ${this.distant(c)}`);
+      bascule.splice(-1, 0, ...retirer.map((c) => `rm ${this.distant(c)}`));
+      this.jouer(bascule);
+    } catch (e) {
+      try { this.jouer(fichiers.map(([c]) => `-rm ${this.distant(provisoire(c))}`)); } catch { /* au mieux */ }
+      throw e;
+    }
   }
 
   retirer(chemins) { this.jouer(chemins.map((c) => `rm ${this.distant(c)}`)); }

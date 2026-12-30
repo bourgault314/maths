@@ -18,6 +18,9 @@ import { Sftp } from './sftp.mjs';
 const PUBLIC = '_serveur/public';
 const COCHES = ['verifications', 'serveur (SQLite)', 'serveur (MySQL)'];
 const env = process.env;
+// Retiré tout de suite de l'environnement : aucun programme lancé d'ici (git) ne le reçoit.
+const motDePasse = env.DEPOT_SECRET;
+delete env.DEPOT_SECRET;
 const git = (...a) => execFileSync('git', a, { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 const texte = (...a) => git(...a).toString('utf8').trim();
 const contenu = (sha, chemin) => git('show', `${sha}:${PUBLIC}/${chemin}`);
@@ -47,13 +50,20 @@ export function verifierContenus(m, chemins) {
   });
 }
 
-async function github(chemin) {
+async function github(chemin, envoi) {
   const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/${chemin}`, {
+    ...(envoi && { method: 'POST', body: JSON.stringify(envoi) }),
     headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json' },
   });
   if (!r.ok) throw new Error(`GitHub a répondu ${r.status} pour ${chemin}`);
   return r.json();
 }
+
+// La marque posée sur un commit au moment où son dépôt commence.
+const CONTEXTE = 'serveur-ovh/depot';
+const phrase = (numero) => `Déposé par la pull request ${numero}`;
+export const estMarque = (m, numero) => m.context === CONTEXTE && m.description === phrase(numero)
+  && m.creator?.login === 'github-actions[bot]';
 
 // Rend { main, tete, connus } après tous les contrôles qui ne demandent pas le serveur.
 async function controler(action, numero) {
@@ -72,10 +82,16 @@ async function controler(action, numero) {
   const arbre = (s) => texte('rev-parse', `${s}:${PUBLIC}`);
   const tete = manifesteDe(sha);
 
-  // Les états du serveur que cette pull request a connus (un lot redéposé après correction).
+  // Ce qu'on a le droit de trouver en ligne : main, cette version, et celles que
+  // CETTE pull request a déjà déposées (un lot redéposé après correction). Avoir
+  // un commit dans son historique ne suffit pas : il peut venir de la branche
+  // d'une autre appli.
   const connus = [main, tete];
   for (const s of texte('rev-list', `${base}..${sha}`, '--', `${PUBLIC}/VERSION`).split('\n').filter(Boolean)) {
-    try { const m = manifesteDe(s); if (!connus.some((k) => k.texte === m.texte)) connus.push(m); } catch { /* état intermédiaire incomplet : jamais accepté en ligne */ }
+    const marques = await github(`commits/${s}/statuses?per_page=100`);
+    if (!marques.some((m) => estMarque(m, numero))) continue;
+    const m = manifesteDe(s);
+    if (!connus.some((k) => k.texte === m.texte)) connus.push(m);
   }
   if (action === 'revenir') return { main, tete, connus, cible: main };
 
@@ -119,41 +135,56 @@ function lireServeur(sftp, manifestes) {
   return { contenus, enLigne, versionEnLigne: version.toString('utf8') };
 }
 
-export async function appliquer(sftp, { cible, connus }, adresse, { ecrire = true } = {}) {
+// `ecrire: false` compare seulement. `siteEnPanne: true` (revenir) accepte de
+// travailler sur un site qui répond déjà mal : c'est justement pour le réparer.
+export async function appliquer(sftp, { cible, connus }, adresse, { ecrire = true, siteEnPanne = false, avantBascule } = {}) {
   const avant = await verifierSite(adresse);
   const lu = lireServeur(sftp, [...connus, cible]);
   const plan = planifier({ cible, connus, ...lu });
-  if (!ecrire || (!plan.envoyer.length && !plan.retirer.length && !plan.version)) return { plan, avant, fait: false };
-  if (avant.length) throw new Error(`le site ne répond déjà pas bien (${avant.join(' ; ')}). Rien n'a été touché.`);
+  const rien = !ecrire || (!plan.envoyer.length && !plan.retirer.length && !plan.version);
+  if (avant.length && (rien || !siteEnPanne)) throw new Error(`le site répond mal (${avant.join(' ; ')}). Rien n'a été touché.`);
+  if (rien) return { plan, fait: false };
 
   const fichiers = [...verifierContenus(cible, plan.envoyer), ['VERSION', Buffer.from(cible.texte)]];
   const touches = [...fichiers.map(([c]) => c), ...plan.retirer];
+  await avantBascule?.();
   let entame = false;
   try {
-    sftp.ecrire(fichiers, () => { entame = true; });
-    if (plan.retirer.length) sftp.retirer(plan.retirer);
-    const apres = lireServeur(sftp, [...connus, cible]);
-    const reste = planifier({ cible, connus, ...apres });
+    sftp.ecrire(fichiers, { retirer: plan.retirer, avantBascule: () => { entame = true; } });
+    const reste = planifier({ cible, connus, ...lireServeur(sftp, [...connus, cible]) });
     if (reste.envoyer.length || reste.retirer.length || reste.version) throw new Error('après l\'envoi, le serveur n\'a pas les bons fichiers');
     const defauts = await verifierSite(adresse);
-    if (defauts.length) throw new Error(`après l'envoi, le site répond mal (${defauts.join(' ; ')})`);
+    if (defauts.length) {
+      const e = new Error(`après l'envoi, le site répond mal (${defauts.join(' ; ')})`);
+      // Le site était déjà en panne : remettre les fichiers d'avant n'aiderait pas.
+      if (avant.length) e.garder = true;
+      throw e;
+    }
   } catch (e) {
     if (!entame) throw new Error(`${e.message}. Aucun fichier en ligne n'a changé.`);
-    try {
-      const anciens = touches.filter((c) => lu.contenus.get(c)).map((c) => [c, lu.contenus.get(c)]);
-      sftp.ecrire(anciens);
-      const nouveaux = touches.filter((c) => !lu.contenus.get(c));
-      const encore = sftp.lire(nouveaux);
-      const aRetirer = nouveaux.filter((c) => encore.get(c));
-      if (aRetirer.length) sftp.retirer(aRetirer);
-      const remis = lireServeur(sftp, [...connus, cible]);
-      if (touches.some((c) => (remis.enLigne.get(c) ?? null) !== (lu.enLigne.get(c) ?? null))) throw new Error('les anciens fichiers ne sont pas tous revenus');
-    } catch (e2) {
-      throw new Error(`${e.message}. ATTENTION, le retour en arrière a échoué aussi (${e2.message}) : relance avec « revenir », ou redépose les fichiers de main à la main.`);
+    if (e.garder) throw new Error(`${e.message}. Les fichiers de main sont bien en ligne : la panne vient d'ailleurs.`);
+    let echec;
+    for (let essai = 0; essai < 3; essai++) {
+      if (essai) await new Promise((f) => setTimeout(f, 5 * Number(env.DEPOT_ATTENTE ?? 4000)));
+      try { remettre(sftp, touches, lu.contenus); echec = null; break; } catch (e2) { echec = e2; }
     }
+    if (echec) throw new Error(`${e.message}. ATTENTION, le retour en arrière a échoué aussi (${echec.message}) : relance avec « revenir », ou redépose les fichiers de main à la main.`);
     throw new Error(`${e.message}. Les anciens fichiers ont été remis.`);
   }
-  return { plan, avant, fait: true };
+  return { plan, fait: true };
+}
+
+// Remet chaque fichier touché dans l'état lu avant le dépôt, VERSION en dernier.
+function remettre(sftp, touches, contenus) {
+  const nouveaux = touches.filter((c) => !contenus.get(c));
+  const la = sftp.lire(nouveaux);
+  const anciens = touches.filter((c) => contenus.get(c) && c !== 'VERSION').map((c) => [c, contenus.get(c)]);
+  sftp.ecrire([...anciens, ['VERSION', contenus.get('VERSION')]], { retirer: nouveaux.filter((c) => la.get(c)) });
+  const remis = sftp.lire(touches);
+  for (const c of touches) {
+    const [a, b] = [contenus.get(c), remis.get(c)];
+    if (a ? !b?.equals(a) : b) throw new Error(`${c} n'est pas revenu`);
+  }
 }
 
 export async function essayer(sftp, adresse) {
@@ -180,10 +211,10 @@ async function principal(etape) {
   if (etape === 'preparer') {
     dire(`## ${{ lire: 'Lire le serveur (rien n\'est écrit)', essai: 'Essai avec un petit fichier, enlevé ensuite', deposer: `Déposer la pull request ${env.NUMERO}`, revenir: 'Remettre la version de main' }[action]}`);
     if (action === 'deposer' || action === 'revenir') {
-      const autre = action === 'deposer' ? etat.main : etat.tete;
-      const change = cheminsALire([etat.cible, autre]).filter((c) => etat.cible.fichiers.get(c) !== autre.fichiers.get(c));
+      const autres = etat.connus.filter((m) => m !== etat.cible);
+      const change = cheminsALire(etat.connus).filter((c) => autres.some((m) => m.fichiers.get(c) !== etat.cible.fichiers.get(c)));
       dire(`Lot « ${etat.cible.lot} », ${change.length} fichier(s) et VERSION :`);
-      for (const c of change) dire(`- ${c}${etat.cible.fichiers.has(c) ? (autre.fichiers.has(c) ? '' : ' (nouveau)') : ' (enlevé)'}`);
+      for (const c of change) dire(`- ${c}${etat.cible.fichiers.has(c) ? (autres.every((m) => m.fichiers.has(c)) ? '' : ' (nouveau)') : ' (enlevé)'}`);
     }
     dire('\nRien ne part avant l\'accord de Gwenaël.');
     if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `signe=${signe}\n`);
@@ -192,7 +223,7 @@ async function principal(etape) {
 
   if (signe !== env.SIGNE) throw new Error('main ou la pull request a changé depuis la demande d\'accord : relance. Rien n\'a été touché.');
   const sftp = new Sftp({
-    hote: env.DEPOT_HOTE, utilisateur: env.DEPOT_UTILISATEUR, motDePasse: env.DEPOT_SECRET,
+    hote: env.DEPOT_HOTE, utilisateur: env.DEPOT_UTILISATEUR, motDePasse,
     racine: env.DEPOT_RACINE, empreintes: fileURLToPath(new URL('./serveur-connu.txt', import.meta.url)),
   });
   try {
@@ -202,8 +233,13 @@ async function principal(etape) {
       dire('Essai réussi : le petit fichier est arrivé, le site l\'a montré, puis il a été enlevé.');
       return;
     }
-    const { plan, avant, fait } = await appliquer(sftp, etat, env.DEPOT_SITE, { ecrire: action !== 'lire' });
-    if (action === 'lire' && avant.length) throw new Error(`le site répond mal : ${avant.join(' ; ')}`);
+    const { plan, fait } = await appliquer(sftp, etat, env.DEPOT_SITE, {
+      ecrire: action !== 'lire',
+      siteEnPanne: action === 'revenir',
+      avantBascule: action === 'deposer'
+        ? () => github(`statuses/${etat.tete.sha}`, { state: 'success', context: CONTEXTE, description: phrase(env.NUMERO) })
+        : undefined,
+    });
     dire(fait
       ? `Fait : ${plan.envoyer.length} fichier(s) envoyé(s), ${plan.retirer.length} enlevé(s), serveur relu et site vérifié. Lot en ligne : « ${etat.cible.lot} ».`
       : `Le serveur porte exactement « ${etat.cible.lot} » (${etat.cible.fichiers.size} fichiers). Rien n'a été écrit.`);
