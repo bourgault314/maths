@@ -145,9 +145,10 @@ function phpPresent() {
     m.prenomPerdue = perdue || null;
     if (perdue) m.fichePerdue = await fiche(perdue);
     // La bulle d'une case « à voir en classe » de Noé.
+    // (Le premier bouton est « Toutes les ceintures » : n = 1, le CP.)
     for (const n of [1, 2, 3, 4, 5, 6]) {
       const trouve = await page.evaluate(n => {
-        const b = [...document.querySelectorAll("#dc-ouest-paliers button")][n - 1]; b && b.click();
+        const b = [...document.querySelectorAll("#dc-ouest-paliers button")][n]; b && b.click();
         return true;
       }, n);
       await page.waitForTimeout(300);
