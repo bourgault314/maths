@@ -126,7 +126,8 @@ test("4. le panneau : « Plus facile » après un « Je tente » raté, avec le 
   assert.ok(panneau.includes("const facile = e.rate ? PARCOURS.plusFacile(parcours, CARTE, id, n, optionsSeance()) : null;"));
   // (Lot V1 : sous « Je tente », le compte de l'étoile.)
   // (Lot V2 : pour une base des tables, « J'apprends » ouvre Défi tables — apprendsDe.)
-  assert.ok(panneau.includes('corps.push(choixPanneau([["Je tente", boutonTente(id, n), "primary", tente], [texteApprends, petitApprends, "secondary", actionApprends]]));'), "les deux, toujours");
+  assert.ok(panneau.includes('const lesDeux = () => grandsBoutons([["Je tente", boutonTente(id, n), "primary", tente, "tente"], [texteApprends, petitApprends, "secondary", actionApprends, "apprends"]]);'), "les deux ensemble");
+  assert.equal((panneau.match(/corps\.push\(lesDeux\(\)\);/g) || []).length, 2, "les deux, toujours");
   assert.ok(panneau.includes('const rangee = choixPanneau([["Revoir", nomCompetence(facile.module, facile.niveau), "secondary", () => ouvrirPlusFacile(facile)]]);'));
   assert.ok(panneau.includes('rangee.classList.add("ck-facile");'));
   assert.ok(!panneau.includes("Tu pourras retenter demain"));
@@ -310,7 +311,7 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261230-1">/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261230-2">/);
   assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261230-1"><\/script>/);
   assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261230-1"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
