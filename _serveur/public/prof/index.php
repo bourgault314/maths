@@ -5024,7 +5024,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = !parLaClasse("soley");
     if (bloc.hidden) return;
     bloc.append(el("legend", "", "Solèy s’ouvre"));
-    [[SOLEY_TOUJOURS, "À tout moment"], [SOLEY_APRES_JOUR, b.liste.includes("soley") ? "Quand le reste est fini" : "Quand les séances cochées sont finies"], [SOLEY_MANUEL_FERME, "Fermé pour l’instant"]].forEach(([valeur, nom]) => {
+    [[SOLEY_TOUJOURS, "À tout moment"], [SOLEY_APRES_JOUR, b.liste.includes("soley") ? "Quand les autres applis cochées sont finies" : "Quand les séances cochées sont finies"], [SOLEY_MANUEL_FERME, "Fermé pour l’instant"]].forEach(([valeur, nom]) => {
       const label = el("label");
       const rond = el("input");
       rond.type = "radio";

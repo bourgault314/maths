@@ -13950,6 +13950,8 @@ verifier("soley — « Recommencer Solèy à zéro » (23/12/2026) : l'époque m
 
 // Ce que l'élève lit sur la tuile de Solèy, selon la séance qui manque.
 const PHRASE_TEST_CALCUL = 'Solèy s’ouvre après ta séance de Défi calcul.';
+// Défi calcul se compte en minutes : le serveur dit celles qui manquent (30/12/2026).
+const PHRASE_TEST_DIX = "Encore 10\u{00A0}minutes de Défi calcul, et Solèy s’ouvre.";
 const PHRASE_TEST_TABLES = 'Solèy s’ouvre après ta séance de Défi tables.';
 const PHRASE_TEST_RESTE_CALCUL = 'Encore ta séance de Défi calcul, et Solèy s’ouvre.';
 const PHRASE_TEST_RESTE_TABLES = 'Encore ta séance de Défi tables, et Solèy s’ouvre.';
@@ -13983,8 +13985,8 @@ verifier("soley-3 — « après une séance de Défi calcul » : fermé sans sé
     egal('{"soley":{"ouverture":1}}', classe_en_base($classeSoley['id'])['reglages'], 'en base');
     seance_calcul((int)$seanceHier['id'], [jour_reunion_plus(-3), jour_reunion_plus(-1)]);
     seance_calcul((int)$seanceDuJour['id'], [jour_reunion_plus(-1), jour_reunion()]);
-    egal(PHRASE_TEST_CALCUL, tuile_soley($sansSeance['code'])['ferme'] ?? null, 'sans séance : la tuile dit ce qui l’ouvre');
-    egal(PHRASE_TEST_CALCUL, tuile_soley($seanceHier['code'])['ferme'] ?? null, 'une séance d’hier : toujours fermé aujourd’hui');
+    egal(PHRASE_TEST_DIX, tuile_soley($sansSeance['code'])['ferme'] ?? null, 'sans séance : la tuile dit ce qui l’ouvre');
+    egal(PHRASE_TEST_DIX, tuile_soley($seanceHier['code'])['ferme'] ?? null, 'une séance d’hier : toujours fermé aujourd’hui');
     egal(false, array_key_exists('ferme', tuile_soley($seanceDuJour['code']) ?? ['ferme' => 1]), 'une séance finie aujourd’hui (jour de La Réunion) : ouvert');
     // Fermé : pas de billet pour Solèy ; les autres applis en ont toujours un.
     $b = appel('/api/eleve.php', ['code' => $sansSeance['code'], 'billet' => true, 'appli' => 'soley']);
@@ -13994,12 +13996,12 @@ verifier("soley-3 — « après une séance de Défi calcul » : fermé sans sé
     vrai(is_string($b['json']['billet'] ?? null), 'un billet pour le reste de l’espace');
     // Un billet tiré autrement (une page ancienne, un autre onglet) n'ouvre pas Solèy fermé.
     $x = echanger($b['json']['billet'], ['appli' => 'soley']);
-    egal([403, 'ferme', PHRASE_TEST_CALCUL], [$x['code'], $x['json']['motif'] ?? null, $x['json']['erreur'] ?? null], 'l’échange est refusé, avec la phrase');
+    egal([403, 'ferme', PHRASE_TEST_DIX], [$x['code'], $x['json']['motif'] ?? null, $x['json']['erreur'] ?? null], 'l’échange est refusé, avec la phrase');
     egal(404, echanger($b['json']['billet'], ['appli' => 'soley'])['code'], 'le billet est consommé');
     // Pas d'écriture : rien ne bouge en base.
     $avant = lire($sansSeance['code'], 'soley')['json'];
     $w = ecrire($sansSeance['code'], json_decode(soley_reference(), true), (int)$avant['revision'], 'soley');
-    egal([403, 'ferme', PHRASE_TEST_CALCUL], [$w['code'], $w['json']['motif'] ?? null, $w['json']['erreur'] ?? null], 'l’écriture est refusée');
+    egal([403, 'ferme', PHRASE_TEST_DIX], [$w['code'], $w['json']['motif'] ?? null, $w['json']['erreur'] ?? null], 'l’écriture est refusée');
     $apres = lire($sansSeance['code'], 'soley');
     egal(200, $apres['code'], 'la lecture reste permise');
     egal($avant, $apres['json'], 'rien n’a été écrit');
@@ -14025,6 +14027,28 @@ verifier("soley-travail — les séances attendues selon le réglage, la phrase 
     egal('Solèy s’ouvre après tes séances de Défi tables, de Défi calcul et de Défi conversions.', soley_fermeture_pour(SOLEY_APRES_JOUR, [$t, $c, $v], [$t, $c, $v]));
     egal(PHRASE_TEST_RESTE_CALCUL, soley_fermeture_pour(SOLEY_APRES_JOUR, [$t, $c], [$c]), 'il en reste une');
     egal(null, soley_fermeture_pour(SOLEY_APRES_JOUR, [$t, $c], []), 'tout est fini');
+    // Les minutes qui manquent (30/12/2026).
+    $n = "\u{00A0}";
+    foreach ([
+        [[$c => 7], "Encore 7{$n}minutes de Défi calcul, et Solèy s’ouvre."],
+        [[$c => 1], "Encore 1{$n}minute de Défi calcul, et Solèy s’ouvre."],
+        [[$t => null, $c => 7], "Solèy s’ouvre après 7{$n}minutes de Défi calcul et ta séance de Défi tables."],
+        [[$t => null, $c => 7, $v => 10], "Solèy s’ouvre après 7{$n}minutes de Défi calcul, 10{$n}minutes de Défi conversions et ta séance de Défi tables."],
+        [[$c => 7, 'splat' => null], "Solèy s’ouvre après 7{$n}minutes de Défi calcul et ta série de SPLAT!."],
+        [[$t => null, $c => 7, $v => 10, 'splat' => null], 'Solèy s’ouvre après tes séances de Défi tables, de Défi calcul, de Défi conversions et de SPLAT!.'],
+        [[$t => null], PHRASE_TEST_TABLES],
+    ] as [$restent, $phrase]) {
+        egal($phrase, soley_fermeture_pour(SOLEY_APRES_JOUR, array_keys($restent), array_keys($restent), $restent));
+        vrai(mb_strlen($phrase) <= 120, 'la page coupe à 120 signes : ' . $phrase);
+    }
+    $jourM = '2026-12-24';
+    $ouvre = fn(string $jour, int $ouverte, int $duree, int $s) => json_decode(json_encode(['seance' => ['jour' => $jour, 'p' => [$ouverte, $duree, 0, 0, 0], 'j' => [0, 0, 0, 0, $s]]]), false);
+    egal([10, 15], [minutes_qui_restent($c, null, $jourM), minutes_qui_restent($c, null, $jourM, 15)], 'jamais ouverte');
+    egal([7, 7, 1, 12], [minutes_qui_restent($c, $ouvre($jourM, 1, 10, 180), $jourM), minutes_qui_restent($c, $ouvre($jourM, 1, 10, 200), $jourM),
+        minutes_qui_restent($c, $ouvre($jourM, 1, 10, 599), $jourM), minutes_qui_restent($c, $ouvre($jourM, 1, 15, 180), $jourM, 10)]);
+    egal([10, 10], [minutes_qui_restent($c, $ouvre('2026-12-23', 1, 10, 300), $jourM), minutes_qui_restent($c, $ouvre($jourM, 0, 10, 300), $jourM)], 'celle d’hier, ou pas ouverte');
+    egal(4, minutes_qui_restent($v, json_decode(json_encode(['seances' => ['1' => [$jourM, 0, 0, 0, 0, 0, 0, 0, 400]]]), false), $jourM));
+    egal([null, null], [minutes_qui_restent($t, null, $jourM), minutes_qui_restent('splat', null, $jourM)], 'pas en minutes');
 });
 
 verifier("travail-du-jour — seance_finie : une séance complète, aujourd'hui, et rien d'autre", function () {
@@ -14098,12 +14122,12 @@ verifier("travail-du-jour — le professeur coche des séances, Solèy les atten
     $r = ecrire_jour($c['id'], ['jour' => ['defi-tables', 'defi-calcul'], 'reglages' => ['soley' => ['ouverture' => SOLEY_APRES_JOUR]]], $jetonS1);
     egal(200, $r['code'], $r['texte']);
     egal(['defi-tables', 'defi-calcul'], $reste($lea)['cles']);
-    egal('Solèy s’ouvre après tes séances de Défi tables et de Défi calcul.', tuile_soley($lea['code'])['ferme'] ?? null);
+    egal("Solèy s’ouvre après 10\u{00A0}minutes de Défi calcul et ta séance de Défi tables.", tuile_soley($lea['code'])['ferme'] ?? null);
     seance_calcul((int)$lea['id'], [jour_reunion_plus(-1)]);
     egal(['defi-tables', 'defi-calcul'], $reste($lea)['cles'], 'la séance d’hier ne compte pas');
     seance_calcul((int)$lea['id'], [jour_reunion()], 'defi-tables');
     egal(['defi-calcul'], $reste($lea)['cles']);
-    egal(PHRASE_TEST_RESTE_CALCUL, tuile_soley($lea['code'])['ferme'] ?? null);
+    egal(PHRASE_TEST_DIX, tuile_soley($lea['code'])['ferme'] ?? null);
     egal(403, ecrire($lea['code'], json_decode(soley_reference(), true), 0, 'soley')['code'], 'fermé : pas d’écriture');
     seance_calcul((int)$lea['id'], [jour_reunion()]);
     egal(['defi-tables', 'defi-calcul'], $reste($lea)['seances'], 'la carte garde les séances finies, cochées');
@@ -14137,7 +14161,7 @@ verifier("soley-travail — sur le serveur : la séance de Défi tables du jour 
     egal(false, array_key_exists('ferme', tuile_soley($seanceDuJour['code'])));
     egal(SOLEY_PHRASE_UNE, tuile_soley($seanceHier['code'])['ferme'] ?? null);
     egal(200, $regler(SOLEY_APRES_DEUX));
-    egal(PHRASE_TEST_RESTE_CALCUL, tuile_soley($sansSeance['code'])['ferme'] ?? null);
+    egal(PHRASE_TEST_DIX, tuile_soley($sansSeance['code'])['ferme'] ?? null);
     egal(PHRASE_TEST_RESTE_TABLES, tuile_soley($seanceDuJour['code'])['ferme'] ?? null);
     seance_calcul((int)$sansSeance['id'], [jour_reunion()]);
     egal(false, array_key_exists('ferme', tuile_soley($sansSeance['code'])), 'les deux finies : ouvert');
@@ -14442,7 +14466,7 @@ verifier("soley-codex2 B6 — minuit à La Réunion, deux fuseaux : la règle au
     egal(200, $w['code'], 'Défi calcul écrit par son API : ' . $w['texte']);
     $w = seance_calcul_par_l_api($aujourdhui['code'], [jour_reunion_plus(-1), jour_reunion()]);
     egal(200, $w['code'], 'Défi calcul écrit par son API (séance du jour) : ' . $w['texte']);
-    egal(PHRASE_TEST_CALCUL, tuile_soley($hier['code'])['ferme'] ?? null, 'séance d’hier, écrite par l’API : fermé');
+    egal(PHRASE_TEST_DIX, tuile_soley($hier['code'])['ferme'] ?? null, 'séance d’hier, écrite par l’API : fermé');
     egal(false, array_key_exists('ferme', tuile_soley($aujourdhui['code']) ?? ['ferme' => 1]), 'séance du jour, écrite par l’API : ouvert');
     $b = appel('/api/eleve.php', ['code' => $aujourdhui['code'], 'billet' => true, 'appli' => 'soley']);
     $e = echanger($b['json']['billet'], ['appli' => 'soley']);

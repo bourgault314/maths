@@ -1240,12 +1240,31 @@ function soley_seances_attendues(int $ouverture, array $duJour): array
 // La règle, sans base : null = ouvert ; sinon la phrase pour l'élève.
 // $attendues : soley_seances_attendues ; $restent : celles qui ne sont pas
 // finies aujourd'hui (seances_qui_restent). Rien à attendre : ouvert.
-function soley_fermeture_pour(int $ouverture, array $attendues, array $restent): ?string
+// $minutes (30/12/2026, un élève avait fini ses « calculs du jour » et croyait
+// sa séance finie) : les minutes qui manquent, par appli (minutes_qui_restent).
+// La phrase les dit ; au-delà de trois séances, elle serait trop longue pour
+// l'icône : seulement les noms.
+function soley_fermeture_pour(int $ouverture, array $attendues, array $restent, array $minutes = []): ?string
 {
     if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
     if ($restent === []) return null;
     if ($ouverture === SOLEY_APRES_UNE) return count($restent) < count($attendues) ? null : SOLEY_PHRASE_UNE;
-    $noms = array_map(fn($cle) => (in_array($cle, ['flash-anzan', 'anzan-fois'], true) ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
+    $minutes = count($restent) > 3 ? [] : array_filter(array_intersect_key($minutes, array_flip($restent)));
+    $de = fn($cle) => (in_array($cle, ['flash-anzan', 'anzan-fois'], true) ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'];
+    if ($minutes !== []) {
+        // « 7 minutes de Défi calcul et ta séance de Défi tables » : le temps d'abord.
+        $morceaux = [];
+        foreach ($restent as $cle) {
+            if (isset($minutes[$cle])) $morceaux[] = $minutes[$cle] . "\u{00A0}minute" . ($minutes[$cle] > 1 ? 's' : '') . ' ' . $de($cle);
+        }
+        foreach ($restent as $cle) {
+            if (!isset($minutes[$cle])) $morceaux[] = (in_array($cle, ['splat', 'flash-anzan', 'anzan-fois'], true) ? 'ta série ' : 'ta séance ') . $de($cle);
+        }
+        if (count($morceaux) === 1) return "Encore $morceaux[0], et Solèy s’ouvre.";
+        $dernier = array_pop($morceaux);
+        return 'Solèy s’ouvre après ' . implode(', ', $morceaux) . " et $dernier.";
+    }
+    $noms = array_map($de, array_values($restent));
     $dernier = array_pop($noms);
     $seances = $noms === [] ? (in_array($dernier, ['de SPLAT!', 'd’Anzan + −', 'd’Anzan × ÷'], true) ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
     return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
@@ -1312,6 +1331,30 @@ function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes
         && is_int($fait[4] ?? null) && $fait[4] >= (($plan[1] ?? null) === 15 ? 15 : 10) * 60;
 }
 
+// Les minutes de travail qui manquent aujourd'hui pour finir la séance d'une
+// appli qui se compte en minutes (Défi calcul, Défi conversions) ; null pour
+// les autres. Les mêmes nombres que seance_finie, arrondis à la minute du
+// dessus. Une séance ouverte garde la durée qu'elle avait à son ouverture.
+function minutes_qui_restent(string $appli, mixed $parcours, string $jour, int $minutes = 10): ?int
+{
+    if ($appli !== 'defi-calcul' && $appli !== 'defi-conversions') return null;
+    $secondes = 0;
+    if (is_object($parcours) && $appli === 'defi-conversions') {
+        $seances = $parcours->seances ?? null;
+        foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
+            if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[8] ?? null)) $secondes += $seance[8];
+        }
+    } elseif (is_object($parcours)) {
+        $ouverte = $parcours->seance ?? null;
+        [$plan, $fait] = is_object($ouverte) && ($ouverte->jour ?? null) === $jour ? [$ouverte->p ?? null, $ouverte->j ?? null] : [null, null];
+        if (is_array($plan) && is_array($fait) && ($plan[0] ?? null) === 1) {
+            $minutes = ($plan[1] ?? null) === 15 ? 15 : 10;
+            $secondes = is_int($fait[4] ?? null) ? $fait[4] : 0;
+        }
+    }
+    return min($minutes, max(1, (int)ceil(($minutes * 60 - $secondes) / 60)));
+}
+
 // Mon boulier compte ses jours depuis le 1er janvier 1970. Une carte : [0] son
 // jour, [1] son rang ce jour-là (la deuxième ne s'ouvre qu'une fois la première
 // finie), [8] à [11] ses quatre cases (0 : à faire). `carnet` : [questions, justes].
@@ -1353,12 +1396,23 @@ function compte_du_jour(object $parcours, string $colonne, string $jour): int
 // (acces_de_l_eleve), pour la durée de sa séance.
 function seances_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour, array $reglages = []): array
 {
+    return array_keys(seances_et_minutes_qui_restent($pdo, $eleveId, $applis, $jour, $reglages));
+}
+
+// Les mêmes, chacune avec ses minutes qui manquent (null : pas en minutes).
+function seances_et_minutes_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour, array $reglages = []): array
+{
     if ($applis === []) return [];
     $requete = $pdo->prepare('SELECT appli, donnees FROM progressions WHERE eleve_id = ? AND appli IN (' . implode(', ', array_fill(0, count($applis), '?')) . ')');
     $requete->execute([$eleveId, ...array_values($applis)]);
     $parcours = $requete->fetchAll(PDO::FETCH_KEY_PAIR);
-    return array_values(array_filter($applis,
-        fn($cle) => !seance_finie($cle, json_decode((string)($parcours[$cle] ?? ''), false), $jour, $reglages[$cle]['minutes'] ?? 10)));
+    $restent = [];
+    foreach ($applis as $cle) {
+        $lu = json_decode((string)($parcours[$cle] ?? ''), false);
+        $minutes = $reglages[$cle]['minutes'] ?? 10;
+        if (!seance_finie($cle, $lu, $jour, $minutes)) $restent[$cle] = minutes_qui_restent($cle, $lu, $jour, $minutes);
+    }
+    return $restent;
 }
 
 // Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu ;
@@ -1447,7 +1501,8 @@ function soley_fermeture(PDO $pdo, int $eleveId, array $classe, array $acces, st
     if (!in_array('soley', $acces['applis'] ?? [], true)) return null;
     $ouverture = soley_ouverture($acces);
     $attendues = soley_seances_attendues($ouverture, seances_du_jour_de_l_eleve($classe, $acces));
-    return soley_fermeture_pour($ouverture, $attendues, seances_qui_restent($pdo, $eleveId, $attendues, $jour, $acces['reglages'] ?? []));
+    $restent = seances_et_minutes_qui_restent($pdo, $eleveId, $attendues, $jour, $acces['reglages'] ?? []);
+    return soley_fermeture_pour($ouverture, $attendues, array_keys($restent), $restent);
 }
 
 // Même question, l'élève lu depuis la base par son identifiant (étape 3,
