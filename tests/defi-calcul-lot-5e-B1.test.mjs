@@ -104,7 +104,7 @@ test("bancs de tirage : tout tombe (sortes et écritures), un 10³ au plus, pas 
   // parenthèse ; le carré, le nombre au carré, en français) dans chaque
   // « Je tente ».
   // (10³ est un cube parmi les autres : il ne vient qu'un « Je tente » sur trois.)
-  const ecritures = {"C2-2": 4, "C2-3": 4, "C2-4": 6, "C5-1": 4, "X1-3": 6} /* (lot « les étoiles qui manquent » : « 3 × 5² − 7 ») */;
+  const ecritures = {"C2-2": 4, "C2-3": 4, "C2-4": 7, "C5-1": 4, "X1-3": 6} /* (lot « les étoiles qui manquent » : « 3 × 5² − 7 ») */;
   Object.entries(ecritures).forEach(([cle, n]) => {
     for (let g = 1; g <= 100; g += 1) {
       const t = tenter(cle, g);
@@ -160,6 +160,14 @@ test("le mauvais ordre donne toujours un autre résultat", () => {
   ["C2-1", "C2-2", "C2-3", "C2-4"].forEach(cle => {
     for (let g = 1; g <= 100; g += 1) tenter(cle, g).forEach(c => {
       const plats = c.lignes[0].jetons.filter(t => t !== "(" && t !== ")");
+      // (Lot « les cas du brevet » : « 5 × (3 − 1) + 7 », quatre nombres —
+      // le même calcul sans ses parenthèses.)
+      if (c.forme === "par-trois") {
+        assert.equal(plats.length, 7, c.texte);
+        const sans = Function(`return ${plats.join(" ").replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/")}`)();
+        assert.ok(Math.abs(sans - c.reponse) > 1e-9, `C2-4 : ${c.texte} — sans les parenthèses : ${sans}`);
+        return;
+      }
       const lire = t => Number(String(t).replace(/[  ]/g, ""));
       const ops = {"+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b};
       const [a, o1, b, o2, d] = plats;

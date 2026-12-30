@@ -8578,7 +8578,7 @@
     const etatUn = !cache ? "" : uneVue ? "trouve" : "cherche";
     // (10 % et 50 %, le rappel de la 6e : la moitié, le dixième — pas de
     // 1 % à écrire.)
-    const avecUn = o.a < 10;
+    const avecUn = o.a < 10 || o.avecUn;
     if (avecUn) {
       s += `<path d="M${gauche + w / 2} ${y2 + 2} L${gauche + w / 2 + 34} ${y2 + 26}" stroke="#143451" stroke-width="2"/>`
         + `<path d="M${gauche + w / 2} ${y2 + 2} l2 9 l6 -6 Z" fill="#143451"/>`

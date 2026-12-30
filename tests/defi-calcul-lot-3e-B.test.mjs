@@ -36,8 +36,8 @@ const NOMS = ["Calculer avec des fractions négatives", "Priorités avec des pui
   "Remplacer la lettre : puissances et négatifs", "Factoriser : facteur commun et opposé", "Développer deux parenthèses",
   "Identités remarquables avec des nombres", "Identités remarquables avec des lettres", "Simplifier un quotient avec 𝑥",
   "Retrouver le taux d’évolution", "Partager selon un ratio"];
-const LONGUEURS = {"F15-3": 8, "C2-5": 8, "E1-4": 9, "E1-5": 6, "E1-6": 6, "L1-4": 6, "L2-9": 6, "L2-7": 8, "C5-2": 6, "L2-8": 8, "L2-10": 6, "P4-4": 6, "P5-1": 6};
-const TOURS = [8, 8, 8, 4, 6, 6, 6, 7, 6, 8, 6, 6, 5];
+const LONGUEURS = {"F15-3": 8, "C2-5": 8, "E1-4": 9, "E1-5": 8, "E1-6": 6, "L1-4": 7, "L2-9": 8, "L2-7": 8, "C5-2": 6, "L2-8": 8, "L2-10": 6, "P4-4": 6, "P5-1": 6};
+const TOURS = [8, 8, 8, 6, 6, 7, 8, 7, 6, 8, 6, 6, 5];
 // (La touche « − » : là où une réponse peut être négative.)
 const SIGNEES = ["F15-3", "C2-5", "E1-4", "E1-5", "E1-6", "L1-4", "L2-9", "L2-7", "L2-8"];
 const fiche = id => CORE.MODULES.find(m => m.id === id);
@@ -98,11 +98,11 @@ test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261226-8`)));
-  assert.match(page, /defi_calcul\.css\?v=20261226-8/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261230-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261230-1/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot anzan-[a-z0-9-]+$|^lot mon-boulier-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:clarte-des-aides|relecture-large|bas-de-l-ecran|aides-dans-l-ordre|etapes-animees|noms-des-etoiles|cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot soley-[a-z0-9-]+$|^lot anzan-[a-z0-9-]+$|^lot mon-boulier-[a-z0-9-]+$|^lot defi-conversions-[a-z0-9-]+$|^lot defi-calcul-lot-(?:cas-du-brevet|clarte-des-aides|relecture-large|bas-de-l-ecran|aides-dans-l-ordre|etapes-animees|noms-des-etoiles|cinq-corrections|incoherences-applis|sans-repetition|ceinture-de-depart|menus-espace-prof|petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {
@@ -122,7 +122,8 @@ test("les textes : le 𝑥 rond, le signe dans la case, aucun « ^chiffre » ; s
     if (cle !== "F15-3") assert.doesNotMatch(c.texte, /\//, c.texte);
     // (Une équation : le « ; » insécable, sur deux lignes à l'écran.)
     if (/ ?; 𝑥 = /u.test(c.texte)) assert.match(c.texte, / ; 𝑥 = /u, c.texte);
-    const m = P.enMorceaux(c.texte);
+    // (Lot « les cas du brevet » : « nombre de solutions » se garde en court.)
+    const m = P.enMorceaux(P.enCourt(c.texte));
     assert.ok(m, `${c.texte} : un mot hors de l'alphabet`);
     // (Le facteur apparent a plus de 39 morceaux : gardé sans son texte
     // dans les calculs ratés — tests/defi-calcul-lot-V3-calculs-rates.)
@@ -151,7 +152,7 @@ const PAUVRES = {
   "L2-7": {"dv-plus": 28},
   "L2-10": {"ql-sans": 10}
 };
-const RARES = {"E1-4": "une solution décimale"};
+const RARES = {"E1-4": "une solution décimale", "L1-4": CORE.sortesTentative("L1-4").find(s => s.rare).nom};
 test("2 000 « Je tente » par étoile : chaque sorte deux fois, chaque modèle, rien de pareil, jamais la même réponse ; le tableau de la notice", () => {
   const lignes = [];
   part(ETOILES).forEach(cle => {
@@ -177,7 +178,7 @@ test("2 000 « Je tente » par étoile : chaque sorte deux fois, chaque modèle,
       // (Règle 4 : jamais 0 en réponse seule ; pas deux 1.)
       assert.ok(t.filter(c => c.reponse === 1 || c.reponse === -1).length <= 1, `${cle} #${g} : deux 1`);
       t.forEach(c => {
-        if (!Array.isArray(c.attendus)) assert.notEqual(c.reponse, 0, `${cle} : ${c.texte}`);
+        if (!Array.isArray(c.attendus)) assert.ok(c.reponse !== 0 || c.forme === "eq-combien" /* (« 𝑥² = −4 ; nombre de solutions : 0 ») */, `${cle} : ${c.texte}`);
         const sorte = sortes.find(s => s.n === CORE.sorteDeTentative(cle, c));
         const k = `${sorte.nom}|${(c.donnees && c.donnees.modele) || "—"}`;
         if (!parModele.has(k)) parModele.set(k, {fois: 0, series: new Set(), exemples: []});
@@ -265,7 +266,9 @@ test("la couverture (COUVERTURE-3e) : les cas de signes dans chaque « Je tente 
     const e14 = tenter("E1-4", g);
     assert.ok(e14.some(c => /−\d*𝑥/u.test(espaces(c.texte).split(" =")[0])), `E1-4 #${g} : coefficient négatif`);
     assert.ok(e14.some(c => c.reponse > 0) && e14.some(c => c.reponse < 0), `E1-4 #${g} : les deux signes`);
-    assert.equal(e14.filter(c => !Number.isInteger(c.reponse)).length, 1, `E1-4 #${g} : une solution décimale`);
+    // (Lot « les cas du brevet » : 6𝑥 + 9 = 8𝑥 − 2 → 5,5 ; et 2,5𝑥 − 10 = 0 → 4, un coefficient décimal.)
+    const dec = e14.filter(c => !Number.isInteger(c.reponse) || /\d,\d+𝑥/u.test(c.texte)).length;
+    assert.ok(dec >= 1 && dec <= 3, `E1-4 #${g} : une solution décimale (${dec})`);
     // 𝑥² = a : une étape avant, avec + b et − b.
     const e15 = tenter("E1-5", g).filter(c => c.forme === "eq-etape").map(c => espaces(c.texte));
     assert.ok(e15.some(t => /𝑥² \+/u.test(t)) && e15.some(t => /𝑥² −/u.test(t)), `E1-5 #${g}`);
@@ -307,9 +310,9 @@ test("la couverture (COUVERTURE-3e) : les cas de signes dans chaque « Je tente 
     assert.ok(carres.some(t => / \+ \d\)²/.test(t)) && carres.some(t => / − \d\)²/.test(t)), `L2-8 #${g} : A`);
     const fact = l28.filter(c => c.forme === "il-fact-carre");
     assert.ok(fact.some(c => reponsesDe(c).every(x => x > 0)) && fact.some(c => reponsesDe(c).every(x => x < 0)), `L2-8 #${g} : D`);
-    const unA = l28.filter(c => /^\(?𝑥|^𝑥²/u.test(espaces(c.texte))).length;
+    const unA = l28.filter(c => /^\(?𝑥|^𝑥²|^\d+ − 𝑥²/u.test(espaces(c.texte))).length;
     assert.ok(unA >= 2 && l28.length - unA >= 2, `L2-8 #${g} : a = 1 (${unA})`);
-    l28.filter(c => c.forme === "il-fact-diff").forEach(c => vu("L2-8", /^𝑥²/u.test(espaces(c.texte)) ? "a² − b², a = 1" : "a² − b², a ≥ 2"));
+    l28.filter(c => c.forme === "il-fact-diff").forEach(c => vu("L2-8", /^𝑥²|^\d+ − 𝑥²/u.test(espaces(c.texte)) ? "a² − b², a = 1" : "a² − b², a ≥ 2"));
     l28.filter(c => c.forme === "il-diff").forEach(c => assert.equal(c.attendus[1], 0, c.texte));
     // Le taux : A 20 et 25 % (hausse), B 20 et 25 % (baisse), C deux autres
     // taux ; un départ de 20 à 400, jamais 100.
@@ -362,7 +365,7 @@ test("les plages de la conception (LE-HASARD)", () => {
     if (Array.isArray(c.attendus)) assert.ok(c.attendus[0] >= 2 && c.attendus[0] <= 9, t);
   });
   // 𝑥² = a : solutions de ±2 à ±12 ; produit nul : de −9 à 9, distinctes.
-  tous("E1-5").forEach(c => assert.ok(c.attendus.every(x => Math.abs(x) >= 3 && Math.abs(x) <= 12) /* (correctifs relecture 3e-B : plus de ±2) */ && c.attendus[0] === -c.attendus[1], c.texte));
+  tous("E1-5").filter(c => c.forme !== "eq-combien" && !/= 169/.test(c.texte)).forEach(c => assert.ok(c.attendus.every(x => Math.abs(x) >= 3 && Math.abs(x) <= 12) /* (correctifs relecture 3e-B : plus de ±2) */ && c.attendus[0] === -c.attendus[1], c.texte));
   tous("E1-6").forEach(c => assert.ok(c.attendus.every(x => Math.abs(x) <= 9) && c.attendus[0] !== c.attendus[1], c.texte));
   // Remplacer la lettre : réponse de −60 à 60, jamais 0.
   tous("L1-4").forEach(c => assert.ok(c.reponse !== 0 && Math.abs(c.reponse) <= 60, c.texte));
@@ -373,7 +376,7 @@ test("la variété : le calcul le plus fréquent, et deux « Je tente » de suit
   // tente » de suite qui partagent plus d'un calcul : rare. Exceptions : les
   // sortes que la conception rend petites, dites dans la notice.)
   const plafonds = {"E1-5": 60 /* (correctifs relecture 3e-B : un carré de moins, 6𝑥² en plus) */, "E1-6": 40, "L1-4": 60, "L2-8": 55, "L2-10": 72};
-  const suites = {"E1-5": 0.12, "L1-4": 0.13, "L2-8": 0.16, "L2-10": 0.17};
+  const suites = {"E1-5": 0.2 /* (lot « les cas du brevet » : 8 calculs au lieu de 6) */, "L1-4": 0.13, "L2-8": 0.16, "L2-10": 0.17};
   ETOILES.forEach(cle => {
     const vus = new Map();
     let partages = 0;

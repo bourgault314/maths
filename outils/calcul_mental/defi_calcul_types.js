@@ -384,9 +384,10 @@
       {n: 2, nom: "Multiplier", axes: ["sorte 2"], exemple: "(−2/5) × (−15/4) = □/□", graine: 2},
       {n: 3, nom: "Diviser", axes: ["sorte 3"], exemple: "−6/5 ÷ (−4/3) = □/□", graine: 1}
     ],
+    // (Lot « les cas du brevet », 30/12/2026 : 2𝑥 + 3 = 8 va avec a𝑥 + b = c.)
     "E1-4": [
-      {n: 1, nom: "a𝑥 = c", axes: ["sorte 0","sorte 3"]},
-      {n: 2, nom: "a𝑥 + b = c", axes: ["sorte 1","sorte 2"], exemple: "20 − 9𝑥 = −70 ; 𝑥 = □", graine: 2},
+      {n: 1, nom: "a𝑥 = c", axes: ["sorte 0","cas d’un coup"]},
+      {n: 2, nom: "a𝑥 + b = c", axes: ["sorte 1","sorte 2","cas avec une étape"], exemple: "20 − 9𝑥 = −70 ; 𝑥 = □", graine: 2},
       {n: 3, nom: "𝑥 des deux côtés", axes: ["sorte 4"], exemple: "𝑥 + 8 = 5𝑥 − 8 ; 𝑥 = □", graine: 1}
     ],
     "E3-1": [
@@ -397,7 +398,25 @@
     "L2-9": [
       {n: 1, nom: "Facteur commun", axes: ["sorte 0"]},
       {n: 2, nom: "L’opposé", axes: ["sorte 2"], exemple: "−(6𝑥 + 2) = □𝑥 □", graine: 1},
-      {n: 3, nom: "Une parenthèse en commun", axes: ["sorte 1"], exemple: "(𝑥 + 4)(𝑥 + 4) + (𝑥 + 4)(𝑥 + 3) = (𝑥 + 4)(□𝑥 □)", graine: 2}
+      {n: 3, nom: "Une parenthèse en commun", axes: ["sorte 1"], exemple: "(𝑥 + 4)(𝑥 + 4) + (𝑥 + 4)(𝑥 + 3) = (𝑥 + 4)(□𝑥 □)", graine: 2},
+      {n: 4, nom: "Tout trouver", axes: ["sorte 3"], exemple: "6𝑥² − 9𝑥 = □𝑥(□𝑥 − □)", graine: 1, phrase: "Je cherche d’abord le plus grand facteur commun."}
+    ],
+    // Lot « les cas du brevet » (30/12/2026, page validée par Gwenaël).
+    "L2-3": [
+      {n: 1, nom: "Compléter", axes: ["sorte 0","sorte 1","sorte 2"]},
+      {n: 2, nom: "Tout trouver", axes: ["sorte 3"], exemple: "15𝑥 + 10 = □(□𝑥 + □)", graine: 1, phrase: "Je cherche d’abord le plus grand facteur commun."}
+    ],
+    "P3-1": [
+      {n: 1, nom: "Avec 10 % et 5 %", axes: ["sorte 0","sorte 1","sorte 2","sorte 3"]},
+      {n: 2, nom: "Avec 1 %", axes: ["sorte 4"], exemple: "12 % de 300 = □", graine: 1, phrase: "Je cherche d’abord 1 %."}
+    ],
+    "P3-2": [
+      {n: 1, nom: "Avec 10 % et 5 %", axes: ["sorte 0","sorte 1","sorte 2"]},
+      {n: 2, nom: "Sur 100", axes: ["sorte 3"], exemple: "13 = □ % de 25", graine: 1, phrase: "J’écris la fraction, puis je la mets sur 100."}
+    ],
+    "E1-5": [
+      {n: 1, nom: "Trouver les solutions", axes: ["sorte 0","sorte 1","sorte 2"]},
+      {n: 2, nom: "Combien de solutions ?", axes: ["sorte 3"], exemple: "𝑥² = 7 ; nombre de solutions : □", graine: 1, phrase: "Deux nombres opposés ont le même carré. Un carré n’est jamais négatif."}
     ],
     "C5-2": [
       {n: 1, nom: "Produit", axes: ["sorte 1"]},

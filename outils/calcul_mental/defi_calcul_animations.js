@@ -92,7 +92,7 @@
     return [
       {image: avec(image, {vrac: true}), phrase: `J’ai ${k * a} tuiles ${X} et ${k * Math.abs(b)} tuiles ${b < 0 ? "−1" : "1"}.`, vus: 0},
       {image: avec(image, {masque: true, donne: false, trouves: []}), phrase: `Je les range en ${k} rangées pareilles.`, vus: 0},
-      {image: avec(image), phrase: `Dans chaque rangée : ${enX(a)} ${suite(b)}.`, vus: 2}
+      {image: avec(image), phrase: `Dans chaque rangée : ${enX(a)} ${suite(b)}.`, vus: image.ligne ? image.ligne.filter(m => typeof m === "object").length : 2}
     ];
   }
 
@@ -850,6 +850,8 @@
           const i = Number(cherche[0][1]);
           return devoile(im, [`Quel terme, multiplié par ${k}, donne ${cases[i]} ?`, calculs[i]], regle((bas, c) => (!bas && c === i + 1 ? 1 : 0)));
         }
+        // (Lot « les cas du brevet » : le facteur, puis la parenthèse.)
+        if (cherche.join() === "k,h0,h1") return devoile(im, [`Quel est le plus grand facteur commun de ${cases.map(t => t.replace(/^−/, "")).join(" et ")} ?`, `C’est ${k} : je l’écris devant.`, ...calculs], regle((bas, c) => (bas ? (c ? 0 : 1) : c ? c + 1 : 0)));
         if (cherche.join() === "k") return devoile(im, [`Quel nombre multiplie à la fois ${haut[0]} et ${haut[1]} ?`, calculs.join(" ")], regle((bas, c) => (bas && !c ? 1 : 0)));
       }
       return null;

@@ -207,6 +207,9 @@ test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nom
       // au plus un par « Je tente » ; une pente ±0,5 vaut toujours 0,5 au signe près — rare aussi ; « AB sur un triplet » rend
       // 5, 10, 13, 15 ou 17 selon les écarts, que le squelette ne voit pas — 5 une fois sur deux.)
       if ((cle === "G1-2" && k.startsWith("vs-nul|")) || (cle === "G1-4" && k.startsWith("pe-demi|")) || (cle === "G1-3" && k.startsWith("ds-triplet|"))) return;
+      // (Lot « les cas du brevet » : « 𝑥² = −4 ; nombre de solutions » fait toujours 0, c'est la règle à savoir ;
+      // les autres calculs de la sorte, « 𝑥² = 7 » et « 𝑥² = 0 », donnent 2 et 1.)
+      if (cle === "E1-5" && /^eq-combien\|.*=−n;/.test(k)) return;
       if (v.textes.size >= 4 && v.reponses.size === 1 && !REGLE_CONSTANTE.has(cle)) constantes.push(`${cle} ${k} → ${[...v.reponses][0]} (${[...v.textes].slice(0, 3).join(" ; ")})`);
     });
   });
@@ -511,7 +514,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261226-8/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261226-8/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261226-8/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261230-1/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261230-1/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261230-1/);
 });
