@@ -1845,6 +1845,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-g-case.essai, .dc-g-case.classe { background: var(--paper); border: 2px solid var(--ink); }
   .dc-g-case.vide { background: var(--gris-pale); }
   button.dc-g-case:hover, button.dc-g-case[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--bleu-vif); }
+  /* « Toutes les ceintures » (30/12/2026, planche validée par Gwenaël) : une
+     barre par ceinture, bleue en cours, verte et ✓ quand elle est finie. */
+  .dc-grille table.dc-toutes { width: 100%; }
+  .dc-toutes th { padding: 6px 4px; border-bottom: 1px solid var(--line); color: var(--blue-dark); font-size: .82rem; text-align: center; white-space: nowrap; }
+  .dc-toutes th.dc-g-nom { text-align: left; }
+  .dc-toutes td { padding: 0 3px; border-bottom: 1px solid var(--line); text-align: center; }
+  .dc-toutes td.dc-g-nom { padding-left: 4px; text-align: left; }
+  .dc-toutes tr > :last-child { padding-left: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .dc-toutes button.dc-barre { display: block; width: 100%; min-width: 50px; min-height: 40px; padding: 5px 3px 2px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: .72rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .dc-toutes button.dc-barre:hover { background: var(--gris-pale); }
+  .dc-barre i { display: block; height: 9px; margin-bottom: 4px; border-radius: 9px; background: #e3eaf1; overflow: hidden; }
+  .dc-barre u { display: block; height: 100%; border-radius: 9px; background: var(--blue); }
+  .dc-toutes button.dc-barre.finie { color: #1a7f37; font-weight: 800; }
+  .dc-barre.finie u { background: #1a7f37; }
   .dc-grille-legende { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: .84rem; color: var(--muted); }
   .dc-grille-legende span { display: inline-flex; align-items: center; gap: 6px; }
   .dc-alerte-ligne { margin: 10px 0 0; font-size: .92rem; color: var(--ink); font-weight: 600; }
@@ -2686,8 +2700,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          et qui a fait moins de 3 séances (pas le lundi : la semaine
          commence). Aucun temps passé. -->
     <details class="carte dc-ouest" id="dc-ouest" hidden>
-      <summary class="dc-tete"><strong>Où en est chacun</strong><span class="sous">une ligne par élève, une case par étoile · toucher une case : son détail</span></summary>
-      <div class="dc-paliers-choix" id="dc-ouest-paliers" role="group" aria-label="Étage"></div>
+      <summary class="dc-tete"><strong>Où en est chacun</strong><span class="sous" id="dc-ouest-sous">une ligne par élève, une barre par ceinture · toucher une barre : ses étoiles</span></summary>
+      <div class="dc-paliers-choix" id="dc-ouest-paliers" role="group" aria-label="Ceintures"></div>
       <div class="dc-grille" id="dc-grille"></div>
       <p class="dc-legende dc-grille-legende" id="dc-grille-legende"></p>
     </details>
@@ -15530,17 +15544,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // couleur par ligne de la carte, « Gagnée par » en bas. Les prénoms restent
   // collés à gauche quand la grille défile de côté. Toucher une case : son
   // détail PAR-DESSUS la page (ouvrirPopEleves, comme « 5 élèves »).
+  // 0 : « Toutes les ceintures », la vue du départ (30/12/2026).
   let etageGrille = 0;
   // Les couleurs des bandes : celles de maths&go, dans l'ordre des lignes.
   const COULEURS_LIGNES = ["#08aaa5", "#0b67b2", "#f58220", "#1a7f37", "#063f86", "#f9bf3b", "#b42318", "#5c6c82", "#06716e"];
-
-  // L'étage montré d'abord : le premier où un élève qui a commencé a encore
-  // une étoile à gagner (une 4e qui a fini le CP arrive sur le CE1).
-  function etageDeDepart(plan, lignes) {
-    const lus = lignes.map(e => e.lu).filter(lu => lu && lu.commence);
-    const etage = plan.find(e => lus.some(lu => e.lignes.some(l => l.cases.some(x => !gagneeGrille(etoileDe(lu, x.cle).etat)))));
-    return (etage || plan[0]).etage;
-  }
 
   // Le détail d'une case : l'étoile, l'élève, l'état en mots, la date.
   function detailCase(eleve, x) {
@@ -15566,6 +15573,46 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     };
   }
 
+  // « Toutes les ceintures » : une ligne par élève, une barre par ceinture (ses
+  // étoiles gagnées), le total à droite. Toucher une barre ouvre la ceinture.
+  function tableDesCeintures(plan, eleves2, choisir) {
+    const table = el("table", "dc-toutes");
+    const tete = document.createElement("tr");
+    tete.append(el("th", "dc-g-nom", "Élève"));
+    plan.forEach(e => tete.append(el("th", "", CLASSES_ETAGES[e.etage] || String(e.etage))));
+    tete.append(el("th", "", "Étoiles"));
+    const thead = document.createElement("thead");
+    thead.append(tete);
+    const tbody = document.createElement("tbody");
+    eleves2.forEach(eleve => {
+      const tr = document.createElement("tr");
+      const nom = el("td", "dc-g-nom");
+      nom.append(lienFiche(eleve));
+      tr.append(nom);
+      let somme = 0;
+      plan.forEach(e => {
+        const gagnees = e.lignes.reduce((s, l) => s + l.cases.filter(x => gagneeGrille(etoileDe(eleve.lu, x.cle).etat)).length, 0);
+        const finie = gagnees > 0 && gagnees === e.total;
+        somme += gagnees;
+        const barre = el("button", `dc-barre${finie ? " finie" : ""}`);
+        barre.type = "button";
+        barre.setAttribute("aria-label", `${nomAffiche(eleve) || "sans prénom"} · ${nomPalierCalcul(e.etage)} : ${gagnees} sur ${e.total}`);
+        const fond = el("i", ""), plein = el("u", "");
+        plein.style.width = `${Math.round(100 * gagnees / e.total)}%`;
+        fond.append(plein);
+        barre.append(fond, document.createTextNode(finie ? "✓" : gagnees ? `${gagnees} sur ${e.total}` : "\u00a0"));
+        barre.addEventListener("click", () => choisir(e.etage));
+        const td = document.createElement("td");
+        td.append(barre);
+        tr.append(td);
+      });
+      tr.append(el("td", "", eleve.lu && eleve.lu.commence ? String(somme) : "—"));
+      tbody.append(tr);
+    });
+    table.append(thead, tbody);
+    return table;
+  }
+
   function dessinerOuEnEst() {
     const bloc = $("dc-ouest");
     const lignes = elevesDeLOnglet();
@@ -15578,19 +15625,33 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Ouverte au départ (à l'ordinateur et au téléphone : la grille est la
     // vue principale) ; ensuite, comme le professeur l'a laissée.
     if (!bloc.dataset.pose) { bloc.open = true; bloc.dataset.pose = "1"; }
-    if (!plan.some(e => e.etage === etageGrille)) etageGrille = etageDeDepart(plan, lignes);
+    if (!plan.some(e => e.etage === etageGrille)) etageGrille = 0;
+    const choisir = etage => { etageGrille = etage; fermerPopEleves(); dessinerOuEnEst(); };
     const onglets = $("dc-ouest-paliers");
     onglets.textContent = "";
+    const toutes = el("button", "", "Toutes les ceintures");
+    toutes.type = "button";
+    toutes.setAttribute("aria-pressed", String(!etageGrille));
+    toutes.addEventListener("click", () => choisir(0));
+    onglets.append(toutes);
     plan.forEach(e => {
       const bouton = el("button", "", `${CLASSES_ETAGES[e.etage] || e.etage} · ${e.total}`);
       bouton.type = "button";
       bouton.setAttribute("aria-label", `${nomPalierCalcul(e.etage)}, ${e.total} étoiles`);
       bouton.setAttribute("aria-pressed", String(e.etage === etageGrille));
-      bouton.addEventListener("click", () => { etageGrille = e.etage; fermerPopEleves(); dessinerOuEnEst(); });
+      bouton.addEventListener("click", () => choisir(e.etage));
       onglets.append(bouton);
     });
-    const etage = plan.find(e => e.etage === etageGrille);
     const eleves2 = ordreDeLaFeuille(lignes);
+    $("dc-ouest-sous").textContent = etageGrille ? "une ligne par élève, une case par étoile · toucher une case : son détail"
+      : "une ligne par élève, une barre par ceinture · toucher une barre : ses étoiles";
+    if (!etageGrille) {
+      $("dc-grille").replaceChildren(tableDesCeintures(plan, eleves2, choisir));
+      $("dc-grille-legende").replaceChildren(el("span", "", "Barre bleue : ceinture en cours. Barre verte et ✓ : toutes ses étoiles sont gagnées."));
+      bloc.hidden = false;
+      return;
+    }
+    const etage = plan.find(e => e.etage === etageGrille);
     const table = el("table", "");
     const thead = document.createElement("thead");
     const tete = document.createElement("tr");

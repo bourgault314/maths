@@ -158,6 +158,21 @@ function phpPresent() {
       await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("entete-defi-calcul").hidden
         && document.querySelectorAll("#tableau tbody tr").length >= 24 && !document.getElementById("dc-ouest").hidden, null, {timeout: 30000});
       await page.waitForTimeout(800);
+      // (30/12/2026 : « Toutes les ceintures » d'abord, une barre par ceinture ;
+      // une barre touchée ouvre sa ceinture, ici la première « à voir en classe ».)
+      const toutes = await page.evaluate(() => ({presse: document.querySelector('#dc-ouest-paliers [aria-pressed="true"]').textContent,
+        lignes: document.querySelectorAll("#dc-grille tbody tr").length, barres: document.querySelectorAll("#dc-grille button.dc-barre").length,
+        onglets: document.querySelectorAll("#dc-ouest-paliers button").length}));
+      assert.equal(toutes.presse, "Toutes les ceintures");
+      assert.equal(toutes.lignes, 24, "une ligne par élève");
+      assert.equal(toutes.barres, 24 * (toutes.onglets - 1), "une barre par ceinture");
+      await page.evaluate(() => {
+        for (let i = 0; i < document.querySelectorAll("#dc-ouest-paliers button").length - 1; i += 1) {
+          document.querySelector("#dc-ouest-paliers button").click();
+          document.querySelectorAll("#dc-grille tbody tr:first-child button.dc-barre")[i].click();
+          if (document.querySelector("#dc-grille button.dc-g-case.classe")) return;
+        }
+      });
       return {ctx, page, erreurs};
     };
     const sansDebord = async (page, quoi) => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, `${format}, ${quoi} : rien ne sort sur le côté`);
