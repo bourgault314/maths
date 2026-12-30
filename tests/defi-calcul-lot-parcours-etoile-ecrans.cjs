@@ -185,7 +185,7 @@ const etat = p => p.evaluate(() => ({compte: document.querySelector("#question-c
       await p.click(`#carte-lignes [data-cle="A1-1"]`);
       await pause(p, 400);
       assert.match(await texte(p, "#carte-panneau"), /Tu as vu tous les cas\. L’étoile se gagne à « Je tente »\./);
-      assert.match(await texte(p, "#carte-panneau"), /On te montre, puis tu essaies chaque cas\./);
+      assert.match(await texte(p, "#carte-panneau"), /On te montre, puis tu essaies\./);
       await photo(p, `${format}-6-panneau`);
       assert.deepEqual(erreurs, []);
       await ctx.close();

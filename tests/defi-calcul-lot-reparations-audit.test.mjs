@@ -144,7 +144,8 @@ test("5. « Je m'entraîne » à l'envers : le compte des essais du premier coup
 
 test("Les écrans : les mots des planches, l'étoile en pointillés, plus de « Étoile suivante »", () => {
   // RA-3 : les boutons.
-  assert.match(PAGE, /\["Je m’entraîne", BOUTON_ENCORE, "secondary", encore\]/);
+  assert.equal((PAGE.match(/petits\.push\(boutonEncore\(encore\)\);/g) || []).length, 2, "sous les deux grands boutons, ou seul (la révision du jour)");
+  assert.match(PAGE, /setAttribute\("aria-label", `Je m’entraîne\. \$\{BOUTON_ENCORE\}`\)/);
   assert.match(PAGE, /const BOUTON_ENCORE = "Sans risque pour ton étoile\.";/);
   assert.match(PAGE, /\["Je refais les cas", "secondary"/);
   assert.doesNotMatch(PAGE.replace(/\/\/.*$/gm, ""), /Je m’entraîne encore/);

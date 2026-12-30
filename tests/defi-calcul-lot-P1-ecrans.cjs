@@ -296,9 +296,9 @@ async function cas(n, f) {
       // sur une rangée à part, dessous.)
       assert.doesNotMatch(panneau, /Tu as déjà tenté|retenter demain/);
       assert.ok(panneau.includes("Je tente 6 calculs · 5 justes pour gagner") /* (lot V1 : jusqu’au bout) */, panneau);
-      assert.ok(panneau.includes("J’apprends On te montre, puis tu essaies chaque cas."));
+      assert.ok(panneau.includes("J’apprends On te montre, puis tu essaies."));
       assert.ok(panneau.includes(`Revoir ${nom(PLUS_FACILE.facile.module, PLUS_FACILE.facile.niveau)}`), panneau);
-      const rangees = await s.page.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(r => [...r.querySelectorAll("button")].map(b => b.textContent.trim())));
+      const rangees = await s.page.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-grands, #panneau-corps .ck-choix")].map(r => [...r.querySelectorAll("button")].map(b => (b.querySelector("b") || b).textContent.trim())));
       assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Revoir"]], "« Revoir » sur sa rangée, sous les deux boutons");
       await tient(s.page, largeur, hauteur, "panneau « Plus facile »");
       await photo(s.page, `${f}-05-panneau-plus-facile`);

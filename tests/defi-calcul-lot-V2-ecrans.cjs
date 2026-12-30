@@ -202,7 +202,7 @@ const controle = f => { if (!AVANT) f(); };
       await toucherEtoile(s.p, "M4-3");
       const t = await texte(s.p, "#panneau-corps");
       assert.match(t, /Je tente/);
-      assert.match(t, /J’apprends On te montre, puis tu essaies chaque cas\./);
+      assert.match(t, /J’apprends On te montre, puis tu essaies\./);
       assert.doesNotMatch(t, /Défi tables/);
       await tient(s.p, largeur, hauteur, "le panneau d'une base");
       await photo(s.p, `${f}-panneau-base`);

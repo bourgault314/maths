@@ -159,7 +159,7 @@ async function cas(nom, f) {
     await cas(`${f} panneau : après un « Je tente » raté, les deux boutons, « Plus facile » dessous, la croix`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: rate("A10-4")});
       await toucherEtoile(s.p, "A10-4");
-      const rangees = await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-choix")].map(c => [...c.querySelectorAll("button")].map(b => b.textContent.replace(/\s+/g, " ").trim())));
+      const rangees = await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps .ck-grands, #panneau-corps .ck-choix")].map(c => [...c.querySelectorAll("button")].map(b => (b.querySelector("b") || b).textContent.replace(/\s+/g, " ").trim())));
       assert.deepEqual(rangees, [["Je tente", "J’apprends"], ["Revoir"]]);
       assert.match(await texte(s.p, "#panneau-corps"), /Je tente 6 calculs · 5 justes pour gagner/); // (lot V1 : jusqu’au bout)
       assert.doesNotMatch(await texte(s.p, "#panneau-corps"), /déjà tenté|retenter demain|ensemble/);
@@ -175,7 +175,7 @@ async function cas(nom, f) {
   await cas("810x980 bilan : « Je tente » raté — « Pas encore. », J'apprends, Je retente, Plus facile, ← La carte", async () => {
     const s = await ouvrir(nav, base, {parcours: P.creerParcours()});
     await toucherEtoile(s.p, "A10-4");
-    await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => b.textContent.trim() === "Je tente").click());
+    await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => /^Je tente/.test(b.textContent.trim())).click());
     await pause(s.p, 1500);
     for (let i = 0; i < 12 && !(await s.p.evaluate(() => !document.getElementById("result").hidden)); i += 1) await taper(s.p, i >= 2 ? false : true);
     await pause(s.p, 800);
@@ -194,7 +194,7 @@ async function cas(nom, f) {
   await cas("390x844 prof : les trois boutons du panneau tiennent dans l'écran", async () => {
     const s = await ouvrir(nav, base, {largeur: 390, hauteur: 844, prof: true});
     await toucherEtoile(s.p, "A2-1");
-    assert.equal(await s.p.evaluate(() => document.querySelectorAll("#panneau-corps .ck-choix.n3 button").length), 3);
+    assert.equal(await s.p.evaluate(() => document.querySelectorAll("#panneau-corps .ck-grands button, #panneau-corps .ck-petits button[aria-label^='Je m’entraîne']").length), 3);
     await rienNeSort(s.p, "le panneau du professeur");
     await photo(s.p, "390x844-prof");
     await s.ctx.close();

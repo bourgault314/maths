@@ -197,7 +197,7 @@ async function cliquer(p, re) {
       const boite = (await appel(p, "parcours")).modules.A1.b[5];
       await p.click('#carte-lignes [data-cle="A1-6"]');
       await pause(p, 800);
-      assert.match(await texte(p, "#panneau-corps"), /Je m’entraîne Sans risque pour ton étoile\./);
+      assert.equal(await p.locator("#panneau-corps .ck-petits button[aria-label='Je m’entraîne. Sans risque pour ton étoile.']").count(), 1);
       await photo(p, `${format}-4-panneau`);
       await cliquer(p, /^Je m’entraîne$/);
       let e = await etat(p);
