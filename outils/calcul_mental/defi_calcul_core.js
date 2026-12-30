@@ -41720,6 +41720,8 @@
     // (Le calcul littéral : les « ? » ont un nom, « c0 », « h1 » — la
     // ligne du calcul dit lequel vaut chaque case.)
     if (aide.outil === "litteral") {
+      // (« 5𝑥 + 5 = 5(𝑥 + □) » : une seule case, le tableau la suit aussi.)
+      if (aide.sorte === "tableau" && !aPlusieursCases(calcul) && (aide.cherche || []).length === 1) return Object.freeze(Object.assign({}, aide, {miroirsLit: Object.freeze({[aide.cherche[0]]: "seul"})}));
       if (!aPlusieursCases(calcul) || !Array.isArray(aide.ligne) || (calcul.cases && (calcul.cases.ordre === "libre" || enProduit(calcul)))) return aide;
       const pris = new Set();
       const lit = {};

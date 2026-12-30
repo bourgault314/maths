@@ -310,9 +310,9 @@ test("la couverture (COUVERTURE-3e) : les cas de signes dans chaque « Je tente 
     assert.ok(carres.some(t => / \+ \d\)²/.test(t)) && carres.some(t => / − \d\)²/.test(t)), `L2-8 #${g} : A`);
     const fact = l28.filter(c => c.forme === "il-fact-carre");
     assert.ok(fact.some(c => reponsesDe(c).every(x => x > 0)) && fact.some(c => reponsesDe(c).every(x => x < 0)), `L2-8 #${g} : D`);
-    const unA = l28.filter(c => /^\(?𝑥|^𝑥²/u.test(espaces(c.texte))).length;
+    const unA = l28.filter(c => /^\(?𝑥|^𝑥²|^\d+ − 𝑥²/u.test(espaces(c.texte))).length;
     assert.ok(unA >= 2 && l28.length - unA >= 2, `L2-8 #${g} : a = 1 (${unA})`);
-    l28.filter(c => c.forme === "il-fact-diff").forEach(c => vu("L2-8", /^𝑥²/u.test(espaces(c.texte)) ? "a² − b², a = 1" : "a² − b², a ≥ 2"));
+    l28.filter(c => c.forme === "il-fact-diff").forEach(c => vu("L2-8", /^𝑥²|^\d+ − 𝑥²/u.test(espaces(c.texte)) ? "a² − b², a = 1" : "a² − b², a ≥ 2"));
     l28.filter(c => c.forme === "il-diff").forEach(c => assert.equal(c.attendus[1], 0, c.texte));
     // Le taux : A 20 et 25 % (hausse), B 20 et 25 % (baisse), C deux autres
     // taux ; un départ de 20 à 400, jamais 100.

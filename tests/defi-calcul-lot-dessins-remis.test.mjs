@@ -49,7 +49,9 @@ test("factoriser : les bords à trouver, puis écrits dans la correction", () =>
   assert.ok(avec.length > 20);
   for (const calcul of avec) {
     const [facon] = CORE.autresFaconsDe(calcul);
-    assert.deepEqual([facon.a, Math.abs(facon.b)], reponses(calcul), calcul.texte);
+    // (Lot « les cas du brevet » : le facteur est cherché aussi, « □(□𝑥 + □) », ou une seule case, « 2(𝑥 + □) ».)
+    const cherches = facon.ligne.filter(m => typeof m === "object").map(m => ({k: facon.k, h0: facon.a, h1: Math.abs(facon.b)})[m.id]);
+    assert.deepEqual(cherches, reponses(calcul), calcul.texte);
     assert.ok(!textes(CORE.imageDeFacon(calcul, facon)).some(t => t.includes("?")), calcul.texte);
   }
 });
