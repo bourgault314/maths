@@ -88,9 +88,10 @@ test("« Augmenter d’un pourcentage » : le taux en deux morceaux, 15 % seulem
     if (c.b2.t === 15) assert.ok(c.b2.N <= 200, `#${g} : ${c.texte}`);
   }));
   chaque("P4-3", (t, g) => t.forEach(c => {
-    if (decimal(c.reponse)) assert.equal(c.b2.t, 5, `#${g} : ${c.texte}`);
+    // (Lot « les cas du brevet » : « 45 diminué de 10 % », vu au brevet 2026 ; 4,5 puis 40,5, un seul chiffre après la virgule.)
+    if (decimal(c.reponse)) assert.ok(c.b2.t === 5 || (c.b2.t === 10 && Number.isInteger(c.b2.N) && c.b2.N <= 100), `#${g} : ${c.texte}`);
   }));
-  assert.ok(CORE.niveauDe("P4-3").niveau.imposes.every(c => !decimal(c.reponse) || c.b2.t === 5));
+  assert.ok(CORE.niveauDe("P4-3").niveau.imposes.every(c => !decimal(c.reponse) || c.b2.t === 5 || c.b2.t === 10));
 }));
 
 // ------------------------------------------------------------- 5. « 3/4 de » en CM2

@@ -41,7 +41,9 @@ test("« Simplifier un quotient avec 𝑥 » : l'aide écrit tous les 𝑥, aucu
 });
 
 test("« Équations : 𝑥² = 49 » : plus de 𝑥² = 4 ; la moitié n'est jamais la racine", () => {
-  const calculs = tous("E1-5");
+  // (Lot « les cas du brevet » : « 𝑥² = −4 ; nombre de solutions » n'a pas deux racines à écrire.)
+  const calculs = tous("E1-5").filter(c => c.forme !== "eq-combien");
+  assert.ok(calculs.length > 10);
   calculs.forEach(c => {
     assert.ok(c.attendus.every(x => Math.abs(x) >= 3), espaces(c.texte));
     assert.notEqual(c.donnees.moitie, c.donnees.racine, `${espaces(c.texte)} : la moitié du carré n'est pas la racine`);

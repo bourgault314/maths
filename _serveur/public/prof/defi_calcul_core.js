@@ -28150,7 +28150,7 @@
     erreurs: T3B_ERREURS.P5, image: pxImage, aide: pxAide, phrase: pxPhrase, manipulation: () => null, difficulte: t3bDifficulte
   };
   const t3bLecon = (cle, montre) => (typeof (montre = lireTable(montre)) === "string" ? pourApprendre(t3bDe(cle, montre)) : pourApprendre(montre));
-  const t3bNiveau = ({cle, fiche, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false}) => Object.assign({
+  const t3bNiveau = ({cle, fiche, n, nom, titre = nom.charAt(0).toLowerCase() + nom.slice(1), parts, imposes, montre, ecris, consigne, bilan, signe = false, virgule = false, plusLongues = null}) => Object.assign({
     n, titre, nom, palier: 9, type: "P",
     composer: vivierNiveau(() => T3B_VIVIERS[cle] || AJ_VIVIERS[cle], parts),
     imposes: () => imposes.map(t => t3bDe(cle, t)),
@@ -28159,7 +28159,7 @@
       represente: t3bLecon(cle, montre), ecris: t3bLecon(cle, ecris),
       consigne, bilan
     })
-  }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {});
+  }, signe ? {signe: true} : {}, virgule ? {virgule: true} : {}, plusLongues ? {plusLongues} : {});
   FQ_FICHES.F15.niveaux.push(t3bNiveau({
     cle: "F15-3", fiche: FQ_FICHES.F15, n: 3, nom: "Calculer avec des fractions négatives", titre: "fractions : les signes partout", signe: true,
     parts: [3, 2, 3, 2],
@@ -28179,7 +28179,7 @@
   }), {}));
   delete C2.enReserve;
   E1.niveaux.push(t3bNiveau({
-    cle: "E1-4", fiche: E1, n: 4, nom: "Équations avec des relatifs", titre: "équations avec des relatifs", signe: true, virgule: true,
+    cle: "E1-4", fiche: E1, n: 4, nom: "Équations avec des relatifs", titre: "équations avec des relatifs", signe: true, virgule: true, plusLongues: [1.25, -11.5],
     parts: [4, 4, 6, 1, 2, 4], /* (ajouts de la 3e : 𝑥 des deux côtés avec des négatifs) */
     imposes: [`8 − 2${X} = 20\u00a0; ${X} = ${CASE}`, `−5${X} − 3 = 32\u00a0; ${X} = ${CASE}`],
     montre: `−6${X} = 42\u00a0; ${X} = ${CASE}`, ecris: `1 − 4${X} = −11\u00a0; ${X} = ${CASE}`,

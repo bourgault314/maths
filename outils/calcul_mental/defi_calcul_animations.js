@@ -92,7 +92,7 @@
     return [
       {image: avec(image, {vrac: true}), phrase: `J’ai ${k * a} tuiles ${X} et ${k * Math.abs(b)} tuiles ${b < 0 ? "−1" : "1"}.`, vus: 0},
       {image: avec(image, {masque: true, donne: false, trouves: []}), phrase: `Je les range en ${k} rangées pareilles.`, vus: 0},
-      {image: avec(image), phrase: `Dans chaque rangée : ${enX(a)} ${suite(b)}.`, vus: 2}
+      {image: avec(image), phrase: `Dans chaque rangée : ${enX(a)} ${suite(b)}.`, vus: image.ligne ? image.ligne.filter(m => typeof m === "object").length : 2}
     ];
   }
 

@@ -33,8 +33,13 @@ function tous(cle, n = 30) {
   const vus = new Map();
   for (let g = 1; g <= n; g += 1) niveau.composer(CORE.mulberry32(g), 120, []).forEach(c => vus.set(c.texte, c));
   niveau.imposes.forEach(c => vus.set(c.texte, c));
-  return [...vus.values()];
+  return [...vus.values()].filter(c => !parUn(c) && !parCent(c));
 }
+// (Lot « les cas du brevet » : « 12 % de 50 » passe par 1 %, avec la barre des
+// 100 cases ; ses étapes et son dessin ont leur test, tout en bas.)
+const parUn = c => Boolean(c.b2 && c.b2.image && c.b2.image.avecUn);
+// (« 130 = □ % de 250 » : pas de barre, les flèches jusqu'à 100 ; test tout en bas aussi.)
+const parCent = c => c.forme === "ch-cent";
 const textes = svg => (svg.match(/>([^<]*)</g) || []).map(t => espaces(t.slice(1, -1)).trim()).filter(Boolean);
 const points = svg => textes(svg).filter(t => t === "?").length;
 const miroirs = svg => (svg.match(/class="dc-miroir" data-case="0"/g) || []).length;
@@ -221,4 +226,32 @@ test("la page : une question à la fois, le calcul de départ en petit, la case 
   assert.match(page, /majMiroirs\(\[vuSeul\], status\);/);
   const css = lire("outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.expression\.dc-une \.dc-une-calcul/);
+});
+
+test("« 12 % de 50 » (lot « les cas du brevet ») : d'abord 1 %, puis 12 % ; un seul « ? » à la fois, jamais la réponse d'avance", () => {
+  const vus = new Map();
+  for (let g = 1; g <= 30; g += 1) CORE.niveauDe("P3-1").niveau.composer(CORE.mulberry32(g), 120, []).filter(parUn).forEach(c => vus.set(c.texte, c));
+  assert.ok(vus.size >= 10, `${vus.size}`);
+  vus.forEach(c => {
+    const {N, a} = c.b2.image;
+    const r = CORE.dessinAEtapesDe(c);
+    assert.ok(r.uneALaFois, c.texte);
+    assert.deepEqual(r.etapes.map(e => espaces(e.texte)), [`1 % de ${nombre(N)} = ${nombre(N)} ÷ 100 = □`, espaces(c.texte)]);
+    assert.ok(Math.abs(r.etapes[0].reponse - N / 100) < 1e-9 && Math.abs(r.etapes[1].reponse - N * a / 100) < 1e-9, c.texte);
+    const ecrits = [...r.dessins, r.revele].map(d => textes(AIDES.dessinerImage(d)).join(" | "));
+    assert.deepEqual(ecrits.map(t => (t.match(/\?/g) || []).length), [1, 1, 0, 0], `${c.texte} : ${ecrits.join(" // ")}`);
+    assert.ok(ecrits[3].includes(nombre(c.reponse)), c.texte);
+  });
+});
+
+test("« 130 = □ % de 250 » (même lot) : les flèches jusqu'à 100, sans la réponse", () => {
+  const vus = new Map();
+  for (let g = 1; g <= 30; g += 1) CORE.niveauDe("P3-2").niveau.composer(CORE.mulberry32(g), 120, []).filter(parCent).forEach(c => vus.set(c.texte, c));
+  assert.ok(vus.size >= 5, `${vus.size}`);
+  vus.forEach(c => {
+    const d = CORE.aideDe(c);
+    assert.equal(d.outil, "fractions-fleches", c.texte);
+    const ecrits = textes(AIDES.dessinerImage(d));
+    assert.ok(ecrits.includes("100") && ecrits.includes("?") && !ecrits.includes(nombre(c.reponse)), `${espaces(c.texte)} : ${ecrits.join(" | ")}`);
+  });
 });

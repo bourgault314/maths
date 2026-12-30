@@ -60,7 +60,7 @@ test("relecture Codex : −1 est une réponse fausse reconnue ; « 5 % de 60 = 6
   assert.ok(c);
   assert.equal((CORE.diagnostiquer(c, -1, "-1") || {}).nom, "le carré d’un négatif");
   const p31 = CORE.niveauDe("P3-1").niveau;
-  for (let g = 1; g <= 60; g += 1) p31.composer(CORE.mulberry32(g), 120, []).forEach(calcul => calcul.b2.image.lignes.forEach(l => {
+  for (let g = 1; g <= 60; g += 1) p31.composer(CORE.mulberry32(g), 120, []).filter(calcul => !calcul.b2.image.avecUn).forEach(calcul => calcul.b2.image.lignes.forEach(l => {
     const t = espaces(l.texteVu || l.texte);
     assert.ok(!/^5 % = /.test(t), t);
     if (/^5 % de /.test(t)) assert.match(t, /^5 % de [\d ]+ = [\d ,]+ ÷ 2 = $/, t);

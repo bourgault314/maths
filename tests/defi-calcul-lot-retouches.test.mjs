@@ -175,7 +175,7 @@ test("le cache et VERSION", () => {
 
 test("𝑥² = a : deux nombres ont le même carré, un seul « ? » à la fois, la factorisation dans À retenir", () => {
   let vus = 0;
-  for (let g = 1; g <= 30; g += 1) CORE.genererTentative("E1-5", {graine: graine(g)}).forEach(c => {
+  for (let g = 1; g <= 30; g += 1) CORE.genererTentative("E1-5", {graine: graine(g)}).filter(c => c.forme !== "eq-combien").forEach(c => {
     const aide = CORE.aideDe(c);
     assert.equal(aide.outil, "t3-pile", c.texte);
     assert.ok(aide.blocs.some(b => b.memeCarre), `${c.texte} : le schéma`);

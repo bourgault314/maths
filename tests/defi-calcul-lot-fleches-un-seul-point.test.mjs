@@ -81,7 +81,7 @@ test("les textes des étapes : le côté 𝑥, le nombre de la ligne d'avant, l'
   const trouve = (cle, texte) => calculsDe(cle, 200).find(c => c.texte.replace(/\s/g, " ") === texte);
   const lus = (cle, texte) => CORE.dessinAEtapesDe(trouve(cle, texte)).etapes.map(e => [e.texte.replace(/\s/g, " "), e.reponse]);
   assert.deepEqual(lus("E1-4", "20 − 5𝑥 = 10 ; 𝑥 = □"), [["−5𝑥 = 10 − 20 = □", -10], ["𝑥 = −10 ÷ (−5) = □", 2]]);
-  assert.deepEqual(lus("E1-4", "5𝑥 + 5 = 10𝑥 − 5 ; 𝑥 = □"), [["5 + 5 = □", 10], ["𝑥 = 10 ÷ 5 = □", 2]]);
+  assert.deepEqual(lus("E1-4", "5𝑥 + 7 = 10𝑥 − 8 ; 𝑥 = □"), [["7 + 8 = □", 15], ["𝑥 = 15 ÷ 5 = □", 3]]); // (lot « les cas du brevet » : la liste tirée a changé, même sorte de calcul)
   assert.deepEqual(lus("E3-1", "−3(𝑥 + 7) = −36 ; 𝑥 = □"), [["𝑥 + 7 = −36 ÷ (−3) = □", 12], ["𝑥 = 12 − 7 = □", 5]]);
   assert.deepEqual(lus("E1-2", "3𝑥 + 13 = 25 ; 𝑥 = □"), [["3𝑥 = 25 − 13 = □", 12], ["𝑥 = 12 ÷ 3 = □", 4]]);
   // Le nombre trouvé avant reste une case grise dans la ligne qui attend :
