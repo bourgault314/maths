@@ -212,10 +212,10 @@ try {
         'cles' => seances_qui_restent($pdo, (int)$eleve['id'], $seances, $aujourdhui, $acces['reglages'])];
     // Solèy (étape 3, 18/12/2026) : fermé à cet élève maintenant (le réglage
     // « ouverture » de sa classe), sa tuile le dit — « ferme », la phrase
-    // que l'élève lit (« Solèy s'ouvre après ta séance de Défi calcul. ») —
+    // courte que l'élève lit (« Encore 7 min de Défi calcul ») —
     // et Mon espace la dessine sans lien. Pas de billet pour lui (plus bas),
     // pas d'écriture (api/parcours.php).
-    $soleyFerme = in_array('soley', $acces['applis'], true) ? soley_fermeture($pdo, (int)$eleve['id'], $eleve, $acces, $aujourdhui) : null;
+    $soleyFerme = in_array('soley', $acces['applis'], true) ? soley_fermeture($pdo, (int)$eleve['id'], $eleve, $acces, $aujourdhui, true) : null;
     if ($soleyFerme !== null) {
         foreach ($reponse['applis'] as $i => $appli) {
             if (($appli['cle'] ?? '') === 'soley') $reponse['applis'][$i]['ferme'] = $soleyFerme;

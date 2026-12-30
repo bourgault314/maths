@@ -200,10 +200,10 @@ test("Enregistrer : rien ne part avant ; puis UN envoi, la liste, l'ouverture de
   assert.deepEqual([c.appels[1][1].jour, "reglages" in c.appels[1][1]], [[], false], "tout décoché : liste vide, Solèy pas retouché");
 });
 
-test("Solèy coché : « Quand le reste est fini » ; fermé à la main, la carte prévient qu'il ne se verra pas", () => {
+test("Solèy coché : « Quand les autres applis cochées sont finies » ; fermé à la main, la carte prévient qu'il ne se verra pas", () => {
   const c = laCarte(classeDe({jour: ["defi-calcul", "soley"]}));
   const noms = () => c.$("jour-soley").tous().filter(n => n.nom === "span").map(n => n.textContent);
-  assert.deepEqual(noms(), ["À tout moment", "Quand le reste est fini", "Fermé pour l’instant"]);
+  assert.deepEqual(noms(), ["À tout moment", "Quand les autres applis cochées sont finies", "Fermé pour l’instant"]);
   c.choisirRond(2);
   assert.match(c.$("jour-apercu").textContent, /^Solèy est fermé/);
   c.choisirAppliDuJour("soley", false);
