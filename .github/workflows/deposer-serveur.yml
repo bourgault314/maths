@@ -1,0 +1,82 @@
+# Dépôt du serveur de suivi chez OVH, sans FTP à la main
+#
+# Lancé à la main seulement (« Run workflow », sur main), avec le numéro de la
+# pull request. Deux temps :
+#   1. preparer : contrôle la pull request et affiche la liste des fichiers.
+#      Il n'a pas le mot de passe ;
+#   2. executer : attend l'accord de Gwenaël (environnement « serveur-ovh »),
+#      puis dépose, relit tout et vérifie le site.
+# Le programme est celui de main (_serveur/outils/depot/) : la pull request
+# n'est lue que comme des données. Mode d'emploi : _serveur/EXPLOITATION.md,
+# « Déposer sans FTP ».
+
+name: Déposer le serveur
+
+run-name: "Serveur : ${{ inputs.action }}${{ inputs.numero && format(' (pull request {0})', inputs.numero) || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Que faire ?"
+        type: choice
+        required: true
+        default: lire
+        options: [lire, essai, deposer, revenir]
+      numero:
+        description: "Numéro de la pull request (pour deposer et revenir)"
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  # Un seul dépôt à la fois, jamais coupé en route.
+  group: depot-serveur
+  cancel-in-progress: false
+
+jobs:
+  preparer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pull-requests: read, checks: read, statuses: read }
+    outputs:
+      signe: ${{ steps.plan.outputs.signe }}
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: main, fetch-depth: 0 }
+      - name: Contrôler et lister les fichiers
+        id: plan
+        env:
+          ACTION: ${{ inputs.action }}
+          NUMERO: ${{ inputs.numero }}
+          GH_TOKEN: ${{ github.token }}
+        run: node _serveur/outils/depot/deposer.mjs preparer
+
+  executer:
+    needs: preparer
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # L'accord de Gwenaël se donne ici ; le mot de passe n'existe qu'après.
+    environment: serveur-ovh
+    # statuses : la marque « déposé par la pull request N » sur le commit envoyé.
+    permissions: { contents: read, pull-requests: read, checks: read, statuses: write }
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: main, fetch-depth: 0 }
+      - name: Exécuter, relire, vérifier
+        env:
+          ACTION: ${{ inputs.action }}
+          NUMERO: ${{ inputs.numero }}
+          SIGNE: ${{ needs.preparer.outputs.signe }}
+          GH_TOKEN: ${{ github.token }}
+          DEPOT_HOTE: ftp.cluster121.hosting.ovh.net
+          DEPOT_RACINE: www/suivi
+          DEPOT_SITE: https://suivi.mathsgo.re
+          DEPOT_UTILISATEUR: ${{ secrets.OVH_UTILISATEUR }}
+          DEPOT_SECRET: ${{ secrets.OVH_MOT_DE_PASSE }}
+        run: node _serveur/outils/depot/deposer.mjs executer
