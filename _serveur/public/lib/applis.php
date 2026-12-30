@@ -1251,6 +1251,24 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
     return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
 }
 
+// Ce que l'élève lit SOUS l'icône de Solèy fermé (30/12/2026, Gwenaël : le plus
+// court possible, l'icône dit déjà « Solèy »). La phrase entière, plus haut,
+// reste pour les refus (billet, écriture). $restent : appli => minutes qui
+// manquent, null si elle ne se compte pas en minutes
+// (seances_et_minutes_qui_restent). À trois applis ou plus, le compte des
+// points orange : chacune porte le sien (elles sont cochées pour la journée).
+function soley_fermeture_courte(int $ouverture, array $restent): string
+{
+    if ($ouverture === SOLEY_MANUEL_FERME) return 'Fermé pour l’instant';
+    // Un nom d'appli ne se coupe pas en fin de ligne.
+    $noms = array_map(fn($cle) => str_replace(' ', "\u{00A0}", CATALOGUE_APPLIS[$cle]['nom']), array_keys($restent));
+    if ($ouverture === SOLEY_APRES_UNE) return 'Après ' . implode(' ou ', $noms);
+    if (count($restent) > 2) return 'Après les ' . count($restent) . "\u{00A0}points\u{00A0}orange";
+    $minutes = reset($restent);
+    if (count($restent) === 1 && $minutes !== null) return "Encore $minutes\u{00A0}min de $noms[0]";
+    return 'Après ' . implode(' et ', $noms);
+}
+
 // ------------------------------------------------- « Le travail du jour »
 //
 // La séance du jour de cette appli est-elle finie ? (24/12/2026, choix de
@@ -1312,6 +1330,30 @@ function seance_finie(string $appli, mixed $parcours, string $jour, int $minutes
         && is_int($fait[4] ?? null) && $fait[4] >= (($plan[1] ?? null) === 15 ? 15 : 10) * 60;
 }
 
+// Les minutes de travail qui manquent aujourd'hui pour finir la séance d'une
+// appli qui se compte en minutes (Défi calcul, Défi conversions) ; null pour
+// les autres. Les mêmes nombres que seance_finie, arrondis à la minute du
+// dessus. Une séance ouverte garde la durée qu'elle avait à son ouverture.
+function minutes_qui_restent(string $appli, mixed $parcours, string $jour, int $minutes = 10): ?int
+{
+    if ($appli !== 'defi-calcul' && $appli !== 'defi-conversions') return null;
+    $secondes = 0;
+    if (is_object($parcours) && $appli === 'defi-conversions') {
+        $seances = $parcours->seances ?? null;
+        foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
+            if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[8] ?? null)) $secondes += $seance[8];
+        }
+    } elseif (is_object($parcours)) {
+        $ouverte = $parcours->seance ?? null;
+        [$plan, $fait] = is_object($ouverte) && ($ouverte->jour ?? null) === $jour ? [$ouverte->p ?? null, $ouverte->j ?? null] : [null, null];
+        if (is_array($plan) && is_array($fait) && ($plan[0] ?? null) === 1) {
+            $minutes = ($plan[1] ?? null) === 15 ? 15 : 10;
+            $secondes = is_int($fait[4] ?? null) ? $fait[4] : 0;
+        }
+    }
+    return min($minutes, max(1, (int)ceil(($minutes * 60 - $secondes) / 60)));
+}
+
 // Mon boulier compte ses jours depuis le 1er janvier 1970. Une carte : [0] son
 // jour, [1] son rang ce jour-là (la deuxième ne s'ouvre qu'une fois la première
 // finie), [8] à [11] ses quatre cases (0 : à faire). `carnet` : [questions, justes].
@@ -1353,12 +1395,23 @@ function compte_du_jour(object $parcours, string $colonne, string $jour): int
 // (acces_de_l_eleve), pour la durée de sa séance.
 function seances_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour, array $reglages = []): array
 {
+    return array_keys(seances_et_minutes_qui_restent($pdo, $eleveId, $applis, $jour, $reglages));
+}
+
+// Les mêmes, chacune avec ses minutes qui manquent (null : pas en minutes).
+function seances_et_minutes_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour, array $reglages = []): array
+{
     if ($applis === []) return [];
     $requete = $pdo->prepare('SELECT appli, donnees FROM progressions WHERE eleve_id = ? AND appli IN (' . implode(', ', array_fill(0, count($applis), '?')) . ')');
     $requete->execute([$eleveId, ...array_values($applis)]);
     $parcours = $requete->fetchAll(PDO::FETCH_KEY_PAIR);
-    return array_values(array_filter($applis,
-        fn($cle) => !seance_finie($cle, json_decode((string)($parcours[$cle] ?? ''), false), $jour, $reglages[$cle]['minutes'] ?? 10)));
+    $restent = [];
+    foreach ($applis as $cle) {
+        $lu = json_decode((string)($parcours[$cle] ?? ''), false);
+        $minutes = $reglages[$cle]['minutes'] ?? 10;
+        if (!seance_finie($cle, $lu, $jour, $minutes)) $restent[$cle] = minutes_qui_restent($cle, $lu, $jour, $minutes);
+    }
+    return $restent;
 }
 
 // Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu ;
@@ -1442,12 +1495,15 @@ function soley_refuse_a_l_eleve(PDO $pdo, int $eleveId, string $jour): ?string
 // laisse l'appli enregistrer (choix prudent de l'étape 3 : la fermeture ne
 // vient QUE du réglage du professeur).
 // $classe : la ligne lue (sa colonne « reglages » porte la liste du jour).
-function soley_fermeture(PDO $pdo, int $eleveId, array $classe, array $acces, string $jour): ?string
+// $courte : la version à écrire sous l'icône (soley_fermeture_courte).
+function soley_fermeture(PDO $pdo, int $eleveId, array $classe, array $acces, string $jour, bool $courte = false): ?string
 {
     if (!in_array('soley', $acces['applis'] ?? [], true)) return null;
     $ouverture = soley_ouverture($acces);
     $attendues = soley_seances_attendues($ouverture, seances_du_jour_de_l_eleve($classe, $acces));
-    return soley_fermeture_pour($ouverture, $attendues, seances_qui_restent($pdo, $eleveId, $attendues, $jour, $acces['reglages'] ?? []));
+    $restent = seances_et_minutes_qui_restent($pdo, $eleveId, $attendues, $jour, $acces['reglages'] ?? []);
+    $phrase = soley_fermeture_pour($ouverture, $attendues, array_keys($restent));
+    return $phrase !== null && $courte ? soley_fermeture_courte($ouverture, $restent) : $phrase;
 }
 
 // Même question, l'élève lu depuis la base par son identifiant (étape 3,

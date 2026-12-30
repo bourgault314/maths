@@ -50,7 +50,7 @@
       combienDedans: { dizaines: (n) => `Dans ${n}, combien de dizaines entières ?`, unites: (n) => `Dans ${n}, quel est le chiffre des unités ?` },
       graduation: "Trait", dePlus: (n) => `Il y en a ${n} de plus`, portesFois: "fois", caFait: ", c’est ", dire: { "+": "plus", "−": "moins", "×": "fois", "=": "égale" }, combienTrou: "combien",
       etFait: (a, b) => `${a} et ${b}, c’est`, parTas: "À partir des dizaines", cache: "Sans les revoir", continuerJusqua: (base, n) => `Il y en a déjà ${base}. Continue jusqu’à ${n}`,
-      ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["centaines", "dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}`, de: "Combien de points ?", doigts: "Combien de doigts sont levés ?", double: "Combien de billes en tout ?",
+      ecouteComptine: "Touche un nombre : je compte à partir de lui", et: "Et après ?", tracer: "Suis le chiffre avec ton doigt", ecris: { billes: "Écris le nombre de billes avec ton doigt", oreille: "Écris le nombre que tu entends", lettres: "Écris ce nombre en chiffres" }, places: ["centaines", "dizaines", "unités"], gommer: "Effacer ce chiffre", illisible: "Je n’arrive pas à lire. Écris-le encore, en grand", envers: (n) => `Ton ${n} est à l’envers. Écris-le dans l’autre sens`, jaiLu: (n) => `J’ai lu ${n}. `, jeCrois: (n) => `Je crois lire ${n}. `, reprends: { billes: "Recompte les billes", oreille: "Écoute encore", lettres: "Relis bien le mot" }, puisEcris: ", puis écris le nombre en grand", de: "Combien de points ?", doigts: "Combien de doigts sont levés ?", double: "Combien de billes en tout ?",
       canard: (r) => `Touche le ${r} canard en partant de la mare`, canardDe: "Quelle est la place du canard entouré ?", canardNo: "Canard ", billeRang: (r) => `Touche la ${r} bille`, laBille: (r) => `C’est la ${r} bille`, estLe: (r) => `C’est le ${r}`,
       reste: (t, b, r) => `${t}, on enlève ${b}, il reste ${r}`, chacun: (t, k) => `${t} partagé en deux, c’est ${k} chacun`,
       combien: "Combien de billes ?", montrer: "Montrer", revoir: "Revoir",
@@ -104,7 +104,7 @@
       combienDedans: { dizaines: (n) => `How many whole tens are there in ${n}?`, unites: (n) => `Which digit is in the ones place in ${n}?` },
       graduation: "Mark", dePlus: (n) => `There ${n === 1 || n === "one" ? "is" : "are"} ${n} more`, portesFois: "times", caFait: " makes ", dire: { "+": "plus", "−": "minus", "×": "times", "=": "equals" }, combienTrou: "what",
       etFait: (a, b) => `${a} and ${b} make`, parTas: "Starting from tens", cache: "Without seeing them again", continuerJusqua: (base, n) => `There are already ${base}. Count on to ${n}`,
-      ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["hundreds", "tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}`, de: "How many dots?", doigts: "How many fingers are up?", double: "How many beads in all?",
+      ecouteComptine: "Touch a number: I count on from there", et: "What comes next?", tracer: "Follow the number with your finger", ecris: { billes: "Write the number of beads with your finger", oreille: "Write the number you hear", lettres: "Write this number in digits" }, places: ["hundreds", "tens", "ones"], gommer: "Erase this digit", illisible: "I can’t read it. Write it again, nice and big", envers: (n) => `Your ${n} is back to front. Write it the other way round`, jaiLu: (n) => `I read ${n}. `, jeCrois: (n) => `I think I read ${n}. `, reprends: { billes: "Count the beads again", oreille: "Listen again", lettres: "Read the word again" }, puisEcris: ", then write the number nice and big", de: "How many dots?", doigts: "How many fingers are up?", double: "How many beads in all?",
       canard: (r) => `Touch the ${r} duck, starting from the pond`, canardDe: "Which place is the circled duck in?", canardNo: "Duck ", billeRang: (r) => `Touch the ${r} bead`, laBille: (r) => `It is the ${r} bead`, estLe: (r) => `It is the ${r}`,
       reste: (t, b, r) => `${t} take away ${b} leaves ${r}`, chacun: (t, k) => `${t} shared by two makes ${k} each`,
       combien: "How many beads?", montrer: "Show me", revoir: "See again",
@@ -1027,7 +1027,7 @@
         etat.pose.casseeAvant = cassee();
         effacerColonne();
       }
-      if (seulement(MANUSCRIT)) dire(etat.avis, T.encore); else direSeul(T.encore, ...(coupDePouce(mot) ? [coupDePouce(mot)] : []));
+      if (seulement(MANUSCRIT)) direAvis(); else direSeul(T.encore, ...(coupDePouce(mot) ? [coupDePouce(mot)] : []));
       lancerClaps(); // on ne peut pas recompter un son : il rejoue
     } else {
       etat.rangees = M.plateau(serie, true);
@@ -1695,6 +1695,10 @@
       ${chiffres.length > 1 && etat.classe > 0 ? `<small>${T.places.at(i - chiffres.length)}</small>` : ""}
       ${!fini() && etat.encre[i].length ? `<button class="gomme" data-faire="gommer" data-valeur="${i}" aria-label="${T.gommer}">${trait(CROIX, 26, 3.5)}</button>` : ""}</div>`).join("")}</div>`;
   }
+  // Un nombre à écouter se redit après le conseil.
+  const direAvis = () => dire(etat.avis, ...(etat.porte === "oreille" ? [mot(etat.serie.attendu)] : []));
+  // Un autre nombre que le bon : l'enfant a pu mal compter, on le renvoie aux billes (ou à l'écoute, au mot). S'il n'est lu
+  // qu'à peu près, on le dit et rien ne compte : c'est peut-être le bon, mal formé.
   // Un chiffre illisible ou à l'envers se réécrit sans compter d'erreur ; au troisième, on montre le modèle, et il le refait.
   function lireEncre() {
     const chiffres = [...String(etat.serie.nombre)].map(Number);
@@ -1704,7 +1708,7 @@
     if (douteux < 0) {
       const nombre = Number(lus.join(""));
       if (nombre !== etat.serie.nombre) {
-        etat.avis = T.jaiLu(nombre);
+        etat.avis = T.jaiLu(nombre) + T.reprends[etat.porte];
         etat.encre = etat.encre.map((traits, i) => (lus[i] === chiffres[i] ? traits : []));
       }
       repondre(nombre);
@@ -1715,9 +1719,16 @@
     lus.forEach((x, i) => { if (x === "envers") etat.serie.miroir |= i === lus.length - 1 ? 1 : 2; });
     etat.doutes += 1;
     if (etat.doutes === 3) { aider(); return; }
-    etat.avis = lus[douteux] === "envers" ? T.envers(chiffres[douteux]) : T.illisible;
-    etat.encre = etat.encre.map((traits, i) => (typeof lus[i] === "number" ? traits : []));
-    dire(etat.avis);
+    const devines = lus.map((x, i) => x ?? window.MonBoulierEcriture.deviner(etat.encre[i], chiffres[i]));
+    const autre = devines.every((x) => typeof x === "number") ? Number(devines.join("")) : null;
+    etat.encre = etat.encre.map((traits, i) => ((autre === null ? typeof lus[i] === "number" : devines[i] === chiffres[i]) ? traits : []));
+    if (autre === null) {
+      etat.avis = lus[douteux] === "envers" ? T.envers(chiffres[douteux]) : T.illisible;
+      dire(etat.avis);
+    } else {
+      etat.avis = T.jeCrois(autre) + T.reprends[etat.porte] + T.puisEcris;
+      direAvis();
+    }
     dessiner();
   }
 
@@ -1728,7 +1739,7 @@
     if (etat.flash === "montre" || etat.flash === "attente") return "";
     // Après une erreur, une façon de couper le calcul ; avec la réponse, la même, pour la retenir.
     const chemin = M.chemin(serie) || (serie.etat === "encore" ? coupDePouce((n) => n) : "");
-    if (etat.avis) return `<div class="message encore">${etat.avis}${serie.etat === "encore" ? `. ${T.encore}` : ""}</div>`;
+    if (etat.avis) return `<div class="message encore">${etat.avis}</div>`;
     if (etat.defi) return messageDefi();
     if (serie.etat === "encore") return `<div class="message encore">${(enColonnes() || seulement(COUVERTS)) && chemin ? chemin : `${T.encore}${chemin ? ` : ${chemin}` : ""}`}</div>`;
     const fin = fini() && conclusion((n) => n, (n) => M.rang(n, etat.langue, true));
