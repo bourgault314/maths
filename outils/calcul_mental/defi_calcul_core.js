@@ -28226,7 +28226,7 @@
     consigne: `(${X} + 3)² = (${X} + 3)(${X} + 3) : deux cases en ${X}, le double produit.`,
     bilan: `Un carré, c’est la parenthèse fois elle-même : le tableau à quatre cases, le double produit en orange. (${X} + 3)² = ${X}² + 6${X} + 9 ; (2${X} − 3)² = 4${X}² − 12${X} + 9. (${X} − 7)(${X} + 7) = ${X}² − 49 : les cases en ${X} s’annulent, je tape 1, 0, −49. À l’envers : ${X}² − 49 = (${X} − 7)(${X} + 7) ; ${X}² − 8${X} + 16 = (${X} − 4)².`
   }), t3bNiveau({
-    cle: "L2-9", fiche: L2, n: 9, nom: "Factoriser : facteur commun et opposé", titre: "factoriser : facteur commun et opposé", signe: true,
+    cle: "L2-9", fiche: L2, n: 9, plusLongues: ["2/−10"], nom: "Factoriser : facteur commun et opposé", titre: "factoriser : facteur commun et opposé", signe: true,
     parts: [3, 2, 3, 2],
     imposes: [`15${X}² + 10${X} = 5${X}(${CASE}${X} ${CASE})`, `−(3${X} + 8) = ${CASE}${X} ${CASE}`],
     montre: () => t3bUneCase(t3bDe("L2-9", `6${X}² − 9${X} = 3${X}(${CASE}${X} ${CASE})`), 1), ecris: `(${X} + 3)(${X} + 1) + (${X} + 3)(${X} + 4) = (${X} + 3)(${CASE}${X} ${CASE})`,
@@ -40510,7 +40510,7 @@
         else for (let graine = 1; graine <= 5; graine += 1) trouve.niveau.composer(mulberry32(graine * 7919), 60, []).forEach(prendre);
         (trouve.niveau.imposes || []).forEach(prendre);
         // (La plus longue réponse, quand ces tirages-là peuvent la manquer.)
-        reponses.push(...(trouve.niveau.plusLongues || []));
+        (trouve.niveau.plusLongues || []).forEach(v => (typeof v === "string" ? fractions : reponses).push(v));
       }
       REPONSES_DU_NIVEAU.set(cleNiveau, reponses);
       FRACTIONS_DU_NIVEAU.set(cleNiveau, fractions);
